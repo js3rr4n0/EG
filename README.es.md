@@ -3,47 +3,80 @@
 # Ember Engine
 
 Un motor de videojuegos 2D + 3D ligero con editor visual, escrito en C++17 y OpenGL 3.3.
-Sigue la distribución clásica de Unreal Engine 3 (viewport del mundo, jerarquía de la escena, inspector de propiedades, explorador de contenido, jugar dentro del editor), pero es lo bastante pequeño para funcionar con comodidad en equipos con **1 GB de RAM** y gráficos integrados.
+Sigue el flujo de trabajo clásico estilo Unreal (viewport, jerarquía, panel de detalles, explorador de contenido, jugar en el editor) y suma un renderizador HDR moderno, animación esquelética, importación glTF/FBX y un mundo procedural infinito, sin dejar de funcionar en equipos con **1 GB de RAM** y gráficos integrados gracias a los presets de calidad.
 
-![Editor de Ember, escena 3D](docs/editor-3d.png)
+![Demo The Lost Sanctuary](docs/sanctuary-hud.jpg)
 
-| Edición 2D | Demo 3D en ejecución |
+| Reflejos en el agua | Millones de hojas de césped |
 |---|---|
-| ![Editor 2D](docs/editor-2d.png) | ![Juego 3D](docs/game-3d.png) |
+| ![Estanque](docs/sanctuary-pond.jpg) | ![Césped](docs/sanctuary-grass.jpg) |
+
+![Editor](docs/editor-sanctuary.jpg)
 
 ## Características
 
-**Runtime**
-- Renderizador forward: iluminación Blinn-Phong, sol direccional con sombras suaves (PCF), hasta 8 luces puntuales, cielo procedural, niebla, texturas con repetición, materiales emisivos y sin iluminación
-- Renderizador de sprites 2D por lotes (miles de sprites en una sola llamada de dibujo), filtrado pixel art, recortes UV para sprite sheets, orden de dibujo
-- Mallas primitivas (cubo, esfera, cilindro, plano, quad) y cargador de `.obj`
-- Sistema Entidad-Componente basado en [EnTT](https://github.com/skypjack/entt)
-- Física: cuerpos estáticos / dinámicos / cinemáticos, colisionadores de caja y esfera, triggers, gravedad, rebote, fricción, bloqueo 2D, paso fijo a 60 Hz
-- Scripts nativos en C++ con `OnCreate`, `OnUpdate`, `OnCollision` y `OnTrigger`
-- Audio (WAV / MP3 / OGG / FLAC) con miniaudio
-- Escenas en JSON legible
+**Renderizado**
+- Renderizador forward HDR con materiales PBR (metal/rugosidad, normal maps, mapas ORM, emisivos)
+- Sombras en cascada (1-4 cascadas, PCF suave), luces puntuales, cielo procedural con nubes
+- Niebla por altura con dispersión del sol, rayos de luz (god rays), bloom, tonemapping ACES, corrección de color, viñeta
+- Agua con reflejos en espacio de pantalla, refracción, absorción por profundidad y olas animadas
+- Decals proyectados (musgo, hojas caídas, charcos mojados)
+- Texturizado triplanar "en espacio del mundo" y musgo automático en caras superiores: sin estiramiento en bloques escalados
+- Instancing automático (mallas y materiales iguales se dibujan en una sola llamada) y frustum culling
+- Escala de resolución 25-200 % con reescalado bilineal, con nitidez (estilo FSR, contrast-adaptive sharpening) o nearest; FXAA
+- Presets de calidad: Bajo (1 GB / GPU integrada), Medio, Alto, Ultra, y cada opción por separado
+- Renderizador de sprites 2D por lotes para juegos pixel art
+
+**Animación e importación**
+- glTF 2.0 (`.gltf` / `.glb`), la exportación estándar de Blender
+- FBX (`.fbx`): personajes y animaciones de Mixamo, Maya, 3ds Max, Blender
+- Mallas estáticas OBJ
+- Animación esquelética con transiciones suaves, velocidad, bucle y eliminación de root motion ("en el sitio")
+- Visor de animaciones en el editor: lista de clips, reproducir/pausar, línea de tiempo, velocidad, vista previa mientras editas
+
+**Mundo procedural**
+- Terreno infinito por bloques generado en un hilo aparte, 3 niveles de detalle con faldones
+- Mezcla de texturas por pendiente/altura/ruido (césped, tierra, roca, musgo)
+- Césped en GPU: de cientos de miles a millones de hojas movidas por el viento, anillos de LOD, con sombras
+- Árboles de jungla procedurales (raíces tabulares, ramas, copas de hojas, 3 LODs), arbustos, helechos, lianas colgantes, rocas
+- Distribución automática de vegetación y rocas, zonas aplanadas para construcciones y estanques
+- Arquitectura procedural: arcos y escaleras
+
+**Jugabilidad**
+- Entidad-Componente-Sistema ([EnTT](https://github.com/skypjack/entt)), escenas en JSON
+- Física: cuerpos dinámicos/estáticos/cinemáticos, colisionadores de caja y esfera, triggers, colisión con el terreno, subida automática de escalones
+- Scripts en C++ y comportamientos listos: controlador en tercera persona, cámara orbital, fauna que deambula, coleccionables, triggers de misión, luces parpadeantes, controlador de plataformas 2D
+- HUD en el juego (título y objetivo de la misión, brújula) y menú de pausa con opciones gráficas guardadas en `settings.json`
+- Audio (WAV / MP3 / OGG / FLAC)
 
 **Editor**
-- Paneles acoplables: Viewport, Jerarquía, Inspector, Mundo, Contenido, Consola, Estadísticas
-- Gizmos para mover / rotar / escalar con ajuste a cuadrícula (mantén Ctrl), selección con clic, enfocar la selección
-- Cámara libre para 3D y cámara de paneo / zoom para 2D, con cambio en un clic
-- Play / Pausa / Stop dentro del editor; la escena se restaura al detener
-- Deshacer / rehacer en cada cambio, duplicar, borrar, agregar / quitar componentes
-- Arrastrar texturas y sonidos del explorador de contenido a los campos del Inspector
-- Estadísticas en vivo: FPS, llamadas de dibujo, triángulos, sprites y RAM frente a un presupuesto de 1 GB
+- Paneles acoplables: Viewport, Jerarquía, Inspector, Mundo, Gráficos, Contenido, Consola, Animación, Estadísticas
+- Gizmos (mover/rotar/escalar con ajuste), selección con clic, enfocar, deshacer/rehacer, duplicar
+- Arrastra un `.glb` / `.fbx` del explorador de contenido al viewport para colocarlo (escala automática y Animator incluido)
+- Menú Create con Terreno, Agua, Árboles, Rocas, Helechos, Lianas, Arcos, Escaleras, Decals, Luces...
+- Play/Pausa/Stop dentro del editor
+
+## La demo: "The Lost Sanctuary"
+
+El patio de un templo cubierto por la jungla: un explorador animado en tercera persona, un estanque con reflejos, arcadas y ruinas con musgo, braseros, un zorro que deambula, jungla procedural alrededor y cinco reliquias para recoger.
+
+Controles: `WASD` moverse · `Shift` correr · `Espacio` saltar · ratón para mirar · rueda para zoom · `Esc` menú y opciones gráficas · `F11` pantalla completa · `F3` contador de FPS.
 
 ## Requisitos
 
-| | Mínimo |
-|---|---|
-| RAM | 1 GB (el núcleo del motor usa ~5 MB; el editor suele usar 100–160 MB contando el driver gráfico) |
-| GPU | Cualquier GPU con OpenGL 3.3 (Intel HD 2000+, GeForce serie 8+, Radeon HD 2000+) |
-| SO | Windows 10/11, Linux, macOS 10.13+ |
-| Herramientas | CMake 3.20+, compilador C++17 (MSVC 2019+, GCC 9+, Clang 10+), Git |
+| | Mínimo (preset Bajo) | Recomendado (Alto/Ultra) |
+|---|---|---|
+| RAM | 1 GB | 4 GB |
+| GPU | OpenGL 3.3 (Intel HD 4000 o más nueva) | Cualquier GPU dedicada de los últimos ~8 años |
+| SO | Windows 10/11, Linux, macOS 10.13+ | |
 
-CMake descarga automáticamente todas las bibliotecas externas al configurar el proyecto.
+El núcleo del motor usa unos pocos MB; la mayor parte de la memoria se va en texturas, el mundo procedural y el driver gráfico.
 
-## Compilar
+## Descarga (Windows)
+
+Descarga la última release, descomprímela y abre **Lost Sanctuary.exe** (la demo) o **Ember Editor.exe**. Windows puede mostrar "Windows protegió tu PC" con programas sin firmar: haz clic en *Más información → Ejecutar de todas formas*.
+
+## Compilar desde el código
 
 ```bash
 git clone https://github.com/js3rr4n0/EG.git
@@ -52,95 +85,58 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release -j
 ```
 
-En Linux, instala primero las cabeceras de ventanas:
+En Linux se necesitan `libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl-dev`. En Windows puedes abrir la carpeta en Visual Studio. Los binarios de Windows también se pueden compilar desde Linux con `-DCMAKE_TOOLCHAIN_FILE=cmake/mingw-w64.cmake`.
 
 ```bash
-sudo apt install build-essential cmake git libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl-dev
+./build/ember_player                                   # The Lost Sanctuary
+./build/ember_player scenes/demo2d.scene.json          # demo de plataformas 2D
+./build/ember_editor                                   # editor
+ctest --test-dir build                                 # pruebas del motor sin ventana
 ```
 
-En Windows también puedes abrir la carpeta directamente en Visual Studio (Archivo → Abrir → Carpeta) y elegir `ember_editor` como elemento de inicio.
+## Importar desde Blender y Mixamo
 
-### Ejecutar
+- **Blender**: *File → Export → glTF 2.0 (.glb)*. Pon el archivo en `assets/models/` y arrástralo al viewport.
+- **Mixamo**: descarga personajes/animaciones como *FBX Binary* y ponlos en `assets/models/`. Ember convierte unidades (cm → m) y ejes automáticamente. Marca *In Place* en el Animator para que el personaje no se desplace solo.
+- Los nombres de los clips se buscan sin distinguir mayúsculas y por coincidencia parcial: un script que pide `"Walk"` encuentra `"mixamo.com|Walking"`.
 
-```bash
-./build/ember_editor                                 # abre la demo 3D
-./build/ember_editor scenes/demo2d.scene.json        # abre la demo 2D
-./build/ember_player scenes/demo3d.scene.json        # ejecuta una escena como juego independiente
-ctest --test-dir build                               # pruebas del motor sin ventana
-```
+## Programar la jugabilidad
 
-En Windows los ejecutables quedan en `build\Release\`.
-
-## Controles del editor
-
-| Acción | Entrada |
-|---|---|
-| Volar (3D) | Mantén clic derecho + `W A S D`, `Q`/`E` bajar/subir, `Shift` más rápido |
-| Paneo / zoom | Arrastrar con clic central / rueda del ratón (en 2D también con clic derecho) |
-| Seleccionar | Clic izquierdo en el viewport o en la Jerarquía |
-| Mover / rotar / escalar | `W` / `E` / `R` (mantén `Ctrl` para ajustar) |
-| Enfocar selección | `F` o doble clic en la Jerarquía |
-| Duplicar / borrar | `Ctrl+D` / `Supr` |
-| Deshacer / rehacer | `Ctrl+Z` / `Ctrl+Y` |
-| Guardar / abrir | `Ctrl+S` / `Ctrl+O` |
-| Jugar / detener | `Ctrl+P` o el botón de la barra |
-| Ayuda | `F1` |
-
-**Juegos de demostración:** en la demo 3D muévete con `WASD`, salta con `Espacio`, empuja las cajas y recoge todas las monedas. En la demo 2D corre con `A`/`D` y salta con `Espacio`.
-
-## Crear un juego
-
-1. **Arma el nivel** en el editor: menú *Create* → cubos, sprites, luces, cámaras. Agrega un *Rigid Body* y un *Collider* a todo lo que deba chocar.
-2. **Escribe el comportamiento** como una clase C++ en `game/` (cualquier `.cpp` ahí se compila automáticamente):
+Cualquier `.cpp` en `game/` se compila automáticamente; cada `EMBER_SCRIPT` aparece en el menú *Script* del Inspector.
 
 ```cpp
 #include <ember/Ember.h>
 using namespace ember;
 
-class Enemy : public Script {
+class Torch : public Script {
 public:
-    float speed = 3.0f;
-    void OnUpdate(float dt) override {
-        Entity player = World().FindByName("Player");
-        if (!player) return;
-        glm::vec3 dir = player.Transform().position - Transform().position;
-        Transform().position += glm::normalize(dir) * speed * dt;
-    }
-    void OnCollision(Entity other) override {
-        if (other.Get<TagComponent>().tag == "Player") Audio::Play("sounds/jump.wav");
+    void OnTrigger(Entity other) override {
+        if (other.Get<TagComponent>().tag == "Player") {
+            Get<PointLightComponent>().intensity = 4.0f;
+            World().hudObjective = "El camino está iluminado";
+        }
     }
 };
-EMBER_SCRIPT(Enemy)
+EMBER_SCRIPT(Torch)
 ```
-
-3. Vuelve a compilar. `Enemy` aparece en el menú *Script* del Inspector. Asígnalo y presiona **Play**.
-4. Distribúyelo: copia `ember_player` junto con la carpeta `assets/` y ejecútalo con la ruta de tu escena.
 
 ## Estructura del proyecto
 
 ```
-engine/      Biblioteca del motor (render, escena ECS, física, audio, entrada, serialización)
-editor/      Editor visual (Dear ImGui + ImGuizmo)
-player/      Runtime independiente que ejecuta un archivo de escena
-game/        Tus scripts de juego (incluye los de las demos)
-assets/      Escenas, texturas, sonidos, modelos
-tests/       Pruebas del motor sin ventana
-tools/       Scripts que generan el arte, sonidos y escenas de las demos
+engine/   render, shaders, escena ECS, física, terreno, mallas procedurales, importación, animación, audio
+editor/   editor visual (Dear ImGui + ImGuizmo)
+player/   runtime del juego con HUD y menú de opciones
+game/     scripts de jugabilidad (aventura + plataformas)
+assets/   escenas, texturas, modelos, sonidos, fuentes
+tools/    generadores de cada textura, modelo y escena procedural de las demos
+tests/    pruebas del motor sin ventana
 ```
 
-## Hoja de ruta
+## Créditos
 
-- Jerarquía padre / hijo
-- Animación esquelética e importación glTF
-- Animaciones de sprites y pintado de tilemaps
-- Scripts en Lua con recarga en caliente
-- Sistemas de partículas
-- Exportar la carpeta del juego en un clic
-
-## Hecho con
-
-[GLFW](https://www.glfw.org) · [glad](https://github.com/Dav1dde/glad) · [GLM](https://github.com/g-truc/glm) · [EnTT](https://github.com/skypjack/entt) · [Dear ImGui](https://github.com/ocornut/imgui) · [ImGuizmo](https://github.com/CedricGuillemet/ImGuizmo) · [miniaudio](https://miniaud.io) · [stb_image](https://github.com/nothings/stb) · [nlohmann/json](https://github.com/nlohmann/json)
+Hecho con [GLFW](https://www.glfw.org), [glad](https://github.com/Dav1dde/glad), [GLM](https://github.com/g-truc/glm), [EnTT](https://github.com/skypjack/entt), [Dear ImGui](https://github.com/ocornut/imgui), [ImGuizmo](https://github.com/CedricGuillemet/ImGuizmo), [cgltf](https://github.com/jkuhlmann/cgltf), [ufbx](https://github.com/ufbx/ufbx), [miniaudio](https://miniaud.io), [stb](https://github.com/nothings/stb), [nlohmann/json](https://github.com/nlohmann/json).
+Fuentes: Roboto y Montserrat (SIL Open Font License). Modelo del zorro: ver `assets/models/CREDITS.txt`.
 
 ## Licencia
 
-MIT — ver [LICENSE](LICENSE).
+MIT - ver [LICENSE](LICENSE).

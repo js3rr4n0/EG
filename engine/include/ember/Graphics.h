@@ -9,9 +9,15 @@
 
 namespace ember {
 
+// True once an OpenGL context exists (headless tools/tests can still use scenes and physics).
+bool GpuReady();
+void SetGpuReady(bool ready);
+
 class Shader {
 public:
-    Shader(const char* vertexSrc, const char* fragmentSrc, const char* name = "shader");
+    // `defines` is a list of macro names injected after #version (shader variants).
+    Shader(const std::string& vertexSrc, const std::string& fragmentSrc, const char* name = "shader",
+           const std::vector<std::string>& defines = {});
     ~Shader();
     void Bind() const;
     void Set(const char* name, int v);
@@ -20,10 +26,15 @@ public:
     void Set(const char* name, const glm::vec3& v);
     void Set(const char* name, const glm::vec4& v);
     void Set(const char* name, const glm::mat4& v);
+    void SetArray(const char* name, const glm::mat4* v, int count);
+    void SetArray(const char* name, const glm::vec4* v, int count);
+    void SetArray(const char* name, const float* v, int count);
     uint32_t Id() const { return m_id; }
+    bool Valid() const { return m_ok; }
 private:
     int Loc(const char* name);
     uint32_t m_id = 0;
+    bool m_ok = true;
     std::unordered_map<std::string, int> m_locs;
 };
 
@@ -33,29 +44,49 @@ struct Vertex {
     glm::vec2 uv;
 };
 
+// Per-instance data streamed to the GPU (model matrix + free tint/params).
+struct InstanceData {
+    glm::mat4 model{1.0f};
+    glm::vec4 tint{1.0f};
+};
+
 class Mesh {
 public:
-    Mesh(const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices);
+    Mesh(const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices,
+         const std::vector<glm::u16vec4>* joints = nullptr, const std::vector<glm::vec4>* weights = nullptr);
     ~Mesh();
-    void Draw() const;
+    // Draws `count` instances whose data was uploaded with UploadInstances().
+    void DrawInstanced(int count) const;
+    static void UploadInstances(const InstanceData* data, int count);
     uint32_t IndexCount() const { return m_count; }
+    bool Skinned() const { return m_skinned; }
     glm::vec3 boundsMin{0}, boundsMax{0};
+    float boundsRadius = 0.0f;     // radius around bounds center
 private:
-    uint32_t m_vao = 0, m_vbo = 0, m_ibo = 0, m_count = 0;
+    uint32_t m_vao = 0, m_vbo = 0, m_ibo = 0, m_skinVbo = 0, m_count = 0;
+    bool m_skinned = false;
 };
+
+enum class TextureFormat { RGBA8, RGBA16F, RG16F, R32F, RG32F, Depth };
 
 class Texture {
 public:
-    Texture(int width, int height, const uint8_t* rgba, bool pixelArt = false);
+    Texture(int width, int height, const uint8_t* rgba, bool pixelArt = false, bool srgbIgnored = false);
+    // Empty / float texture (render targets, data textures).
+    Texture(int width, int height, TextureFormat format, bool linear = true, const void* data = nullptr);
     ~Texture();
     static std::shared_ptr<Texture> Load(const std::string& path, bool pixelArt = false);
+    static std::shared_ptr<Texture> LoadFromMemory(const uint8_t* bytes, size_t size, const std::string& debugName);
     void Bind(int slot = 0) const;
+    void Update(const void* data);   // same size/format
     uint32_t Id() const { return m_id; }
     int Width() const { return m_w; }
     int Height() const { return m_h; }
+    bool hasAlpha = false;
 private:
     uint32_t m_id = 0;
     int m_w = 0, m_h = 0;
+    TextureFormat m_format = TextureFormat::RGBA8;
 };
 
 // Off-screen render target (colour + depth). Used by the editor viewport.
@@ -67,6 +98,7 @@ public:
     void Bind() const;
     static void BindDefault(int width, int height);
     uint32_t ColorTexture() const { return m_color; }
+    uint32_t Id() const { return m_fbo; }
     int Width() const { return m_w; }
     int Height() const { return m_h; }
 private:
@@ -76,7 +108,27 @@ private:
     int m_w, m_h;
 };
 
-// Depth-only target for the directional light's shadow map.
+// Generic render target: N colour attachments of a format + optional sampleable depth texture.
+class RenderTarget {
+public:
+    RenderTarget(int w, int h, TextureFormat color, bool depth, bool linear = true);
+    ~RenderTarget();
+    void Resize(int w, int h);
+    void Bind() const;
+    uint32_t Fbo() const { return m_fbo; }
+    uint32_t Color() const { return m_color; }
+    uint32_t Depth() const { return m_depth; }
+    int Width() const { return m_w; }
+    int Height() const { return m_h; }
+private:
+    void Create();
+    void Destroy();
+    uint32_t m_fbo = 0, m_color = 0, m_depth = 0;
+    int m_w, m_h;
+    TextureFormat m_format;
+    bool m_hasDepth, m_linear;
+};
+
 class ShadowMap {
 public:
     explicit ShadowMap(int size);
@@ -87,17 +139,6 @@ public:
 private:
     uint32_t m_fbo = 0, m_depth = 0;
     int m_size;
-};
-
-// Built-in assets (primitive meshes, white texture) and caches.
-class Assets {
-public:
-    static void Init();
-    static void Shutdown();
-    static Mesh* GetMesh(const std::string& name);   // "Cube", "Sphere", "Plane", "Quad", "Cylinder"
-    static const std::vector<std::string>& MeshNames();
-    static std::shared_ptr<Texture> GetTexture(const std::string& path, bool pixelArt = false);
-    static Texture* White();
 };
 
 } // namespace ember

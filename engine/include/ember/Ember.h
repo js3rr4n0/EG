@@ -3,6 +3,11 @@
 #include "ember/Core.h"
 #include "ember/Window.h"
 #include "ember/Graphics.h"
+#include "ember/Assets.h"
+#include "ember/Model.h"
+#include "ember/Noise.h"
+#include "ember/Procedural.h"
+#include "ember/Terrain.h"
 #include "ember/Renderer.h"
 #include "ember/Components.h"
 #include "ember/Scene.h"
@@ -11,5 +16,5 @@
 #include "ember/Serializer.h"
 
 namespace ember {
-constexpr const char* kVersion = "1.0.0";
+constexpr const char* kVersion = "2.0.0";
 }

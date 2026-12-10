@@ -27,6 +27,8 @@ public:
     void SwapBuffers();
     void SetTitle(const std::string& title);
     void SetVSync(bool on);
+    void SetFullscreen(bool on);
+    bool Fullscreen() const { return m_fullscreen; }
 
     int Width() const;
     int Height() const;
@@ -35,6 +37,8 @@ public:
 
 private:
     GLFWwindow* m_window = nullptr;
+    bool m_fullscreen = false;
+    int m_savedX = 100, m_savedY = 100, m_savedW = 1280, m_savedH = 720;
 };
 
 // Keys use GLFW key codes so games can write Key::W etc.
@@ -68,6 +72,9 @@ public:
     // When false, game input is ignored (e.g. editor viewport not focused).
     static void SetEnabled(bool enabled);
     static bool Enabled();
+    // Hide + capture the mouse for mouse-look (third/first person games).
+    static void SetCursorLocked(bool locked);
+    static bool CursorLocked();
 };
 
 } // namespace ember

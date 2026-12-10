@@ -1,5 +1,6 @@
 #include "ember/Window.h"
 #include "ember/Core.h"
+#include "ember/Graphics.h"
 
 #include <glad/gl.h>
 #include <GLFW/glfw3.h>
@@ -27,6 +28,7 @@ Window::Window(const WindowConfig& cfg) {
     glfwMakeContextCurrent(m_window);
     if (!gladLoadGL(glfwGetProcAddress)) { EMBER_ERROR("Failed to load OpenGL"); std::exit(1); }
     SetVSync(cfg.vsync);
+    SetGpuReady(true);
     EMBER_INFO("OpenGL %s | %s", (const char*)glGetString(GL_VERSION), (const char*)glGetString(GL_RENDERER));
     Input::Attach(this);
 }
@@ -42,6 +44,19 @@ void Window::PollEvents() { glfwPollEvents(); }
 void Window::SwapBuffers() { glfwSwapBuffers(m_window); }
 void Window::SetTitle(const std::string& t) { glfwSetWindowTitle(m_window, t.c_str()); }
 void Window::SetVSync(bool on) { glfwSwapInterval(on ? 1 : 0); }
+void Window::SetFullscreen(bool on) {
+    if (on == m_fullscreen) return;
+    if (on) {
+        glfwGetWindowPos(m_window, &m_savedX, &m_savedY);
+        glfwGetWindowSize(m_window, &m_savedW, &m_savedH);
+        GLFWmonitor* mon = glfwGetPrimaryMonitor();
+        const GLFWvidmode* mode = glfwGetVideoMode(mon);
+        glfwSetWindowMonitor(m_window, mon, 0, 0, mode->width, mode->height, mode->refreshRate);
+    } else {
+        glfwSetWindowMonitor(m_window, nullptr, m_savedX, m_savedY, m_savedW, m_savedH, 0);
+    }
+    m_fullscreen = on;
+}
 int Window::Width() const { int w, h; glfwGetFramebufferSize(m_window, &w, &h); return w; }
 int Window::Height() const { int w, h; glfwGetFramebufferSize(m_window, &w, &h); return h; }
 float Window::Time() const { return (float)glfwGetTime(); }
@@ -91,6 +106,15 @@ float Input::AxisVertical() {
     return (KeyDown(Key::W) || KeyDown(Key::Up) ? 1.0f : 0.0f) - (KeyDown(Key::S) || KeyDown(Key::Down) ? 1.0f : 0.0f);
 }
 void Input::SetEnabled(bool e) { g_enabled = e; }
+static bool g_locked = false;
+void Input::SetCursorLocked(bool l) {
+    g_locked = l;
+    if (g_input) {
+        glfwSetInputMode(g_input, GLFW_CURSOR, l ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL);
+        if (l && glfwRawMouseMotionSupported()) glfwSetInputMode(g_input, GLFW_RAW_MOUSE_MOTION, GLFW_TRUE);
+    }
+}
+bool Input::CursorLocked() { return g_locked; }
 bool Input::Enabled() { return g_enabled; }
 
 } // namespace ember

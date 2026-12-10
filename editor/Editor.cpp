@@ -167,9 +167,7 @@ Editor::Editor(Window& window, std::string startScene) : m_window(window) {
     if (startScene.empty() || !SceneSerializer::Load(*m_scene, startScene)) NewScene();
     else m_scenePath = startScene;
     if (m_scene->FindByName("Player")) Select(m_scene->FindByName("Player"));
-    bool is2D = false;
-    if (Entity cam = m_scene->PrimaryCamera()) is2D = cam.Get<CameraComponent>().orthographic;
-    m_camera.mode2D = is2D;
+    CameraFromScene();
     Snapshot();
     SetTitle();
 }
@@ -231,6 +229,8 @@ void Editor::Frame(float dt) {
     DrawContentBrowser();
     DrawConsole();
     DrawStats();
+    DrawGraphics();
+    DrawAnimation();
     DrawPopups();
     TrackEdits();
 
@@ -244,6 +244,18 @@ void Editor::Frame(float dt) {
 void Editor::SetTitle() {
     std::string name = m_scenePath.empty() ? "Untitled" : fs::path(m_scenePath).filename().string();
     m_window.SetTitle("Ember Editor - " + name + (m_dirty ? " *" : "") + (m_state == State::Play ? "  [PLAYING]" : ""));
+}
+
+void Editor::CameraFromScene() {
+    Entity cam = m_scene->PrimaryCamera();
+    if (!cam) return;
+    auto& c = cam.Get<CameraComponent>();
+    m_camera.mode2D = c.orthographic;
+    auto& t = cam.Transform();
+    if (c.orthographic) { m_camera.center2D = glm::vec2(t.position); m_camera.orthoSize = c.orthoSize * 1.4f; return; }
+    m_camera.position = t.position + glm::vec3(0, 1.5f, 0);
+    m_camera.yaw = -t.rotation.y;
+    m_camera.pitch = t.rotation.x - 6.0f;
 }
 
 Entity Editor::Selected() { return m_selectedId ? m_scene->FindByID(m_selectedId) : Entity(); }
@@ -315,12 +327,26 @@ void Editor::DrawDockspace() {
         ImGui::DockBuilderDockWindow("Stats", leftBottom);
         ImGui::DockBuilderDockWindow("Inspector", right);
         ImGui::DockBuilderDockWindow("World", right);
+        ImGui::DockBuilderDockWindow("Graphics", right);
         ImGui::DockBuilderDockWindow("Content", bottom);
         ImGui::DockBuilderDockWindow("Console", bottom);
+        ImGui::DockBuilderDockWindow("Animation", bottom);
         ImGui::DockBuilderFinish(id);
     }
     ImGui::DockSpace(id, {0, 0}, ImGuiDockNodeFlags_None);
     ImGui::End();
+}
+
+void Editor::DrawCreateItems() {
+    const char* groups[][9] = {
+        {"Basic", "Empty", "Cube", "Sphere", "Cylinder", "Plane", "Arch", "Stairs", nullptr},
+        {"Nature", "Terrain", "Water", "Tree", "Bush", "Rock", "Fern", "Vines", nullptr},
+        {"Other", "Sprite", "Camera", "Point Light", "Decal", nullptr},
+    };
+    for (auto& g : groups) {
+        ImGui::SeparatorText(g[0]);
+        for (int i = 1; i < 9 && g[i]; ++i) if (ImGui::MenuItem(g[i])) CreatePrimitive(g[i]);
+    }
 }
 
 void Editor::DrawMenuBar() {
@@ -345,14 +371,14 @@ void Editor::DrawMenuBar() {
         ImGui::EndMenu();
     }
     if (ImGui::BeginMenu("Create")) {
-        for (auto* k : {"Empty", "Cube", "Sphere", "Cylinder", "Plane", "Sprite", "Camera", "Point Light"})
-            if (ImGui::MenuItem(k)) CreatePrimitive(k);
+        DrawCreateItems();
         ImGui::EndMenu();
     }
     if (ImGui::BeginMenu("View")) {
         ImGui::MenuItem("Show Colliders", nullptr, &m_showColliders);
         ImGui::MenuItem("Show Grid", nullptr, &m_showGrid);
         ImGui::MenuItem("2D Mode", nullptr, &m_camera.mode2D);
+        ImGui::MenuItem("Preview Animations", nullptr, &m_previewAnimation);
         if (ImGui::MenuItem("Reset Layout")) m_firstLayout = true;
         ImGui::EndMenu();
     }
@@ -449,6 +475,7 @@ void Editor::DrawViewport(float dt) {
     // --- update + render ---
     Input::SetEnabled(m_state == State::Play && m_viewportFocused);
     if (m_state == State::Play) m_scene->Update(dt);
+    else if (m_previewAnimation) m_scene->AnimatePreview(dt);
 
     RenderCamera cam;
     if (m_state == State::Play) cam = m_scene->CameraFor(m_scene->PrimaryCamera(), fbw, fbh);
@@ -472,6 +499,8 @@ void Editor::DrawViewport(float dt) {
         if (auto* p = ImGui::AcceptDragDropPayload("EMBER_ASSET")) {
             std::string path = (const char*)p->Data;
             if (path.find(".scene.json") != std::string::npos && m_state == State::Edit) OpenScene(path);
+            else if (m_state == State::Edit && (path.find(".glb") != std::string::npos || path.find(".gltf") != std::string::npos ||
+                                                path.find(".fbx") != std::string::npos || path.find(".obj") != std::string::npos)) SpawnModel(path);
         }
         ImGui::EndDragDropTarget();
     }
@@ -554,7 +583,7 @@ void Editor::DrawEditorOverlays() {
 
 bool Editor::LocalBounds(Entity e, glm::vec3& mn, glm::vec3& mx) {
     if (auto* mr = e.TryGet<MeshRendererComponent>()) {
-        Mesh* m = Assets::GetMesh(mr->mesh);
+        Model* m = Assets::GetModel(mr->mesh);
         if (!m) return false;
         mn = m->boundsMin; mx = m->boundsMax;
         if (mx.y - mn.y < 0.02f) { mn.y -= 0.01f; mx.y += 0.01f; }
@@ -630,8 +659,7 @@ void Editor::DrawHierarchy() {
     if (ImGui::IsWindowHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGui::IsAnyItemHovered()) Select({});
     if (ImGui::BeginPopupContextWindow("##create", ImGuiPopupFlags_MouseButtonRight | ImGuiPopupFlags_NoOpenOverItems)) {
         ImGui::TextDisabled("Create");
-        for (auto* k : {"Empty", "Cube", "Sphere", "Cylinder", "Plane", "Sprite", "Camera", "Point Light"})
-            if (ImGui::MenuItem(k)) CreatePrimitive(k);
+        DrawCreateItems();
         ImGui::EndPopup();
     }
     ImGui::EndChild();
@@ -696,24 +724,106 @@ void Editor::DrawInspector() {
         textures = ListAssets("textures", {".png", ".jpg", ".jpeg", ".tga", ".bmp"});
         sounds = ListAssets("sounds", {".wav", ".mp3", ".ogg", ".flac"});
         meshes = Assets::MeshNames();
-        for (auto& m : ListAssets("models", {".obj"})) if (std::find(meshes.begin(), meshes.end(), m) == meshes.end()) meshes.push_back(m);
+        for (auto& m : ListAssets("models", {".obj", ".gltf", ".glb", ".fbx"})) if (std::find(meshes.begin(), meshes.end(), m) == meshes.end()) meshes.push_back(m);
         refresh = 2.0f;
     }
 
     ComponentSection<MeshRendererComponent>(e, "Mesh Renderer", [&](MeshRendererComponent& c) {
-        if (ImGui::BeginCombo("Mesh", c.mesh.c_str())) {
+        if (ImGui::BeginCombo("Mesh", c.mesh.c_str(), ImGuiComboFlags_HeightLarge)) {
             for (auto& m : meshes) if (ImGui::Selectable(m.c_str(), m == c.mesh)) c.mesh = m;
             ImGui::EndCombo();
         }
+        if (ImGui::BeginDragDropTarget()) {
+            if (auto* p = ImGui::AcceptDragDropPayload("EMBER_ASSET")) c.mesh = (const char*)p->Data;
+            ImGui::EndDragDropTarget();
+        }
+        Model* model = Assets::GetModel(c.mesh);
+        bool hasOwn = model && model->materials.size() > 0 && c.mesh != "Cube" && c.mesh != "Sphere" && c.mesh != "Plane" &&
+                      c.mesh != "Quad" && c.mesh != "Cylinder" && c.mesh != "Arch" && c.mesh != "Stairs";
+        if (hasOwn) ImGui::Checkbox("Use Model Materials", &c.useModelMaterials);
         ImGui::ColorEdit4("Color", glm::value_ptr(c.color));
-        AssetCombo("Texture", c.texture, textures);
-        ImGui::DragFloat2("Tiling", glm::value_ptr(c.tiling), 0.05f, 0.01f, 1000.0f);
-        ImGui::SliderFloat("Specular", &c.specular, 0.0f, 2.0f);
-        ImGui::SliderFloat("Shininess", &c.shininess, 1.0f, 256.0f);
-        ImGui::ColorEdit3("Emissive", glm::value_ptr(c.emissive));
+        if (!hasOwn || !c.useModelMaterials) {
+            AssetCombo("Albedo", c.texture, textures);
+            AssetCombo("Normal Map", c.normalMap, textures);
+            AssetCombo("ORM Map", c.ormMap, textures);
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("R = ambient occlusion, G = roughness, B = metallic");
+            ImGui::DragFloat2("Tiling", glm::value_ptr(c.tiling), 0.05f, 0.01f, 1000.0f);
+            ImGui::SliderFloat("Metallic", &c.metallic, 0.0f, 1.0f);
+            ImGui::SliderFloat("Roughness", &c.roughness, 0.02f, 1.0f);
+            ImGui::SliderFloat("Normal Strength", &c.normalStrength, 0.0f, 2.0f);
+            ImGui::Checkbox("World-space (triplanar)", &c.triplanar);
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("Textures follow the world: scaled blocks never look stretched.");
+            if (c.triplanar) ImGui::DragFloat("Texture Scale", &c.triplanarScale, 0.005f, 0.01f, 10.0f);
+            ImGui::SliderFloat("Moss", &c.moss, 0.0f, 1.0f);
+            ImGui::SliderFloat("Alpha Cutoff", &c.alphaCutoff, 0.0f, 1.0f);
+            ImGui::SliderFloat("Wind Sway", &c.wind, 0.0f, 1.0f);
+            ImGui::SliderFloat("Translucency", &c.translucency, 0.0f, 1.0f);
+            ImGui::Checkbox("Double Sided", &c.doubleSided);
+        }
+        ImGui::ColorEdit3("Emissive", glm::value_ptr(c.emissive), ImGuiColorEditFlags_HDR | ImGuiColorEditFlags_Float);
         ImGui::Checkbox("Unlit", &c.unlit);
         ImGui::SameLine();
         ImGui::Checkbox("Cast Shadows", &c.castShadows);
+        if (model && !model->clips.empty() && !e.Has<AnimatorComponent>()) {
+            ImGui::TextColored(ImVec4(1, 0.7f, 0.3f, 1), "This model has %zu animations.", model->clips.size());
+            if (ImGui::Button("Add Animator")) e.Add<AnimatorComponent>();
+        }
+    });
+    ComponentSection<AnimatorComponent>(e, "Animator", [&](AnimatorComponent& c) {
+        Model* model = e.Has<MeshRendererComponent>() ? Assets::GetModel(e.Get<MeshRendererComponent>().mesh) : nullptr;
+        if (!model || model->clips.empty()) { ImGui::TextDisabled("The mesh has no animations."); return; }
+        if (ImGui::BeginCombo("Clip", c.clip.empty() ? model->clips[0].name.c_str() : c.clip.c_str())) {
+            for (auto& clip : model->clips) if (ImGui::Selectable(clip.name.c_str(), clip.name == c.clip)) c.clip = clip.name;
+            ImGui::EndCombo();
+        }
+        ImGui::SliderFloat("Speed", &c.speed, 0.0f, 3.0f);
+        ImGui::SliderFloat("Blend Time", &c.blendTime, 0.0f, 1.0f);
+        ImGui::Checkbox("Loop", &c.loop); ImGui::SameLine();
+        ImGui::Checkbox("Playing", &c.playing); ImGui::SameLine();
+        ImGui::Checkbox("In Place", &c.inPlace);
+        ImGui::TextDisabled("Open Window > Animation to preview and scrub.");
+    });
+    ComponentSection<TerrainComponent>(e, "Terrain (procedural, infinite)", [&](TerrainComponent& c) {
+        int seed = (int)c.seed;
+        if (ImGui::DragInt("Seed", &seed, 1.0f, 0, 1000000)) c.seed = (uint32_t)seed;
+        ImGui::SameLine();
+        if (ImGui::SmallButton("Random")) c.seed = (uint32_t)(rand() % 100000);
+        ImGui::DragFloat("Height", &c.heightScale, 0.1f, 0.0f, 300.0f);
+        ImGui::DragFloat("Frequency", &c.frequency, 0.0001f, 0.0005f, 0.05f, "%.4f");
+        ImGui::SliderInt("Detail (octaves)", &c.octaves, 1, 8);
+        ImGui::SliderInt("View Distance (chunks)", &c.viewChunks, 1, 16);
+        ImGui::SeparatorText("Flat area (buildings)");
+        ImGui::DragFloat2("Flat Center", glm::value_ptr(c.flatCenter), 0.1f);
+        ImGui::DragFloat("Flat Radius", &c.flatRadius, 0.1f, 0.0f, 500.0f);
+        ImGui::DragFloat("Flat Height", &c.flatHeight, 0.05f);
+        ImGui::SeparatorText("Pond");
+        ImGui::DragFloat2("Pond Center", glm::value_ptr(c.pondCenter), 0.1f);
+        ImGui::DragFloat("Pond Radius", &c.pondRadius, 0.1f, 0.0f, 200.0f);
+        ImGui::DragFloat("Pond Depth", &c.pondDepth, 0.05f, 0.0f, 30.0f);
+        ImGui::SeparatorText("Vegetation");
+        ImGui::SliderFloat("Grass", &c.grassDensity, 0.0f, 1.0f);
+        ImGui::SliderFloat("Trees", &c.treeDensity, 0.0f, 1.0f);
+        ImGui::SliderFloat("Rocks", &c.rockDensity, 0.0f, 1.0f);
+        ImGui::SliderFloat("Ferns", &c.fernDensity, 0.0f, 1.0f);
+        ImGui::SliderFloat("Bushes", &c.bushDensity, 0.0f, 1.0f);
+        ImGui::ColorEdit3("Grass Base", glm::value_ptr(c.grassColorBase));
+        ImGui::ColorEdit3("Grass Tip", glm::value_ptr(c.grassColorTip));
+        ImGui::SliderFloat("Grass Height", &c.grassHeight, 0.1f, 2.0f);
+        ImGui::ColorEdit3("Tint", glm::value_ptr(c.tint));
+        if (auto* t = m_scene->Terrain()) ImGui::TextDisabled("%d chunks loaded, %zu plants/rocks", t->ChunksLoaded(), t->FoliageInstances());
+    });
+    ComponentSection<WaterComponent>(e, "Water", [](WaterComponent& c) {
+        ImGui::ColorEdit3("Shallow", glm::value_ptr(c.shallowColor));
+        ImGui::ColorEdit3("Deep", glm::value_ptr(c.deepColor));
+        ImGui::DragFloat("Clarity (m)", &c.clarity, 0.05f, 0.05f, 50.0f);
+        ImGui::SliderFloat("Waves", &c.waveStrength, 0.0f, 3.0f);
+    });
+    ComponentSection<DecalComponent>(e, "Decal", [&](DecalComponent& c) {
+        AssetCombo("Texture", c.texture, textures);
+        ImGui::ColorEdit4("Color", glm::value_ptr(c.color));
+        ImGui::SliderFloat("Roughness", &c.roughness, 0.0f, 1.0f);
+        ImGui::SliderFloat("Wetness (puddle)", &c.wetness, 0.0f, 1.0f);
+        ImGui::TextDisabled("Projects down the box's local Y axis.");
     });
     ComponentSection<SpriteRendererComponent>(e, "Sprite Renderer", [&](SpriteRendererComponent& c) {
         ImGui::ColorEdit4("Color", glm::value_ptr(c.color));
@@ -748,6 +858,8 @@ void Editor::DrawInspector() {
         ImGui::SliderFloat("Friction", &c.friction, 0.0f, 1.0f);
         ImGui::DragFloat("Drag", &c.linearDrag, 0.01f, 0.0f, 50.0f);
         ImGui::Checkbox("Lock Z (2D)", &c.lockZ);
+        ImGui::DragFloat("Step Height", &c.stepHeight, 0.01f, 0.0f, 1.0f);
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Characters climb ledges/stairs up to this height automatically.");
     });
     ComponentSection<BoxColliderComponent>(e, "Box Collider", [](BoxColliderComponent& c) {
         ImGui::DragFloat3("Half Size", glm::value_ptr(c.halfExtents), 0.01f, 0.0f, 1000.0f);
@@ -795,6 +907,10 @@ void Editor::DrawInspector() {
         item("Sphere Collider", e.Has<SphereColliderComponent>(), [&] { e.Add<SphereColliderComponent>(); });
         item("Script", e.Has<ScriptComponent>(), [&] { e.Add<ScriptComponent>(); });
         item("Audio Source", e.Has<AudioSourceComponent>(), [&] { e.Add<AudioSourceComponent>(); });
+        item("Animator", e.Has<AnimatorComponent>(), [&] { e.Add<AnimatorComponent>(); });
+        item("Terrain", e.Has<TerrainComponent>(), [&] { e.Add<TerrainComponent>(); });
+        item("Water", e.Has<WaterComponent>(), [&] { e.Add<WaterComponent>(); });
+        item("Decal", e.Has<DecalComponent>(), [&] { e.Add<DecalComponent>(); });
         ImGui::EndPopup();
     }
     ImGui::PopItemWidth();
@@ -821,8 +937,23 @@ void Editor::DrawEnvironment() {
     ImGui::ColorEdit3("Ambient", glm::value_ptr(env.ambient));
     ImGui::Checkbox("Shadows", &env.shadows);
     ImGui::DragFloat("Shadow Distance", &env.shadowDistance, 0.5f, 5.0f, 200.0f);
+    ImGui::SliderFloat("Ambient Intensity", &env.ambientIntensity, 0.0f, 3.0f);
+    ImGui::Checkbox("Clouds", &env.clouds);
+    ImGui::SliderFloat("Wind", &env.windStrength, 0.0f, 3.0f);
     ImGui::SeparatorText("Fog");
     ImGui::SliderFloat("Density", &env.fogDensity, 0.0f, 0.1f, "%.3f");
+    ImGui::SliderFloat("Height Falloff", &env.fogHeightFalloff, 0.0f, 1.0f);
+    ImGui::ColorEdit3("Fog Color", glm::value_ptr(env.fogColor));
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("Black = use the horizon colour");
+    ImGui::SeparatorText("Camera look");
+    ImGui::Combo("Tonemapper", &env.tonemap, "None (2D / flat colours)\0ACES Filmic\0Soft\0");
+    ImGui::SliderFloat("Exposure", &env.exposure, 0.1f, 4.0f);
+    ImGui::SliderFloat("Bloom", &env.bloom, 0.0f, 0.3f);
+    ImGui::SliderFloat("Light Shafts", &env.godRays, 0.0f, 2.0f);
+    ImGui::SliderFloat("Contrast", &env.contrast, 0.5f, 1.5f);
+    ImGui::SliderFloat("Saturation", &env.saturation, 0.0f, 2.0f);
+    ImGui::SliderFloat("Temperature", &env.temperature, -1.0f, 1.0f);
+    ImGui::SliderFloat("Vignette", &env.vignette, 0.0f, 1.0f);
     ImGui::PopItemWidth();
     ImGui::End();
 }
@@ -833,12 +964,12 @@ void Editor::DrawContentBrowser() {
     static float refresh = 0.0f;
     static std::vector<std::string> files;
     if ((refresh -= ImGui::GetIO().DeltaTime) <= 0.0f) {
-        files = ListAssets("", {".scene.json", ".png", ".jpg", ".wav", ".mp3", ".ogg", ".obj"});
+        files = ListAssets("", {".scene.json", ".png", ".jpg", ".wav", ".mp3", ".ogg", ".obj", ".glb", ".gltf", ".fbx"});
         refresh = 2.0f;
     }
     ImGui::TextDisabled("%s", fs::absolute(AssetRoot()).string().c_str());
     ImGui::SameLine();
-    ImGui::TextDisabled("  (double-click a scene to open it, drag textures/sounds onto Inspector fields)");
+    ImGui::TextDisabled("  (double-click: open scene / add model to the level. Drag models into the viewport, textures onto Inspector fields)");
     ImGui::Separator();
     float cell = 92.0f;
     int cols = std::max(1, (int)(ImGui::GetContentRegionAvail().x / cell));
@@ -855,7 +986,8 @@ void Editor::DrawContentBrowser() {
                 else ImGui::Button("IMG", size);
             } else {
                 ImGui::PushStyleColor(ImGuiCol_Button, isScene ? ImVec4(0.45f, 0.25f, 0.1f, 1) : ImVec4(0.18f, 0.25f, 0.35f, 1));
-                ImGui::Button(isScene ? "SCENE" : f.find(".obj") != std::string::npos ? "MESH" : "AUDIO", {size.x + 8, size.y + 6});
+                bool mdl = f.find(".obj") != std::string::npos || f.find(".gl") != std::string::npos || f.find(".fbx") != std::string::npos;
+                ImGui::Button(isScene ? "SCENE" : mdl ? "MODEL" : "AUDIO", {size.x + 8, size.y + 6});
                 ImGui::PopStyleColor();
             }
             if (ImGui::BeginDragDropSource()) {
@@ -864,7 +996,10 @@ void Editor::DrawContentBrowser() {
                 ImGui::EndDragDropSource();
             }
             if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
+                bool isModel = f.find(".glb") != std::string::npos || f.find(".gltf") != std::string::npos ||
+                               f.find(".fbx") != std::string::npos || f.find(".obj") != std::string::npos;
                 if (isScene && m_state == State::Edit) OpenScene(f);
+                else if (isModel && m_state == State::Edit) SpawnModel(f);
                 else if (!isTex && !isScene) Audio::Play(f);
             }
             if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", f.c_str());
@@ -902,6 +1037,9 @@ void Editor::DrawStats() {
     ImGui::Text("Triangles    %u", m_lastStats.triangles);
     ImGui::Text("Sprites      %u", m_lastStats.sprites);
     ImGui::Text("Entities     %zu", m_scene->EntityCount());
+    ImGui::Text("Instances    %u (%u batches)", Renderer::LastStats().instances, Renderer::LastStats().batches);
+    ImGui::Text("Culled       %u", Renderer::LastStats().culled);
+    if (auto* t = m_scene->Terrain()) ImGui::Text("Terrain      %d chunks, %zu plants", t->ChunksLoaded(), t->FoliageInstances());
     ImGui::Spacing();
     ImGui::Text("RAM %.0f MB of 1024 MB budget", mem);
     ImGui::PushStyleColor(ImGuiCol_PlotHistogram, mem < 700 ? ImVec4(0.3f, 0.75f, 0.4f, 1) : ImVec4(0.9f, 0.4f, 0.2f, 1));
@@ -952,6 +1090,99 @@ void Editor::DrawPopups() {
     }
 }
 
+void Editor::DrawGraphics() {
+    ImGui::Begin("Graphics");
+    auto& gs = Renderer::Settings();
+    const char* presets[] = {"Low (1 GB / iGPU)", "Medium", "High", "Ultra", "Custom"};
+    int p = gs.preset;
+    if (ImGui::Combo("Preset", &p, presets, 5) && p < 4) { bool v = gs.vsync; gs = GraphicsSettings::Preset(p); gs.vsync = v; Renderer::ApplySettings(); }
+    bool changed = false;
+    ImGui::SeparatorText("Resolution");
+    changed |= ImGui::SliderFloat("Render Scale", &gs.renderScale, 0.25f, 2.0f, "%.2fx");
+    changed |= ImGui::Combo("Upscaler", &gs.upscaler, "Bilinear\0Sharpened (FSR-style)\0Nearest (pixel art)\0");
+    if (gs.upscaler == 1) changed |= ImGui::SliderFloat("Sharpness", &gs.sharpness, 0.0f, 1.0f);
+    changed |= ImGui::Checkbox("FXAA anti-aliasing", &gs.fxaa);
+    ImGui::SeparatorText("Lighting");
+    changed |= ImGui::Checkbox("Shadows", &gs.shadows);
+    int res = gs.shadowResolution == 512 ? 0 : gs.shadowResolution == 1024 ? 1 : gs.shadowResolution == 2048 ? 2 : 3;
+    if (ImGui::Combo("Shadow Quality", &res, "512\0001024\0002048\0004096\0")) { gs.shadowResolution = 512 << res; changed = true; }
+    changed |= ImGui::SliderInt("Cascades", &gs.shadowCascades, 1, 4);
+    changed |= ImGui::Checkbox("Soft Shadows", &gs.softShadows);
+    changed |= ImGui::Checkbox("Bloom", &gs.bloom);
+    changed |= ImGui::Checkbox("Light Shafts", &gs.godRays);
+    changed |= ImGui::Checkbox("Water Reflections (SSR)", &gs.ssr);
+    ImGui::SeparatorText("World detail");
+    changed |= ImGui::SliderFloat("Grass Density", &gs.grassDensity, 0.0f, 3.0f);
+    changed |= ImGui::SliderFloat("Grass Distance", &gs.grassDistance, 10.0f, 150.0f);
+    changed |= ImGui::SliderFloat("Draw Distance", &gs.drawDistance, 50.0f, 1500.0f);
+    changed |= ImGui::SliderFloat("Detail (LOD bias)", &gs.lodBias, 0.3f, 3.0f);
+    ImGui::SeparatorText("Display");
+    if (ImGui::Checkbox("VSync", &gs.vsync)) m_window.SetVSync(gs.vsync);
+    if (changed) { gs.preset = 4; Renderer::ApplySettings(); }
+    ImGui::End();
+}
+
+void Editor::DrawAnimation() {
+    ImGui::Begin("Animation");
+    Entity e = Selected();
+    MeshRendererComponent* mr = e ? e.TryGet<MeshRendererComponent>() : nullptr;
+    Model* model = mr ? Assets::GetModel(mr->mesh) : nullptr;
+    if (!model || model->clips.empty()) {
+        ImGui::TextDisabled("Select a character or animated model (glTF / GLB / FBX from Blender or Mixamo).");
+        ImGui::End();
+        return;
+    }
+    auto& an = e.GetOrAdd<AnimatorComponent>();
+    ImGui::Checkbox("Preview in editor", &m_previewAnimation);
+    ImGui::SameLine();
+    ImGui::TextDisabled("%s  |  %zu bones  |  %zu clips", fs::path(model->path).filename().string().c_str(), model->nodes.size(), model->clips.size());
+    ImGui::Columns(2, "anim", true);
+    ImGui::SetColumnWidth(0, 220);
+    ImGui::BeginChild("##clips");
+    for (auto& clip : model->clips) {
+        bool sel = (an.clip.empty() && &clip == &model->clips[0]) || clip.name == an.clip;
+        char label[256];
+        std::snprintf(label, sizeof(label), "%s  (%.2fs)", clip.name.c_str(), clip.duration);
+        if (ImGui::Selectable(label, sel)) { an.clip = clip.name; an.playing = true; }
+    }
+    ImGui::EndChild();
+    ImGui::NextColumn();
+    auto info = m_scene->Animation(e);
+    if (ImGui::Button(an.playing ? "Pause" : "Play", {80, 0})) an.playing = !an.playing;
+    ImGui::SameLine();
+    if (ImGui::Button("Restart", {80, 0})) an.time = 0.0f;
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(160);
+    ImGui::SliderFloat("Speed", &an.speed, 0.0f, 3.0f);
+    float t = info.time;
+    ImGui::SetNextItemWidth(-1);
+    if (ImGui::SliderFloat("##time", &t, 0.0f, std::max(info.duration, 0.01f), "%.2f s")) { an.time = t; an.playing = false; }
+    ImGui::Checkbox("Loop", &an.loop); ImGui::SameLine();
+    ImGui::Checkbox("In place (no root motion)", &an.inPlace);
+    ImGui::SliderFloat("Blend Time", &an.blendTime, 0.0f, 1.0f);
+    ImGui::Columns(1);
+    ImGui::End();
+}
+
+Entity Editor::SpawnModel(const std::string& path) {
+    Model* m = Assets::GetModel(path);
+    if (!m) { EMBER_ERROR("Could not import '%s'", path.c_str()); return {}; }
+    Entity e = m_scene->CreateEntity(fs::path(path).stem().string());
+    e.Add<MeshRendererComponent>().mesh = path;
+    glm::vec3 size = m->boundsMax - m->boundsMin;
+    float biggest = std::max(size.x, std::max(size.y, size.z));
+    if (biggest > 20.0f) e.Transform().scale = glm::vec3(2.0f / biggest);   // e.g. centimetre-scale exports
+    glm::vec3 p = m_camera.position + m_camera.Forward() * 6.0f;
+    float ground = 0.0f;
+    if (m_scene->TerrainHeight(p.x, p.z, ground)) p.y = ground; else p.y = 0.0f;
+    e.Transform().position = p;
+    if (!m->clips.empty()) e.Add<AnimatorComponent>();
+    Select(e);
+    Snapshot();
+    EMBER_INFO("Added '%s' (%zu animations)", path.c_str(), m->clips.size());
+    return e;
+}
+
 // ---------------------------------------------------------------- actions ---
 void Editor::NewScene() {
     if (m_state == State::Play) Stop();
@@ -984,7 +1215,7 @@ void Editor::OpenScene(const std::string& path) {
     m_scene = std::move(s);
     m_scenePath = path;
     m_selectedId = 0;
-    if (Entity cam = m_scene->PrimaryCamera()) m_camera.mode2D = cam.Get<CameraComponent>().orthographic;
+    CameraFromScene();
     m_undo.clear(); m_redo.clear();
     Snapshot();
     m_dirty = false;
@@ -1037,6 +1268,34 @@ Entity Editor::CreatePrimitive(const std::string& kind) {
         if (kind == "Sphere") e.Add<SphereColliderComponent>();
         else if (kind == "Plane") { e.Add<BoxColliderComponent>().halfExtents = {0.5f, 0.01f, 0.5f}; e.Transform().scale = {10, 1, 10}; }
         else e.Add<BoxColliderComponent>();
+    } else if (kind == "Arch" || kind == "Stairs") {
+        auto& mr = e.Add<MeshRendererComponent>();
+        mr.mesh = kind;
+        mr.texture = "textures/nature/stone_albedo.png";
+        mr.normalMap = "textures/nature/stone_normal.png";
+        mr.ormMap = "textures/nature/stone_orm.png";
+        mr.triplanar = true;
+        mr.triplanarScale = 0.35f;
+        mr.moss = 0.4f;
+        e.Transform().scale = {4, 4, 1.2f};
+        e.Add<BoxColliderComponent>();
+    } else if (kind == "Tree" || kind == "Bush" || kind == "Rock" || kind == "Fern" || kind == "Vines") {
+        static int counter = 0;
+        int variants = kind == "Tree" || kind == "Rock" ? 6 : 3;
+        e.Add<MeshRendererComponent>().mesh = kind + " " + std::to_string(1 + (counter++ % variants));
+        if (kind == "Rock") e.Add<BoxColliderComponent>().halfExtents = {0.45f, 0.3f, 0.45f};
+        if (kind == "Tree") { auto& b = e.Add<BoxColliderComponent>(); b.halfExtents = {0.5f, 4.0f, 0.5f}; b.offset = {0, 4, 0}; }
+    } else if (kind == "Terrain") {
+        e.Add<TerrainComponent>();
+        e.Transform().position = glm::vec3(0);
+        m_camera.position = {0, 30, 40};
+    } else if (kind == "Water") {
+        e.Add<WaterComponent>();
+        e.Transform().scale = {20, 1, 20};
+    } else if (kind == "Decal") {
+        auto& d = e.Add<DecalComponent>();
+        d.texture = "textures/nature/decal_moss.png";
+        e.Transform().scale = {3, 1, 3};
     } else if (kind == "Sprite") {
         e.Add<SpriteRendererComponent>();
     } else if (kind == "Camera") {

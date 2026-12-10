@@ -34,15 +34,81 @@ struct TransformComponent {
 };
 
 struct MeshRendererComponent {
-    std::string mesh = "Cube";         // built-in name or path to .obj
+    std::string mesh = "Cube";         // built-in / procedural name, or a .gltf/.glb/.fbx/.obj path
     glm::vec4 color{1.0f};
-    std::string texture;               // path relative to assets/
+    std::string texture;               // albedo, relative to assets/
+    std::string normalMap;
+    std::string ormMap;                // R = AO, G = roughness, B = metallic
     glm::vec2 tiling{1.0f};
-    float specular = 0.3f;
-    float shininess = 32.0f;
+    float metallic = 0.0f;
+    float roughness = 0.6f;
+    float normalStrength = 1.0f;
     glm::vec3 emissive{0.0f};
+    float alphaCutoff = 0.0f;
+    bool doubleSided = false;
     bool unlit = false;
     bool castShadows = true;
+    bool triplanar = false;            // world-space texturing, no stretching on scaled blocks
+    float triplanarScale = 0.25f;
+    float moss = 0.0f;
+    float wind = 0.0f;
+    float translucency = 0.0f;
+    bool useModelMaterials = true;     // imported/procedural models keep their own materials (tinted by color)
+};
+
+// Skeletal animation player for models with clips (glTF / FBX / Mixamo).
+struct AnimatorComponent {
+    std::string clip;                  // clip to play (name or part of it, e.g. "Walk")
+    float speed = 1.0f;
+    bool loop = true;
+    bool playing = true;
+    bool inPlace = true;               // strip root motion (Mixamo-style)
+    float blendTime = 0.25f;
+    // runtime
+    std::string currentClip;
+    float time = 0.0f;
+    std::string prevClip;
+    float prevTime = 0.0f, blend = 1.0f;
+};
+
+// Infinite procedural terrain with grass and scattered vegetation.
+struct TerrainComponent {
+    uint32_t seed = 1;
+    float chunkSize = 48.0f;
+    int resolution = 48;
+    int viewChunks = 6;                // radius in chunks
+    float heightScale = 22.0f;
+    float frequency = 0.006f;
+    int octaves = 6;
+    glm::vec2 flatCenter{0.0f};
+    float flatRadius = 0.0f;           // flattened area (for buildings)
+    float flatHeight = 0.0f;
+    glm::vec2 pondCenter{0.0f};
+    float pondRadius = 0.0f;
+    float pondDepth = 0.0f;
+    float grassDensity = 1.0f;
+    float treeDensity = 0.5f;
+    float rockDensity = 0.5f;
+    float fernDensity = 0.6f;
+    float bushDensity = 0.4f;
+    glm::vec3 grassColorBase{0.10f, 0.20f, 0.05f};
+    glm::vec3 grassColorTip{0.42f, 0.58f, 0.20f};
+    float grassHeight = 0.55f;
+    glm::vec3 tint{1.0f};
+};
+
+struct WaterComponent {             // unit plane on XZ, sized by Transform scale
+    glm::vec3 shallowColor{0.24f, 0.36f, 0.26f};
+    glm::vec3 deepColor{0.03f, 0.09f, 0.07f};
+    float clarity = 1.6f;
+    float waveStrength = 1.0f;
+};
+
+struct DecalComponent {             // projected along the box's local -Y
+    std::string texture;
+    glm::vec4 color{1.0f};
+    float roughness = 0.7f;
+    float wetness = 0.0f;              // > 0 = puddle-like reflective film
 };
 
 struct SpriteRendererComponent {
@@ -87,6 +153,7 @@ struct RigidBodyComponent {
     float friction = 0.5f;      // 0..1
     float linearDrag = 0.0f;
     bool lockZ = false;         // 2D games: keep the body on the XY plane
+    float stepHeight = 0.0f;    // climb small ledges/stairs automatically (characters)
     // runtime state
     glm::vec3 velocity{0.0f};
     bool grounded = false;

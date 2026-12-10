@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(EmberEngine VERSION 1.0.0 LANGUAGES C CXX)
+project(EmberEngine VERSION 2.0.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -26,10 +26,12 @@ FetchContent_Declare(json GIT_REPOSITORY https://github.com/nlohmann/json.git GI
 FetchContent_Declare(imgui GIT_REPOSITORY https://github.com/ocornut/imgui.git GIT_TAG v1.93.1-docking GIT_SHALLOW TRUE SOURCE_SUBDIR _no_cmake_)
 FetchContent_Declare(imguizmo GIT_REPOSITORY https://github.com/CedricGuillemet/ImGuizmo.git GIT_TAG 5b473bc30438dc128520b90b688745bca85c4a91 SOURCE_SUBDIR _no_cmake_)
 FetchContent_Declare(miniaudio GIT_REPOSITORY https://github.com/mackron/miniaudio.git GIT_TAG 0.11.21 GIT_SHALLOW TRUE SOURCE_SUBDIR _no_cmake_)
+FetchContent_Declare(cgltf GIT_REPOSITORY https://github.com/jkuhlmann/cgltf.git GIT_TAG v1.15 GIT_SHALLOW TRUE SOURCE_SUBDIR _no_cmake_)
+FetchContent_Declare(ufbx GIT_REPOSITORY https://github.com/ufbx/ufbx.git GIT_TAG v0.24.0 GIT_SHALLOW TRUE SOURCE_SUBDIR _no_cmake_)
 FetchContent_Declare(stb GIT_REPOSITORY https://github.com/nothings/stb.git GIT_TAG master GIT_SHALLOW TRUE SOURCE_SUBDIR _no_cmake_)
 
 set(JSON_BuildTests OFF CACHE INTERNAL "")
-FetchContent_MakeAvailable(glfw glm entt json imgui imguizmo miniaudio stb)
+FetchContent_MakeAvailable(glfw glm entt json imgui imguizmo miniaudio stb cgltf ufbx)
 
 # glad (generated for OpenGL 3.3 core, vendored)
 add_library(glad STATIC third_party/glad/src/gl.c)
@@ -37,9 +39,9 @@ target_include_directories(glad PUBLIC third_party/glad/include)
 
 # ---- Engine library ---------------------------------------------------------
 file(GLOB_RECURSE EMBER_SOURCES CONFIGURE_DEPENDS engine/src/*.cpp)
-add_library(ember STATIC ${EMBER_SOURCES})
+add_library(ember STATIC ${EMBER_SOURCES} ${ufbx_SOURCE_DIR}/ufbx.c)
 target_include_directories(ember PUBLIC engine/include
-  ${miniaudio_SOURCE_DIR} ${stb_SOURCE_DIR})
+  ${miniaudio_SOURCE_DIR} ${stb_SOURCE_DIR} ${cgltf_SOURCE_DIR} ${ufbx_SOURCE_DIR})
 target_link_libraries(ember PUBLIC glfw glad glm::glm EnTT::EnTT nlohmann_json::nlohmann_json)
 if(UNIX AND NOT APPLE)
   target_link_libraries(ember PUBLIC pthread dl m)
@@ -52,21 +54,23 @@ file(GLOB_RECURSE GAME_SOURCES CONFIGURE_DEPENDS game/*.cpp)
 add_library(ember_game OBJECT ${GAME_SOURCES})  # OBJECT so script registration is never stripped
 target_link_libraries(ember_game PUBLIC ember)
 
+# ---- Dear ImGui (editor UI + in-game HUD/menus) -----------------------------
+add_library(imgui STATIC
+  ${imgui_SOURCE_DIR}/imgui.cpp ${imgui_SOURCE_DIR}/imgui_draw.cpp
+  ${imgui_SOURCE_DIR}/imgui_tables.cpp ${imgui_SOURCE_DIR}/imgui_widgets.cpp
+  ${imgui_SOURCE_DIR}/imgui_demo.cpp
+  ${imgui_SOURCE_DIR}/backends/imgui_impl_glfw.cpp
+  ${imgui_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp
+  ${imguizmo_SOURCE_DIR}/src/ImGuizmo.cpp)
+target_include_directories(imgui PUBLIC ${imgui_SOURCE_DIR} ${imgui_SOURCE_DIR}/backends ${imguizmo_SOURCE_DIR}/src)
+target_link_libraries(imgui PUBLIC glfw)
+
 # ---- Player (standalone runtime) --------------------------------------------
 add_executable(ember_player player/main.cpp)
-target_link_libraries(ember_player PRIVATE ember_game)
+target_link_libraries(ember_player PRIVATE ember_game imgui)
 
 # ---- Editor ----------------------------------------------------------------
 if(EMBER_BUILD_EDITOR)
-  add_library(imgui STATIC
-    ${imgui_SOURCE_DIR}/imgui.cpp ${imgui_SOURCE_DIR}/imgui_draw.cpp
-    ${imgui_SOURCE_DIR}/imgui_tables.cpp ${imgui_SOURCE_DIR}/imgui_widgets.cpp
-    ${imgui_SOURCE_DIR}/imgui_demo.cpp
-    ${imgui_SOURCE_DIR}/backends/imgui_impl_glfw.cpp
-    ${imgui_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp
-    ${imguizmo_SOURCE_DIR}/src/ImGuizmo.cpp)
-  target_include_directories(imgui PUBLIC ${imgui_SOURCE_DIR} ${imgui_SOURCE_DIR}/backends ${imguizmo_SOURCE_DIR}/src)
-  target_link_libraries(imgui PUBLIC glfw)
 
   file(GLOB_RECURSE EDITOR_SOURCES CONFIGURE_DEPENDS editor/*.cpp)
   add_executable(ember_editor ${EDITOR_SOURCES})

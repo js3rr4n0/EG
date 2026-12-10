@@ -35,6 +35,10 @@ std::string AssetPath(const std::string& relative);
 void SetAssetRoot(const std::string& root);
 const std::string& AssetRoot();
 
+// If an "assets" folder sits next to the executable, make that the working directory
+// (so double-clicking, shortcuts and drag-and-drop all find the game data).
+void UseExecutableDirectory();
+
 // Read a whole text file; returns false if missing.
 bool ReadTextFile(const std::string& path, std::string& out);
 bool WriteTextFile(const std::string& path, const std::string& data);

@@ -85,7 +85,7 @@ int main() {
         CHECK(SceneSerializer::ToString(b) == json, "serialization is stable");
     }
     // 5. Demo scenes load.
-    for (auto* path : {"scenes/demo3d.scene.json", "scenes/demo2d.scene.json", "scenes/empty.scene.json"}) {
+    for (auto* path : {"scenes/demo3d.scene.json", "scenes/demo2d.scene.json", "scenes/empty.scene.json", "scenes/lost_sanctuary.scene.json"}) {
         Scene s;
         CHECK(SceneSerializer::Load(s, path) && s.EntityCount() > 0, "loads %s", path);
     }
@@ -102,6 +102,32 @@ int main() {
         s.Start();
         for (int i = 0; i < 60; ++i) s.Update(1.0f / 60.0f);
         CHECK(ProcessMemoryMB() < 100.0, "300 physics bodies, process memory %.1f MB", ProcessMemoryMB());
+    }
+    // 7. Procedural terrain: deterministic height, flattened courtyard, characters stand on it.
+    {
+        TerrainComponent t;
+        t.flatRadius = 20.0f;
+        float a = TerrainSystem::Height(t, 120.0f, -40.0f), b = TerrainSystem::Height(t, 120.0f, -40.0f);
+        CHECK(a == b && std::abs(TerrainSystem::Height(t, 0, 0)) < 0.3f, "terrain height is deterministic and flattened (%.2f)", a);
+        Scene s;
+        CHECK(SceneSerializer::Load(s, "scenes/lost_sanctuary.scene.json"), "loads the Lost Sanctuary demo");
+        s.Start();
+        for (int i = 0; i < 180; ++i) s.Update(1.0f / 60.0f);
+        Entity p = s.FindByName("Player");
+        float ground = 0.0f;
+        s.TerrainHeight(p.Transform().position.x, p.Transform().position.z, ground);
+        CHECK(p && p.Get<RigidBodyComponent>().grounded && std::abs(p.Transform().position.y - ground) < 0.35f,
+              "player stands on the terrain (y=%.2f ground=%.2f)", p.Transform().position.y, ground);
+        // walk the player into the stairs: step-up must lift it
+        Entity box = s.CreateEntity("Step");
+        box.Transform().position = p.Transform().position + glm::vec3(0, 0.15f, -1.0f);
+        box.Transform().scale = {2, 0.3f, 1};
+        box.Add<BoxColliderComponent>();
+        float y0 = p.Transform().position.y;
+        float maxY = y0;
+        for (int i = 0; i < 40; ++i) { p.Transform().position.z -= 2.0f / 60.0f; s.Update(1.0f / 60.0f); maxY = std::max(maxY, p.Transform().position.y); }
+        CHECK(maxY > y0 + 0.25f, "characters climb steps (rose %.2f m)", maxY - y0);
+        s.Stop();
     }
     std::printf(g_failed ? "\n%d test(s) failed\n" : "\nall tests passed\n", g_failed);
     return g_failed ? 1 : 0;

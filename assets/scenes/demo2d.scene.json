@@ -14,7 +14,10 @@
       0.78,
       0.98
     ],
-    "shadows": false
+    "shadows": false,
+    "tonemap": 0,
+    "bloom": 0,
+    "clouds": false
   },
   "entities": [
     {

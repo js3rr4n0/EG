@@ -6,10 +6,15 @@
 #include <string>
 #include <vector>
 #include <functional>
+#include <memory>
+#include <unordered_map>
 
 namespace ember {
 
 class Scene;
+class TerrainSystem;
+class Model;
+struct Pose;
 
 // Lightweight handle to an entity inside a Scene.
 class Entity {
@@ -58,21 +63,31 @@ public:
     // Runtime
     void Start();                          // scripts OnCreate, audio playOnStart
     void Stop();
-    void Update(float dt);                 // scripts + physics
+    void Update(float dt);                 // scripts + physics + animation
+    void AnimatePreview(float dt);         // advance animations only (editor preview)
     bool Running() const { return m_running; }
     bool paused = false;
     float timeScale = 1.0f;
 
-    // Rendering
+    // Rendering: these call Renderer::BeginScene and submit everything; call Renderer::EndScene() after
+    // adding any extra debug drawing.
     void Render(int width, int height);                                 // through primary camera
     void Render(const RenderCamera& camera, int width, int height);    // explicit camera (editor)
     void DrawColliders();                                               // debug wireframes
     RenderCamera CameraFor(Entity camera, int width, int height);
+    // Ground height from a Terrain component, if any.
+    bool TerrainHeight(float x, float z, float& height);
+    TerrainSystem* Terrain() { return m_terrain.get(); }
+    // Animation info for the editor's animation viewer
+    struct AnimInfo { float time = 0, duration = 0; int clip = -1; };
+    AnimInfo Animation(Entity e);
 
     // Scene settings
     std::string name = "Untitled";
     Environment environment;
     glm::vec3 gravity{0.0f, -20.0f, 0.0f};
+    // Simple on-screen quest text shown by the player app (scripts can change it).
+    std::string hudTitle, hudObjective;
 
     entt::registry& Registry() { return m_registry; }
 
@@ -83,6 +98,11 @@ private:
     friend class Entity;
     void StepPhysics(float dt);
     void FlushDestroyed();
+    void UpdateAnimations(float dt);
+
+    struct AnimState;
+    std::unordered_map<entt::entity, std::shared_ptr<AnimState>> m_anim;
+    std::unique_ptr<TerrainSystem> m_terrain;
 
     entt::registry m_registry;
     bool m_running = false;

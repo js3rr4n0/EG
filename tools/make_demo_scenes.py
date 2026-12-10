@@ -128,7 +128,7 @@ for i in range(4):
                   rigidBody={"type": 1, "lockZ": True, "mass": 1.5, "friction": 0.6}, boxCollider=box()))
 
 scene2d = {"engine": "Ember", "version": 1, "name": "Demo 2D - Pixel Platformer", "gravity": [0, -38, 0],
-           "environment": {"drawSky": True, "skyHorizon": [0.53, 0.78, 0.98], "shadows": False},
+           "environment": {"drawSky": True, "skyHorizon": [0.53, 0.78, 0.98], "shadows": False, "tonemap": 0, "bloom": 0, "clouds": False},
            "entities": e2}
 
 empty = {"engine": "Ember", "version": 1, "name": "Empty", "entities": [

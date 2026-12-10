@@ -50,6 +50,10 @@ private:
     void DrawConsole();
     void DrawStats();
     void DrawPopups();
+    void DrawCreateItems();
+    void DrawGraphics();
+    void DrawAnimation();
+    Entity SpawnModel(const std::string& path);
     void DrawEditorOverlays();
 
     // actions
@@ -75,6 +79,7 @@ private:
     Entity Selected();
     void Select(Entity e);
     void SetTitle();
+    void CameraFromScene();
 
     Window& m_window;
     std::unique_ptr<Scene> m_scene;
@@ -91,8 +96,10 @@ private:
     bool m_viewportHovered = false, m_viewportFocused = false;
     int m_gizmoOp = 0;   // 0 translate, 1 rotate, 2 scale
     bool m_gizmoLocal = false;
-    bool m_showColliders = true, m_showGrid = true;
+    bool m_showColliders = false, m_showGrid = true;
     bool m_firstLayout = true;
+    bool m_previewAnimation = true;
+    bool m_showGraphics = true, m_showAnimation = true;
 
     // undo / redo
     std::deque<std::string> m_undo, m_redo;

@@ -7,7 +7,7 @@
 
 int main(int argc, char** argv) {
     using namespace ember;
-    std::string scene = "scenes/demo3d.scene.json";
+    std::string scene = "scenes/lost_sanctuary.scene.json";
     int frames = -1;
     std::string shot;
     bool play = false;
@@ -18,6 +18,8 @@ int main(int argc, char** argv) {
         else scene = argv[i];
     }
 
+    if (std::filesystem::exists(scene)) scene = std::filesystem::absolute(scene).string();
+    UseExecutableDirectory();
     // Edit the project's real assets folder (not the copy next to the binary).
 #ifdef EMBER_ASSET_DIR
     if (std::filesystem::exists(EMBER_ASSET_DIR)) SetAssetRoot(EMBER_ASSET_DIR);

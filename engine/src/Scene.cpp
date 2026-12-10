@@ -2,6 +2,9 @@
 #include "ember/Script.h"
 #include "ember/Audio.h"
 #include "ember/Core.h"
+#include "ember/Assets.h"
+#include "ember/Model.h"
+#include "ember/Terrain.h"
 
 #include <algorithm>
 #include <cmath>
@@ -26,6 +29,14 @@ static uint64_t NewID() {
     while (v == 0) v = rng();
     return v;
 }
+
+struct Scene::AnimState {
+    int clip = -1, prevClip = -1;
+    Pose a, b, out;
+    std::vector<glm::mat4> globals;
+    std::vector<std::vector<glm::mat4>> skins;   // per submesh
+    float duration = 0.0f;
+};
 
 // -------------------------------------------------------------- Entity -----
 bool Entity::Valid() const { return m_scene && m_scene->m_registry.valid(m_handle); }
@@ -76,6 +87,13 @@ Entity Scene::Duplicate(Entity src) {
     CopyIf<BoxColliderComponent>(src, e);
     CopyIf<SphereColliderComponent>(src, e);
     CopyIf<AudioSourceComponent>(src, e);
+    CopyIf<TerrainComponent>(src, e);
+    CopyIf<WaterComponent>(src, e);
+    CopyIf<DecalComponent>(src, e);
+    if (auto* a = src.TryGet<AnimatorComponent>()) {
+        auto& c = e.Add<AnimatorComponent>(*a);
+        c.currentClip.clear(); c.time = 0; c.prevClip.clear(); c.blend = 1;
+    }
     if (auto* sc = src.TryGet<ScriptComponent>()) e.Add<ScriptComponent>().className = sc->className;
     return e;
 }
@@ -114,6 +132,7 @@ size_t Scene::EntityCount() const { return const_cast<entt::registry&>(m_registr
 void Scene::Clear() {
     if (m_running) Stop();
     m_registry.clear();
+    m_anim.clear();
 }
 
 void Scene::Each(const std::function<void(Entity)>& fn) {
@@ -175,6 +194,8 @@ void Scene::Update(float dt) {
         EnsureScript(this, h, sc);
         if (sc.instance) sc.instance->OnUpdate(dt);
     }
+
+    UpdateAnimations(dt);
 
     const float step = 1.0f / 60.0f;
     m_accumulator += dt;
@@ -286,6 +307,21 @@ void Scene::StepPhysics(float dt) {
             if (!aDyn && !bDyn) continue;
             float wa = aDyn ? (bDyn ? B.rb->mass / (A.rb->mass + B.rb->mass) : 1.0f) : 0.0f;
             float wb = bDyn ? (aDyn ? A.rb->mass / (A.rb->mass + B.rb->mass) : 1.0f) : 0.0f;
+            // Step up small ledges (stairs) instead of being blocked by them
+            auto tryStep = [&](Shape& self, const Shape& other, glm::vec3 nrm) {
+                if (!self.rb || self.rb->stepHeight <= 0.0f || std::abs(nrm.y) > 0.3f || !other.box) return false;
+                float selfBottom = self.box ? self.center.y - self.half.y : self.center.y - self.radius;
+                float otherTop = other.center.y + other.half.y;
+                float rise = otherTop - selfBottom;
+                if (rise <= 0.0f || rise > self.rb->stepHeight) return false;
+                self.tf->position.y += rise + 0.01f;
+                self.center.y += rise + 0.01f;
+                if (self.rb->velocity.y < 0.0f) self.rb->velocity.y = 0.0f;
+                self.rb->grounded = true;
+                return true;
+            };
+            if (aDyn && !bDyn && tryStep(A, B, n)) continue;
+            if (bDyn && !aDyn && tryStep(B, A, -n)) continue;
             glm::vec3 corr = n * depth;
             if (aDyn) { A.tf->position += corr * wa; A.center += corr * wa; }
             if (bDyn) { B.tf->position -= corr * wb; B.center -= corr * wb; }
@@ -302,6 +338,25 @@ void Scene::StepPhysics(float dt) {
             };
             if (aDyn) respond(A.rb, n, B.rb ? B.rb->restitution : 0.0f);
             if (bDyn) respond(B.rb, -n, A.rb ? A.rb->restitution : 0.0f);
+        }
+    }
+
+    // Terrain ground
+    if (auto tv = m_registry.view<TerrainComponent>(); tv.begin() != tv.end()) {
+        auto& terr = m_registry.get<TerrainComponent>(*tv.begin());
+        for (auto& sh : shapes) {
+            if (!sh.rb || sh.rb->type != BodyType::Dynamic || sh.trigger) continue;
+            float bottom = sh.box ? sh.center.y - sh.half.y : sh.center.y - sh.radius;
+            float h = TerrainSystem::Height(terr, sh.center.x, sh.center.z);
+            if (bottom < h) {
+                float lift = h - bottom;
+                sh.tf->position.y += lift;
+                sh.center.y += lift;
+                glm::vec3 n = TerrainSystem::Normal(terr, sh.center.x, sh.center.z);
+                float vn = glm::dot(sh.rb->velocity, n);
+                if (vn < 0.0f) sh.rb->velocity -= vn * n;
+                if (n.y > 0.6f) sh.rb->grounded = true;
+            }
         }
     }
 
@@ -335,6 +390,7 @@ RenderCamera Scene::CameraFor(Entity e, int w, int h) {
         rc.position = {0, 6, 12};
         rc.view = glm::lookAt(rc.position, glm::vec3(0), glm::vec3(0, 1, 0));
         rc.projection = glm::perspective(glm::radians(60.0f), aspect, 0.1f, 500.0f);
+        rc.farClip = 500.0f;
         return rc;
     }
     auto& tf = e.Transform();
@@ -344,24 +400,160 @@ RenderCamera Scene::CameraFor(Entity e, int w, int h) {
     rc.projection = cam.Projection(aspect);
     rc.position = tf.position;
     rc.orthographic = cam.orthographic;
+    rc.nearClip = cam.nearClip;
+    rc.farClip = cam.farClip;
     return rc;
 }
 
 void Scene::Render(int w, int h) { Render(CameraFor(PrimaryCamera(), w, h), w, h); }
 
+static bool IsPrimitive(const std::string& n) {
+    static const char* prims[] = {"Cube", "Sphere", "Plane", "Quad", "Cylinder", "Arch", "Stairs"};
+    for (auto* p : prims) if (n == p) return true;
+    return n.size() > 4 && n.compare(n.size() - 4, 4, ".obj") == 0;
+}
+
+static Material MaterialFrom(const MeshRendererComponent& mr) {
+    Material m;
+    m.color = mr.color;
+    m.albedo = mr.texture.empty() ? nullptr : Assets::GetTexture(mr.texture).get();
+    m.normal = mr.normalMap.empty() ? nullptr : Assets::GetTexture(mr.normalMap).get();
+    m.orm = mr.ormMap.empty() ? nullptr : Assets::GetTexture(mr.ormMap).get();
+    m.tiling = mr.tiling;
+    m.metallic = mr.metallic;
+    m.roughness = mr.roughness;
+    m.normalStrength = mr.normalStrength;
+    m.emissive = mr.emissive;
+    m.alphaCutoff = mr.alphaCutoff;
+    m.doubleSided = mr.doubleSided;
+    m.unlit = mr.unlit;
+    m.triplanar = mr.triplanar;
+    m.triplanarScale = mr.triplanarScale;
+    m.moss = mr.moss;
+    m.wind = mr.wind;
+    m.translucency = mr.translucency;
+    return m;
+}
+
+void Scene::UpdateAnimations(float dt) {
+    for (auto [e, an, mr] : m_registry.view<AnimatorComponent, MeshRendererComponent>().each()) {
+        Model* model = Assets::GetModel(mr.mesh);
+        if (!model || model->clips.empty()) continue;
+        auto& st = m_anim[e];
+        if (!st) st = std::make_shared<AnimState>();
+        int desired = an.clip.empty() ? 0 : model->FindClip(an.clip);
+        if (desired < 0) desired = 0;
+        if (desired != st->clip) {
+            if (st->clip >= 0 && an.blendTime > 0.0f) { st->prevClip = st->clip; an.prevTime = an.time; an.blend = 0.0f; }
+            else an.blend = 1.0f;
+            st->clip = desired;
+            an.time = 0.0f;
+            an.currentClip = model->clips[desired].name;
+        }
+        if (an.playing) {
+            an.time += dt * an.speed;
+            an.prevTime += dt * an.speed;
+            an.blend = std::min(1.0f, an.blend + dt / std::max(an.blendTime, 1e-3f));
+        }
+        st->duration = model->clips[desired].duration;
+        model->Sample(st->clip, an.time, an.loop, st->a);
+        if (an.blend < 1.0f && st->prevClip >= 0) {
+            model->Sample(st->prevClip, an.prevTime, true, st->b);
+            Model::Blend(st->b, st->a, an.blend, st->out);
+        } else {
+            st->out = st->a;
+        }
+        if (an.inPlace && model->rootMotionNode >= 0) {
+            auto& t = st->out.t[model->rootMotionNode];
+            t.x = model->nodes[model->rootMotionNode].t.x;
+            t.z = model->nodes[model->rootMotionNode].t.z;
+        }
+        model->NodeGlobals(st->out, st->globals);
+        st->skins.resize(model->meshes.size());
+        for (size_t i = 0; i < model->meshes.size(); ++i)
+            if (model->meshes[i].mesh->Skinned()) model->SkinMatrices(model->meshes[i], st->globals, st->skins[i]);
+    }
+}
+
+void Scene::AnimatePreview(float dt) { UpdateAnimations(dt); }
+
+Scene::AnimInfo Scene::Animation(Entity e) {
+    AnimInfo info;
+    auto it = m_anim.find(e.Handle());
+    if (it == m_anim.end() || !it->second) return info;
+    info.clip = it->second->clip;
+    info.duration = it->second->duration;
+    if (auto* a = e.TryGet<AnimatorComponent>()) info.time = info.duration > 0 && a->loop ? std::fmod(a->time, info.duration) : a->time;
+    return info;
+}
+
+bool Scene::TerrainHeight(float x, float z, float& h) {
+    auto v = m_registry.view<TerrainComponent>();
+    if (v.begin() == v.end()) return false;
+    h = TerrainSystem::Height(m_registry.get<TerrainComponent>(*v.begin()), x, z);
+    return true;
+}
+
 void Scene::Render(const RenderCamera& camera, int w, int h) {
     Renderer::BeginScene(camera, environment, w, h);
+    // Terrain (first one wins)
+    {
+        auto tv = m_registry.view<TerrainComponent, TagComponent>();
+        bool found = false;
+        for (auto [e, tc, tag] : tv.each()) {
+            if (!tag.active) continue;
+            if (!m_terrain) m_terrain = std::make_unique<TerrainSystem>();
+            m_terrain->Configure(tc);
+            m_terrain->Update(camera.position);
+            m_terrain->Submit(camera.position);
+            found = true;
+            break;
+        }
+        if (!found) m_terrain.reset();
+    }
     for (auto [e, mr, tf, tag] : m_registry.view<MeshRendererComponent, TransformComponent, TagComponent>().each()) {
         if (!tag.active) continue;
-        Material m;
-        m.color = mr.color;
-        m.texture = mr.texture.empty() ? nullptr : Assets::GetTexture(mr.texture).get();
-        m.tiling = mr.tiling;
-        m.specular = mr.specular;
-        m.shininess = mr.shininess;
-        m.emissive = mr.emissive;
-        m.unlit = mr.unlit;
-        Renderer::SubmitMesh(Assets::GetMesh(mr.mesh), tf.Matrix(), m, mr.castShadows);
+        Model* model = Assets::GetModel(mr.mesh);
+        if (!model) continue;
+        glm::mat4 world = tf.Matrix();
+        if (!model->lods.empty()) {
+            float d = glm::length(tf.position - camera.position) / Renderer::Settings().lodBias;
+            for (size_t q = 0; q < model->lodDistances.size(); ++q)
+                if (d > model->lodDistances[q] && q + 1 < model->lods.size() && model->lods[q + 1]) model = model->lods[q + 1];
+        }
+        bool primitive = IsPrimitive(mr.mesh) || !mr.useModelMaterials;
+        Material own = MaterialFrom(mr);
+        AnimState* anim = nullptr;
+        if (auto it = m_anim.find(e); it != m_anim.end() && m_registry.all_of<AnimatorComponent>(e)) anim = it->second.get();
+        // Colour goes through the per-instance tint so identical materials batch into one draw call.
+        glm::vec4 tint = mr.color;
+        own.color = glm::vec4(1.0f);
+        for (size_t i = 0; i < model->meshes.size(); ++i) {
+            const SubMesh& sm = model->meshes[i];
+            Material mat = own;
+            if (!primitive && sm.material >= 0 && sm.material < (int)model->materials.size()) {
+                mat = model->materials[sm.material].material;
+                mat.emissive += mr.emissive;
+                if (mr.unlit) mat.unlit = true;
+            }
+            if (sm.mesh->Skinned()) {
+                static std::vector<glm::mat4> bind;
+                mat.color *= tint;
+                if (anim && i < anim->skins.size() && !anim->skins[i].empty()) {
+                    Renderer::SubmitSkinned(sm.mesh.get(), world, mat, anim->skins[i], mr.castShadows);
+                } else {
+                    // bind pose
+                    Pose p;
+                    model->BindPose(p);
+                    std::vector<glm::mat4> globals, skin;
+                    model->NodeGlobals(p, globals);
+                    model->SkinMatrices(sm, globals, skin);
+                    Renderer::SubmitSkinned(sm.mesh.get(), world, mat, skin, mr.castShadows);
+                }
+            } else {
+                Renderer::SubmitMesh(sm.mesh.get(), world, mat, mr.castShadows, tint);
+            }
+        }
     }
     for (auto [e, sr, tf, tag] : m_registry.view<SpriteRendererComponent, TransformComponent, TagComponent>().each()) {
         if (!tag.active) continue;
@@ -371,6 +563,26 @@ void Scene::Render(const RenderCamera& camera, int w, int h) {
     for (auto [e, pl, tf, tag] : m_registry.view<PointLightComponent, TransformComponent, TagComponent>().each()) {
         if (!tag.active) continue;
         Renderer::SubmitPointLight({tf.position, pl.color, pl.intensity, pl.range});
+    }
+    for (auto [e, wc, tf, tag] : m_registry.view<WaterComponent, TransformComponent, TagComponent>().each()) {
+        if (!tag.active) continue;
+        WaterParams wp;
+        wp.transform = tf.Matrix();
+        wp.shallowColor = wc.shallowColor;
+        wp.deepColor = wc.deepColor;
+        wp.clarity = wc.clarity;
+        wp.waveStrength = wc.waveStrength;
+        Renderer::SubmitWater(wp);
+    }
+    for (auto [e, dc, tf, tag] : m_registry.view<DecalComponent, TransformComponent, TagComponent>().each()) {
+        if (!tag.active) continue;
+        DecalData d;
+        d.transform = tf.Matrix();
+        d.texture = dc.texture.empty() ? nullptr : Assets::GetTexture(dc.texture).get();
+        d.color = dc.color;
+        d.roughness = dc.roughness;
+        d.wetness = dc.wetness;
+        Renderer::SubmitDecal(d);
     }
 }
 

@@ -26,12 +26,16 @@ std::string SceneSerializer::ToString(Scene& scene) {
     root["version"] = 1;
     root["name"] = scene.name;
     root["gravity"] = scene.gravity;
+    if (!scene.hudTitle.empty() || !scene.hudObjective.empty()) root["hud"] = {{"title", scene.hudTitle}, {"objective", scene.hudObjective}};
     auto& env = scene.environment;
     root["environment"] = {
         {"skyTop", env.skyTop}, {"skyHorizon", env.skyHorizon}, {"ambient", env.ambient},
         {"sunDirection", env.sunDirection}, {"sunColor", env.sunColor}, {"sunIntensity", env.sunIntensity},
         {"shadows", env.shadows}, {"shadowDistance", env.shadowDistance}, {"fogDensity", env.fogDensity},
-        {"drawSky", env.drawSky}, {"clearColor", env.clearColor}};
+        {"drawSky", env.drawSky}, {"clearColor", env.clearColor}, {"ambientIntensity", env.ambientIntensity},
+        {"fogHeightFalloff", env.fogHeightFalloff}, {"fogColor", env.fogColor}, {"clouds", env.clouds}, {"tonemap", env.tonemap},
+        {"exposure", env.exposure}, {"bloom", env.bloom}, {"godRays", env.godRays}, {"contrast", env.contrast},
+        {"saturation", env.saturation}, {"temperature", env.temperature}, {"vignette", env.vignette}, {"windStrength", env.windStrength}};
 
     json entities = json::array();
     scene.Each([&](Entity e) {
@@ -44,9 +48,12 @@ std::string SceneSerializer::ToString(Scene& scene) {
         auto& t = e.Get<TransformComponent>();
         je["transform"] = {{"position", t.position}, {"rotation", t.rotation}, {"scale", t.scale}};
         if (auto* c = e.TryGet<MeshRendererComponent>())
-            je["meshRenderer"] = {{"mesh", c->mesh}, {"color", c->color}, {"texture", c->texture}, {"tiling", c->tiling},
-                                  {"specular", c->specular}, {"shininess", c->shininess}, {"emissive", c->emissive},
-                                  {"unlit", c->unlit}, {"castShadows", c->castShadows}};
+            je["meshRenderer"] = {{"mesh", c->mesh}, {"color", c->color}, {"texture", c->texture}, {"normalMap", c->normalMap},
+                                  {"ormMap", c->ormMap}, {"tiling", c->tiling}, {"metallic", c->metallic}, {"roughness", c->roughness},
+                                  {"normalStrength", c->normalStrength}, {"emissive", c->emissive}, {"alphaCutoff", c->alphaCutoff},
+                                  {"doubleSided", c->doubleSided}, {"unlit", c->unlit}, {"castShadows", c->castShadows},
+                                  {"triplanar", c->triplanar}, {"triplanarScale", c->triplanarScale}, {"moss", c->moss},
+                                  {"wind", c->wind}, {"translucency", c->translucency}, {"useModelMaterials", c->useModelMaterials}};
         if (auto* c = e.TryGet<SpriteRendererComponent>())
             je["spriteRenderer"] = {{"color", c->color}, {"texture", c->texture}, {"order", c->order},
                                     {"flipX", c->flipX}, {"pixelArt", c->pixelArt}, {"uvRect", c->uvRect}};
@@ -58,7 +65,8 @@ std::string SceneSerializer::ToString(Scene& scene) {
         if (auto* c = e.TryGet<RigidBodyComponent>())
             je["rigidBody"] = {{"type", (int)c->type}, {"mass", c->mass}, {"gravityScale", c->gravityScale},
                                {"restitution", c->restitution}, {"friction", c->friction},
-                               {"linearDrag", c->linearDrag}, {"lockZ", c->lockZ}, {"velocity", c->velocity}};
+                               {"linearDrag", c->linearDrag}, {"lockZ", c->lockZ}, {"velocity", c->velocity},
+                               {"stepHeight", c->stepHeight}};
         if (auto* c = e.TryGet<BoxColliderComponent>())
             je["boxCollider"] = {{"halfExtents", c->halfExtents}, {"offset", c->offset}, {"isTrigger", c->isTrigger}};
         if (auto* c = e.TryGet<SphereColliderComponent>())
@@ -66,6 +74,21 @@ std::string SceneSerializer::ToString(Scene& scene) {
         if (auto* c = e.TryGet<ScriptComponent>()) je["script"] = {{"class", c->className}};
         if (auto* c = e.TryGet<AudioSourceComponent>())
             je["audioSource"] = {{"clip", c->clip}, {"volume", c->volume}, {"loop", c->loop}, {"playOnStart", c->playOnStart}};
+        if (auto* c = e.TryGet<AnimatorComponent>())
+            je["animator"] = {{"clip", c->clip}, {"speed", c->speed}, {"loop", c->loop}, {"playing", c->playing},
+                              {"inPlace", c->inPlace}, {"blendTime", c->blendTime}};
+        if (auto* c = e.TryGet<TerrainComponent>())
+            je["terrain"] = {{"seed", c->seed}, {"chunkSize", c->chunkSize}, {"resolution", c->resolution}, {"viewChunks", c->viewChunks},
+                             {"heightScale", c->heightScale}, {"frequency", c->frequency}, {"octaves", c->octaves},
+                             {"flatCenter", c->flatCenter}, {"flatRadius", c->flatRadius}, {"flatHeight", c->flatHeight},
+                             {"pondCenter", c->pondCenter}, {"pondRadius", c->pondRadius}, {"pondDepth", c->pondDepth},
+                             {"grassDensity", c->grassDensity}, {"treeDensity", c->treeDensity}, {"rockDensity", c->rockDensity},
+                             {"fernDensity", c->fernDensity}, {"bushDensity", c->bushDensity}, {"grassColorBase", c->grassColorBase},
+                             {"grassColorTip", c->grassColorTip}, {"grassHeight", c->grassHeight}, {"tint", c->tint}};
+        if (auto* c = e.TryGet<WaterComponent>())
+            je["water"] = {{"shallowColor", c->shallowColor}, {"deepColor", c->deepColor}, {"clarity", c->clarity}, {"waveStrength", c->waveStrength}};
+        if (auto* c = e.TryGet<DecalComponent>())
+            je["decal"] = {{"texture", c->texture}, {"color", c->color}, {"roughness", c->roughness}, {"wetness", c->wetness}};
         entities.push_back(je);
     });
     root["entities"] = entities;
@@ -79,6 +102,8 @@ bool SceneSerializer::FromString(Scene& scene, const std::string& text) {
         scene.Clear();
         Read(root, "name", scene.name);
         Read(root, "gravity", scene.gravity);
+        scene.hudTitle.clear(); scene.hudObjective.clear();
+        if (root.contains("hud")) { Read(root["hud"], "title", scene.hudTitle); Read(root["hud"], "objective", scene.hudObjective); }
         if (root.contains("environment")) {
             auto& j = root["environment"];
             auto& env = scene.environment;
@@ -87,6 +112,11 @@ bool SceneSerializer::FromString(Scene& scene, const std::string& text) {
             Read(j, "sunIntensity", env.sunIntensity); Read(j, "shadows", env.shadows);
             Read(j, "shadowDistance", env.shadowDistance); Read(j, "fogDensity", env.fogDensity);
             Read(j, "drawSky", env.drawSky); Read(j, "clearColor", env.clearColor);
+            Read(j, "ambientIntensity", env.ambientIntensity); Read(j, "fogHeightFalloff", env.fogHeightFalloff);
+            Read(j, "fogColor", env.fogColor); Read(j, "clouds", env.clouds); Read(j, "tonemap", env.tonemap);
+            Read(j, "exposure", env.exposure); Read(j, "bloom", env.bloom); Read(j, "godRays", env.godRays);
+            Read(j, "contrast", env.contrast); Read(j, "saturation", env.saturation); Read(j, "temperature", env.temperature);
+            Read(j, "vignette", env.vignette); Read(j, "windStrength", env.windStrength);
         }
         for (auto& je : root.value("entities", json::array())) {
             uint64_t id = 0;
@@ -102,8 +132,12 @@ bool SceneSerializer::FromString(Scene& scene, const std::string& text) {
             if (je.contains("meshRenderer")) {
                 auto& j = je["meshRenderer"]; auto& c = e.Add<MeshRendererComponent>();
                 Read(j, "mesh", c.mesh); Read(j, "color", c.color); Read(j, "texture", c.texture);
-                Read(j, "tiling", c.tiling); Read(j, "specular", c.specular); Read(j, "shininess", c.shininess);
-                Read(j, "emissive", c.emissive); Read(j, "unlit", c.unlit); Read(j, "castShadows", c.castShadows);
+                Read(j, "normalMap", c.normalMap); Read(j, "ormMap", c.ormMap); Read(j, "tiling", c.tiling);
+                Read(j, "metallic", c.metallic); Read(j, "roughness", c.roughness); Read(j, "normalStrength", c.normalStrength);
+                Read(j, "emissive", c.emissive); Read(j, "alphaCutoff", c.alphaCutoff); Read(j, "doubleSided", c.doubleSided);
+                Read(j, "unlit", c.unlit); Read(j, "castShadows", c.castShadows); Read(j, "triplanar", c.triplanar);
+                Read(j, "triplanarScale", c.triplanarScale); Read(j, "moss", c.moss); Read(j, "wind", c.wind);
+                Read(j, "translucency", c.translucency); Read(j, "useModelMaterials", c.useModelMaterials);
             }
             if (je.contains("spriteRenderer")) {
                 auto& j = je["spriteRenderer"]; auto& c = e.Add<SpriteRendererComponent>();
@@ -124,7 +158,7 @@ bool SceneSerializer::FromString(Scene& scene, const std::string& text) {
                 int type = 1; Read(j, "type", type); c.type = (BodyType)type;
                 Read(j, "mass", c.mass); Read(j, "gravityScale", c.gravityScale); Read(j, "restitution", c.restitution);
                 Read(j, "friction", c.friction); Read(j, "linearDrag", c.linearDrag); Read(j, "lockZ", c.lockZ);
-                Read(j, "velocity", c.velocity);
+                Read(j, "velocity", c.velocity); Read(j, "stepHeight", c.stepHeight);
             }
             if (je.contains("boxCollider")) {
                 auto& j = je["boxCollider"]; auto& c = e.Add<BoxColliderComponent>();
@@ -135,6 +169,31 @@ bool SceneSerializer::FromString(Scene& scene, const std::string& text) {
                 Read(j, "radius", c.radius); Read(j, "offset", c.offset); Read(j, "isTrigger", c.isTrigger);
             }
             if (je.contains("script")) e.Add<ScriptComponent>().className = je["script"].value("class", "");
+            if (je.contains("animator")) {
+                auto& j = je["animator"]; auto& c = e.Add<AnimatorComponent>();
+                Read(j, "clip", c.clip); Read(j, "speed", c.speed); Read(j, "loop", c.loop); Read(j, "playing", c.playing);
+                Read(j, "inPlace", c.inPlace); Read(j, "blendTime", c.blendTime);
+            }
+            if (je.contains("terrain")) {
+                auto& j = je["terrain"]; auto& c = e.Add<TerrainComponent>();
+                Read(j, "seed", c.seed); Read(j, "chunkSize", c.chunkSize); Read(j, "resolution", c.resolution);
+                Read(j, "viewChunks", c.viewChunks); Read(j, "heightScale", c.heightScale); Read(j, "frequency", c.frequency);
+                Read(j, "octaves", c.octaves); Read(j, "flatCenter", c.flatCenter); Read(j, "flatRadius", c.flatRadius);
+                Read(j, "flatHeight", c.flatHeight); Read(j, "pondCenter", c.pondCenter); Read(j, "pondRadius", c.pondRadius);
+                Read(j, "pondDepth", c.pondDepth); Read(j, "grassDensity", c.grassDensity); Read(j, "treeDensity", c.treeDensity);
+                Read(j, "rockDensity", c.rockDensity); Read(j, "fernDensity", c.fernDensity); Read(j, "bushDensity", c.bushDensity);
+                Read(j, "grassColorBase", c.grassColorBase); Read(j, "grassColorTip", c.grassColorTip);
+                Read(j, "grassHeight", c.grassHeight); Read(j, "tint", c.tint);
+            }
+            if (je.contains("water")) {
+                auto& j = je["water"]; auto& c = e.Add<WaterComponent>();
+                Read(j, "shallowColor", c.shallowColor); Read(j, "deepColor", c.deepColor); Read(j, "clarity", c.clarity);
+                Read(j, "waveStrength", c.waveStrength);
+            }
+            if (je.contains("decal")) {
+                auto& j = je["decal"]; auto& c = e.Add<DecalComponent>();
+                Read(j, "texture", c.texture); Read(j, "color", c.color); Read(j, "roughness", c.roughness); Read(j, "wetness", c.wetness);
+            }
             if (je.contains("audioSource")) {
                 auto& j = je["audioSource"]; auto& c = e.Add<AudioSourceComponent>();
                 Read(j, "clip", c.clip); Read(j, "volume", c.volume); Read(j, "loop", c.loop); Read(j, "playOnStart", c.playOnStart);
