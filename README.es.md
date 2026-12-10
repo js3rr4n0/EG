@@ -46,8 +46,8 @@ CMake descarga automáticamente todas las bibliotecas externas al configurar el 
 ## Compilar
 
 ```bash
-git clone https://github.com/js3rr4n0/ember-engine.git
-cd ember-engine
+git clone https://github.com/js3rr4n0/EG.git
+cd EG
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release -j
 ```
