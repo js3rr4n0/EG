@@ -71,7 +71,8 @@ public:
     static bool KeyPressed(int key);      // went down this frame
     static bool MouseDown(int button);
     static bool MousePressed(int button);
-    static glm::vec2 MousePosition();
+    static glm::vec2 MousePosition();     // window coordinates (top-left origin)
+    static bool WindowSize(int& width, int& height);   // size in the same units as MousePosition
     static glm::vec2 MouseDelta();
     static float ScrollDelta();
     // Simple axes: returns -1..1 from WASD / arrow keys.

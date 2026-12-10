@@ -1,0 +1,488 @@
+// Game state shared by every genre (score, health, items, win / lose) and the visual Rules system.
+#include "ember/Scene.h"
+#include "ember/Script.h"
+#include "ember/Audio.h"
+#include "ember/Core.h"
+#include "ember/Window.h"
+#include "ember/Shapes.h"
+
+#include <algorithm>
+#include <cctype>
+#include <cmath>
+#include <glm/gtx/quaternion.hpp>
+
+namespace ember {
+
+Entity Scene::Player() {
+    for (auto [h, tag] : m_registry.view<TagComponent>().each())
+        if (tag.tag == "Player" && tag.active) return {h, this};
+    return {};
+}
+
+void Scene::StartDialog(const std::string& speaker, const std::vector<std::string>& lines) {
+    if (lines.empty()) return;
+    game.dialogName = speaker;
+    game.dialogLines = lines;
+    game.dialogIndex = 0;
+    game.dialogStart = game.time;
+}
+
+const std::vector<Scene::CharacterClass>& Scene::DefaultClasses() {
+    static std::vector<CharacterClass> list = [] {
+        std::vector<CharacterClass> v(5);
+        v[0].name = "Adventurer"; v[0].description = "Balanced. Climbs, glides, swims and fights with fists.";
+        v[0].color = {0.47f, 0.78f, 0.51f, 1.0f};
+        v[1].name = "Warrior"; v[1].description = "Sword & shield. Heavy combos, blocks with right click.";
+        v[1].hp = 160; v[1].stamina = 120; v[1].speed = 0.95f; v[1].damage = 32; v[1].attackSpeed = 0.9f;
+        v[1].weaponRight = "Sword"; v[1].weaponLeft = "Shield"; v[1].color = {0.86f, 0.35f, 0.27f, 1.0f};
+        v[2].name = "Archer"; v[2].description = "Bow. Right click to aim, left click to shoot.";
+        v[2].stamina = 110; v[2].speed = 1.05f; v[2].attack = 1; v[2].canBlock = false; v[2].spellDamage = 34;
+        v[2].weaponLeft = "Bow"; v[2].color = {0.47f, 0.78f, 0.35f, 1.0f};
+        v[3].name = "Mage"; v[3].description = "Fireballs that set things ablaze. Q heals.";
+        v[3].hp = 85; v[3].stamina = 90; v[3].mana = 100; v[3].damage = 10; v[3].attack = 2; v[3].canBlock = false;
+        v[3].healSpell = true; v[3].weaponRight = "Staff"; v[3].color = {0.39f, 0.59f, 1.0f, 1.0f};
+        v[4].name = "Rogue"; v[4].description = "Fast, double jump, cheap dodges (C).";
+        v[4].hp = 90; v[4].stamina = 150; v[4].speed = 1.25f; v[4].damage = 18; v[4].attackSpeed = 1.45f; v[4].jumps = 2;
+        v[4].canBlock = false; v[4].dodgeCost = 10; v[4].weaponRight = "Sword"; v[4].color = {0.78f, 0.63f, 1.0f, 1.0f};
+        return v;
+    }();
+    return list;
+}
+
+bool Scene::Raycast(const glm::vec3& origin, const glm::vec3& dirIn, float maxDist, RayHit& hit, Entity ignore) {
+    if (glm::length(dirIn) < 1e-6f) return false;
+    glm::vec3 dir = glm::normalize(dirIn);
+    float best = maxDist;
+    bool found = false;
+    auto consider = [&](entt::entity h, float t, const glm::vec3& n) {
+        if (t >= 0.0f && t < best) { best = t; hit.entity = {h, this}; hit.normal = n; hit.terrain = false; found = true; }
+    };
+    auto rayBox = [&](entt::entity h, const glm::mat3& R, const glm::vec3& center, const glm::vec3& half) {
+        glm::vec3 o = glm::transpose(R) * (origin - center), d = glm::transpose(R) * dir;
+        float tmin = 0.0f, tmax = best;
+        int axis = -1; float sign = 1.0f;
+        for (int a = 0; a < 3; ++a) {
+            if (std::abs(d[a]) < 1e-8f) { if (std::abs(o[a]) > half[a]) return; continue; }
+            float t1 = (-half[a] - o[a]) / d[a], t2 = (half[a] - o[a]) / d[a];
+            float s = -1.0f;
+            if (t1 > t2) { std::swap(t1, t2); s = 1.0f; }
+            if (t1 > tmin) { tmin = t1; axis = a; sign = s; }
+            tmax = std::min(tmax, t2);
+            if (tmin > tmax) return;
+        }
+        if (axis < 0) return;   // origin inside the box
+        glm::vec3 nl(0.0f); nl[axis] = sign;
+        consider(h, tmin, glm::normalize(R * nl));
+    };
+    for (auto [h, sh, tf, tag] : m_registry.view<ShapeComponent, TransformComponent, TagComponent>().each()) {
+        if (!tag.active || !sh.collision || (ignore.Valid() && h == ignore.Handle())) continue;
+        if (m_registry.any_of<BoxColliderComponent, SphereColliderComponent>(h)) continue;
+        auto* mr = m_registry.try_get<MeshRendererComponent>(h);
+        if (!mr || !ShapeRegistry::IsShape(mr->mesh)) continue;
+        glm::mat3 R = glm::mat3_cast(glm::quat(glm::radians(tf.rotation)));
+        for (auto& lb : ShapeRegistry::PhysicsOf(mr->mesh).colliders)
+            rayBox(h, R * glm::mat3_cast(glm::quat(glm::radians(lb.rotation))), tf.position + R * (lb.center * tf.scale),
+                   lb.half * glm::abs(tf.scale));
+    }
+    for (auto [h, c, tf, tag] : m_registry.view<BoxColliderComponent, TransformComponent, TagComponent>().each()) {
+        if (!tag.active || c.isTrigger || (ignore.Valid() && h == ignore.Handle())) continue;
+        glm::mat3 R = glm::mat3_cast(glm::quat(glm::radians(tf.rotation)));
+        glm::vec3 center = tf.position + R * (c.offset * tf.scale);
+        glm::vec3 half = c.halfExtents * glm::abs(tf.scale);
+        glm::vec3 o = glm::transpose(R) * (origin - center), d = glm::transpose(R) * dir;
+        float tmin = 0.0f, tmax = best;
+        int axis = -1; float sign = 1.0f;
+        bool miss = false;
+        for (int a = 0; a < 3; ++a) {
+            if (std::abs(d[a]) < 1e-8f) { if (std::abs(o[a]) > half[a]) { miss = true; break; } continue; }
+            float t1 = (-half[a] - o[a]) / d[a], t2 = (half[a] - o[a]) / d[a];
+            float s = -1.0f;
+            if (t1 > t2) { std::swap(t1, t2); s = 1.0f; }
+            if (t1 > tmin) { tmin = t1; axis = a; sign = s; }
+            tmax = std::min(tmax, t2);
+            if (tmin > tmax) { miss = true; break; }
+        }
+        if (miss || axis < 0) continue;   // axis < 0: origin inside the box
+        glm::vec3 nl(0.0f); nl[axis] = sign;
+        consider(h, tmin, glm::normalize(R * nl));
+    }
+    for (auto [h, c, tf, tag] : m_registry.view<SphereColliderComponent, TransformComponent, TagComponent>().each()) {
+        if (!tag.active || c.isTrigger || (ignore.Valid() && h == ignore.Handle())) continue;
+        float r = c.radius * std::max({std::abs(tf.scale.x), std::abs(tf.scale.y), std::abs(tf.scale.z)});
+        glm::vec3 center = tf.position + glm::mat3_cast(glm::quat(glm::radians(tf.rotation))) * (c.offset * tf.scale);
+        glm::vec3 oc = origin - center;
+        float b = glm::dot(oc, dir), cc = glm::dot(oc, oc) - r * r, disc = b * b - cc;
+        if (disc < 0.0f) continue;
+        float t = -b - std::sqrt(disc);
+        if (t < 0.0f) continue;
+        consider(h, t, glm::normalize(origin + dir * t - center));
+    }
+    // terrain: march, then refine
+    float th;
+    if (TerrainHeight(origin.x, origin.z, th)) {
+        float step = 0.5f, prevT = 0.0f;
+        for (float t = 0.0f; t < best; t += step) {
+            glm::vec3 p = origin + dir * t;
+            float g;
+            if (!TerrainHeight(p.x, p.z, g)) break;
+            if (p.y < g) {
+                float lo = prevT, hi = t;
+                for (int i = 0; i < 8; ++i) {
+                    float mid = (lo + hi) * 0.5f;
+                    glm::vec3 q = origin + dir * mid;
+                    float gq; TerrainHeight(q.x, q.z, gq);
+                    if (q.y < gq) hi = mid; else lo = mid;
+                }
+                best = hi; found = true; hit.entity = {}; hit.terrain = true; hit.normal = glm::vec3(0, 1, 0);
+                break;
+            }
+            prevT = t;
+            step = std::min(2.0f, 0.5f + t * 0.02f);
+        }
+    }
+    if (!found) return false;
+    hit.distance = best;
+    hit.point = origin + dir * best;
+    return true;
+}
+
+void Scene::ShowMessage(const std::string& text, float seconds) {
+    game.message = text;
+    game.messageTime = seconds;
+}
+
+void Scene::AddScore(int amount) { game.score += amount; }
+
+void Scene::GiveItem(const std::string& item) {
+    if (!item.empty() && !HasItem(item)) game.items.push_back(item);
+}
+bool Scene::HasItem(const std::string& item) const {
+    return std::find(game.items.begin(), game.items.end(), item) != game.items.end();
+}
+
+void Scene::Win(const std::string& text) {
+    if (game.result) return;
+    game.result = 1;
+    game.resultText = text.empty() ? "You win!" : text;
+    Audio::Play("sounds/coin.wav", 0.8f);
+}
+void Scene::Lose(const std::string& text) {
+    if (game.result) return;
+    game.result = 2;
+    game.resultText = text.empty() ? "Game over" : text;
+}
+
+void Scene::Respawn() {
+    Entity p = Player();
+    if (!p) return;
+    p.Transform().position = game.checkpoint;
+    if (auto* rb = p.TryGet<RigidBodyComponent>()) rb->velocity = glm::vec3(0.0f);
+    if (auto* h = p.TryGet<HealthComponent>()) { h->hp = h->maxHp; h->dead = false; h->invulnerable = 1.5f; }
+    ShowMessage("Back to the checkpoint", 2.0f);
+}
+
+bool Scene::Damage(Entity target, float amount, const glm::vec3& from) {
+    if (!target.Valid()) return false;
+    auto* h = target.TryGet<HealthComponent>();
+    if (!h) {
+        if (amount > 0.0f && target.Has<DestructibleComponent>()) Break(target, from, amount * 0.2f);
+        return false;
+    }
+    if (h->dead) return false;
+    if (amount > 0.0f && h->invulnerable > 0.0f) return false;
+    bool isPlayer = target.Get<TagComponent>().tag == "Player";
+    if (isPlayer && amount > 0.0f && game.godMode) { h->hitFlash = 0.2f; return false; }
+    if (amount > 0.0f) amount *= h->damageScale;
+    h->hp = glm::clamp(h->hp - amount, 0.0f, h->maxHp);
+    if (amount > 0.0f) {
+        h->invulnerable = h->invulnerableTime;
+        h->hitFlash = 0.25f;
+        if (isPlayer) { game.damageFlash = 0.6f; Shake(0.3f); }
+        if (auto* rb = target.TryGet<RigidBodyComponent>(); rb && rb->type == BodyType::Dynamic && from != glm::vec3(0.0f)) {
+            glm::vec3 away = target.Transform().position - from;
+            away.y = 0.0f;
+            if (glm::length(away) > 1e-3f) rb->velocity += glm::normalize(away) * 5.0f + glm::vec3(0, 3.5f, 0);
+        }
+    }
+    if (h->hp > 0.0f) return false;
+    h->dead = true;
+    if (auto* sc = target.TryGet<ScriptComponent>())
+        for (size_t i = 0; i < sc->slots.size(); ++i) {
+            if (sc->slots[i].instance) sc->slots[i].instance->OnDeath();
+            sc = target.Valid() ? target.TryGet<ScriptComponent>() : nullptr;
+            if (!sc) break;
+        }
+    if (!target.Valid()) return true;
+    NotifyRules(target, RuleTrigger::Dies);
+    if (isPlayer) {
+        if (h->onDeath == 1) Lose("You died");
+        else Respawn();
+        return true;
+    }
+    if (h->scoreOnDeath) AddScore(h->scoreOnDeath);
+    glm::vec3 pos = target.Transform().position;
+    if (!h->deathEffect.empty()) SpawnEffect(h->deathEffect, pos + glm::vec3(0, 0.5f, 0), 1.0f);
+    if (h->destroyOnDeath) {
+        if (target.Has<DestructibleComponent>()) Break(target, from == glm::vec3(0.0f) ? pos + glm::vec3(0, 1, 0) : from);
+        else DestroyEntity(target);
+    }
+    return true;
+}
+
+void Scene::Tween(Entity e, const glm::vec3& moveBy, const glm::vec3& rotateBy, float seconds) {
+    if (!e.Valid()) return;
+    auto& t = e.Transform();
+    // continue from an unfinished tween on the same object
+    for (auto it = m_tweens.begin(); it != m_tweens.end(); ++it)
+        if (it->e == e.Handle()) { t.position = it->toPos; t.rotation = it->toRot; m_tweens.erase(it); break; }
+    m_tweens.push_back({e.Handle(), t.position, t.position + moveBy, t.rotation, t.rotation + rotateBy, 0.0f, std::max(seconds, 0.01f)});
+}
+
+std::vector<Entity> Scene::ResolveTargets(Entity self, const std::string& target) {
+    std::vector<Entity> out;
+    if (target.empty() || target == "@self") { if (self.Valid()) out.push_back(self); return out; }
+    if (target == "@player") { if (Entity p = Player()) out.push_back(p); return out; }
+    if (target.rfind("name:", 0) == 0) {
+        std::string n = target.substr(5);
+        for (auto [h, tag] : m_registry.view<TagComponent>().each()) if (tag.name == n) out.push_back({h, this});
+        return out;
+    }
+    if (target.rfind("tag:", 0) == 0) return FindAllWithTag(target.substr(4));
+    if (Entity e = FindByName(target)) out.push_back(e);
+    return out;
+}
+
+static int KeyFromName(std::string k) {
+    std::transform(k.begin(), k.end(), k.begin(), [](unsigned char c) { return (char)std::toupper(c); });
+    if (k.size() == 1 && k[0] >= 'A' && k[0] <= 'Z') return Key::A + (k[0] - 'A');
+    if (k.size() == 1 && k[0] >= '0' && k[0] <= '9') return Key::D0 + (k[0] - '0');
+    if (k == "SPACE") return Key::Space;
+    if (k == "ENTER") return Key::Enter;
+    if (k == "SHIFT") return Key::LeftShift;
+    if (k == "TAB") return Key::Tab;
+    if (k == "UP") return Key::Up;
+    if (k == "DOWN") return Key::Down;
+    if (k == "LEFT") return Key::Left;
+    if (k == "RIGHT") return Key::Right;
+    if (k.size() >= 2 && k[0] == 'F') { int n = std::atoi(k.c_str() + 1); if (n >= 1 && n <= 12) return Key::F1 + n - 1; }
+    return Key::E;
+}
+
+void Scene::NotifyRules(Entity e, RuleTrigger trigger, Entity other) {
+    if (!e.Valid() || !m_running) return;
+    auto* rc = e.TryGet<RulesComponent>();
+    if (!rc) return;
+    for (size_t i = 0; i < rc->rules.size(); ++i) {
+        Rule& r = rc->rules[i];
+        if (r.trigger != trigger) continue;
+        if (r.once && r.fired) continue;
+        if (!r.requires.empty() && !HasItem(r.requires)) {
+            if (trigger == RuleTrigger::PlayerTouches || trigger == RuleTrigger::PlayerInteracts)
+                ShowMessage("You need: " + r.requires, 2.0f);
+            continue;
+        }
+        r.fired++;
+        std::vector<RuleStep> steps = r.steps;   // copy: actions may modify the rules list
+        RunSteps(e, other, steps);
+        rc = e.Valid() ? e.TryGet<RulesComponent>() : nullptr;
+        if (!rc) return;
+    }
+}
+
+void Scene::RunSteps(Entity self, Entity other, const std::vector<RuleStep>& steps, size_t first) {
+    float wait = 0.0f;
+    for (size_t i = first; i < steps.size(); ++i) {
+        wait += std::max(steps[i].delay, 0.0f);
+        if (wait > 0.0f) m_pendingSteps.push_back({self.Handle(), other.Handle(), steps[i], wait});
+        else DoStep(self, other, steps[i]);
+    }
+}
+
+void Scene::DoStep(Entity self, Entity other, const RuleStep& st) {
+    auto targets = [&]() {
+        if (st.target == "@other") { std::vector<Entity> v; if (other.Valid()) v.push_back(other); return v; }
+        return ResolveTargets(self, st.target);
+    };
+    glm::vec3 here = self.Valid() ? self.Transform().position : glm::vec3(0.0f);
+    switch (st.action) {
+        case RuleAction::ShowMessage: ShowMessage(st.text, st.value > 0.0f ? st.value : 3.0f); break;
+        case RuleAction::SetObjective: hudObjective = st.text; break;
+        case RuleAction::PlaySound: if (!st.text.empty()) Audio::Play(st.text, st.value > 0.0f ? std::min(st.value, 1.0f) : 1.0f); break;
+        case RuleAction::SpawnEffect:
+            for (auto& t : targets()) SpawnEffect(st.text.empty() ? "Sparks" : st.text, t.Transform().position + st.vec, st.value > 0.0f ? st.value : 1.0f);
+            break;
+        case RuleAction::Destroy: for (auto& t : targets()) DestroyEntity(t); break;
+        case RuleAction::Break: for (auto& t : targets()) Break(t, t.Transform().position + glm::vec3(0, 1, 1), st.value > 0.0f ? st.value : -1.0f); break;
+        case RuleAction::Enable: for (auto& t : targets()) t.Get<TagComponent>().active = true; break;
+        case RuleAction::Disable: for (auto& t : targets()) t.Get<TagComponent>().active = false; break;
+        case RuleAction::Move: for (auto& t : targets()) Tween(t, st.vec, glm::vec3(0.0f), st.value); break;
+        case RuleAction::Rotate: for (auto& t : targets()) Tween(t, glm::vec3(0.0f), st.vec, st.value); break;
+        case RuleAction::TeleportPlayer: {
+            auto t = targets();
+            if (Entity p = Player(); p && !t.empty()) {
+                p.Transform().position = t[0].Transform().position + st.vec + glm::vec3(0, 0.1f, 0);
+                if (auto* rb = p.TryGet<RigidBodyComponent>()) rb->velocity = glm::vec3(0.0f);
+            }
+            break;
+        }
+        case RuleAction::AddScore: AddScore((int)std::lround(st.value)); break;
+        case RuleAction::DamagePlayer: if (Entity p = Player()) Damage(p, std::abs(st.value), here); break;
+        case RuleAction::HealPlayer: if (Entity p = Player()) Damage(p, -std::abs(st.value)); break;
+        case RuleAction::GiveItem: GiveItem(st.text); ShowMessage("Got: " + st.text, 2.5f); break;
+        case RuleAction::Win: Win(st.text); break;
+        case RuleAction::Lose: Lose(st.text); break;
+        case RuleAction::PlayCinematic:
+            for (auto& t : targets()) if (t.Has<CinematicComponent>()) { PlayCinematic(t); break; }
+            break;
+        case RuleAction::LoadScene: game.nextScene = st.text; break;
+        case RuleAction::Push:
+            for (auto& t : targets())
+                if (auto* rb = t.TryGet<RigidBodyComponent>()) { rb->velocity += st.vec; rb->sleeping = false; }
+            break;
+        case RuleAction::SpawnCopy:
+            for (auto& t : targets()) {
+                Entity c = Duplicate(t);
+                c.Get<TagComponent>().active = true;
+                c.Transform().position = here + st.vec;
+            }
+            break;
+        case RuleAction::Checkpoint:
+            game.checkpoint = here + glm::vec3(0, 0.2f, 0);
+            game.hasCheckpoint = true;
+            ShowMessage(st.text.empty() ? "Checkpoint" : st.text, 2.0f);
+            break;
+        case RuleAction::ShakeCamera: Shake(st.value > 0.0f ? st.value : 0.5f); break;
+        case RuleAction::Ignite: for (auto& t : targets()) Ignite(t); break;
+        case RuleAction::Extinguish: for (auto& t : targets()) Extinguish(t); break;
+        case RuleAction::SetWeather: environment.weather = glm::clamp((int)std::lround(st.value), 0, 5); break;
+        case RuleAction::SetTime: environment.dayNight = true; environment.timeOfDay = std::fmod(std::max(st.value, 0.0f), 24.0f); break;
+        case RuleAction::TakeItem: {
+            auto& items = game.items;
+            auto it = std::find(items.begin(), items.end(), st.text);
+            if (it != items.end()) items.erase(it);
+            break;
+        }
+        default: break;
+    }
+}
+
+static bool InsideBounds(entt::registry& reg, entt::entity h, const glm::vec3& p) {
+    auto& t = reg.get<TransformComponent>(h);
+    if (auto* b = reg.try_get<BoxColliderComponent>(h)) {
+        glm::mat3 R = glm::mat3_cast(glm::quat(glm::radians(t.rotation)));
+        glm::vec3 c = t.position + R * (b->offset * t.scale);
+        glm::vec3 local = glm::transpose(R) * (p - c);
+        glm::vec3 half = b->halfExtents * glm::abs(t.scale) + 0.3f;
+        return std::abs(local.x) <= half.x && std::abs(local.y) <= half.y && std::abs(local.z) <= half.z;
+    }
+    if (auto* s = reg.try_get<SphereColliderComponent>(h)) {
+        float r = s->radius * std::max({std::abs(t.scale.x), std::abs(t.scale.y), std::abs(t.scale.z)}) + 0.3f;
+        return glm::distance(p, t.position + s->offset * t.scale) <= r;
+    }
+    return glm::distance(p, t.position) <= 1.5f;
+}
+
+void Scene::UpdateGame(float dt) {
+    game.time += dt;
+    if (game.dialogIndex >= 0 && game.time > game.dialogStart + 0.05f && (Input::KeyPressed(Key::E) || Input::KeyPressed(Key::Space) || Input::KeyPressed(Key::Enter) ||
+                                  Input::MousePressed(Mouse::Left))) {
+        if (++game.dialogIndex >= (int)game.dialogLines.size()) { game.dialogIndex = -1; game.dialogLines.clear(); }
+    }
+    if (game.messageTime > 0.0f) game.messageTime -= dt;
+    if (game.damageFlash > 0.0f) game.damageFlash = std::max(0.0f, game.damageFlash - dt * 1.5f);
+    for (auto [h, hp] : m_registry.view<HealthComponent>().each()) {
+        hp.invulnerable = std::max(0.0f, hp.invulnerable - dt);
+        hp.hitFlash = std::max(0.0f, hp.hitFlash - dt);
+    }
+    Entity player = Player();
+    glm::vec3 pp = player ? player.Transform().position : glm::vec3(1e9f);
+    // falling out of the world counts as a death
+    if (player && pp.y < -60.0f) {
+        if (auto* h = player.TryGet<HealthComponent>()) { h->invulnerable = 0.0f; Damage(player, h->maxHp * 10.0f); }
+        else { player.Transform().position = game.checkpoint; if (auto* rb = player.TryGet<RigidBodyComponent>()) rb->velocity = glm::vec3(0); }
+    }
+
+    // tweens (doors, lifts)
+    for (auto it = m_tweens.begin(); it != m_tweens.end();) {
+        if (!m_registry.valid(it->e)) { it = m_tweens.erase(it); continue; }
+        it->t += dt;
+        float k = glm::clamp(it->t / it->duration, 0.0f, 1.0f);
+        float s = k * k * (3.0f - 2.0f * k);
+        auto& tf = m_registry.get<TransformComponent>(it->e);
+        tf.position = glm::mix(it->fromPos, it->toPos, s);
+        tf.rotation = glm::mix(it->fromRot, it->toRot, s);
+        if (k >= 1.0f) it = m_tweens.erase(it); else ++it;
+    }
+
+    // delayed rule steps
+    if (!m_pendingSteps.empty()) {
+        std::vector<PendingStep> due;
+        for (auto it = m_pendingSteps.begin(); it != m_pendingSteps.end();) {
+            it->time -= dt;
+            if (it->time <= 0.0f) { due.push_back(*it); it = m_pendingSteps.erase(it); } else ++it;
+        }
+        for (auto& d : due) {
+            Entity self = m_registry.valid(d.self) ? Entity(d.self, this) : Entity();
+            Entity other = m_registry.valid(d.other) ? Entity(d.other, this) : Entity();
+            DoStep(self, other, d.step);
+        }
+    }
+
+    // polled triggers
+    std::vector<entt::entity> ruled;
+    for (auto h : m_registry.view<RulesComponent>()) ruled.push_back(h);
+    for (auto h : ruled) {
+        if (!m_registry.valid(h) || !m_registry.get<TagComponent>(h).active) continue;
+        Entity e(h, this);
+        auto rules = m_registry.get<RulesComponent>(h).rules.size();
+        for (size_t i = 0; i < rules; ++i) {
+            if (!m_registry.valid(h)) break;
+            auto& list = m_registry.get<RulesComponent>(h).rules;
+            if (i >= list.size()) break;
+            Rule& r = list[i];
+            if (r.once && r.fired) continue;
+            bool fire = false;
+            switch (r.trigger) {
+                case RuleTrigger::EveryNSeconds:
+                    r.timer += dt;
+                    if (r.timer >= std::max(r.value, 0.05f)) { r.timer = 0.0f; fire = true; }
+                    break;
+                case RuleTrigger::AfterNSeconds:
+                    r.timer += dt;
+                    fire = r.timer >= r.value;
+                    break;
+                case RuleTrigger::KeyPressed: fire = Input::KeyPressed(KeyFromName(r.arg.empty() ? "E" : r.arg)); break;
+                case RuleTrigger::PlayerInteracts: {
+                    float radius = r.value > 0.1f ? r.value : 2.5f;
+                    if (player && glm::distance(pp, m_registry.get<TransformComponent>(h).position) <= radius) {
+                        hudPrompt = "E   " + (r.arg.empty() ? std::string("Interact") : r.arg);
+                        fire = Input::KeyPressed(Key::E);
+                    }
+                    break;
+                }
+                case RuleTrigger::ScoreReaches: fire = game.score >= (int)r.value; break;
+                case RuleTrigger::AllCollected: {
+                    size_t count = 0;
+                    for (auto& t : FindAllWithTag(r.arg.empty() ? "Collectible" : r.arg)) if (t.Get<TagComponent>().active) ++count;
+                    if (count > 0) r.inside = true;
+                    fire = r.inside && count == 0;
+                    break;
+                }
+                case RuleTrigger::PlayerLeaves: {
+                    bool in = player && InsideBounds(m_registry, h, pp);
+                    fire = r.inside && !in;
+                    r.inside = in;
+                    break;
+                }
+                default: break;
+            }
+            if (!fire) continue;
+            if (!r.requires.empty() && !HasItem(r.requires)) continue;
+            r.fired++;
+            std::vector<RuleStep> steps = r.steps;
+            RunSteps(e, player, steps);
+        }
+    }
+}
+
+} // namespace ember

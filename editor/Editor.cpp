@@ -944,13 +944,8 @@ void Editor::DrawInspector() {
         ImGui::DragFloat3("Offset", glm::value_ptr(c.offset), 0.01f);
         ImGui::Checkbox("Is Trigger", &c.isTrigger);
     });
-    ComponentSection<ScriptComponent>(e, "Script", [](ScriptComponent& c) {
-        if (ImGui::BeginCombo("Class", c.className.empty() ? "(none)" : c.className.c_str())) {
-            for (auto& [name, f] : ScriptRegistry::All())
-                if (ImGui::Selectable(name.c_str(), name == c.className)) c.className = name;
-            ImGui::EndCombo();
-        }
-        ImGui::TextDisabled("Scripts are C++ classes in game/ (EMBER_SCRIPT).");
+    ComponentSection<ScriptComponent>(e, "Behaviours", [](ScriptComponent& c) {
+        for (auto& sl : c.slots) ImGui::BulletText("%s", sl.type.c_str());
     });
     ComponentSection<AudioSourceComponent>(e, "Audio Source", [&](AudioSourceComponent& c) {
         AssetCombo("Clip", c.clip, sounds);

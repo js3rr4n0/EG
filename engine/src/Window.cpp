@@ -148,6 +148,11 @@ float Input::AxisVertical() {
     return (KeyDown(Key::W) || KeyDown(Key::Up) ? 1.0f : 0.0f) - (KeyDown(Key::S) || KeyDown(Key::Down) ? 1.0f : 0.0f);
 }
 void Input::SetEnabled(bool e) { g_enabled = e; }
+bool Input::WindowSize(int& w, int& h) {
+    if (!g_input) return false;
+    glfwGetWindowSize(g_input, &w, &h);
+    return w > 0 && h > 0;
+}
 static bool g_locked = false;
 void Input::SetCursorLocked(bool l) {
     g_locked = l;

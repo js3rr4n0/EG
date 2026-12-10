@@ -4,6 +4,7 @@
 #include <ember/Ember.h>
 #include <ember/GpuSelect.h>
 #include <ember/ui/SettingsMenu.h>
+#include <ember/ui/GameHud.h>
 #include <glad/gl.h>
 #include <GLFW/glfw3.h>
 #include <imgui.h>
@@ -47,29 +48,6 @@ struct Hud {
     int overlay = 1;   // F3: 0 off, 1 FPS + GPU, 2 + GPU time per pass
 };
 
-static void DrawCompass(ImDrawList* dl, Hud& hud, float heading, ImVec2 center, float width) {
-    const char* names[8] = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
-    float pxPerDeg = width / 180.0f;
-    dl->AddLine({center.x - width * 0.5f, center.y + 12}, {center.x + width * 0.5f, center.y + 12}, IM_COL32(255, 255, 255, 120), 1.5f);
-    for (int b = 0; b < 360; b += 15) {
-        float d = (float)b - heading;
-        while (d > 180) d -= 360;
-        while (d < -180) d += 360;
-        if (std::abs(d) > 90) continue;
-        float x = center.x + d * pxPerDeg;
-        float fade = 1.0f - std::abs(d) / 90.0f;
-        ImU32 col = IM_COL32(255, 255, 255, (int)(230 * fade));
-        if (b % 45 == 0) {
-            const char* n = names[b / 45];
-            ImVec2 ts = hud.text->CalcTextSizeA(20.0f, FLT_MAX, 0.0f, n);
-            dl->AddText(hud.text, 20.0f, {x - ts.x * 0.5f, center.y - 14}, col, n);
-        } else {
-            dl->AddLine({x, center.y + 6}, {x, center.y + 12}, col, 1.5f);
-        }
-    }
-    dl->AddTriangleFilled({center.x - 6, center.y + 22}, {center.x + 6, center.y + 22}, {center.x, center.y + 14}, IM_COL32(255, 190, 90, 230));
-}
-
 static void DrawCinematicOverlay(Hud& hud, Scene& scene, int w, int h) {
     Entity e = scene.ActiveCinematic();
     if (!e) return;
@@ -94,48 +72,10 @@ static void DrawCinematicOverlay(Hud& hud, Scene& scene, int w, int h) {
     }
 }
 
-static void DrawHud(Hud& hud, Scene& scene, int w, int h, float fps, float elapsed) {
-    ImDrawList* dl = ImGui::GetForegroundDrawList();
-    if (scene.ActiveCinematic()) { DrawCinematicOverlay(hud, scene, w, h); return; }
-    if (!scene.hudPrompt.empty()) {
-        const char* txt = scene.hudPrompt.c_str();
-        ImVec2 ts = hud.text->CalcTextSizeA(22.0f, FLT_MAX, 0.0f, txt);
-        ImVec2 c(w * 0.5f, h * 0.68f);
-        dl->AddRectFilled({c.x - ts.x * 0.5f - 18, c.y - 8}, {c.x + ts.x * 0.5f + 18, c.y + ts.y + 8}, IM_COL32(0, 0, 0, 140), 6.0f);
-        dl->AddText(hud.text, 22.0f, {c.x - ts.x * 0.5f, c.y}, IM_COL32(245, 225, 175, 255), txt);
-    }
-    if (!scene.hudTitle.empty()) {
-        ImVec2 p(40, 70);
-        dl->AddRectFilledMultiColor({0, p.y - 18}, {560, p.y + 66}, IM_COL32(0, 0, 0, 150), IM_COL32(0, 0, 0, 0), IM_COL32(0, 0, 0, 0), IM_COL32(0, 0, 0, 150));
-        ImVec2 d(p.x + 12, p.y + 14);
-        dl->AddQuad({d.x, d.y - 12}, {d.x + 12, d.y}, {d.x, d.y + 12}, {d.x - 12, d.y}, IM_COL32(230, 190, 110, 255), 2.0f);
-        dl->AddQuadFilled({d.x, d.y - 5}, {d.x + 5, d.y}, {d.x, d.y + 5}, {d.x - 5, d.y}, IM_COL32(230, 190, 110, 255));
-        dl->AddText(hud.title, 30.0f, {p.x + 36, p.y - 2}, IM_COL32(240, 205, 130, 255), scene.hudTitle.c_str());
-        if (!scene.hudObjective.empty()) {
-            dl->AddCircleFilled({p.x + 42, p.y + 48}, 3.0f, IM_COL32(240, 240, 240, 230));
-            dl->AddText(hud.text, 21.0f, {p.x + 54, p.y + 36}, IM_COL32(240, 240, 240, 240), scene.hudObjective.c_str());
-        }
-        dl->AddCircle({80, (float)h - 70}, 34, IM_COL32(255, 255, 255, 90), 48, 3.0f);
-        dl->PathArcTo({80, (float)h - 70}, 34, -1.57f, -1.57f + 4.5f, 48);
-        dl->PathStroke(IM_COL32(240, 205, 130, 230), 0, 4.0f);
-        dl->AddRectFilled({130, (float)h - 82}, {420, (float)h - 76}, IM_COL32(235, 235, 235, 210), 3.0f);
-        dl->AddRectFilled({130, (float)h - 66}, {360, (float)h - 61}, IM_COL32(230, 170, 90, 220), 3.0f);
-    }
-    if (Entity cam = scene.PrimaryCamera()) {
-        float heading = std::fmod(-cam.Transform().rotation.y + 3600.0f, 360.0f);
-        DrawCompass(dl, hud, heading, {w * 0.5f, 36.0f}, std::min(700.0f, w * 0.45f));
-    }
-    if (elapsed < 12.0f) {
-        int a = (int)(200 * std::min(1.0f, (12.0f - elapsed) / 2.0f));
-        const char* help = "WASD move  |  Shift run  |  Space jump  |  E break  |  Esc menu  |  F9 record  |  F12 screenshot";
-        ImVec2 ts = hud.text->CalcTextSizeA(18.0f, FLT_MAX, 0.0f, help);
-        dl->AddText(hud.text, 18.0f, {(w - ts.x) * 0.5f, (float)h - 40}, IM_COL32(255, 255, 255, a), help);
-    }
-}
-
 int main(int argc, char** argv) {
     std::string scenePath = "scenes/lost_sanctuary.scene.json";
     int width = 1600, height = 900, maxFrames = -1, preset = -1;
+    std::vector<std::string> overrides;
     float fixedDt = 1.0f / 60.0f;
     const char* recordTo = nullptr;
     bool startPaused = false;
@@ -153,6 +93,7 @@ int main(int argc, char** argv) {
         else if (!std::strcmp(argv[i], "--overlay") && i + 1 < argc) startOverlay = std::atoi(argv[++i]);
         else if (!std::strcmp(argv[i], "--screenshot") && i + 1 < argc) screenshot = argv[++i];
         else if (!std::strcmp(argv[i], "--preset") && i + 1 < argc) preset = std::atoi(argv[++i]);
+        else if (!std::strcmp(argv[i], "--set") && i + 1 < argc) overrides.push_back(argv[++i]);
         else if (!std::strcmp(argv[i], "--fullscreen")) forceFull = true;
         else if (!std::strcmp(argv[i], "--nohud")) noHud = true;
         else if (!std::strcmp(argv[i], "--camera") && i + 5 < argc) {
@@ -173,6 +114,11 @@ int main(int argc, char** argv) {
     if (!headless && !LoadUserSettings(Renderer::Settings()))
         Renderer::Settings() = GraphicsSettings::Preset(ui::RecommendedPreset());   // first run: pick for this GPU
     if (preset >= 0) Renderer::Settings() = GraphicsSettings::Preset(preset);
+    for (auto& o : overrides) {   // --set key=value (any graphics setting, for testing)
+        size_t eq = o.find('=');
+        if (eq == std::string::npos || !ApplySetting(Renderer::Settings(), o.substr(0, eq), o.substr(eq + 1)))
+            EMBER_WARN("--set %s: unknown setting or bad value", o.c_str());
+    }
     if (forceFull) Renderer::Settings().displayMode = 1;
     Renderer::ApplySettings();
     if (headless) window.SetVSync(false);
@@ -201,6 +147,20 @@ int main(int argc, char** argv) {
 
     Scene scene;
     if (!SceneSerializer::Load(scene, scenePath)) return 1;
+    ui::HudContext gameHud;
+    gameHud.text = hud.text;
+    gameHud.title = hud.title;
+    std::string currentScene = scenePath;
+    auto loadScene = [&](const std::string& path) {
+        scene.Stop();
+        if (!SceneSerializer::Load(scene, path)) { EMBER_ERROR("Could not load %s", path.c_str()); return; }
+        currentScene = path;
+        window.SetTitle(scene.name + " - Ember");
+        gameHud.mapOpen = false;
+        gameHud.elapsed = 0.0f;
+        gameHud.map.Invalidate();
+        scene.Start();
+    };
     window.SetTitle(scene.name + " - Ember");
     scene.Start();
 
@@ -229,7 +189,10 @@ int main(int argc, char** argv) {
             // Esc toggles the pause menu (read directly: game input is disabled while paused)
             static bool escWas = false;
             bool escNow = glfwGetKey(window.Native(), GLFW_KEY_ESCAPE) == GLFW_PRESS;
-            if (escNow && !escWas) { paused = !paused; Input::SetCursorLocked(!paused && !headless); }
+            if (escNow && !escWas) {
+                if (gameHud.mapOpen) gameHud.mapOpen = false;
+                else { paused = !paused; Input::SetCursorLocked(!paused && !headless); }
+            }
             escWas = escNow;
         }
         if (Input::KeyPressed(Key::F11)) {
@@ -238,6 +201,20 @@ int main(int argc, char** argv) {
             ui::ApplyDisplay(window, Renderer::Settings());
         }
         if (Input::KeyPressed(Key::F3)) hud.overlay = (hud.overlay + 1) % 3;
+        if (Input::KeyPressed(Key::M) && !paused && scene.hud.minimap) gameHud.mapOpen = !gameHud.mapOpen;
+        {
+            static bool menuScreen = false;   // result / class screens need the mouse
+            bool wantMouse = scene.game.result != 0 || scene.game.choosingClass;
+            if (wantMouse && Input::CursorLocked()) Input::SetCursorLocked(false);
+            if (!wantMouse && menuScreen && !paused && !headless) Input::SetCursorLocked(true);
+            menuScreen = wantMouse;
+        }
+        if (!scene.game.nextScene.empty()) {
+            std::string next = scene.game.nextScene;
+            scene.game.nextScene.clear();
+            std::string path = std::filesystem::exists(next) ? next : AssetPath(next);
+            loadScene(path);
+        }
         bool inCinematic = (bool)scene.ActiveCinematic();
         if (inCinematic && !paused && (Input::KeyPressed(Key::Space) || Input::KeyPressed(Key::Enter))) {
             if (scene.ActiveCinematic().Get<CinematicComponent>().skippable) scene.StopCinematic();
@@ -257,7 +234,7 @@ int main(int argc, char** argv) {
         if (!paused && !headless && !Input::CursorLocked() && Input::MousePressed(Mouse::Left)) Input::SetCursorLocked(true);
 
         Input::SetEnabled(!paused && !inCinematic && !scene.ActiveCinematic());
-        scene.paused = paused;
+        scene.paused = paused || gameHud.mapOpen;
         scene.Update(dt);
         int w = window.Width(), h = window.Height();
         Framebuffer::BindDefault(w, h);
@@ -288,9 +265,13 @@ int main(int argc, char** argv) {
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
-        if (!noHud) DrawHud(hud, scene, w, h, fps, elapsed);
+        if (!noHud) {
+            ui::HudAction act = ui::GameHud(scene, gameHud, {0, 0}, {(float)w, (float)h}, dt, !headless);
+            if (act == ui::HudAction::Restart) loadScene(currentScene);
+            if (act == ui::HudAction::Quit) window.Close();
+        }
+        DrawCinematicOverlay(hud, scene, w, h);
         if (!noHud && !scene.ActiveCinematic()) ui::PerformanceOverlay(hud.overlay, fps, cpuMs);
-        else DrawCinematicOverlay(hud, scene, w, h);
         if (recorder.Recording()) {
             auto* dl = ImGui::GetForegroundDrawList();
             if (std::fmod(elapsed, 1.0f) < 0.6f) dl->AddCircleFilled({30, (float)h - 30}, 8, IM_COL32(230, 40, 40, 255));
@@ -300,7 +281,7 @@ int main(int argc, char** argv) {
             toastTime -= dt;
             ImGui::GetForegroundDrawList()->AddText(hud.text, 17.0f, {20, 120}, IM_COL32(255, 255, 255, (int)(230 * std::min(1.0f, toastTime))), toast.c_str());
         }
-        if (paused) {
+        if (paused && !noHud) {
             ImGui::GetBackgroundDrawList()->AddRectFilled({0, 0}, {(float)w, (float)h}, IM_COL32(0, 0, 0, 120));
             ImGui::SetNextWindowPos({w * 0.5f, h * 0.5f}, ImGuiCond_Always, {0.5f, 0.5f});
             ImGui::SetNextWindowSize({std::min(820.0f, w * 0.9f), std::min(640.0f, h * 0.88f)});

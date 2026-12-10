@@ -9,7 +9,7 @@ OUT = os.path.join(os.path.dirname(__file__), "..", "assets", "models", "explore
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 
 # ---------------------------------------------------------------- skeleton ---
-# name, parent, local offset (rest pose, character faces -Z)
+# name, parent, local offset (rest pose built facing -Z, written out facing +Z like other glTF characters)
 BONES = [
     ("Hips", None, (0, 0.98, 0)),
     ("Spine", "Hips", (0, 0.12, 0)),
@@ -103,7 +103,6 @@ add_box("leather", "Chest", g("Chest", 0.1, 0.12, -0.13), (0.04, 0.42, 0.02), 0.
 add_box("skin", "Neck", g("Neck", 0.04), (0.1, 0.1, 0.1), 0.6)
 add_box("skin", "Head", g("Head", 0.12), (0.2, 0.25, 0.22), 0.75, 4)
 add_box("hair", "Head", g("Head", 0.2, 0, 0.02), (0.215, 0.14, 0.22), 0.8, 4)
-add_box("hair", "Head", g("Head", 0.13, 0, 0.12), (0.12, 0.16, 0.06), 0.7)          # ponytail
 add_box("skin", "Head", g("Head", 0.11, 0, -0.115), (0.04, 0.05, 0.04), 0.6, 1)     # nose
 # arms
 for side in "LR":
@@ -213,9 +212,91 @@ def interact(ph, t):
             "Spine": quat(X, 8 * hit), "UpperLeg.L": quat(X, 18), "UpperLeg.R": quat(X, -12), "LowerLeg.R": quat(X, -15)}, -0.03 * hit
 
 
+def climb(ph, t):
+    s, c = math.sin(ph), math.cos(ph)
+    return {"UpperArm.L": qmul(quat(X, 150 + 25 * s), quat(Z, -15)), "UpperArm.R": qmul(quat(X, 150 - 25 * s), quat(Z, 15)),
+            "LowerArm.L": quat(X, 30 + 25 * max(0, -s)), "LowerArm.R": quat(X, 30 + 25 * max(0, s)),
+            "UpperLeg.L": quat(X, 35 + 30 * max(0, -s)), "UpperLeg.R": quat(X, 35 + 30 * max(0, s)),
+            "LowerLeg.L": quat(X, -60 - 25 * max(0, -s)), "LowerLeg.R": quat(X, -60 - 25 * max(0, s)),
+            "Spine": quat(X, 10), "Head": quat(X, -25)}, 0.02 * c
+
+
+def glide(ph, t):
+    s = math.sin(ph)
+    return {"UpperArm.L": qmul(quat(X, 165), quat(Z, -18 + 3 * s)), "UpperArm.R": qmul(quat(X, 165), quat(Z, 18 + 3 * s)),
+            "LowerArm.L": quat(X, 15), "LowerArm.R": quat(X, 15), "UpperLeg.L": quat(X, -12 + 5 * s), "UpperLeg.R": quat(X, -8 - 5 * s),
+            "LowerLeg.L": quat(X, -20), "LowerLeg.R": quat(X, -15), "Spine": quat(X, 6), "Chest": quat(Z, 4 * s)}, 0.0
+
+
+def ride(ph, t):
+    s = math.sin(ph * 2)
+    return {"UpperLeg.L": qmul(quat(X, 75), quat(Z, -22)), "UpperLeg.R": qmul(quat(X, 75), quat(Z, 22)),
+            "LowerLeg.L": quat(X, -85), "LowerLeg.R": quat(X, -85), "Foot.L": quat(X, 15), "Foot.R": quat(X, 15),
+            "UpperArm.L": qmul(quat(X, 45), quat(Z, -8)), "UpperArm.R": qmul(quat(X, 45), quat(Z, 8)),
+            "LowerArm.L": quat(X, 55), "LowerArm.R": quat(X, 55), "Spine": quat(X, 10 + 3 * s), "Head": quat(X, -8)}, -0.48 + 0.02 * s
+
+
+def slash(direction, raise_=0.0):
+    def f(ph, t):
+        k = min(t / 0.5, 1.0)
+        wind = math.sin(min(k / 0.35, 1.0) * math.pi * 0.5)
+        hit = max(0.0, (k - 0.35) / 0.65)
+        sw = (-70 * wind * (1 - hit) + 120 * math.sin(hit * math.pi * 0.5)) * direction
+        return {"UpperArm.R": qmul(quat(X, 80 + raise_ * (1 - hit) - raise_ * 0.6 * hit), quat(Y, sw)), "LowerArm.R": quat(X, 25),
+                "Chest": quat(Y, sw * 0.45), "Spine": quat(Y, sw * 0.2), "UpperArm.L": qmul(quat(X, 30), quat(Z, -25)),
+                "LowerArm.L": quat(X, 50), "UpperLeg.L": quat(X, 22), "UpperLeg.R": quat(X, -14), "LowerLeg.L": quat(X, -18),
+                "LowerLeg.R": quat(X, -10)}, -0.04 * hit
+    return f
+
+
+def slam(ph, t):
+    k = min(t / 0.7, 1.0)
+    up = math.sin(min(k / 0.45, 1.0) * math.pi * 0.5)
+    down = max(0.0, (k - 0.45) / 0.55)
+    a = 170 * up * (1 - down) + (170 - 150 * math.sin(down * math.pi * 0.5)) * (1 if down > 0 else 0)
+    if down == 0: a = 170 * up
+    return {"UpperArm.R": quat(X, a), "UpperArm.L": quat(X, a * 0.9), "LowerArm.R": quat(X, 20), "LowerArm.L": quat(X, 20),
+            "Spine": quat(X, -10 * up + 30 * down), "UpperLeg.L": quat(X, 30 * down), "LowerLeg.L": quat(X, -40 * down),
+            "UpperLeg.R": quat(X, -15 * down)}, -0.12 * down
+
+
+def block(ph, t):
+    s = math.sin(ph) * 2
+    return {"UpperArm.L": qmul(quat(X, 75), quat(Z, 25)), "UpperArm.R": qmul(quat(X, 75), quat(Z, -25)),
+            "LowerArm.L": quat(X, 95), "LowerArm.R": quat(X, 95), "Spine": quat(X, 10), "Head": quat(X, 6),
+            "UpperLeg.L": quat(X, 25 + s), "UpperLeg.R": quat(X, -5), "LowerLeg.L": quat(X, -30), "LowerLeg.R": quat(X, -20)}, -0.06
+
+
+def dodge(ph, t):
+    k = min(t / 0.55, 1.0)
+    tuck = math.sin(k * math.pi)
+    return {"Hips": quat(X, -360 * k), "Spine": quat(X, 40 * tuck), "Head": quat(X, 30 * tuck),
+            "UpperLeg.L": quat(X, 90 * tuck), "UpperLeg.R": quat(X, 90 * tuck), "LowerLeg.L": quat(X, -120 * tuck),
+            "LowerLeg.R": quat(X, -120 * tuck), "UpperArm.L": quat(X, 60 * tuck), "UpperArm.R": quat(X, 60 * tuck),
+            "LowerArm.L": quat(X, 90 * tuck), "LowerArm.R": quat(X, 90 * tuck)}, -0.45 * tuck
+
+
+def cast(ph, t):
+    k = min(t / 0.6, 1.0)
+    push = math.sin(min(k / 0.5, 1.0) * math.pi * 0.5) * (1 - max(0.0, (k - 0.7) / 0.3) * 0.5)
+    return {"UpperArm.L": qmul(quat(X, 40 + 50 * push), quat(Z, 10)), "UpperArm.R": qmul(quat(X, 40 + 50 * push), quat(Z, -10)),
+            "LowerArm.L": quat(X, 60 - 50 * push), "LowerArm.R": quat(X, 60 - 50 * push), "Spine": quat(X, -6 + 10 * push),
+            "UpperLeg.L": quat(X, 20), "UpperLeg.R": quat(X, -10), "LowerLeg.L": quat(X, -15)}, 0.0
+
+
+def bow(ph, t):
+    s = math.sin(ph) * 1.5
+    return {"UpperArm.L": qmul(quat(X, 88), quat(Z, -8)), "LowerArm.L": quat(X, 5), "UpperArm.R": qmul(quat(X, 85), quat(Y, 35)),
+            "LowerArm.R": quat(X, 130), "Chest": quat(Y, -35), "Spine": quat(Y, -20), "Head": quat(Y, 40),
+            "UpperLeg.L": quat(X, 15 + s), "UpperLeg.R": quat(X, -10)}, 0.0
+
+
 CLIPS = [clip("Idle", 3.0, 20, idle), clip("Swim", 1.4, 30, swim), clip("Fall", 0.8, 30, fall), clip("Land", 0.45, 30, land),
          clip("Strike", 0.7, 30, interact), clip("Walk", 1.0, 30, gait(28, 45, 22, 15, 4, 0.03)),
-         clip("Run", 0.66, 30, gait(48, 95, 45, 75, 12, 0.06)), clip("Jump", 0.8, 30, jump)]
+         clip("Run", 0.66, 30, gait(48, 95, 45, 75, 12, 0.06)), clip("Jump", 0.8, 30, jump),
+         clip("Climb", 0.9, 30, climb), clip("Glide", 1.2, 30, glide), clip("Ride", 0.5, 30, ride),
+         clip("Attack1", 0.5, 30, slash(1.0)), clip("Attack2", 0.5, 30, slash(-1.0, 20)), clip("Attack3", 0.7, 30, slam),
+         clip("Block", 1.0, 20, block), clip("Dodge", 0.55, 30, dodge), clip("Cast", 0.6, 30, cast), clip("Bow", 1.0, 20, bow)]
 
 # ---------------------------------------------------------------- glb write ---
 blob = bytearray()
@@ -244,14 +325,19 @@ def accessor(arr, ctype, typ, target=None, minmax=False, normalized=False):
     return len(accessors) - 1
 
 
+# Face +Z like standard glTF / Blender / Mixamo characters: rotate everything 180 degrees around Y.
+FLIP = np.array([-1.0, 1.0, -1.0], np.float32)
+def flip_q(q):   # R q R^-1 with R = 180 deg about Y  ->  (-x, y, -z, w)
+    return (-q[0], q[1], -q[2], q[3])
+
 materials, primitives = [], []
 for mat, col in MATS.items():
     P = prims[mat]
     if not P["i"]: continue
     materials.append({"name": mat, "pbrMetallicRoughness": {"baseColorFactor": [*col, 1.0], "metallicFactor": 0.8 if mat == "metal" else 0.0,
                                                            "roughnessFactor": 0.45 if mat in ("metal", "leather", "boots") else 0.8}})
-    pos = np.array(P["p"], np.float32)
-    nrm = np.array(P["n"], np.float32)
+    pos = np.array(P["p"], np.float32) * FLIP
+    nrm = np.array(P["n"], np.float32) * FLIP
     jnt = np.zeros((len(P["j"]), 4), np.uint16); jnt[:, 0] = P["j"]
     wgt = np.zeros((len(P["j"]), 4), np.float32); wgt[:, 0] = 1.0
     ind = np.array(P["i"], np.uint32)
@@ -261,13 +347,13 @@ for mat, col in MATS.items():
 
 nodes = []
 for name, parent, off in BONES:
-    nodes.append({"name": name, "translation": list(map(float, off))})
+    nodes.append({"name": name, "translation": list(map(float, np.array(off) * FLIP))})
 for i, (name, parent, off) in enumerate(BONES):
     kids = [j for j, b in enumerate(BONES) if b[1] == name]
     if kids: nodes[i]["children"] = kids
 inv = []
 for name, parent, off in BONES:
-    m = np.eye(4, dtype=np.float32); m[:3, 3] = -glob[name]
+    m = np.eye(4, dtype=np.float32); m[:3, 3] = -glob[name] * FLIP
     inv.append(m.T.flatten())   # column-major
 ibm = accessor(np.array(inv, np.float32), 5126, "MAT4")
 mesh_node = len(nodes)
@@ -278,10 +364,10 @@ for name, times, rot, hip_t in CLIPS:
     tacc = accessor(np.array(times, np.float32), 5126, "SCALAR", None, True)
     samplers, channels = [], []
     for b in BONES:
-        vals = np.array(rot[b[0]], np.float32)
+        vals = np.array([flip_q(q) for q in rot[b[0]]], np.float32)
         samplers.append({"input": tacc, "output": accessor(vals, 5126, "VEC4"), "interpolation": "LINEAR"})
         channels.append({"sampler": len(samplers) - 1, "target": {"node": IDX[b[0]], "path": "rotation"}})
-    samplers.append({"input": tacc, "output": accessor(np.array(hip_t, np.float32), 5126, "VEC3"), "interpolation": "LINEAR"})
+    samplers.append({"input": tacc, "output": accessor(np.array(hip_t, np.float32) * FLIP, 5126, "VEC3"), "interpolation": "LINEAR"})
     channels.append({"sampler": len(samplers) - 1, "target": {"node": 0, "path": "translation"}})
     anims.append({"name": name, "samplers": samplers, "channels": channels})
 

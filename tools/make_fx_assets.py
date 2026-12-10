@@ -77,4 +77,32 @@ splash = rng.standard_normal(t.size) * np.exp(-t * 6) * (0.5 + 0.5 * np.sin(t * 
 write("splash.wav", splash * 0.6)
 t = np.arange(int(rate * 0.25)) / rate
 write("land.wav", rng.standard_normal(t.size) * np.exp(-t * 30) * 0.5)
+# rain: filtered noise with drops, seamless loop (crossfaded ends)
+t = np.arange(int(rate * 4.0)) / rate
+hiss = rng.standard_normal(t.size)
+hiss = np.convolve(hiss, np.ones(3) / 3, "same") - np.convolve(hiss, np.ones(60) / 60, "same")
+drops = np.zeros(t.size)
+for k in range(260):
+    s0 = int(rng.uniform(0, 3.95) * rate); ln = int(0.012 * rate)
+    drops[s0:s0 + ln] += rng.standard_normal(ln) * np.exp(-np.arange(ln) / (rate * 0.003)) * rng.uniform(0.1, 0.5)
+rain = hiss * 0.35 + drops * 0.5
+fade = int(0.3 * rate)
+rain[:fade] = rain[:fade] * np.linspace(0, 1, fade) + rain[-fade:] * np.linspace(1, 0, fade)
+rain = rain[:-fade]
+write("rain.wav", rain * 0.7)
+# thunder: long low rumble with a sharp crack
+t = np.arange(int(rate * 4.5)) / rate
+low = np.cumsum(rng.standard_normal(t.size)); low -= np.convolve(low, np.ones(400) / 400, "same")
+low /= np.abs(low).max() + 1e-9
+env = np.exp(-t * 0.9) * (0.6 + 0.4 * np.sin(t * 3.3) ** 2)
+crackT = rng.standard_normal(t.size) * np.exp(-t * 9)
+write("thunder.wav", (low * env * 0.9 + crackT * 0.35) * 0.9)
+# fire crackle loop
+t = np.arange(int(rate * 3.0)) / rate
+base = np.convolve(rng.standard_normal(t.size), np.ones(40) / 40, "same") * 0.6
+pops = np.zeros(t.size)
+for k in range(90):
+    s0 = int(rng.uniform(0, 2.95) * rate); ln = int(0.006 * rate)
+    pops[s0:s0 + ln] += rng.standard_normal(ln) * rng.uniform(0.2, 0.9)
+write("fire.wav", (base + pops * 0.5) * 0.6)
 print("fx assets written")

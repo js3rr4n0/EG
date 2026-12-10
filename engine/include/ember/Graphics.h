@@ -61,6 +61,8 @@ public:
     // Draws `count` instances whose data was uploaded with UploadInstances().
     void DrawInstanced(int count) const;
     static void UploadInstances(const InstanceData* data, int count);
+    // Dynamic meshes (cloth, hair): same vertex count as when created.
+    void UpdateVertices(const std::vector<Vertex>& vertices);
     uint32_t IndexCount() const { return m_count; }
     bool Skinned() const { return m_skinned; }
     glm::vec3 boundsMin{0}, boundsMax{0};

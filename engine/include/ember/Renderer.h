@@ -39,6 +39,10 @@ struct Material {
     float wind = 0.0f;               // 0..1 vertex sway (foliage)
     float translucency = 0.0f;       // light passing through thin leaves
     bool terrain = false;            // internal: terrain splat shader
+    bool nightGlow = false;          // emissive only after sunset (lit windows, street lamps, headlights)
+    float seaLevel = -10000.0f;      // internal (terrain): beaches
+    float snowHeight = 0.0f;         // internal (terrain): snow-capped peaks
+    glm::vec4 terrainCut{0.0f};      // internal (terrain): x,z centre, w radius; y 1 = cut inside (horizon), 2 = cut outside (chunks)
     bool operator==(const Material& o) const;
 };
 
@@ -66,8 +70,21 @@ struct Environment {
     float contrast = 1.0f, saturation = 1.0f, temperature = 0.0f;
     float vignette = 0.2f;
     float windStrength = 1.0f;
+    glm::vec2 windDirection{1.0f, 0.35f};   // on the ground plane (x, z)
     float aoIntensity = 1.0f;        // screen-space ambient occlusion
     float aoRadius = 0.7f;
+    // Time of day & weather (Scene turns these into sun / sky / fog values every frame)
+    bool dayNight = false;           // drive sun, sky and light from timeOfDay
+    float timeOfDay = 13.0f;         // hours, 0..24
+    float dayLength = 0.0f;          // real minutes per in-game day while playing, 0 = time stands still
+    int weather = 0;                 // 0 clear, 1 cloudy, 2 rain, 3 storm, 4 fog, 5 snow
+    float cloudCover = 0.45f;        // 0 clear sky .. 1 overcast
+    float volumetric = 0.0f;         // ray-marched light scattering (sun shafts through fog / trees)
+    // derived each frame (not saved)
+    float wetness = 0.0f, snow = 0.0f, lightning = 0.0f, night = 0.0f, rain = 0.0f;
+    // underwater tint (set by the scene when the camera is below a water surface)
+    float underwater = 0.0f;
+    glm::vec3 underwaterColor{0.05f, 0.25f, 0.3f};
 };
 
 // Hardware-dependent settings (the player's "Graphics" menu).
@@ -100,6 +117,7 @@ struct GraphicsSettings {
     bool ssrSurfaces = false;        // screen-space ray-traced reflections on wet / glossy surfaces
     bool ssgi = false;               // screen-space ray-traced global illumination (1 bounce)
     bool contactShadows = false;     // ray-marched short shadows (grass, small details)
+    bool volumetricFog = true;       // ray-marched sun shafts / fog (otherwise a cheap screen-space version)
     bool pathTracing = false;        // progressive GPU path tracer (photo mode / offline video)
     int ptBounces = 3;
     int ptSamples = 1;               // samples per pixel per frame
@@ -122,15 +140,19 @@ struct GraphicsSettings {
     float grassDensity = 1.0f;       // 0 disables grass
     float grassDistance = 60.0f;
     float drawDistance = 400.0f;
+    float viewDistance = 3000.0f;    // horizon: low-detail terrain out to this distance (metres)
     float lodBias = 1.0f;
     float particleDensity = 1.0f;
     float foliageTranslucency = 1.0f;
     int anisotropy = 8;              // texture filtering 1..16
+    int textureQuality = 0;          // 0 full, 1 half, 2 quarter resolution (saves video memory; applies to newly loaded textures)
     static GraphicsSettings Preset(int p);
 };
 
 // Persistence of GraphicsSettings (settings.json next to the executable).
 bool LoadUserSettings(GraphicsSettings& s, const std::string& path = "settings.json");
+// Sets one setting by name from a JSON value ("volumetricFog", "false") - command line / tools.
+bool ApplySetting(GraphicsSettings& s, const std::string& key, const std::string& value);
 bool SaveUserSettings(const GraphicsSettings& s, const std::string& path = "settings.json");
 
 struct PointLightData {
@@ -155,6 +177,8 @@ struct WaterParams {
     glm::vec3 deepColor{0.03f, 0.09f, 0.07f};
     float clarity = 1.6f;            // meters of visibility
     float waveStrength = 1.0f;
+    bool ocean = false;              // infinite sea around the camera with real waves
+    float waveHeight = 0.6f, waveLength = 14.0f, level = 0.0f;
 };
 
 struct DecalData {
@@ -183,6 +207,7 @@ struct ParticleInstance {
     glm::vec4 posSize;     // xyz world position, w size
     glm::vec4 color;
     float rotation;        // radians
+    glm::vec4 velocity{0.0f};   // xyz velocity, w stretch (rain streaks)
 };
 
 class Renderer {

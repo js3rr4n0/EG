@@ -3,6 +3,7 @@
 #include "ember/Model.h"
 #include <memory>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 namespace ember {
@@ -16,6 +17,8 @@ public:
     static Model* GetModel(const std::string& name);
     static Mesh* GetMesh(const std::string& name);      // first submesh
     static const std::vector<std::string>& MeshNames();
+    // Drops cached shape models ("shape:...") that are no longer used (after editing sliders).
+    static void PurgeShapes(const std::unordered_set<std::string>& keep);
     static std::shared_ptr<Texture> GetTexture(const std::string& path, bool pixelArt = false);
     static Texture* White();
     static Texture* FlatNormal();

@@ -1,0 +1,2209 @@
+{
+ "engine": "Ember",
+ "version": 3,
+ "name": "Sky Hopper",
+ "gravity": [
+  0,
+  -38,
+  0
+ ],
+ "hud": {
+  "title": "SKY HOPPER",
+  "objective": "Reach the golden flag",
+  "compass": false,
+  "minimap": false,
+  "health": true,
+  "score": true,
+  "scoreLabel": "Coins",
+  "timer": true,
+  "crosshair": false,
+  "classSelect": false
+ },
+ "environment": {
+  "drawSky": true,
+  "skyTop": [
+   0.35,
+   0.6,
+   0.95
+  ],
+  "skyHorizon": [
+   0.6,
+   0.82,
+   0.98
+  ],
+  "shadows": false,
+  "tonemap": 0,
+  "bloom": 0.0,
+  "clouds": false
+ },
+ "entities": [
+  {
+   "id": "1001",
+   "name": "Cloud",
+   "transform": {
+    "position": [
+     -21.64,
+     10.849,
+     -5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     5.379,
+     2.2,
+     1
+    ]
+   },
+   "spriteRenderer": {
+    "texture": "textures/cloud.png",
+    "order": -10,
+    "color": [
+     1,
+     1,
+     1,
+     0.9
+    ]
+   }
+  },
+  {
+   "id": "1002",
+   "name": "Cloud",
+   "transform": {
+    "position": [
+     -4.771,
+     7.341,
+     -5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     5.742,
+     2.2,
+     1
+    ]
+   },
+   "spriteRenderer": {
+    "texture": "textures/cloud.png",
+    "order": -10,
+    "color": [
+     1,
+     1,
+     1,
+     0.9
+    ]
+   }
+  },
+  {
+   "id": "1003",
+   "name": "Cloud",
+   "transform": {
+    "position": [
+     10.995,
+     7.838,
+     -5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     6.926,
+     2.2,
+     1
+    ]
+   },
+   "spriteRenderer": {
+    "texture": "textures/cloud.png",
+    "order": -10,
+    "color": [
+     1,
+     1,
+     1,
+     0.9
+    ]
+   }
+  },
+  {
+   "id": "1004",
+   "name": "Cloud",
+   "transform": {
+    "position": [
+     21.755,
+     8.813,
+     -5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     6.485,
+     2.2,
+     1
+    ]
+   },
+   "spriteRenderer": {
+    "texture": "textures/cloud.png",
+    "order": -10,
+    "color": [
+     1,
+     1,
+     1,
+     0.9
+    ]
+   }
+  },
+  {
+   "id": "1005",
+   "name": "Cloud",
+   "transform": {
+    "position": [
+     34.153,
+     10.322,
+     -5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     5.269,
+     2.2,
+     1
+    ]
+   },
+   "spriteRenderer": {
+    "texture": "textures/cloud.png",
+    "order": -10,
+    "color": [
+     1,
+     1,
+     1,
+     0.9
+    ]
+   }
+  },
+  {
+   "id": "1006",
+   "name": "Cloud",
+   "transform": {
+    "position": [
+     48.405,
+     7.08,
+     -5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     5.8,
+     2.2,
+     1
+    ]
+   },
+   "spriteRenderer": {
+    "texture": "textures/cloud.png",
+    "order": -10,
+    "color": [
+     1,
+     1,
+     1,
+     0.9
+    ]
+   }
+  },
+  {
+   "id": "1007",
+   "name": "Cloud",
+   "transform": {
+    "position": [
+     63.446,
+     10.608,
+     -5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     6.137,
+     2.2,
+     1
+    ]
+   },
+   "spriteRenderer": {
+    "texture": "textures/cloud.png",
+    "order": -10,
+    "color": [
+     1,
+     1,
+     1,
+     0.9
+    ]
+   }
+  },
+  {
+   "id": "1008",
+   "name": "Cloud",
+   "transform": {
+    "position": [
+     75.682,
+     8.033,
+     -5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     7.975,
+     2.2,
+     1
+    ]
+   },
+   "spriteRenderer": {
+    "texture": "textures/cloud.png",
+    "order": -10,
+    "color": [
+     1,
+     1,
+     1,
+     0.9
+    ]
+   }
+  },
+  {
+   "id": "1009",
+   "name": "Ground",
+   "transform": {
+    "position": [
+     -6,
+     -0.5,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     24,
+     1.0,
+     1
+    ]
+   },
+   "spriteRenderer": {
+    "texture": "textures/tile.png",
+    "order": 0,
+    "uvRect": [
+     0,
+     0,
+     24,
+     1.0
+    ],
+    "pixelArt": true
+   },
+   "rigidBody": {
+    "type": 0
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1010",
+   "name": "Ground",
+   "transform": {
+    "position": [
+     26,
+     -0.5,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     18,
+     1.0,
+     1
+    ]
+   },
+   "spriteRenderer": {
+    "texture": "textures/tile.png",
+    "order": 0,
+    "uvRect": [
+     0,
+     0,
+     18,
+     1.0
+    ],
+    "pixelArt": true
+   },
+   "rigidBody": {
+    "type": 0
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1011",
+   "name": "Ground",
+   "transform": {
+    "position": [
+     58,
+     -0.5,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     26,
+     1.0,
+     1
+    ]
+   },
+   "spriteRenderer": {
+    "texture": "textures/tile.png",
+    "order": 0,
+    "uvRect": [
+     0,
+     0,
+     26,
+     1.0
+    ],
+    "pixelArt": true
+   },
+   "rigidBody": {
+    "type": 0
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1012",
+   "name": "Platform",
+   "transform": {
+    "position": [
+     9,
+     2.5,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     4,
+     0.6,
+     1
+    ]
+   },
+   "spriteRenderer": {
+    "texture": "textures/brick.png",
+    "order": 0,
+    "uvRect": [
+     0,
+     0,
+     4,
+     0.6
+    ],
+    "pixelArt": true
+   },
+   "rigidBody": {
+    "type": 0
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1013",
+   "name": "Platform",
+   "transform": {
+    "position": [
+     15,
+     4.5,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     3,
+     0.6,
+     1
+    ]
+   },
+   "spriteRenderer": {
+    "texture": "textures/brick.png",
+    "order": 0,
+    "uvRect": [
+     0,
+     0,
+     3,
+     0.6
+    ],
+    "pixelArt": true
+   },
+   "rigidBody": {
+    "type": 0
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1014",
+   "name": "Platform",
+   "transform": {
+    "position": [
+     36,
+     3,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     4,
+     0.6,
+     1
+    ]
+   },
+   "spriteRenderer": {
+    "texture": "textures/brick.png",
+    "order": 0,
+    "uvRect": [
+     0,
+     0,
+     4,
+     0.6
+    ],
+    "pixelArt": true
+   },
+   "rigidBody": {
+    "type": 0
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1015",
+   "name": "Platform",
+   "transform": {
+    "position": [
+     42,
+     5.5,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     3,
+     0.6,
+     1
+    ]
+   },
+   "spriteRenderer": {
+    "texture": "textures/brick.png",
+    "order": 0,
+    "uvRect": [
+     0,
+     0,
+     3,
+     0.6
+    ],
+    "pixelArt": true
+   },
+   "rigidBody": {
+    "type": 0
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1016",
+   "name": "Platform",
+   "transform": {
+    "position": [
+     48,
+     3.5,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     3,
+     0.6,
+     1
+    ]
+   },
+   "spriteRenderer": {
+    "texture": "textures/brick.png",
+    "order": 0,
+    "uvRect": [
+     0,
+     0,
+     3,
+     0.6
+    ],
+    "pixelArt": true
+   },
+   "rigidBody": {
+    "type": 0
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1017",
+   "name": "Platform",
+   "transform": {
+    "position": [
+     66,
+     3.5,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     5,
+     0.6,
+     1
+    ]
+   },
+   "spriteRenderer": {
+    "texture": "textures/brick.png",
+    "order": 0,
+    "uvRect": [
+     0,
+     0,
+     5,
+     0.6
+    ],
+    "pixelArt": true
+   },
+   "rigidBody": {
+    "type": 0
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1018",
+   "name": "Platform",
+   "transform": {
+    "position": [
+     72,
+     6,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     3,
+     0.6,
+     1
+    ]
+   },
+   "spriteRenderer": {
+    "texture": "textures/brick.png",
+    "order": 0,
+    "uvRect": [
+     0,
+     0,
+     3,
+     0.6
+    ],
+    "pixelArt": true
+   },
+   "rigidBody": {
+    "type": 0
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1019",
+   "name": "Moving Platform",
+   "transform": {
+    "position": [
+     5,
+     2,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     3,
+     0.6,
+     1
+    ]
+   },
+   "spriteRenderer": {
+    "texture": "textures/brick.png",
+    "order": 0,
+    "uvRect": [
+     0,
+     0,
+     3,
+     0.6
+    ],
+    "pixelArt": true
+   },
+   "rigidBody": {
+    "type": 2
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   },
+   "behaviours": [
+    {
+     "type": "MovingPlatform",
+     "params": {
+      "offset": [
+       0,
+       3,
+       0
+      ],
+      "period": 3.5
+     }
+    }
+   ]
+  },
+  {
+   "id": "1020",
+   "name": "Moving Platform",
+   "transform": {
+    "position": [
+     20.5,
+     2,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     3,
+     0.6,
+     1
+    ]
+   },
+   "spriteRenderer": {
+    "texture": "textures/brick.png",
+    "order": 0,
+    "uvRect": [
+     0,
+     0,
+     3,
+     0.6
+    ],
+    "pixelArt": true
+   },
+   "rigidBody": {
+    "type": 2
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   },
+   "behaviours": [
+    {
+     "type": "MovingPlatform",
+     "params": {
+      "offset": [
+       6,
+       0,
+       0
+      ],
+      "period": 4.0
+     }
+    }
+   ]
+  },
+  {
+   "id": "1021",
+   "name": "Moving Platform",
+   "transform": {
+    "position": [
+     54,
+     2.5,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     3,
+     0.6,
+     1
+    ]
+   },
+   "spriteRenderer": {
+    "texture": "textures/brick.png",
+    "order": 0,
+    "uvRect": [
+     0,
+     0,
+     3,
+     0.6
+    ],
+    "pixelArt": true
+   },
+   "rigidBody": {
+    "type": 2
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   },
+   "behaviours": [
+    {
+     "type": "MovingPlatform",
+     "params": {
+      "offset": [
+       0,
+       3.5,
+       0
+      ],
+      "period": 3.0
+     }
+    }
+   ]
+  },
+  {
+   "id": "1022",
+   "name": "Coin 1",
+   "transform": {
+    "position": [
+     -10,
+     1.2,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.9,
+     0.9,
+     1
+    ]
+   },
+   "tag": "Collectible",
+   "spriteRenderer": {
+    "texture": "textures/coin.png",
+    "order": 3
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.45,
+     0.45,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": true
+   },
+   "behaviours": [
+    {
+     "type": "Collectible",
+     "params": {
+      "score": 1,
+      "spin": 0,
+      "bob": 0.12,
+      "effect": "Sparks"
+     }
+    }
+   ]
+  },
+  {
+   "id": "1023",
+   "name": "Coin 2",
+   "transform": {
+    "position": [
+     -6,
+     1.2,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.9,
+     0.9,
+     1
+    ]
+   },
+   "tag": "Collectible",
+   "spriteRenderer": {
+    "texture": "textures/coin.png",
+    "order": 3
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.45,
+     0.45,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": true
+   },
+   "behaviours": [
+    {
+     "type": "Collectible",
+     "params": {
+      "score": 1,
+      "spin": 0,
+      "bob": 0.12,
+      "effect": "Sparks"
+     }
+    }
+   ]
+  },
+  {
+   "id": "1024",
+   "name": "Coin 3",
+   "transform": {
+    "position": [
+     -2,
+     1.2,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.9,
+     0.9,
+     1
+    ]
+   },
+   "tag": "Collectible",
+   "spriteRenderer": {
+    "texture": "textures/coin.png",
+    "order": 3
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.45,
+     0.45,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": true
+   },
+   "behaviours": [
+    {
+     "type": "Collectible",
+     "params": {
+      "score": 1,
+      "spin": 0,
+      "bob": 0.12,
+      "effect": "Sparks"
+     }
+    }
+   ]
+  },
+  {
+   "id": "1025",
+   "name": "Coin 4",
+   "transform": {
+    "position": [
+     9,
+     3.6,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.9,
+     0.9,
+     1
+    ]
+   },
+   "tag": "Collectible",
+   "spriteRenderer": {
+    "texture": "textures/coin.png",
+    "order": 3
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.45,
+     0.45,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": true
+   },
+   "behaviours": [
+    {
+     "type": "Collectible",
+     "params": {
+      "score": 1,
+      "spin": 0,
+      "bob": 0.12,
+      "effect": "Sparks"
+     }
+    }
+   ]
+  },
+  {
+   "id": "1026",
+   "name": "Coin 5",
+   "transform": {
+    "position": [
+     15,
+     5.6,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.9,
+     0.9,
+     1
+    ]
+   },
+   "tag": "Collectible",
+   "spriteRenderer": {
+    "texture": "textures/coin.png",
+    "order": 3
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.45,
+     0.45,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": true
+   },
+   "behaviours": [
+    {
+     "type": "Collectible",
+     "params": {
+      "score": 1,
+      "spin": 0,
+      "bob": 0.12,
+      "effect": "Sparks"
+     }
+    }
+   ]
+  },
+  {
+   "id": "1027",
+   "name": "Coin 6",
+   "transform": {
+    "position": [
+     21,
+     4,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.9,
+     0.9,
+     1
+    ]
+   },
+   "tag": "Collectible",
+   "spriteRenderer": {
+    "texture": "textures/coin.png",
+    "order": 3
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.45,
+     0.45,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": true
+   },
+   "behaviours": [
+    {
+     "type": "Collectible",
+     "params": {
+      "score": 1,
+      "spin": 0,
+      "bob": 0.12,
+      "effect": "Sparks"
+     }
+    }
+   ]
+  },
+  {
+   "id": "1028",
+   "name": "Coin 7",
+   "transform": {
+    "position": [
+     26,
+     1.2,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.9,
+     0.9,
+     1
+    ]
+   },
+   "tag": "Collectible",
+   "spriteRenderer": {
+    "texture": "textures/coin.png",
+    "order": 3
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.45,
+     0.45,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": true
+   },
+   "behaviours": [
+    {
+     "type": "Collectible",
+     "params": {
+      "score": 1,
+      "spin": 0,
+      "bob": 0.12,
+      "effect": "Sparks"
+     }
+    }
+   ]
+  },
+  {
+   "id": "1029",
+   "name": "Coin 8",
+   "transform": {
+    "position": [
+     30,
+     1.2,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.9,
+     0.9,
+     1
+    ]
+   },
+   "tag": "Collectible",
+   "spriteRenderer": {
+    "texture": "textures/coin.png",
+    "order": 3
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.45,
+     0.45,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": true
+   },
+   "behaviours": [
+    {
+     "type": "Collectible",
+     "params": {
+      "score": 1,
+      "spin": 0,
+      "bob": 0.12,
+      "effect": "Sparks"
+     }
+    }
+   ]
+  },
+  {
+   "id": "1030",
+   "name": "Coin 9",
+   "transform": {
+    "position": [
+     36,
+     4.1,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.9,
+     0.9,
+     1
+    ]
+   },
+   "tag": "Collectible",
+   "spriteRenderer": {
+    "texture": "textures/coin.png",
+    "order": 3
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.45,
+     0.45,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": true
+   },
+   "behaviours": [
+    {
+     "type": "Collectible",
+     "params": {
+      "score": 1,
+      "spin": 0,
+      "bob": 0.12,
+      "effect": "Sparks"
+     }
+    }
+   ]
+  },
+  {
+   "id": "1031",
+   "name": "Coin 10",
+   "transform": {
+    "position": [
+     42,
+     6.6,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.9,
+     0.9,
+     1
+    ]
+   },
+   "tag": "Collectible",
+   "spriteRenderer": {
+    "texture": "textures/coin.png",
+    "order": 3
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.45,
+     0.45,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": true
+   },
+   "behaviours": [
+    {
+     "type": "Collectible",
+     "params": {
+      "score": 1,
+      "spin": 0,
+      "bob": 0.12,
+      "effect": "Sparks"
+     }
+    }
+   ]
+  },
+  {
+   "id": "1032",
+   "name": "Coin 11",
+   "transform": {
+    "position": [
+     48,
+     4.6,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.9,
+     0.9,
+     1
+    ]
+   },
+   "tag": "Collectible",
+   "spriteRenderer": {
+    "texture": "textures/coin.png",
+    "order": 3
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.45,
+     0.45,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": true
+   },
+   "behaviours": [
+    {
+     "type": "Collectible",
+     "params": {
+      "score": 1,
+      "spin": 0,
+      "bob": 0.12,
+      "effect": "Sparks"
+     }
+    }
+   ]
+  },
+  {
+   "id": "1033",
+   "name": "Coin 12",
+   "transform": {
+    "position": [
+     58,
+     1.2,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.9,
+     0.9,
+     1
+    ]
+   },
+   "tag": "Collectible",
+   "spriteRenderer": {
+    "texture": "textures/coin.png",
+    "order": 3
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.45,
+     0.45,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": true
+   },
+   "behaviours": [
+    {
+     "type": "Collectible",
+     "params": {
+      "score": 1,
+      "spin": 0,
+      "bob": 0.12,
+      "effect": "Sparks"
+     }
+    }
+   ]
+  },
+  {
+   "id": "1034",
+   "name": "Coin 13",
+   "transform": {
+    "position": [
+     62,
+     1.2,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.9,
+     0.9,
+     1
+    ]
+   },
+   "tag": "Collectible",
+   "spriteRenderer": {
+    "texture": "textures/coin.png",
+    "order": 3
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.45,
+     0.45,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": true
+   },
+   "behaviours": [
+    {
+     "type": "Collectible",
+     "params": {
+      "score": 1,
+      "spin": 0,
+      "bob": 0.12,
+      "effect": "Sparks"
+     }
+    }
+   ]
+  },
+  {
+   "id": "1035",
+   "name": "Coin 14",
+   "transform": {
+    "position": [
+     66,
+     4.6,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.9,
+     0.9,
+     1
+    ]
+   },
+   "tag": "Collectible",
+   "spriteRenderer": {
+    "texture": "textures/coin.png",
+    "order": 3
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.45,
+     0.45,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": true
+   },
+   "behaviours": [
+    {
+     "type": "Collectible",
+     "params": {
+      "score": 1,
+      "spin": 0,
+      "bob": 0.12,
+      "effect": "Sparks"
+     }
+    }
+   ]
+  },
+  {
+   "id": "1036",
+   "name": "Coin 15",
+   "transform": {
+    "position": [
+     72,
+     7.1,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.9,
+     0.9,
+     1
+    ]
+   },
+   "tag": "Collectible",
+   "spriteRenderer": {
+    "texture": "textures/coin.png",
+    "order": 3
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.45,
+     0.45,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": true
+   },
+   "behaviours": [
+    {
+     "type": "Collectible",
+     "params": {
+      "score": 1,
+      "spin": 0,
+      "bob": 0.12,
+      "effect": "Sparks"
+     }
+    }
+   ]
+  },
+  {
+   "id": "1037",
+   "name": "Jump Pad",
+   "transform": {
+    "position": [
+     31,
+     0.4,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1.6,
+     0.4,
+     1
+    ]
+   },
+   "spriteRenderer": {
+    "texture": "",
+    "color": [
+     1.0,
+     0.45,
+     0.2,
+     1
+    ],
+    "order": 1
+   },
+   "behaviours": [
+    {
+     "type": "JumpPad",
+     "setup": true,
+     "params": {
+      "height": 7.0
+     }
+    }
+   ]
+  },
+  {
+   "id": "1038",
+   "name": "Jump Pad",
+   "transform": {
+    "position": [
+     60,
+     0.4,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1.6,
+     0.4,
+     1
+    ]
+   },
+   "spriteRenderer": {
+    "texture": "",
+    "color": [
+     1.0,
+     0.45,
+     0.2,
+     1
+    ],
+    "order": 1
+   },
+   "behaviours": [
+    {
+     "type": "JumpPad",
+     "setup": true,
+     "params": {
+      "height": 7.0
+     }
+    }
+   ]
+  },
+  {
+   "id": "1039",
+   "name": "Spike Ball",
+   "transform": {
+    "position": [
+     -1,
+     0.6,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.9,
+     0.9,
+     1
+    ]
+   },
+   "spriteRenderer": {
+    "texture": "",
+    "color": [
+     0.25,
+     0.25,
+     0.3,
+     1
+    ],
+    "order": 2
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.45,
+     0.45,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": true
+   },
+   "rigidBody": {
+    "type": 2
+   },
+   "behaviours": [
+    {
+     "type": "MovingPlatform",
+     "params": {
+      "offset": [
+       5,
+       0,
+       0
+      ],
+      "period": 4.0
+     }
+    },
+    {
+     "type": "DamageZone",
+     "params": {
+      "damage": 34,
+      "bounce": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "1040",
+   "name": "Spike Ball",
+   "transform": {
+    "position": [
+     28,
+     0.6,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.9,
+     0.9,
+     1
+    ]
+   },
+   "spriteRenderer": {
+    "texture": "",
+    "color": [
+     0.25,
+     0.25,
+     0.3,
+     1
+    ],
+    "order": 2
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.45,
+     0.45,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": true
+   },
+   "rigidBody": {
+    "type": 2
+   },
+   "behaviours": [
+    {
+     "type": "MovingPlatform",
+     "params": {
+      "offset": [
+       5,
+       0,
+       0
+      ],
+      "period": 4.0
+     }
+    },
+    {
+     "type": "DamageZone",
+     "params": {
+      "damage": 34,
+      "bounce": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "1041",
+   "name": "Spike Ball",
+   "transform": {
+    "position": [
+     63,
+     0.6,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.9,
+     0.9,
+     1
+    ]
+   },
+   "spriteRenderer": {
+    "texture": "",
+    "color": [
+     0.25,
+     0.25,
+     0.3,
+     1
+    ],
+    "order": 2
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.45,
+     0.45,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": true
+   },
+   "rigidBody": {
+    "type": 2
+   },
+   "behaviours": [
+    {
+     "type": "MovingPlatform",
+     "params": {
+      "offset": [
+       7,
+       0,
+       0
+      ],
+      "period": 4.0
+     }
+    },
+    {
+     "type": "DamageZone",
+     "params": {
+      "damage": 34,
+      "bounce": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "1042",
+   "name": "Pit",
+   "transform": {
+    "position": [
+     12,
+     -6,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     60,
+     2,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": true
+   },
+   "behaviours": [
+    {
+     "type": "DamageZone",
+     "params": {
+      "instantKill": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "1043",
+   "name": "Checkpoint",
+   "transform": {
+    "position": [
+     34,
+     3.9,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.6,
+     1.6,
+     1
+    ]
+   },
+   "spriteRenderer": {
+    "texture": "",
+    "color": [
+     0.3,
+     0.8,
+     1.0,
+     1
+    ],
+    "order": 1
+   },
+   "behaviours": [
+    {
+     "type": "Checkpoint"
+    }
+   ],
+   "boxCollider": {
+    "halfExtents": [
+     0.6,
+     0.6,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": true
+   }
+  },
+  {
+   "id": "1044",
+   "name": "Goal Flag",
+   "transform": {
+    "position": [
+     76,
+     1.5,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.8,
+     3,
+     1
+    ]
+   },
+   "spriteRenderer": {
+    "texture": "",
+    "color": [
+     1.0,
+     0.85,
+     0.2,
+     1
+    ],
+    "order": 1
+   },
+   "behaviours": [
+    {
+     "type": "Goal",
+     "params": {
+      "needsCollectibles": 0,
+      "message": "Level complete!"
+     }
+    }
+   ],
+   "boxCollider": {
+    "halfExtents": [
+     0.6,
+     0.6,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": true
+   }
+  },
+  {
+   "id": "1045",
+   "name": "Player",
+   "transform": {
+    "position": [
+     -12,
+     1.5,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1.4,
+     1.4,
+     1
+    ]
+   },
+   "tag": "Player",
+   "spriteRenderer": {
+    "texture": "textures/player.png",
+    "order": 5
+   },
+   "rigidBody": {
+    "type": 1,
+    "lockZ": true,
+    "friction": 0.0
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.35,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   },
+   "behaviours": [
+    {
+     "type": "PlatformerCharacter",
+     "params": {
+      "jumps": 2
+     }
+    }
+   ],
+   "health": {
+    "hp": 100,
+    "maxHp": 100
+   }
+  },
+  {
+   "id": "1046",
+   "name": "Main Camera",
+   "transform": {
+    "position": [
+     -12,
+     3,
+     10
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "camera": {
+    "primary": true,
+    "orthographic": true,
+    "orthoSize": 12
+   }
+  }
+ ]
+}

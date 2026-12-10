@@ -1,0 +1,751 @@
+"""Builds the starter templates offered by the editor hub (assets/templates/<id>/scene.json + templates.json).
+
+Templates are ordinary scenes: every building, road, car, character, rule and setting in them is a normal
+object you can select, move, delete, duplicate and change. Nothing is locked or "baked".
+Run:  python3 tools/make_templates.py
+"""
+import json
+import math
+import os
+import random
+
+ROOT = os.path.join(os.path.dirname(__file__), "..", "assets", "templates")
+
+TRIG = {n: i for i, n in enumerate(["GameStart", "PlayerTouches", "PlayerInteracts", "KeyPressed", "EveryNSeconds", "AfterNSeconds",
+                                    "Dies", "Destroyed", "ScoreReaches", "AllCollected", "AnythingTouches", "PlayerLeaves"])}
+ACT = {n: i for i, n in enumerate(["ShowMessage", "SetObjective", "PlaySound", "SpawnEffect", "Destroy", "Break", "Enable", "Disable",
+                                   "Move", "Rotate", "TeleportPlayer", "AddScore", "DamagePlayer", "HealPlayer", "GiveItem", "Win",
+                                   "Lose", "PlayCinematic", "LoadScene", "Push", "SpawnCopy", "Checkpoint", "ShakeCamera", "Ignite",
+                                   "Extinguish", "SetWeather", "SetTime", "TakeItem"])}
+
+
+def rule(when, steps, value=1.0, once=True, arg="", requires=""):
+    r = {"when": TRIG[when], "once": once, "value": value, "do": steps}
+    if arg: r["arg"] = arg
+    if requires: r["requires"] = requires
+    return r
+
+
+def do(action, target="", text="", value=1.0, vec=None, delay=0.0):
+    s = {"action": ACT[action], "value": value}
+    if target: s["target"] = target
+    if text: s["text"] = text
+    if vec: s["vec"] = list(vec)
+    if delay: s["delay"] = delay
+    return s
+
+
+def beh(kind, setup=True, **params):
+    b = {"type": kind}
+    if setup: b["setup"] = True
+    if params: b["params"] = params
+    return b
+
+
+class Builder:
+    def __init__(self, seed=1):
+        self.ents = []
+        self.nid = 1000
+        self.rng = random.Random(seed)
+
+    def ent(self, name, pos=(0, 0, 0), rot=(0, 0, 0), scale=(1, 1, 1), **comps):
+        self.nid += 1
+        if isinstance(rot, (int, float)): rot = (0, rot, 0)
+        if isinstance(scale, (int, float)): scale = (scale, scale, scale)
+        e = {"id": str(self.nid), "name": name,
+             "transform": {"position": [round(v, 3) for v in pos], "rotation": [round(v, 2) for v in rot], "scale": [round(v, 3) for v in scale]}}
+        for k, v in comps.items():
+            if v is not None: e[k] = v
+        self.ents.append(e)
+        return e
+
+    def shape(self, name, kind, pos, rot=0, params=None, snap=None, **comps):
+        sh = {"type": kind, "params": params or {}}
+        e = self.ent(name, pos, rot, **comps)
+        e["shape"] = sh
+        if snap is not None: e["snap"] = {"offset": snap, "align": False}
+        return e
+
+    def save(self, tid, name, env, hud, gravity=(0, -20, 0), classes=None):
+        scene = {"engine": "Ember", "version": 3, "name": name, "gravity": list(gravity), "hud": hud, "environment": env,
+                 "entities": self.ents}
+        if classes: scene["classes"] = classes
+        d = os.path.join(ROOT, tid)
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, "scene.json"), "w") as f:
+            json.dump(scene, f, indent=1)
+        print("  %-14s %4d objects" % (tid, len(self.ents)))
+
+
+# ------------------------------------------------------------- characters ---
+HAIR = [(0.12, 0.07, 0.04), (0.05, 0.04, 0.035), (0.55, 0.36, 0.18), (0.75, 0.6, 0.35), (0.35, 0.12, 0.06), (0.6, 0.6, 0.62)]
+
+
+def hero(b, pos, yaw=0.0, class_screen=True, cls=0, style=1, hair=(0.1, 0.06, 0.035), **params):
+    p = {"useClassScreen": class_screen, "class": cls}
+    p.update(params)
+    return b.ent("Hero", pos, yaw, meshRenderer={"mesh": "models/explorer.glb"}, animator={"clip": "Idle", "blendTime": 0.2},
+                 behaviours=[beh("ThirdPersonCharacter", **p)],
+                 hair={"style": style, "strands": 160, "length": 0.3 if style == 1 else 0.18, "color": list(hair)}, snap={"offset": 0.05, "align": False})
+
+
+def camera(b, pos=(0, 3, 6), rot=(-12, 0, 0), far=1500, fov=62, **extra):
+    return b.ent("Main Camera", pos, rot, camera={"primary": True, "fov": fov, "near": 0.1, "far": far, **extra})
+
+
+def person(b, name, pos, yaw, kind="Pedestrian", tint=None, style=None, **params):
+    r = b.rng
+    tint = tint or [round(r.uniform(0.6, 1.1), 2), round(r.uniform(0.6, 1.05), 2), round(r.uniform(0.6, 1.1), 2), 1]
+    style = r.choice([0, 1, 2, 3]) if style is None else style
+    e = b.ent(name, pos, yaw, meshRenderer={"mesh": "models/explorer.glb", "color": tint}, animator={"clip": "Idle", "blendTime": 0.25},
+              behaviours=[beh(kind, **params)], snap={"offset": 0.05, "align": False},
+              hair={"style": style, "strands": 110, "length": 0.28 if style in (1, 2) else 0.14, "color": list(r.choice(HAIR))})
+    return e
+
+
+def enemy(b, name, pos, yaw=0, hp=60, tint=(0.55, 0.32, 0.28, 1), **params):
+    p = {"sightRange": 18, "patrolRadius": 7, "damage": 12}
+    p.update(params)
+    return b.ent(name, pos, yaw, meshRenderer={"mesh": "models/explorer.glb", "color": list(tint)}, animator={"clip": "Idle", "blendTime": 0.2},
+                 behaviours=[beh("Enemy", **p)], snap={"offset": 0.05, "align": False},
+                 health={"hp": hp, "maxHp": hp, "destroyOnDeath": True, "scoreOnDeath": 0, "deathEffect": "Dust", "invulnerableTime": 0.25},
+                 hair={"style": 3, "strands": 90, "length": 0.12, "color": [0.08, 0.05, 0.03]})
+
+
+def relic(b, name, pos, snap=0.9, light=True):
+    return b.ent(name, pos, 0, (0.4, 0.4, 0.4), tag="Collectible",
+                 meshRenderer={"mesh": "Sphere", "color": [1, 0.82, 0.35, 1], "metallic": 1, "roughness": 0.2, "emissive": [2.6, 1.7, 0.45]},
+                 pointLight={"color": [1, 0.78, 0.4], "intensity": 2.0, "range": 6} if light else None,
+                 sphereCollider={"radius": 2.6, "offset": [0, 0, 0], "isTrigger": True},
+                 behaviours=[beh("Collectible", setup=False, score=1, message="You found an ancient relic!", effect="Sparks")],
+                 snap={"offset": snap, "align": False} if snap is not None else None)
+
+
+# ================================================================ OPEN WORLD ===
+def open_world():
+    b = Builder(21)
+    r = b.rng
+    FLAT = 4.5
+    b.ent("Island Terrain", terrain={
+        "seed": 21, "chunkSize": 64, "resolution": 48, "viewChunks": 5, "heightScale": 170, "frequency": 0.0021, "octaves": 6,
+        "flatCenter": [0, 0], "flatRadius": 110, "flatHeight": FLAT, "islandRadius": 900, "islandCenter": [0, -450], "seaLevel": 0,
+        "snowHeight": 92, "grassDensity": 0.9, "treeDensity": 0.75, "rockDensity": 0.55, "fernDensity": 0.4, "bushDensity": 0.6,
+        "grassColorBase": [0.09, 0.17, 0.04], "grassColorTip": [0.36, 0.5, 0.16], "grassHeight": 0.5})
+    b.ent("Ocean", water={"ocean": True, "waveHeight": 0.55, "waveLength": 18, "shallowColor": [0.1, 0.42, 0.45], "deepColor": [0.02, 0.1, 0.18],
+                          "clarity": 1.0, "waveStrength": 1.0})
+
+    # ---- town: streets on a grid, crossroads at every intersection
+    streets = [-75, -25, 25, 75]
+    road_y = FLAT + 0.14
+    cross = 12.0                                   # 2 lanes x 3.5 m + 2 x 2.5 m sidewalks
+    for x in streets:
+        for z in streets:
+            b.shape("Crossroads", "Crossing", (x, road_y, z), 0, {"crosswalks": True})
+    for i in range(3):
+        a, c = streets[i], streets[i + 1]
+        mid, ln = (a + c) / 2, (c - a) - cross
+        for s in streets:
+            b.shape("Road", "Road", (s, road_y, mid), 0, {"length": ln})
+            b.shape("Road", "Road", (mid, road_y, s), 90, {"length": ln})
+    for s in streets:   # roads leaving town
+        for sign in (-1, 1):
+            ln = 106 - 81
+            b.shape("Road", "Road", (s, road_y, sign * (81 + ln / 2)), 0, {"length": ln, "sidewalks": 3})
+            b.shape("Road", "Road", (sign * (81 + ln / 2), road_y, s), 90, {"length": ln, "sidewalks": 3})
+
+    # ---- building designs (shared shapes keep the GPU happy; every building stays individually editable)
+    downtown = [
+        {"floors": 4, "width": 12, "depth": 12, "roof": 0, "wallMaterial": 2, "wallColor": [0.86, 0.84, 0.8, 1], "shopFront": True, "awningColor": [0.18, 0.42, 0.7, 1], "balconies": True},
+        {"floors": 5, "width": 11, "depth": 12, "roof": 0, "wallMaterial": 1, "wallColor": [0.72, 0.38, 0.28, 1], "shopFront": True},
+        {"floors": 3, "width": 12, "depth": 12, "roof": 3, "wallMaterial": 0, "wallColor": [0.93, 0.85, 0.62, 1], "shopFront": True, "awningColor": [0.2, 0.55, 0.3, 1]},
+        {"floors": 6, "width": 13, "depth": 12, "roof": 0, "wallMaterial": 2, "wallColor": [0.62, 0.66, 0.7, 1], "windows": 1, "glassColor": [0.18, 0.25, 0.32, 1]},
+        {"floors": 4, "width": 10, "depth": 12, "roof": 0, "wallMaterial": 0, "wallColor": [0.75, 0.82, 0.88, 1], "balconies": True, "trimColor": [0.95, 0.95, 0.95, 1]},
+        {"floors": 3, "width": 11, "depth": 12, "roof": 1, "wallMaterial": 1, "wallColor": [0.82, 0.62, 0.48, 1], "shopFront": True, "awningColor": [0.8, 0.2, 0.15, 1]},
+    ]
+    homes = [
+        {"floors": 1, "width": 9, "depth": 8, "roof": 1, "wallMaterial": 0, "wallColor": [0.96, 0.9, 0.72, 1], "windowSpacing": 2.4},
+        {"floors": 2, "width": 9, "depth": 8, "roof": 2, "wallMaterial": 3, "wallColor": [0.78, 0.6, 0.44, 1], "roofColor": [0.3, 0.3, 0.32, 1]},
+        {"floors": 2, "width": 8, "depth": 8, "roof": 1, "wallMaterial": 0, "wallColor": [0.72, 0.84, 0.78, 1]},
+        {"floors": 1, "width": 10, "depth": 8, "roof": 2, "wallMaterial": 1, "wallColor": [0.75, 0.42, 0.32, 1]},
+        {"floors": 2, "width": 9, "depth": 8, "roof": 1, "wallMaterial": 0, "wallColor": [0.95, 0.78, 0.7, 1], "roofColor": [0.45, 0.2, 0.15, 1]},
+    ]
+
+    def block(cx, cz, designs, gap, residential):
+        half = 19.0 - 0.6
+        depth = designs[0]["depth"]
+        y = FLAT - 0.15
+        sides = [("N", 0, -1), ("S", 180, 1), ("W", 90, -1), ("E", -90, 1)]
+        for side, yaw, sgn in sides:
+            if side in "NS":
+                a0, a1 = cx - half, cx + half
+            else:
+                a0, a1 = cz - half + depth + 0.8, cz + half - depth - 0.8
+            u = a0
+            while True:
+                d = dict(r.choice(designs))
+                w = d["width"]
+                if u + w > a1 + 0.01:
+                    break
+                c = u + w / 2
+                if side == "N": pos = (c, y, cz - half + depth / 2)
+                elif side == "S": pos = (c, y, cz + half - depth / 2)
+                elif side == "W": pos = (cx - half + depth / 2, y, c)
+                else: pos = (cx + half - depth / 2, y, c)
+                b.shape("House" if residential else "Building", "Building", pos, yaw, d)
+                u += w + r.uniform(*gap)
+        if residential:   # garden fence around the back yard and a tree
+            b.ent("Garden Tree", (cx + r.uniform(-4, 4), FLAT - 0.4, cz + r.uniform(-4, 4)), r.uniform(0, 360), 0.42, meshRenderer={"mesh": "Tree %d" % r.randint(1, 6)},
+                  boxCollider={"halfExtents": [0.6, 4, 0.6], "offset": [0, 4, 0], "isTrigger": False})
+
+    for bx in (-50, 0, 50):
+        for bz in (-50, 0, 50):
+            if bx == 0 and bz == 0:
+                continue
+            if bx == 0 or bz == 0:
+                block(bx, bz, downtown, (0.0, 0.6), False)
+            else:
+                block(bx, bz, homes, (2.0, 4.5), True)
+
+    # ---- the plaza (centre block)
+    P = FLAT + 0.02
+    b.ent("Plaza", (0, FLAT - 0.08, 0), 0, (38, 0.3, 38), meshRenderer={"mesh": "Cube", "texture": "textures/urban/sidewalk_albedo.png",
+          "normalMap": "textures/urban/sidewalk_normal.png", "triplanar": True, "triplanarScale": 0.5, "color": [0.95, 0.92, 0.86, 1]},
+          boxCollider={"halfExtents": [0.5, 0.5, 0.5], "offset": [0, 0, 0], "isTrigger": False})
+    b.ent("Fountain", (0, P, 0), 0, (7, 0.7, 7), meshRenderer={"mesh": "Cylinder", "texture": "textures/nature/stone_albedo.png",
+          "normalMap": "textures/nature/stone_normal.png", "triplanar": True, "triplanarScale": 0.4, "color": [0.9, 0.88, 0.84, 1]},
+          boxCollider={"halfExtents": [0.45, 0.5, 0.45], "offset": [0, 0, 0], "isTrigger": False})
+    b.ent("Fountain Water", (0, P + 0.62, 0), 0, (6.2, 1, 6.2), water={"shallowColor": [0.3, 0.55, 0.6], "deepColor": [0.08, 0.25, 0.3], "clarity": 1.4, "waveStrength": 0.4})
+    b.ent("Fountain Column", (0, P + 1.2, 0), 0, (0.8, 2.0, 0.8), meshRenderer={"mesh": "Cylinder", "texture": "textures/nature/stone_albedo.png",
+          "triplanar": True, "triplanarScale": 0.5, "color": [0.92, 0.9, 0.86, 1]})
+    b.ent("Fountain Spray", (0, P + 2.3, 0), particles={"preset": "Waterfall", "spawnBox": [0.25, 0.1, 0.25], "rate": 60})
+    for i in range(8):
+        a = i / 8 * math.tau + 0.39
+        rr = 13.5
+        b.ent("Plaza Tree", (math.cos(a) * rr, FLAT - 0.3, math.sin(a) * rr), r.uniform(0, 360), 0.36, meshRenderer={"mesh": "Tree %d" % (i % 6 + 1)},
+              boxCollider={"halfExtents": [0.5, 4, 0.5], "offset": [0, 4, 0], "isTrigger": False})
+        b.shape("Bench", "Bench", (math.cos(a + 0.2) * 9.5, P, math.sin(a + 0.2) * 9.5), -math.degrees(a + 0.2) - 90, {"length": 2.0})
+    for i, (x, z, col) in enumerate([(-12, 15, [0.85, 0.25, 0.18, 1]), (-6, 15.5, [0.2, 0.5, 0.75, 1]), (6, 15.5, [0.95, 0.7, 0.2, 1]), (12, 15, [0.3, 0.6, 0.3, 1])]):
+        b.shape("Market Stall", "MarketStall", (x, P, z), 180, {"awning": col, "seed": i * 17})
+    for x in (-6, 6):
+        b.ent("Flag Pole", (x, P, -15), 0, meshRenderer={"mesh": "Flag Pole"}, boxCollider={"halfExtents": [0.1, 3.5, 0.1], "offset": [0, 3.5, 0], "isTrigger": False})
+        b.ent("Flag", (x + 0.05, P + 6.85, -15), 0, cloth={"width": 2.0, "height": 1.3, "columns": 14, "rows": 10, "pin": 2, "stiffness": 0.9,
+                                                       "wind": 1.3, "gravity": 1.0, "color": [0.8, 0.12, 0.1, 1] if x < 0 else [0.1, 0.25, 0.65, 1], "collidePlayer": False})
+    # street lamps at the crossroads
+    for x in streets:
+        for z in streets:
+            for k, (dx, dz) in enumerate([(-5.4, -5.4), (5.4, 5.4)]):
+                b.shape("Street Lamp", "LampPost", (x + dx, road_y + 0.15, z + dz), 45 + k * 180, {"arms": 0},
+                        pointLight={"color": [1.0, 0.82, 0.58], "intensity": 3.5, "range": 16, "nightOnly": True})
+
+    # ---- people, the mayor (quest giver), a weather shrine
+    b.ent("Mayor", (3.5, P, -9), 200, meshRenderer={"mesh": "models/explorer.glb", "color": [0.55, 0.5, 0.75, 1]}, animator={"clip": "Idle"},
+          behaviours=[beh("NPC", name="Mayor Alva", lines="Welcome to Emberport, traveller!|Five ancient relics are hidden around the island: "
+                          "the old watchtower on the eastern hill, the snowy peak, the northern temple, the lake and the southern beach.|"
+                          "Bandits camp in the western hills - be careful.|Take a car (F), ride the horse by the west road or simply walk. Good luck!",
+                          givesItem="Island map")],
+          hair={"style": 0, "strands": 100, "length": 0.12, "color": [0.6, 0.6, 0.62]},
+          rules=[rule("PlayerInteracts", [do("SetObjective", text="Find the 5 relics (watchtower, snowy peak, temple, lake, beach)")])])
+    for i in range(12):
+        a = r.uniform(0, math.tau)
+        rr = r.uniform(6, 17)
+        person(b, "Townsperson %d" % (i + 1), (math.cos(a) * rr, P, math.sin(a) * rr), r.uniform(0, 360), radius=14)
+    for i, (x, z) in enumerate([(-50, -25), (25, 52), (52, -25), (-25, 52)]):
+        person(b, "Shopper %d" % (i + 1), (x, P + 0.15, z), r.uniform(0, 360), radius=18)
+    b.ent("Weather Shrine", (-15, P, -15), 0, (0.8, 1.4, 0.8), meshRenderer={"mesh": "Cylinder", "color": [0.4, 0.55, 0.9, 1], "emissive": [0.2, 0.4, 1.2]},
+          boxCollider={"halfExtents": [0.5, 0.5, 0.5], "offset": [0, 0.5, 0], "isTrigger": False},
+          rules=[rule("PlayerInteracts", [do("SetWeather", value=3), do("ShowMessage", text="Storm clouds gather...")], once=False, arg="E   Call a storm"),
+                 rule("KeyPressed", [do("SetWeather", value=0)], once=False, arg="K")])
+
+    # ---- traffic: cars driving loops around the plaza block
+    route = []
+    lane = 1.8
+    corners = [(-25 + lane, -25 + lane), (-25 + lane, 25 - lane), (25 - lane, 25 - lane), (25 - lane, -25 + lane)]
+    for k in range(4):
+        (x0, z0), (x1, z1) = corners[k], corners[(k + 1) % 4]
+        for t in (0.0, 0.5):
+            route.append((x0 + (x1 - x0) * t, z0 + (z1 - z0) * t))
+    for i, (x, z) in enumerate(route):
+        b.ent("Town Loop %d" % (i + 1), (x, road_y, z))
+    paints = [[0.75, 0.08, 0.06, 1], [0.08, 0.25, 0.7, 1], [0.9, 0.9, 0.88, 1], [0.12, 0.12, 0.13, 1], [0.95, 0.65, 0.08, 1], [0.15, 0.45, 0.25, 1]]
+    for i, idx in enumerate((0, 3, 6)):
+        x, z = route[idx]
+        nx, nz = route[(idx + 1) % len(route)]
+        yaw = math.degrees(math.atan2(-(nx - x), -(nz - z)))
+        b.shape("Traffic Car %d" % (i + 1), "Car", (x, road_y, z), yaw, {"body": i % 5, "paint": paints[(i + 2) % 6]},
+                rigidBody={"type": 2}, behaviours=[beh("FollowRoute", setup=False, route="Town Loop", speed=7.5, turnSpeed=110, reach=4)])
+    # drivable cars (walk up and press F)
+    for i, (x, z, yaw, body) in enumerate([(-21.6, 8, 0, 0), (21.6, -6, 180, 2), (-48, 23.4, 90, 3), (60, 73.4, 90, 4)]):
+        b.shape("Car %d" % (i + 1), "Car", (x, road_y + 0.1, z), yaw, {"body": body, "paint": paints[i % 6]},
+                behaviours=[beh("Vehicle", maxSpeed=150 if body == 2 else 120)])
+    # parked cars
+    for i in range(10):
+        s = r.choice(streets)
+        along = r.choice([-12, -6, 6, 12]) + r.choice([-50, 0, 50])
+        side = r.choice([-1, 1])
+        if r.random() < 0.5:
+            pos, yaw = (s + side * 2.6, road_y, along), (0 if side < 0 else 180)
+        else:
+            pos, yaw = (along, road_y, s + side * 2.6), (90 if side > 0 else -90)
+        if abs(pos[0]) < 21 and abs(pos[2]) < 21: continue
+        b.shape("Parked Car", "Car", pos, yaw, {"body": r.randint(0, 4), "paint": r.choice(paints)})
+
+    # ---- countryside: horse, bandit camp, landmarks with relics
+    b.ent("Horse", (-95, FLAT, 22), 90, meshRenderer={"mesh": "models/horse.glb"}, animator={"clip": "Idle", "blendTime": 0.25},
+          behaviours=[beh("Mount")], snap={"offset": 0.0, "align": False})
+    for k in range(4):
+        b.shape("Corral Fence", "Fence", (-95 + [0, 0, -5, 5][k], FLAT, 22 + [-5, 5, 0, 0][k]), [0, 0, 90, 90][k], {"length": 10, "style": 1, "color": [0.55, 0.4, 0.26, 1]}, snap=0.0)
+    camp = (-255, -110)
+    b.ent("Bandit Campfire", (camp[0], 0, camp[1]), 0, meshRenderer={"mesh": "Campfire"}, snap={"offset": 0.0, "align": False},
+          particles={"preset": "Fire", "spawnBox": [0.4, 0.1, 0.4]}, pointLight={"color": [1, 0.6, 0.3], "intensity": 4, "range": 12},
+          behaviours=[beh("Flicker", setup=False)])
+    for k in range(4):
+        a = k / 4 * math.tau + 0.4
+        b.shape("Bandit Tent", "Tent", (camp[0] + math.cos(a) * 9, 0, camp[1] + math.sin(a) * 9), -math.degrees(a) + 90,
+                {"size": 2.6, "color": [0.55, 0.45, 0.32, 1]}, snap=0.0,
+                flammable={"burning": False, "burnTime": 20, "spreadRadius": 4, "catchTime": 2, "damage": 10, "destroyWhenBurnt": True})
+    for k in range(5):
+        a = r.uniform(0, math.tau)
+        b.shape("Explosive Barrel", "Barrel", (camp[0] + math.cos(a) * 5, 0, camp[1] + math.sin(a) * 5), 0, {"hazard": True}, snap=0.0,
+                behaviours=[beh("Explosive", radius=5, damage=90)])
+    for k in range(4):
+        a = k / 4 * math.tau
+        enemy(b, "Bandit %d" % (k + 1), (camp[0] + math.cos(a) * 6, 0, camp[1] + math.sin(a) * 6), r.uniform(0, 360), hp=70)
+    # watchtower ruins (east hill)
+    wt = (125, -325)
+    b.shape("Watchtower", "Building", (wt[0], 0, wt[1]), 20, {"floors": 5, "width": 5, "depth": 5, "roof": 0, "wallMaterial": 4,
+            "wallColor": [0.75, 0.72, 0.66, 1], "door": True, "windows": 2, "litWindows": 0.0}, snap=-0.3)
+    b.shape("Watchtower Stairs", "Stairs", (wt[0] + 6, 0, wt[1] + 1), 0, {"height": 3, "length": 5, "material": 4, "color": [0.75, 0.72, 0.66, 1]}, snap=-0.1)
+    relic(b, "Relic of the Watchtower", (wt[0], 0, wt[1]), snap=16.9)
+    # snowy peak shrine
+    sp = (450, -700)
+    for k in range(6):
+        a = k / 6 * math.tau
+        b.ent("Shrine Pillar", (sp[0] + math.cos(a) * 5, 0, sp[1] + math.sin(a) * 5), 0, (0.9, 4.5, 0.9),
+              meshRenderer={"mesh": "Cylinder", "texture": "textures/nature/stone_albedo.png", "triplanar": True, "triplanarScale": 0.4, "color": [0.85, 0.85, 0.9, 1]},
+              boxCollider={"halfExtents": [0.5, 0.5, 0.5], "offset": [0, 0, 0], "isTrigger": False}, snap={"offset": 1.8, "align": False})
+    relic(b, "Relic of the Peak", (sp[0], 0, sp[1]), snap=1.2)
+    # northern temple
+    nt = (0, -775)
+    b.shape("Temple Steps", "Stairs", (nt[0], 0, nt[1] + 9), 0, {"width": 10, "height": 2.5, "length": 5, "steps": 8, "material": 4, "color": [0.8, 0.76, 0.68, 1]}, snap=-0.2)
+    for k, (dx, dz, yaw, op) in enumerate([(0, -6.5, 0, 0), (-6.5, 0, 90, 0), (6.5, 0, 90, 0), (0, 6.5, 0, 1)]):
+        b.shape("Temple Wall", "Wall", (nt[0] + dx, 0, nt[1] + dz), yaw, {"width": 13, "height": 6, "thickness": 0.8, "material": 4, "opening": 3 if op else 0,
+                "openingWidth": 4, "openingHeight": 4, "color": [0.78, 0.74, 0.66, 1], "cap": True}, snap=2.2)
+    b.ent("Temple Floor", (nt[0], 0, nt[1]), 0, (13, 0.4, 13), meshRenderer={"mesh": "Cube", "texture": "textures/nature/paving_albedo.png", "triplanar": True,
+          "triplanarScale": 0.3, "color": [0.9, 0.88, 0.82, 1]}, boxCollider={"halfExtents": [0.5, 0.5, 0.5], "offset": [0, 0, 0], "isTrigger": False},
+          snap={"offset": 2.3, "align": False})
+    relic(b, "Relic of the Temple", (nt[0], 0, nt[1]), snap=3.4)
+    # lake hut
+    lk = (-345, -590)
+    b.shape("Fisherman's Hut", "Building", (lk[0], 0, lk[1]), 35, {"floors": 1, "width": 6, "depth": 5, "roof": 1, "wallMaterial": 3,
+            "wallColor": [0.62, 0.46, 0.32, 1], "litWindows": 0.6}, snap=-0.2)
+    relic(b, "Relic of the Lake", (lk[0] + 6, 0, lk[1] + 4), snap=0.9)
+    # beach houses + relic
+    bh = (240, 360)
+    for k in range(3):
+        b.shape("Beach House", "Building", (bh[0] + k * 12 - 12, 0, bh[1]), 180, dict(r.choice(homes), floors=1), snap=-0.2)
+    relic(b, "Relic of the Beach", (bh[0] + 2, 0, bh[1] + 30), snap=0.9)
+    for k in range(3):
+        b.ent("Fox", (r.uniform(-120, 120), 0, -420 + r.uniform(-60, 60)), r.uniform(0, 360), 0.011, meshRenderer={"mesh": "models/Fox.glb"},
+              animator={"clip": "Survey"}, behaviours=[beh("Wanderer", setup=False, radius=25)], snap={"offset": 0.0, "align": False})
+
+    # ---- the player
+    hero(b, (0, P, 8), 180)
+    camera(b, (0, P + 3, 13), (-12, 180, 0), far=2000)
+    b.ent("Game Rules", rules=[
+        rule("GameStart", [do("ShowMessage", text="Welcome to Emberport. Talk to the mayor in the square (E).", value=6)]),
+        rule("AllCollected", [do("Win", text="You found all five relics!")]),
+        rule("EveryNSeconds", [do("SetWeather", value=2), do("ShowMessage", text="Rain is coming...", value=3), do("SetWeather", value=0, delay=150)],
+             value=480, once=False)])
+    env = {"dayNight": True, "timeOfDay": 9.0, "dayLength": 900, "weather": 0, "cloudCover": 0.45, "volumetric": True,
+           "skyTop": [0.32, 0.52, 0.85], "skyHorizon": [0.78, 0.86, 0.95], "ambient": [0.28, 0.3, 0.34], "ambientIntensity": 1.0,
+           "sunDirection": [-0.4, -0.8, -0.3], "sunColor": [1.0, 0.95, 0.85], "sunIntensity": 1.0, "shadows": True, "shadowDistance": 90,
+           "fogDensity": 0.0011, "fogHeightFalloff": 0.012, "fogColor": [0.7, 0.78, 0.88], "drawSky": True, "clouds": True, "tonemap": 1,
+           "exposure": 1.0, "bloom": 0.06, "godRays": 0.7, "contrast": 1.04, "saturation": 1.08, "temperature": 0.05, "vignette": 0.2,
+           "windStrength": 0.7, "windDirection": [0.8, 0.6]}
+    hud = {"title": "EMBERPORT ISLAND", "objective": "Talk to the mayor in the town square", "compass": True, "minimap": True, "health": True,
+           "score": True, "scoreLabel": "Relics", "timer": False, "crosshair": True, "classSelect": True}
+    b.save("open_world", "Emberport Island", env, hud)
+
+
+# ================================================================ ADVENTURE ===
+def adventure():
+    src = os.path.join(os.path.dirname(__file__), "..", "assets", "scenes", "lost_sanctuary.scene.json")
+    scene = json.load(open(src))
+    b = Builder(5)
+    b.ents = []
+    for e in scene["entities"]:
+        cls = e.pop("script", {}).get("class", "")
+        if cls in ("ThirdPersonController", "PlayerController3D"):
+            e["behaviours"] = [beh("ThirdPersonCharacter", setup=False, useClassScreen=False, **{"class": 0})]
+            e["hair"] = {"style": 2, "strands": 150, "length": 0.32, "color": [0.12, 0.07, 0.04]}
+            e["health"] = {"hp": 100, "maxHp": 100}
+        elif cls == "OrbitCamera":
+            pass
+        elif cls == "Relic":
+            e["behaviours"] = [beh("Collectible", setup=False, score=1, message="An ancient relic!", effect="Sparks")]
+            e["tag"] = "Collectible"
+        elif cls == "ObjectiveTrigger":
+            e["rules"] = [rule("PlayerTouches", [do("SetObjective", text="Collect the 5 relics, then open the temple door")])]
+        elif cls:
+            e["behaviours"] = [beh(cls, setup=False)]
+        b.ents.append(e)
+    b.nid = 9000
+    b.ent("Temple Door Seal", (0, 5.7, -20.4), 0, (4.2, 4.6, 0.6),
+          meshRenderer={"mesh": "Cube", "color": [0.4, 0.35, 0.3, 1], "texture": "textures/nature/stone_albedo.png", "triplanar": True, "triplanarScale": 0.35},
+          behaviours=[beh("Goal", setup=False, needsCollectibles=5, message="The Lost Sanctuary awakens!")],
+          boxCollider={"halfExtents": [0.5, 0.5, 1.2], "offset": [0, 0, 0], "isTrigger": True})
+    for k, (x, z) in enumerate([(12, 4), (-12, -6)]):
+        enemy(b, "Jungle Guardian %d" % (k + 1), (x, 0.1, z), 0, hp=50, tint=(0.45, 0.6, 0.4, 1), sightRange=12, patrolRadius=4)
+    b.ent("Checkpoint", (-1.6, 0.2, 2.5), 0, behaviours=[beh("Checkpoint", setup=False)],
+          sphereCollider={"radius": 1.5, "offset": [0, 0, 0], "isTrigger": True})
+    env = scene["environment"]
+    env.update({"volumetric": True})
+    hud = {"title": "THE LOST SANCTUARY", "objective": "Discover the inner courtyard", "compass": True, "minimap": True, "health": True,
+           "score": True, "scoreLabel": "Relics", "timer": False, "crosshair": True, "classSelect": False}
+    b.save("adventure", "The Lost Sanctuary", env, hud, tuple(scene.get("gravity", [0, -20, 0])))
+
+
+# ======================================================================= FPS ===
+def fps():
+    b = Builder(3)
+    r = b.rng
+    b.ent("Terrain", terrain={"seed": 4, "chunkSize": 64, "resolution": 40, "viewChunks": 4, "heightScale": 60, "frequency": 0.004, "octaves": 5,
+                              "flatCenter": [0, 0], "flatRadius": 60, "flatHeight": 0.0, "grassDensity": 0.7, "treeDensity": 0.45, "rockDensity": 0.6,
+                              "fernDensity": 0.3, "bushDensity": 0.4, "grassColorBase": [0.12, 0.14, 0.05], "grassColorTip": [0.42, 0.45, 0.2]})
+    C = [0.62, 0.64, 0.66, 1]
+    # compound walls with a gate
+    for k, (x, z, yaw, w, op) in enumerate([(0, -30, 0, 60, 0), (-30, 0, 90, 60, 0), (30, 0, 90, 60, 0), (-17, 30, 0, 26, 0), (17, 30, 0, 26, 0)]):
+        b.shape("Compound Wall", "Wall", (x, 0, z), yaw, {"width": w, "height": 4, "thickness": 0.6, "material": 2, "color": C, "cap": True}, snap=-0.2)
+    b.shape("Gate Lintel", "Wall", (0, 3.0, 30), 0, {"width": 8.2, "height": 1.0, "thickness": 0.6, "material": 2, "color": [0.4, 0.42, 0.44, 1]}, snap=3.0)
+    # buildings: lab (needs the keycard), barracks, garage
+    b.shape("Barracks", "Building", (-17, 0, -18), 0, {"floors": 2, "width": 14, "depth": 8, "roof": 0, "wallMaterial": 2, "wallColor": [0.55, 0.6, 0.5, 1], "windows": 1}, snap=-0.15)
+    b.shape("Garage", "Building", (18, 0, -20), 0, {"floors": 1, "width": 12, "depth": 10, "roof": 3, "wallMaterial": 5, "wallColor": [0.35, 0.38, 0.42, 1], "door": False, "windows": 2}, snap=-0.15)
+    # the lab: four walls, one with a door that needs the red keycard
+    lab = (16, 12)
+    for k, (dx, dz, yaw, op) in enumerate([(0, -6, 0, 1), (0, 6, 0, 0), (-6, 0, 90, 2), (6, 0, 90, 2)]):
+        b.shape("Lab Wall", "Wall", (lab[0] + dx, 0, lab[1] + dz), yaw, {"width": 12.4, "height": 4, "thickness": 0.4, "material": 0,
+                "opening": op, "openingWidth": 2.0 if op == 1 else 1.6, "openingHeight": 2.6 if op == 1 else 1.2, "color": [0.9, 0.9, 0.92, 1]}, snap=-0.1)
+    b.ent("Lab Roof", (lab[0], 4.1, lab[1]), 0, (12.6, 0.3, 12.6), meshRenderer={"mesh": "Cube", "color": [0.5, 0.52, 0.55, 1]},
+          boxCollider={"halfExtents": [0.5, 0.5, 0.5], "offset": [0, 0, 0], "isTrigger": False}, snap={"offset": 4.1, "align": False})
+    b.ent("Lab Door", (lab[0], 1.3, lab[1] - 6), 0, (2.0, 2.6, 0.2), meshRenderer={"mesh": "Cube", "color": [0.75, 0.15, 0.12, 1], "metallic": 0.6, "roughness": 0.35},
+          behaviours=[beh("Door", needsItem="Red keycard", mode=0, opensWhen=1, time=1.2)], snap={"offset": 1.3, "align": False})
+    b.ent("Data Core", (lab[0], 1.2, lab[1] + 2), 0, (0.8, 0.8, 0.8), meshRenderer={"mesh": "Sphere", "color": [0.3, 0.8, 1.0, 1], "emissive": [0.8, 2.5, 4.0]},
+          pointLight={"color": [0.4, 0.8, 1.0], "intensity": 3, "range": 8},
+          behaviours=[beh("Goal", needsCollectibles=0, message="Data secured. Mission complete!")], snap={"offset": 1.2, "align": False})
+    b.ent("Red Keycard", (-17, 0, -13), 0, (0.35, 0.05, 0.5), meshRenderer={"mesh": "Cube", "color": [0.9, 0.15, 0.1, 1], "emissive": [1.5, 0.1, 0.05]},
+          behaviours=[beh("KeyItem", item="Red keycard", message="Red keycard: opens the lab")], sphereCollider={"radius": 2.5, "offset": [0, 0, 0], "isTrigger": True},
+          snap={"offset": 1.0, "align": False})
+    # cover, crates and explosive barrels
+    for k in range(14):
+        x, z = r.uniform(-25, 25), r.uniform(-24, 24)
+        if abs(x - lab[0]) < 9 and abs(z - lab[1]) < 9: continue
+        if abs(x + 17) < 9 and abs(z + 18) < 6: continue
+        if r.random() < 0.65:
+            b.shape("Crate", "Crate", (x, 0, z), r.uniform(0, 90), {"size": r.choice([1.0, 1.2, 1.5])}, snap=0.0,
+                    destructible={"pieces": 2, "force": 5, "debrisLifetime": 15, "dust": True, "breakOnImpact": False, "impactSpeed": 9, "sound": "sounds/crumble.wav"},
+                    health={"hp": 40, "maxHp": 40})
+        else:
+            b.shape("Explosive Barrel", "Barrel", (x, 0, z), 0, {"hazard": True}, snap=0.0, behaviours=[beh("Explosive", radius=5, damage=90)])
+    # defenders
+    for k, (x, z) in enumerate([(-8, -10), (8, -4), (-20, 8), (2, 18), (22, 22), (-24, -25)]):
+        enemy(b, "Guard %d" % (k + 1), (x, 0, z), r.uniform(0, 360), hp=60, tint=(0.35, 0.38, 0.3, 1), sightRange=22, damage=10,
+              chaseSpeed=4.5, attackRange=1.8)
+    for k, (x, z) in enumerate([(-27, -27), (27, -27), (27, 27)]):
+        b.ent("Turret %d" % (k + 1), (x, 0, z), 0, (1.0, 1.6, 1.0), meshRenderer={"mesh": "Cylinder", "color": [0.3, 0.32, 0.35, 1], "metallic": 0.8, "roughness": 0.35},
+              behaviours=[beh("Turret", range=26, damage=8, fireRate=1.4, muzzleHeight=1.4)], health={"hp": 80, "maxHp": 80, "destroyOnDeath": True, "deathEffect": "Smoke"},
+              snap={"offset": 0.8, "align": False})
+    for x, z in [(-28, 28), (28, 28), (-28, -28), (28, -28), (0, 0)]:
+        b.shape("Flood Light", "LampPost", (x * 0.92, 0, z * 0.92), 45, {"height": 7, "arms": 1}, snap=0.0,
+                pointLight={"color": [0.9, 0.95, 1.0], "intensity": 4, "range": 22, "nightOnly": True})
+    b.ent("Health Pack", (-2, 0, 26), 0, (0.5, 0.5, 0.5), meshRenderer={"mesh": "Cube", "color": [0.9, 0.9, 0.9, 1], "emissive": [0.6, 0.1, 0.1]},
+          behaviours=[beh("HealthPickup", amount=50)], snap={"offset": 0.6, "align": False})
+    # player
+    b.ent("Player", (0, 0, 40), 0, tag="Player", behaviours=[beh("FirstPersonCharacter"), beh("Weapon", setup=False, damage=28, fireRate=7, automatic=True, ammo=0)],
+          health={"hp": 100, "maxHp": 100}, snap={"offset": 0.05, "align": False})
+    camera(b, (0, 1.7, 40), (0, 0, 0), far=1200, fov=70)
+    b.ent("Mission", rules=[rule("GameStart", [do("ShowMessage", text="Find the red keycard and secure the data core in the lab.", value=6)])])
+    env = {"dayNight": True, "timeOfDay": 17.4, "dayLength": 2400, "weather": 1, "cloudCover": 0.55, "volumetric": True, "shadows": True,
+           "shadowDistance": 80, "fogDensity": 0.0025, "fogHeightFalloff": 0.03, "drawSky": True, "clouds": True, "tonemap": 1, "bloom": 0.07,
+           "godRays": 0.8, "contrast": 1.06, "saturation": 0.95, "vignette": 0.3, "windStrength": 0.6}
+    hud = {"title": "OPERATION NIGHTFALL", "objective": "Get the red keycard, then secure the data core", "compass": True, "minimap": True,
+           "health": True, "score": False, "timer": False, "crosshair": True, "classSelect": False}
+    b.save("fps", "Operation Nightfall", env, hud)
+
+
+# ============================================================ PLATFORMER 2D ===
+def platformer():
+    b = Builder(8)
+    r = b.rng
+
+    def block(name, x, y, w, h=1.0, tex="textures/tile.png", solid=True, **extra):
+        e = b.ent(name, (x, y, 0), 0, (w, h, 1), spriteRenderer={"texture": tex, "order": 0, "uvRect": [0, 0, w, h], "pixelArt": True}, **extra)
+        if solid:
+            e["rigidBody"] = {"type": 0}
+            e["boxCollider"] = {"halfExtents": [0.5, 0.5, 0.5], "offset": [0, 0, 0], "isTrigger": False}
+        return e
+
+    for i in range(8):
+        b.ent("Cloud", (i * 14 - 20 + r.uniform(-3, 3), r.uniform(7, 11), -5), 0, (r.uniform(5, 8), 2.2, 1),
+              spriteRenderer={"texture": "textures/cloud.png", "order": -10, "color": [1, 1, 1, 0.9]})
+    block("Ground", -6, -0.5, 24)
+    block("Ground", 26, -0.5, 18)
+    block("Ground", 58, -0.5, 26)
+    for i, (x, y, w) in enumerate([(9, 2.5, 4), (15, 4.5, 3), (36, 3, 4), (42, 5.5, 3), (48, 3.5, 3), (66, 3.5, 5), (72, 6, 3)]):
+        block("Platform", x, y, w, 0.6, "textures/brick.png")
+    for i, (x, y, dx, dy, per) in enumerate([(5, 2, 0, 3, 3.5), (20.5, 2, 6, 0, 4.0), (54, 2.5, 0, 3.5, 3.0)]):
+        e = block("Moving Platform", x, y, 3, 0.6, "textures/brick.png", solid=False)
+        e["rigidBody"] = {"type": 2}
+        e["boxCollider"] = {"halfExtents": [0.5, 0.5, 0.5], "offset": [0, 0, 0], "isTrigger": False}
+        e["behaviours"] = [beh("MovingPlatform", setup=False, offset=[dx, dy, 0], period=per)]
+    coins = [(-10, 1.2), (-6, 1.2), (-2, 1.2), (9, 3.6), (15, 5.6), (21, 4), (26, 1.2), (30, 1.2), (36, 4.1), (42, 6.6), (48, 4.6),
+             (58, 1.2), (62, 1.2), (66, 4.6), (72, 7.1)]
+    for i, (x, y) in enumerate(coins):
+        b.ent("Coin %d" % (i + 1), (x, y, 0), 0, (0.9, 0.9, 1), tag="Collectible", spriteRenderer={"texture": "textures/coin.png", "order": 3},
+              boxCollider={"halfExtents": [0.45, 0.45, 0.5], "offset": [0, 0, 0], "isTrigger": True},
+              behaviours=[beh("Collectible", setup=False, score=1, spin=0, bob=0.12, effect="Sparks")])
+    for i, (x, y) in enumerate([(31, 0.4), (60, 0.4)]):
+        b.ent("Jump Pad", (x, y, 0), 0, (1.6, 0.4, 1), spriteRenderer={"texture": "", "color": [1.0, 0.45, 0.2, 1], "order": 1},
+              behaviours=[beh("JumpPad", height=7.0)])
+    for i, (x, y, dx) in enumerate([(-1, 0.6, 5), (28, 0.6, 5), (63, 0.6, 7)]):
+        b.ent("Spike Ball", (x, y, 0), 0, (0.9, 0.9, 1), spriteRenderer={"texture": "", "color": [0.25, 0.25, 0.3, 1], "order": 2},
+              boxCollider={"halfExtents": [0.45, 0.45, 0.5], "offset": [0, 0, 0], "isTrigger": True},
+              rigidBody={"type": 2}, behaviours=[beh("MovingPlatform", setup=False, offset=[dx, 0, 0], period=4.0),
+                                                 beh("DamageZone", setup=False, damage=34, bounce=True)])
+    b.ent("Pit", (12, -6, 0), 0, (60, 2, 1), boxCollider={"halfExtents": [0.5, 0.5, 0.5], "offset": [0, 0, 0], "isTrigger": True},
+          behaviours=[beh("DamageZone", setup=False, instantKill=True)])
+    b.ent("Checkpoint", (34, 3.9, 0), 0, (0.6, 1.6, 1), spriteRenderer={"texture": "", "color": [0.3, 0.8, 1.0, 1], "order": 1},
+          behaviours=[beh("Checkpoint", setup=False)], boxCollider={"halfExtents": [0.6, 0.6, 0.5], "offset": [0, 0, 0], "isTrigger": True})
+    b.ent("Goal Flag", (76, 1.5, 0), 0, (0.8, 3, 1), spriteRenderer={"texture": "", "color": [1.0, 0.85, 0.2, 1], "order": 1},
+          behaviours=[beh("Goal", setup=False, needsCollectibles=0, message="Level complete!")],
+          boxCollider={"halfExtents": [0.6, 0.6, 0.5], "offset": [0, 0, 0], "isTrigger": True})
+    b.ent("Player", (-12, 1.5, 0), 0, (1.4, 1.4, 1), tag="Player", spriteRenderer={"texture": "textures/player.png", "order": 5},
+          rigidBody={"type": 1, "lockZ": True, "friction": 0.0}, boxCollider={"halfExtents": [0.35, 0.5, 0.5], "offset": [0, 0, 0], "isTrigger": False},
+          behaviours=[beh("PlatformerCharacter", setup=False, jumps=2)], health={"hp": 100, "maxHp": 100})
+    b.ent("Main Camera", (-12, 3, 10), 0, camera={"primary": True, "orthographic": True, "orthoSize": 12})
+    env = {"drawSky": True, "skyTop": [0.35, 0.6, 0.95], "skyHorizon": [0.6, 0.82, 0.98], "shadows": False, "tonemap": 0, "bloom": 0.0, "clouds": False}
+    hud = {"title": "SKY HOPPER", "objective": "Reach the golden flag", "compass": False, "minimap": False, "health": True, "score": True,
+           "scoreLabel": "Coins", "timer": True, "crosshair": False, "classSelect": False}
+    b.save("platformer_2d", "Sky Hopper", env, hud, (0, -38, 0))
+
+
+# =================================================================== TOP DOWN ===
+def topdown():
+    b = Builder(9)
+    r = b.rng
+    b.ent("Arena Floor", (0, -0.25, 0), 0, (70, 0.5, 70), meshRenderer={"mesh": "Cube", "texture": "textures/urban/concrete_albedo.png",
+          "normalMap": "textures/urban/concrete_normal.png", "triplanar": True, "triplanarScale": 0.25, "color": [0.75, 0.72, 0.66, 1]},
+          boxCollider={"halfExtents": [0.5, 0.5, 0.5], "offset": [0, 0, 0], "isTrigger": False})
+    for k, (x, z, yaw) in enumerate([(0, -35, 0), (0, 35, 0), (-35, 0, 90), (35, 0, 90)]):
+        b.shape("Arena Wall", "Wall", (x, 0, z), yaw, {"width": 70.6, "height": 3, "thickness": 1.0, "material": 1, "color": [0.6, 0.35, 0.28, 1], "cap": True})
+    for k in range(16):
+        x, z = r.uniform(-28, 28), r.uniform(-28, 28)
+        if abs(x) < 6 and abs(z) < 6: continue
+        kind = r.random()
+        if kind < 0.5:
+            b.shape("Crate", "Crate", (x, 0, z), r.uniform(0, 90), {"size": 1.6})
+        elif kind < 0.75:
+            b.shape("Barrel", "Barrel", (x, 0, z), 0, {"hazard": True}, behaviours=[beh("Explosive", radius=5, damage=120)])
+        else:
+            b.shape("Low Wall", "Wall", (x, 0, z), r.choice([0, 90]), {"width": 5, "height": 1.2, "thickness": 0.5, "material": 2, "color": [0.7, 0.7, 0.7, 1]})
+    # waves: inactive template enemy + spawners in the corners
+    t = enemy(b, "Zombie Template", (0, 0, -60), 0, hp=40, tint=(0.4, 0.55, 0.35, 1), sightRange=80, patrolRadius=0, chaseSpeed=3.4, damage=10)
+    t["active"] = False
+    t["health"]["scoreOnDeath"] = 1
+    for k, (x, z) in enumerate([(-30, -30), (30, -30), (-30, 30), (30, 30)]):
+        b.ent("Spawner %d" % (k + 1), (x, 0.5, z), 0, behaviours=[beh("Spawner", setup=False, template="Zombie Template", interval=4.0 + k, maxAlive=4, radius=2.5, effect="Smoke")])
+    for k, (x, z) in enumerate([(-15, 0), (15, 0), (0, 15)]):
+        b.ent("Medkit", (x, 0.5, z), 0, (0.6, 0.6, 0.6), meshRenderer={"mesh": "Cube", "color": [1, 1, 1, 1], "emissive": [0.8, 0.1, 0.1]},
+              behaviours=[beh("HealthPickup", amount=40)])
+    b.ent("Player", (0, 0.1, 0), 0, meshRenderer={"mesh": "models/explorer.glb"}, animator={"clip": "Idle", "blendTime": 0.15},
+          behaviours=[beh("TopDownCharacter", cameraHeight=22, cameraAngle=62), beh("Weapon", setup=False, damage=20, fireRate=8, automatic=True, type=0, range=40)],
+          health={"hp": 100, "maxHp": 100}, hair={"style": 3, "strands": 120, "length": 0.14, "color": [0.9, 0.3, 0.1]})
+    camera(b, (0, 22, 12), (-62, 0, 0), far=400, fov=55)
+    b.ent("Survival", rules=[rule("GameStart", [do("ShowMessage", text="Survive! Defeat 30 zombies.", value=4)]),
+                             rule("ScoreReaches", [do("Win", text="You survived the horde!")], value=30)])
+    env = {"dayNight": True, "timeOfDay": 16.2, "dayLength": 100000, "shadows": True, "shadowDistance": 60, "drawSky": True, "clouds": True,
+           "fogDensity": 0.004, "bloom": 0.08, "vignette": 0.35, "contrast": 1.08}
+    for k, (x, z) in enumerate([(-20, -20), (20, -20), (-20, 20), (20, 20)]):
+        b.shape("Arena Light", "LampPost", (x, 0, z), 45, {"height": 6, "arms": 2}, pointLight={"color": [1, 0.85, 0.6], "intensity": 5, "range": 24})
+    hud = {"title": "LAST STAND", "objective": "Defeat 30 zombies", "compass": False, "minimap": False, "health": True, "score": True,
+           "scoreLabel": "Kills", "timer": True, "crosshair": True, "classSelect": False}
+    b.save("topdown", "Last Stand", env, hud)
+
+
+# ==================================================================== RACING ===
+def racing():
+    b = Builder(12)
+    r = b.rng
+    b.ent("Terrain", terrain={"seed": 33, "chunkSize": 64, "resolution": 40, "viewChunks": 5, "heightScale": 90, "frequency": 0.0025, "octaves": 5,
+                              "flatCenter": [0, 0], "flatRadius": 170, "flatHeight": 2.0, "grassDensity": 0.6, "treeDensity": 0.5, "rockDensity": 0.4,
+                              "fernDensity": 0.2, "bushDensity": 0.4, "islandRadius": 650, "islandCenter": [0, 150], "seaLevel": 0, "snowHeight": 0})
+    b.ent("Ocean", water={"ocean": True, "waveHeight": 0.5, "waveLength": 16, "shallowColor": [0.1, 0.45, 0.5], "deepColor": [0.02, 0.12, 0.2]})
+    Y = 2.0 + 0.14
+    W, H = 220.0, 120.0     # rectangle circuit (outer road centre lines)
+    S = 3 * 3.5 + 2 * 2.0   # crossing size for 3 lanes, 2 m sidewalks
+    road = {"lanes": 3, "sidewalkWidth": 2.0, "markings": 1, "sidewalks": 0}
+    cx = [-W / 2, W / 2]
+    cz = [-H / 2, H / 2]
+    for x in cx:
+        for z in cz:
+            b.shape("Corner", "Crossing", (x, Y, z), 0, {"lanes": 3, "sidewalkWidth": 2.0, "crosswalks": False})
+    b.shape("Straight", "Road", (0, Y, -H / 2), 90, dict(road, length=W - S))
+    b.shape("Straight", "Road", (0, Y, H / 2), 90, dict(road, length=W - S, crosswalk=True))
+    b.shape("Straight", "Road", (-W / 2, Y, 0), 0, dict(road, length=H - S))
+    b.shape("Straight", "Road", (W / 2, Y, 0), 0, dict(road, length=H - S))
+    # ramps for jumps and grandstands
+    b.shape("Jump Ramp", "Ramp", (-W / 2, Y, 20), 0, {"width": 6, "length": 9, "height": 1.4, "material": 2, "color": [0.8, 0.8, 0.8, 1]})
+    for k in range(4):
+        b.shape("Grandstand", "Stairs", (-40 + k * 26, Y, H / 2 + 14), 180, {"width": 20, "height": 4, "length": 6, "steps": 6, "material": 2, "railings": True})
+    for k in range(10):
+        b.shape("Barrier Fence", "Fence", (-W / 2 + 18 + k * 20, Y, H / 2 - 9), 0, {"length": 18, "height": 1.0, "style": 2, "color": [0.85, 0.1, 0.1, 1]})
+    # waypoints along the racing line (counter-clockwise)
+    pts = []
+    for (x0, z0), (x1, z1) in [((-W / 2, H / 2), (W / 2, H / 2)), ((W / 2, H / 2), (W / 2, -H / 2)), ((W / 2, -H / 2), (-W / 2, -H / 2)),
+                               ((-W / 2, -H / 2), (-W / 2, H / 2))]:
+        for t in (0.0, 0.33, 0.66):
+            pts.append((x0 + (x1 - x0) * t, z0 + (z1 - z0) * t))
+    for i, (x, z) in enumerate(pts):
+        b.ent("Track %d" % (i + 1), (x, Y, z))
+    paints = [[0.1, 0.3, 0.8, 1], [0.95, 0.75, 0.1, 1], [0.15, 0.6, 0.3, 1]]
+    for k in range(3):
+        b.shape("Rival %d" % (k + 1), "Car", (-60 - k * 9, Y, H / 2 + (k % 2) * 3.4 - 1.7), -90, {"body": 2, "paint": paints[k]},
+                rigidBody={"type": 2}, behaviours=[beh("FollowRoute", setup=False, route="Track", speed=21 + k * 2.2, turnSpeed=75, reach=9, honk=False)])
+    b.shape("Player Car", "Car", (-50, Y + 0.1, H / 2 + 3.4), -90, {"body": 2, "paint": [0.8, 0.07, 0.05, 1]},
+            behaviours=[beh("Vehicle", playerStarts=True, maxSpeed=190, acceleration=14, grip=7)])
+    # lap logic: halfway gate gives "Halfway", the finish line counts a lap only with it, then takes it back
+    b.ent("Halfway Gate", (0, Y + 2, -H / 2), 0, (14, 5, 2), boxCollider={"halfExtents": [0.5, 0.5, 0.5], "offset": [0, 0, 0], "isTrigger": True},
+          rules=[rule("PlayerTouches", [do("GiveItem", text="Halfway")], once=False)])
+    b.ent("Finish Line", (-20, Y + 2, H / 2), 0, (2, 5, 14), boxCollider={"halfExtents": [0.5, 0.5, 0.5], "offset": [0, 0, 0], "isTrigger": True},
+          rules=[rule("PlayerTouches", [do("AddScore", value=1), do("TakeItem", text="Halfway"), do("ShowMessage", text="Lap complete!", value=2)],
+                      once=False, requires="Halfway")])
+    b.ent("Finish Banner", (-20, Y + 6, H / 2), 0, (0.4, 1.2, 15), meshRenderer={"mesh": "Cube", "color": [0.95, 0.95, 0.95, 1], "emissive": [0.3, 0.3, 0.3]})
+    b.ent("Race", rules=[rule("GameStart", [do("ShowMessage", text="3 laps. W/S throttle, A/D steer, Space drift. Go!", value=4)]),
+                         rule("ScoreReaches", [do("Win", text="Checkered flag! You finished the race.")], value=3)])
+    camera(b, (-42, Y + 3, H / 2 + 3.4), (-10, -90, 0), far=2500)
+    env = {"dayNight": True, "timeOfDay": 17.2, "dayLength": 100000, "shadows": True, "shadowDistance": 120, "drawSky": True, "clouds": True,
+           "fogDensity": 0.0012, "fogHeightFalloff": 0.01, "bloom": 0.08, "godRays": 1.0, "contrast": 1.05, "saturation": 1.1, "temperature": 0.2,
+           "vignette": 0.2, "volumetric": True}
+    hud = {"title": "COASTAL CIRCUIT", "objective": "Finish 3 laps", "compass": False, "minimap": True, "health": False, "score": True,
+           "scoreLabel": "Laps", "timer": True, "crosshair": False, "classSelect": False}
+    b.save("racing", "Coastal Circuit", env, hud)
+
+
+# =================================================================== SANDBOX ===
+def sandbox():
+    b = Builder(14)
+    r = b.rng
+    b.ent("Ground", (0, -0.5, 0), 0, (240, 1, 240), meshRenderer={"mesh": "Cube", "texture": "textures/nature/ground_grass_albedo.png",
+          "normalMap": "textures/nature/ground_grass_normal.png", "triplanar": True, "triplanarScale": 0.3, "color": [0.9, 0.95, 0.85, 1]},
+          boxCollider={"halfExtents": [0.5, 0.5, 0.5], "offset": [0, 0, 0], "isTrigger": False})
+    # crate pyramid
+    for row in range(5):
+        for i in range(5 - row):
+            b.shape("Crate", "Crate", (-10 + i * 1.05 + row * 0.52, row * 1.02 + 0.5, -12), 0, {"size": 1.0},
+                    rigidBody={"type": 1, "mass": 1.0, "friction": 0.6, "freezeRotation": False},
+                    boxCollider={"halfExtents": [0.5, 0.5, 0.5], "offset": [0, 0.5, 0], "isTrigger": False})
+    # tower of breakable blocks
+    for k in range(6):
+        b.ent("Tower Block", (8, 0.75 + k * 1.5, -14), (0, k * 15, 0), (3, 1.5, 3), meshRenderer={"mesh": "Cube", "texture": "textures/urban/brick_albedo.png",
+              "normalMap": "textures/urban/brick_normal.png", "triplanar": True, "triplanarScale": 0.5, "color": [0.8, 0.45, 0.35, 1]},
+              rigidBody={"type": 1, "mass": 4, "friction": 0.7, "freezeRotation": False}, boxCollider={"halfExtents": [0.5, 0.5, 0.5], "offset": [0, 0, 0], "isTrigger": False},
+              destructible={"pieces": 2, "force": 6, "debrisLifetime": 20, "dust": True, "breakOnImpact": True, "impactSpeed": 8, "sound": "sounds/crumble.wav"})
+    # wall to smash
+    b.ent("Brick Wall", (-2, 2, -24), 0, (14, 4, 0.8), meshRenderer={"mesh": "Cube", "texture": "textures/urban/brick_albedo.png", "triplanar": True,
+          "triplanarScale": 0.5, "color": [0.75, 0.42, 0.32, 1]}, boxCollider={"halfExtents": [0.5, 0.5, 0.5], "offset": [0, 0, 0], "isTrigger": False},
+          destructible={"pieces": 4, "force": 7, "debrisLifetime": 25, "dust": True, "breakOnImpact": True, "impactSpeed": 7, "sound": "sounds/crumble.wav"})
+    for k in range(6):
+        b.shape("Explosive Barrel", "Barrel", (-16 + k * 2.2, 0, 6), 0, {"hazard": True}, behaviours=[beh("Explosive", radius=6, damage=100)])
+    for k in range(10):
+        b.ent("Ball", (r.uniform(-8, 8), 2 + k, r.uniform(8, 14)), 0, r.uniform(0.6, 1.4),
+              meshRenderer={"mesh": "Sphere", "color": [r.random(), r.random(), r.random(), 1], "roughness": 0.3},
+              rigidBody={"type": 1, "mass": 1, "restitution": 0.7, "friction": 0.3, "freezeRotation": False},
+              sphereCollider={"radius": 0.5, "offset": [0, 0, 0], "isTrigger": False})
+    b.shape("Big Ramp", "Ramp", (20, 0, 5), 0, {"width": 6, "length": 14, "height": 4, "material": 2})
+    b.shape("Ramp", "Ramp", (28, 0, 5), 180, {"width": 6, "length": 10, "height": 2.5, "material": 3, "color": [0.9, 0.75, 0.5, 1]})
+    b.shape("Stunt Car", "Car", (20, 0.1, 20), 180, {"body": 2, "paint": [0.95, 0.6, 0.05, 1]}, behaviours=[beh("Vehicle", maxSpeed=170)])
+    b.shape("Truck", "Car", (12, 0.1, 22), 180, {"body": 3, "paint": [0.2, 0.3, 0.5, 1]}, behaviours=[beh("Vehicle", maxSpeed=110)])
+    b.ent("Jump Pad", (-8, 0.1, 18), 0, (3, 0.2, 3), meshRenderer={"mesh": "Cube", "color": [0.2, 0.9, 0.5, 1], "emissive": [0.2, 1.2, 0.5]},
+          behaviours=[beh("JumpPad", height=12)])
+    b.ent("Spinning Bar", (0, 0.6, 30), 0, (12, 0.4, 0.6), meshRenderer={"mesh": "Cube", "color": [0.9, 0.2, 0.2, 1]}, rigidBody={"type": 2},
+          boxCollider={"halfExtents": [0.5, 0.5, 0.5], "offset": [0, 0, 0], "isTrigger": False}, behaviours=[beh("Spinner", setup=False, axisSpeed=[0, 70, 0])])
+    b.ent("Player", (0, 0.1, 30 + 10), 0, tag="Player",
+          behaviours=[beh("FirstPersonCharacter"), beh("Weapon", setup=False, type=1, damage=60, fireRate=1.5, automatic=False, explosion=4,
+                                                         projectileSpeed=40, size=0.3, color=[1, 0.5, 0.2, 1])],
+          health={"hp": 300, "maxHp": 300})
+    camera(b, (0, 1.7, 40), (0, 0, 0), far=1000, fov=70)
+    b.ent("Info", rules=[rule("GameStart", [do("ShowMessage", text="Sandbox: shoot rockets, drive the cars (F), break everything.", value=6)])])
+    env = {"dayNight": False, "sunDirection": [-0.45, -0.75, -0.35], "shadows": True, "shadowDistance": 80, "drawSky": True, "clouds": True,
+           "fogDensity": 0.002, "bloom": 0.06, "godRays": 0.6}
+    hud = {"title": "SANDBOX", "objective": "Have fun", "compass": False, "minimap": False, "health": True, "score": False, "timer": False,
+           "crosshair": True, "classSelect": False}
+    b.save("sandbox", "Physics Sandbox", env, hud)
+
+
+# ===================================================================== EMPTY ===
+def empty3d():
+    b = Builder(1)
+    b.ent("Ground", (0, -0.5, 0), 0, (200, 1, 200), meshRenderer={"mesh": "Cube", "texture": "textures/nature/ground_grass_albedo.png",
+          "normalMap": "textures/nature/ground_grass_normal.png", "triplanar": True, "triplanarScale": 0.3, "color": [0.9, 0.95, 0.85, 1]},
+          boxCollider={"halfExtents": [0.5, 0.5, 0.5], "offset": [0, 0, 0], "isTrigger": False})
+    hero(b, (0, 0.1, 0), 0, class_screen=False)
+    camera(b, (0, 2.5, 5), (-12, 0, 0))
+    env = {"dayNight": True, "timeOfDay": 10.5, "dayLength": 100000, "shadows": True, "drawSky": True, "clouds": True, "bloom": 0.05}
+    hud = {"title": "", "objective": "", "compass": True, "minimap": False, "health": True, "score": False, "timer": False, "crosshair": True,
+           "classSelect": False}
+    b.save("empty_3d", "Empty 3D world", env, hud)
+
+
+def empty2d():
+    b = Builder(1)
+    b.ent("Ground", (0, -0.5, 0), 0, (40, 1, 1), spriteRenderer={"texture": "textures/tile.png", "order": 0, "uvRect": [0, 0, 40, 1], "pixelArt": True},
+          rigidBody={"type": 0}, boxCollider={"halfExtents": [0.5, 0.5, 0.5], "offset": [0, 0, 0], "isTrigger": False})
+    b.ent("Player", (0, 1.5, 0), 0, (1.4, 1.4, 1), tag="Player", spriteRenderer={"texture": "textures/player.png", "order": 5},
+          rigidBody={"type": 1, "lockZ": True, "friction": 0.0}, boxCollider={"halfExtents": [0.35, 0.5, 0.5], "offset": [0, 0, 0], "isTrigger": False},
+          behaviours=[beh("PlatformerCharacter", setup=False)], health={"hp": 100, "maxHp": 100})
+    b.ent("Main Camera", (0, 3, 10), 0, camera={"primary": True, "orthographic": True, "orthoSize": 10})
+    env = {"drawSky": True, "skyTop": [0.35, 0.6, 0.95], "skyHorizon": [0.6, 0.82, 0.98], "shadows": False, "tonemap": 0, "bloom": 0.0, "clouds": False}
+    hud = {"title": "", "objective": "", "compass": False, "minimap": False, "health": True, "score": False, "timer": False, "crosshair": False,
+           "classSelect": False}
+    b.save("empty_2d", "Empty 2D level", env, hud, (0, -38, 0))
+
+
+TEMPLATES = [
+    ("open_world", open_world, "Open world", "Mundo abierto",
+     "A whole island: a town with streets, shops and traffic, cars and a horse, people, bandits, day/night, weather, ocean and mountains. "
+     "Pick a class and hunt for 5 relics.",
+     "Una isla entera: pueblo con calles, tiendas y tráfico, carros y un caballo, gente, bandidos, día/noche, clima, mar y montañas. "
+     "Elige una clase y busca 5 reliquias.", ["3D", "Third person"]),
+    ("adventure", adventure, "3D adventure", "Aventura 3D",
+     "Jungle ruins with a hero who climbs, glides and fights. Collect the relics to open the temple.",
+     "Ruinas en la jungla con un héroe que escala, planea y pelea. Junta las reliquias para abrir el templo.", ["3D", "Third person"]),
+    ("fps", fps, "First-person shooter", "Disparos en primera persona",
+     "A guarded compound at dusk: guards, turrets, explosive barrels, a keycard and a locked lab.",
+     "Un complejo vigilado al atardecer: guardias, torretas, barriles explosivos, una tarjeta y un laboratorio cerrado.", ["3D", "First person"]),
+    ("platformer_2d", platformer, "2D platformer", "Plataformas 2D",
+     "Jump across platforms, collect coins, dodge spike balls and reach the flag.",
+     "Salta entre plataformas, junta monedas, esquiva las bolas de púas y llega a la bandera.", ["2D"]),
+    ("topdown", topdown, "Top-down shooter", "Disparos desde arriba",
+     "Survive waves of zombies in an arena. The character aims at the mouse.",
+     "Sobrevive a oleadas de zombis en una arena. El personaje apunta con el ratón.", ["3D", "Top-down"]),
+    ("racing", racing, "Racing", "Carreras",
+     "A coastal circuit with rival cars, laps, a finish line and ramps.",
+     "Un circuito junto al mar con carros rivales, vueltas, meta y rampas.", ["3D", "Vehicles"]),
+    ("sandbox", sandbox, "Physics sandbox", "Sandbox de física",
+     "Crates, towers, walls and barrels to blow up, ramps and cars. No goal, just fun.",
+     "Cajas, torres, muros y barriles para volar en pedazos, rampas y carros. Sin meta, solo diversión.", ["3D", "Physics"]),
+    ("empty_3d", empty3d, "Empty 3D", "3D vacío", "Just ground, sky and a hero. Build anything.",
+     "Solo suelo, cielo y un héroe. Construye lo que quieras.", ["3D"]),
+    ("empty_2d", empty2d, "Empty 2D", "2D vacío", "A side-view level with a player. Build anything.",
+     "Un nivel de vista lateral con un jugador. Construye lo que quieras.", ["2D"]),
+]
+
+if __name__ == "__main__":
+    os.makedirs(ROOT, exist_ok=True)
+    index = []
+    for tid, fn, en, es, den, des, tags in TEMPLATES:
+        fn()
+        index.append({"id": tid, "name": {"en": en, "es": es}, "description": {"en": den, "es": des}, "tags": tags,
+                      "scene": "templates/%s/scene.json" % tid, "thumbnail": "templates/%s/thumb.png" % tid})
+    with open(os.path.join(ROOT, "templates.json"), "w") as f:
+        json.dump(index, f, indent=1, ensure_ascii=False)
+    print("wrote", len(index), "templates")

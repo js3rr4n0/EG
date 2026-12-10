@@ -1,0 +1,167 @@
+{
+ "engine": "Ember",
+ "version": 3,
+ "name": "Empty 2D level",
+ "gravity": [
+  0,
+  -38,
+  0
+ ],
+ "hud": {
+  "title": "",
+  "objective": "",
+  "compass": false,
+  "minimap": false,
+  "health": true,
+  "score": false,
+  "timer": false,
+  "crosshair": false,
+  "classSelect": false
+ },
+ "environment": {
+  "drawSky": true,
+  "skyTop": [
+   0.35,
+   0.6,
+   0.95
+  ],
+  "skyHorizon": [
+   0.6,
+   0.82,
+   0.98
+  ],
+  "shadows": false,
+  "tonemap": 0,
+  "bloom": 0.0,
+  "clouds": false
+ },
+ "entities": [
+  {
+   "id": "1001",
+   "name": "Ground",
+   "transform": {
+    "position": [
+     0,
+     -0.5,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     40,
+     1,
+     1
+    ]
+   },
+   "spriteRenderer": {
+    "texture": "textures/tile.png",
+    "order": 0,
+    "uvRect": [
+     0,
+     0,
+     40,
+     1
+    ],
+    "pixelArt": true
+   },
+   "rigidBody": {
+    "type": 0
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1002",
+   "name": "Player",
+   "transform": {
+    "position": [
+     0,
+     1.5,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1.4,
+     1.4,
+     1
+    ]
+   },
+   "tag": "Player",
+   "spriteRenderer": {
+    "texture": "textures/player.png",
+    "order": 5
+   },
+   "rigidBody": {
+    "type": 1,
+    "lockZ": true,
+    "friction": 0.0
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.35,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   },
+   "behaviours": [
+    {
+     "type": "PlatformerCharacter"
+    }
+   ],
+   "health": {
+    "hp": 100,
+    "maxHp": 100
+   }
+  },
+  {
+   "id": "1003",
+   "name": "Main Camera",
+   "transform": {
+    "position": [
+     0,
+     3,
+     10
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "camera": {
+    "primary": true,
+    "orthographic": true,
+    "orthoSize": 10
+   }
+  }
+ ]
+}

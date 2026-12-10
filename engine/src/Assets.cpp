@@ -7,6 +7,8 @@
 #include <fstream>
 #include <map>
 #include <sstream>
+#include "ember/Props.h"
+#include "ember/Shapes.h"
 #include <tuple>
 #include <unordered_map>
 
@@ -19,7 +21,10 @@ static std::vector<std::string> g_names = {
     "Cube", "Sphere", "Plane", "Quad", "Cylinder", "Arch", "Stairs",
     "Tree 1", "Tree 2", "Tree 3", "Tree 4", "Tree 5", "Tree 6",
     "Bush 1", "Bush 2", "Bush 3", "Rock 1", "Rock 2", "Rock 3", "Rock 4", "Rock 5", "Rock 6",
-    "Fern 1", "Fern 2", "Fern 3", "Vines 1", "Vines 2", "Vines 3"};
+    "Fern 1", "Fern 2", "Fern 3", "Vines 1", "Vines 2", "Vines 3",
+    "Car 1", "Car 2", "Car 3", "Car 4", "Car 5", "Car 6", "Glider", "Sword", "Shield", "Bow", "Staff", "Barrel", "Explosive Barrel",
+    "Lamp Post", "Flag Pole", "Building 1", "Building 2", "Building 3", "Building 4", "Building 5", "Building 6", "Building 7",
+    "Building 8", "Building 9", "Building 10", "Building 11", "Building 12", "Fence", "Crate", "Tent", "Campfire"};
 
 static Texture* Tex(const char* path) { auto t = Assets::GetTexture(path); return t.get(); }
 
@@ -136,8 +141,35 @@ static std::unique_ptr<Model> LoadObj(const std::string& path) {
     return Single(md);
 }
 
+static std::unique_ptr<Model> FromParts(const std::vector<proc::PropPart>& parts) {
+    auto m = std::make_unique<Model>();
+    for (auto& p : parts) AddSub(*m, p.mesh, p.material);
+    Finish(*m);
+    return m;
+}
+
 static std::unique_ptr<Model> Build(const std::string& name) {
     auto num = [&](const std::string& prefix) { return (uint32_t)std::atoi(name.c_str() + prefix.size()); };
+    if (ShapeRegistry::IsShape(name)) {
+        auto parts = ShapeRegistry::Build(name).parts;
+        if (parts.empty()) return nullptr;
+        return FromParts(parts);
+    }
+    if (name.rfind("Car ", 0) == 0) return FromParts(proc::Car((int)num("Car ") - 1));
+    if (name.rfind("Building ", 0) == 0) return FromParts(proc::Building((int)num("Building ") - 1));
+    if (name == "Glider") return FromParts(proc::Glider());
+    if (name == "Sword") return FromParts(proc::Sword());
+    if (name == "Shield") return FromParts(proc::Shield());
+    if (name == "Bow") return FromParts(proc::Bow());
+    if (name == "Staff") return FromParts(proc::Staff());
+    if (name == "Barrel") return FromParts(proc::Barrel(false));
+    if (name == "Explosive Barrel") return FromParts(proc::Barrel(true));
+    if (name == "Lamp Post") return FromParts(proc::LampPost());
+    if (name == "Flag Pole") return FromParts(proc::FlagPole());
+    if (name == "Fence") return FromParts(proc::Fence());
+    if (name == "Crate") return FromParts(proc::Crate());
+    if (name == "Tent") return FromParts(proc::Tent());
+    if (name == "Campfire") return FromParts(proc::Campfire());
     if (name == "Cube") return Single(proc::Cube());
     if (name == "Sphere") return Single(proc::Sphere());
     if (name == "Plane") return Single(proc::Plane(1));
@@ -190,7 +222,7 @@ Model* Assets::GetModel(const std::string& name) {
     Model* raw = m.get();
     if (raw) {
         raw->path = name;
-        if (std::find(g_names.begin(), g_names.end(), name) == g_names.end()) g_names.push_back(name);
+        if (!ShapeRegistry::IsShape(name) && std::find(g_names.begin(), g_names.end(), name) == g_names.end()) g_names.push_back(name);
     }
     g_models[name] = std::move(m);   // cache failures too
     if (raw && name.rfind("Tree ", 0) == 0 && name.find("LOD") == std::string::npos) {
@@ -199,6 +231,13 @@ Model* Assets::GetModel(const std::string& name) {
     }
     if (!raw && name != "Cube") return GetModel("Cube");
     return raw;
+}
+
+void Assets::PurgeShapes(const std::unordered_set<std::string>& keep) {
+    for (auto it = g_models.begin(); it != g_models.end();) {
+        if (ShapeRegistry::IsShape(it->first) && !keep.count(it->first)) it = g_models.erase(it);
+        else ++it;
+    }
 }
 
 Mesh* Assets::GetMesh(const std::string& name) {

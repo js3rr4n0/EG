@@ -1,0 +1,158 @@
+{
+ "engine": "Ember",
+ "version": 3,
+ "name": "Empty 3D world",
+ "gravity": [
+  0,
+  -20,
+  0
+ ],
+ "hud": {
+  "title": "",
+  "objective": "",
+  "compass": true,
+  "minimap": false,
+  "health": true,
+  "score": false,
+  "timer": false,
+  "crosshair": true,
+  "classSelect": false
+ },
+ "environment": {
+  "dayNight": true,
+  "timeOfDay": 10.5,
+  "dayLength": 100000,
+  "shadows": true,
+  "drawSky": true,
+  "clouds": true,
+  "bloom": 0.05
+ },
+ "entities": [
+  {
+   "id": "1001",
+   "name": "Ground",
+   "transform": {
+    "position": [
+     0,
+     -0.5,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     200,
+     1,
+     200
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "texture": "textures/nature/ground_grass_albedo.png",
+    "normalMap": "textures/nature/ground_grass_normal.png",
+    "triplanar": true,
+    "triplanarScale": 0.3,
+    "color": [
+     0.9,
+     0.95,
+     0.85,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1002",
+   "name": "Hero",
+   "transform": {
+    "position": [
+     0,
+     0.1,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb"
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2
+   },
+   "behaviours": [
+    {
+     "type": "ThirdPersonCharacter",
+     "setup": true,
+     "params": {
+      "useClassScreen": false,
+      "class": 0
+     }
+    }
+   ],
+   "hair": {
+    "style": 1,
+    "strands": 160,
+    "length": 0.3,
+    "color": [
+     0.1,
+     0.06,
+     0.035
+    ]
+   },
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   }
+  },
+  {
+   "id": "1003",
+   "name": "Main Camera",
+   "transform": {
+    "position": [
+     0,
+     2.5,
+     5
+    ],
+    "rotation": [
+     -12,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "camera": {
+    "primary": true,
+    "fov": 62,
+    "near": 0.1,
+    "far": 1500
+   }
+  }
+ ]
+}

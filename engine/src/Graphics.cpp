@@ -102,6 +102,16 @@ void Mesh::UploadInstances(const InstanceData* data, int count) {
     glBufferSubData(GL_ARRAY_BUFFER, 0, (size_t)count * sizeof(InstanceData), data);
 }
 
+void Mesh::UpdateVertices(const std::vector<Vertex>& v) {
+    glBindBuffer(GL_ARRAY_BUFFER, m_vbo);
+    glBufferData(GL_ARRAY_BUFFER, v.size() * sizeof(Vertex), v.data(), GL_DYNAMIC_DRAW);   // orphan + refill
+    if (!v.empty()) {
+        boundsMin = boundsMax = v[0].position;
+        for (auto& p : v) { boundsMin = glm::min(boundsMin, p.position); boundsMax = glm::max(boundsMax, p.position); }
+        boundsRadius = glm::length(boundsMax - boundsMin) * 0.5f;
+    }
+}
+
 Mesh::Mesh(const std::vector<Vertex>& v, const std::vector<uint32_t>& idx,
            const std::vector<glm::u16vec4>* joints, const std::vector<glm::vec4>* weights)
     : m_count((uint32_t)idx.size()) {

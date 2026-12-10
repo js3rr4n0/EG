@@ -1,0 +1,10761 @@
+{
+ "engine": "Ember",
+ "version": 3,
+ "name": "Emberport Island",
+ "gravity": [
+  0,
+  -20,
+  0
+ ],
+ "hud": {
+  "title": "EMBERPORT ISLAND",
+  "objective": "Talk to the mayor in the town square",
+  "compass": true,
+  "minimap": true,
+  "health": true,
+  "score": true,
+  "scoreLabel": "Relics",
+  "timer": false,
+  "crosshair": true,
+  "classSelect": true
+ },
+ "environment": {
+  "dayNight": true,
+  "timeOfDay": 9.0,
+  "dayLength": 900,
+  "weather": 0,
+  "cloudCover": 0.45,
+  "volumetric": true,
+  "skyTop": [
+   0.32,
+   0.52,
+   0.85
+  ],
+  "skyHorizon": [
+   0.78,
+   0.86,
+   0.95
+  ],
+  "ambient": [
+   0.28,
+   0.3,
+   0.34
+  ],
+  "ambientIntensity": 1.0,
+  "sunDirection": [
+   -0.4,
+   -0.8,
+   -0.3
+  ],
+  "sunColor": [
+   1.0,
+   0.95,
+   0.85
+  ],
+  "sunIntensity": 1.0,
+  "shadows": true,
+  "shadowDistance": 90,
+  "fogDensity": 0.0011,
+  "fogHeightFalloff": 0.012,
+  "fogColor": [
+   0.7,
+   0.78,
+   0.88
+  ],
+  "drawSky": true,
+  "clouds": true,
+  "tonemap": 1,
+  "exposure": 1.0,
+  "bloom": 0.06,
+  "godRays": 0.7,
+  "contrast": 1.04,
+  "saturation": 1.08,
+  "temperature": 0.05,
+  "vignette": 0.2,
+  "windStrength": 0.7,
+  "windDirection": [
+   0.8,
+   0.6
+  ]
+ },
+ "entities": [
+  {
+   "id": "1001",
+   "name": "Island Terrain",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "terrain": {
+    "seed": 21,
+    "chunkSize": 64,
+    "resolution": 48,
+    "viewChunks": 5,
+    "heightScale": 170,
+    "frequency": 0.0021,
+    "octaves": 6,
+    "flatCenter": [
+     0,
+     0
+    ],
+    "flatRadius": 110,
+    "flatHeight": 4.5,
+    "islandRadius": 900,
+    "islandCenter": [
+     0,
+     -450
+    ],
+    "seaLevel": 0,
+    "snowHeight": 92,
+    "grassDensity": 0.9,
+    "treeDensity": 0.75,
+    "rockDensity": 0.55,
+    "fernDensity": 0.4,
+    "bushDensity": 0.6,
+    "grassColorBase": [
+     0.09,
+     0.17,
+     0.04
+    ],
+    "grassColorTip": [
+     0.36,
+     0.5,
+     0.16
+    ],
+    "grassHeight": 0.5
+   }
+  },
+  {
+   "id": "1002",
+   "name": "Ocean",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "water": {
+    "ocean": true,
+    "waveHeight": 0.55,
+    "waveLength": 18,
+    "shallowColor": [
+     0.1,
+     0.42,
+     0.45
+    ],
+    "deepColor": [
+     0.02,
+     0.1,
+     0.18
+    ],
+    "clarity": 1.0,
+    "waveStrength": 1.0
+   }
+  },
+  {
+   "id": "1003",
+   "name": "Crossroads",
+   "transform": {
+    "position": [
+     -75,
+     4.64,
+     -75
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Crossing",
+    "params": {
+     "crosswalks": true
+    }
+   }
+  },
+  {
+   "id": "1004",
+   "name": "Crossroads",
+   "transform": {
+    "position": [
+     -75,
+     4.64,
+     -25
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Crossing",
+    "params": {
+     "crosswalks": true
+    }
+   }
+  },
+  {
+   "id": "1005",
+   "name": "Crossroads",
+   "transform": {
+    "position": [
+     -75,
+     4.64,
+     25
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Crossing",
+    "params": {
+     "crosswalks": true
+    }
+   }
+  },
+  {
+   "id": "1006",
+   "name": "Crossroads",
+   "transform": {
+    "position": [
+     -75,
+     4.64,
+     75
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Crossing",
+    "params": {
+     "crosswalks": true
+    }
+   }
+  },
+  {
+   "id": "1007",
+   "name": "Crossroads",
+   "transform": {
+    "position": [
+     -25,
+     4.64,
+     -75
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Crossing",
+    "params": {
+     "crosswalks": true
+    }
+   }
+  },
+  {
+   "id": "1008",
+   "name": "Crossroads",
+   "transform": {
+    "position": [
+     -25,
+     4.64,
+     -25
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Crossing",
+    "params": {
+     "crosswalks": true
+    }
+   }
+  },
+  {
+   "id": "1009",
+   "name": "Crossroads",
+   "transform": {
+    "position": [
+     -25,
+     4.64,
+     25
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Crossing",
+    "params": {
+     "crosswalks": true
+    }
+   }
+  },
+  {
+   "id": "1010",
+   "name": "Crossroads",
+   "transform": {
+    "position": [
+     -25,
+     4.64,
+     75
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Crossing",
+    "params": {
+     "crosswalks": true
+    }
+   }
+  },
+  {
+   "id": "1011",
+   "name": "Crossroads",
+   "transform": {
+    "position": [
+     25,
+     4.64,
+     -75
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Crossing",
+    "params": {
+     "crosswalks": true
+    }
+   }
+  },
+  {
+   "id": "1012",
+   "name": "Crossroads",
+   "transform": {
+    "position": [
+     25,
+     4.64,
+     -25
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Crossing",
+    "params": {
+     "crosswalks": true
+    }
+   }
+  },
+  {
+   "id": "1013",
+   "name": "Crossroads",
+   "transform": {
+    "position": [
+     25,
+     4.64,
+     25
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Crossing",
+    "params": {
+     "crosswalks": true
+    }
+   }
+  },
+  {
+   "id": "1014",
+   "name": "Crossroads",
+   "transform": {
+    "position": [
+     25,
+     4.64,
+     75
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Crossing",
+    "params": {
+     "crosswalks": true
+    }
+   }
+  },
+  {
+   "id": "1015",
+   "name": "Crossroads",
+   "transform": {
+    "position": [
+     75,
+     4.64,
+     -75
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Crossing",
+    "params": {
+     "crosswalks": true
+    }
+   }
+  },
+  {
+   "id": "1016",
+   "name": "Crossroads",
+   "transform": {
+    "position": [
+     75,
+     4.64,
+     -25
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Crossing",
+    "params": {
+     "crosswalks": true
+    }
+   }
+  },
+  {
+   "id": "1017",
+   "name": "Crossroads",
+   "transform": {
+    "position": [
+     75,
+     4.64,
+     25
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Crossing",
+    "params": {
+     "crosswalks": true
+    }
+   }
+  },
+  {
+   "id": "1018",
+   "name": "Crossroads",
+   "transform": {
+    "position": [
+     75,
+     4.64,
+     75
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Crossing",
+    "params": {
+     "crosswalks": true
+    }
+   }
+  },
+  {
+   "id": "1019",
+   "name": "Road",
+   "transform": {
+    "position": [
+     -75,
+     4.64,
+     -50.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Road",
+    "params": {
+     "length": 38.0
+    }
+   }
+  },
+  {
+   "id": "1020",
+   "name": "Road",
+   "transform": {
+    "position": [
+     -50.0,
+     4.64,
+     -75
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Road",
+    "params": {
+     "length": 38.0
+    }
+   }
+  },
+  {
+   "id": "1021",
+   "name": "Road",
+   "transform": {
+    "position": [
+     -25,
+     4.64,
+     -50.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Road",
+    "params": {
+     "length": 38.0
+    }
+   }
+  },
+  {
+   "id": "1022",
+   "name": "Road",
+   "transform": {
+    "position": [
+     -50.0,
+     4.64,
+     -25
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Road",
+    "params": {
+     "length": 38.0
+    }
+   }
+  },
+  {
+   "id": "1023",
+   "name": "Road",
+   "transform": {
+    "position": [
+     25,
+     4.64,
+     -50.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Road",
+    "params": {
+     "length": 38.0
+    }
+   }
+  },
+  {
+   "id": "1024",
+   "name": "Road",
+   "transform": {
+    "position": [
+     -50.0,
+     4.64,
+     25
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Road",
+    "params": {
+     "length": 38.0
+    }
+   }
+  },
+  {
+   "id": "1025",
+   "name": "Road",
+   "transform": {
+    "position": [
+     75,
+     4.64,
+     -50.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Road",
+    "params": {
+     "length": 38.0
+    }
+   }
+  },
+  {
+   "id": "1026",
+   "name": "Road",
+   "transform": {
+    "position": [
+     -50.0,
+     4.64,
+     75
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Road",
+    "params": {
+     "length": 38.0
+    }
+   }
+  },
+  {
+   "id": "1027",
+   "name": "Road",
+   "transform": {
+    "position": [
+     -75,
+     4.64,
+     0.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Road",
+    "params": {
+     "length": 38.0
+    }
+   }
+  },
+  {
+   "id": "1028",
+   "name": "Road",
+   "transform": {
+    "position": [
+     0.0,
+     4.64,
+     -75
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Road",
+    "params": {
+     "length": 38.0
+    }
+   }
+  },
+  {
+   "id": "1029",
+   "name": "Road",
+   "transform": {
+    "position": [
+     -25,
+     4.64,
+     0.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Road",
+    "params": {
+     "length": 38.0
+    }
+   }
+  },
+  {
+   "id": "1030",
+   "name": "Road",
+   "transform": {
+    "position": [
+     0.0,
+     4.64,
+     -25
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Road",
+    "params": {
+     "length": 38.0
+    }
+   }
+  },
+  {
+   "id": "1031",
+   "name": "Road",
+   "transform": {
+    "position": [
+     25,
+     4.64,
+     0.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Road",
+    "params": {
+     "length": 38.0
+    }
+   }
+  },
+  {
+   "id": "1032",
+   "name": "Road",
+   "transform": {
+    "position": [
+     0.0,
+     4.64,
+     25
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Road",
+    "params": {
+     "length": 38.0
+    }
+   }
+  },
+  {
+   "id": "1033",
+   "name": "Road",
+   "transform": {
+    "position": [
+     75,
+     4.64,
+     0.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Road",
+    "params": {
+     "length": 38.0
+    }
+   }
+  },
+  {
+   "id": "1034",
+   "name": "Road",
+   "transform": {
+    "position": [
+     0.0,
+     4.64,
+     75
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Road",
+    "params": {
+     "length": 38.0
+    }
+   }
+  },
+  {
+   "id": "1035",
+   "name": "Road",
+   "transform": {
+    "position": [
+     -75,
+     4.64,
+     50.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Road",
+    "params": {
+     "length": 38.0
+    }
+   }
+  },
+  {
+   "id": "1036",
+   "name": "Road",
+   "transform": {
+    "position": [
+     50.0,
+     4.64,
+     -75
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Road",
+    "params": {
+     "length": 38.0
+    }
+   }
+  },
+  {
+   "id": "1037",
+   "name": "Road",
+   "transform": {
+    "position": [
+     -25,
+     4.64,
+     50.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Road",
+    "params": {
+     "length": 38.0
+    }
+   }
+  },
+  {
+   "id": "1038",
+   "name": "Road",
+   "transform": {
+    "position": [
+     50.0,
+     4.64,
+     -25
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Road",
+    "params": {
+     "length": 38.0
+    }
+   }
+  },
+  {
+   "id": "1039",
+   "name": "Road",
+   "transform": {
+    "position": [
+     25,
+     4.64,
+     50.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Road",
+    "params": {
+     "length": 38.0
+    }
+   }
+  },
+  {
+   "id": "1040",
+   "name": "Road",
+   "transform": {
+    "position": [
+     50.0,
+     4.64,
+     25
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Road",
+    "params": {
+     "length": 38.0
+    }
+   }
+  },
+  {
+   "id": "1041",
+   "name": "Road",
+   "transform": {
+    "position": [
+     75,
+     4.64,
+     50.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Road",
+    "params": {
+     "length": 38.0
+    }
+   }
+  },
+  {
+   "id": "1042",
+   "name": "Road",
+   "transform": {
+    "position": [
+     50.0,
+     4.64,
+     75
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Road",
+    "params": {
+     "length": 38.0
+    }
+   }
+  },
+  {
+   "id": "1043",
+   "name": "Road",
+   "transform": {
+    "position": [
+     -75,
+     4.64,
+     -93.5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Road",
+    "params": {
+     "length": 25,
+     "sidewalks": 3
+    }
+   }
+  },
+  {
+   "id": "1044",
+   "name": "Road",
+   "transform": {
+    "position": [
+     -93.5,
+     4.64,
+     -75
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Road",
+    "params": {
+     "length": 25,
+     "sidewalks": 3
+    }
+   }
+  },
+  {
+   "id": "1045",
+   "name": "Road",
+   "transform": {
+    "position": [
+     -75,
+     4.64,
+     93.5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Road",
+    "params": {
+     "length": 25,
+     "sidewalks": 3
+    }
+   }
+  },
+  {
+   "id": "1046",
+   "name": "Road",
+   "transform": {
+    "position": [
+     93.5,
+     4.64,
+     -75
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Road",
+    "params": {
+     "length": 25,
+     "sidewalks": 3
+    }
+   }
+  },
+  {
+   "id": "1047",
+   "name": "Road",
+   "transform": {
+    "position": [
+     -25,
+     4.64,
+     -93.5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Road",
+    "params": {
+     "length": 25,
+     "sidewalks": 3
+    }
+   }
+  },
+  {
+   "id": "1048",
+   "name": "Road",
+   "transform": {
+    "position": [
+     -93.5,
+     4.64,
+     -25
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Road",
+    "params": {
+     "length": 25,
+     "sidewalks": 3
+    }
+   }
+  },
+  {
+   "id": "1049",
+   "name": "Road",
+   "transform": {
+    "position": [
+     -25,
+     4.64,
+     93.5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Road",
+    "params": {
+     "length": 25,
+     "sidewalks": 3
+    }
+   }
+  },
+  {
+   "id": "1050",
+   "name": "Road",
+   "transform": {
+    "position": [
+     93.5,
+     4.64,
+     -25
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Road",
+    "params": {
+     "length": 25,
+     "sidewalks": 3
+    }
+   }
+  },
+  {
+   "id": "1051",
+   "name": "Road",
+   "transform": {
+    "position": [
+     25,
+     4.64,
+     -93.5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Road",
+    "params": {
+     "length": 25,
+     "sidewalks": 3
+    }
+   }
+  },
+  {
+   "id": "1052",
+   "name": "Road",
+   "transform": {
+    "position": [
+     -93.5,
+     4.64,
+     25
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Road",
+    "params": {
+     "length": 25,
+     "sidewalks": 3
+    }
+   }
+  },
+  {
+   "id": "1053",
+   "name": "Road",
+   "transform": {
+    "position": [
+     25,
+     4.64,
+     93.5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Road",
+    "params": {
+     "length": 25,
+     "sidewalks": 3
+    }
+   }
+  },
+  {
+   "id": "1054",
+   "name": "Road",
+   "transform": {
+    "position": [
+     93.5,
+     4.64,
+     25
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Road",
+    "params": {
+     "length": 25,
+     "sidewalks": 3
+    }
+   }
+  },
+  {
+   "id": "1055",
+   "name": "Road",
+   "transform": {
+    "position": [
+     75,
+     4.64,
+     -93.5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Road",
+    "params": {
+     "length": 25,
+     "sidewalks": 3
+    }
+   }
+  },
+  {
+   "id": "1056",
+   "name": "Road",
+   "transform": {
+    "position": [
+     -93.5,
+     4.64,
+     75
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Road",
+    "params": {
+     "length": 25,
+     "sidewalks": 3
+    }
+   }
+  },
+  {
+   "id": "1057",
+   "name": "Road",
+   "transform": {
+    "position": [
+     75,
+     4.64,
+     93.5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Road",
+    "params": {
+     "length": 25,
+     "sidewalks": 3
+    }
+   }
+  },
+  {
+   "id": "1058",
+   "name": "Road",
+   "transform": {
+    "position": [
+     93.5,
+     4.64,
+     75
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Road",
+    "params": {
+     "length": 25,
+     "sidewalks": 3
+    }
+   }
+  },
+  {
+   "id": "1059",
+   "name": "House",
+   "transform": {
+    "position": [
+     -63.9,
+     4.35,
+     -64.4
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 2,
+     "width": 9,
+     "depth": 8,
+     "roof": 2,
+     "wallMaterial": 3,
+     "wallColor": [
+      0.78,
+      0.6,
+      0.44,
+      1
+     ],
+     "roofColor": [
+      0.3,
+      0.3,
+      0.32,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1060",
+   "name": "House",
+   "transform": {
+    "position": [
+     -51.355,
+     4.35,
+     -64.4
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 1,
+     "width": 10,
+     "depth": 8,
+     "roof": 2,
+     "wallMaterial": 1,
+     "wallColor": [
+      0.75,
+      0.42,
+      0.32,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1061",
+   "name": "House",
+   "transform": {
+    "position": [
+     -37.768,
+     4.35,
+     -64.4
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 1,
+     "width": 10,
+     "depth": 8,
+     "roof": 2,
+     "wallMaterial": 1,
+     "wallColor": [
+      0.75,
+      0.42,
+      0.32,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1062",
+   "name": "House",
+   "transform": {
+    "position": [
+     -63.9,
+     4.35,
+     -35.6
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 2,
+     "width": 9,
+     "depth": 8,
+     "roof": 1,
+     "wallMaterial": 0,
+     "wallColor": [
+      0.95,
+      0.78,
+      0.7,
+      1
+     ],
+     "roofColor": [
+      0.45,
+      0.2,
+      0.15,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1063",
+   "name": "House",
+   "transform": {
+    "position": [
+     -52.441,
+     4.35,
+     -35.6
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 2,
+     "width": 9,
+     "depth": 8,
+     "roof": 1,
+     "wallMaterial": 0,
+     "wallColor": [
+      0.95,
+      0.78,
+      0.7,
+      1
+     ],
+     "roofColor": [
+      0.45,
+      0.2,
+      0.15,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1064",
+   "name": "House",
+   "transform": {
+    "position": [
+     -40.851,
+     4.35,
+     -35.6
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 1,
+     "width": 9,
+     "depth": 8,
+     "roof": 1,
+     "wallMaterial": 0,
+     "wallColor": [
+      0.96,
+      0.9,
+      0.72,
+      1
+     ],
+     "windowSpacing": 2.4
+    }
+   }
+  },
+  {
+   "id": "1065",
+   "name": "House",
+   "transform": {
+    "position": [
+     -64.4,
+     4.35,
+     -54.6
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 1,
+     "width": 10,
+     "depth": 8,
+     "roof": 2,
+     "wallMaterial": 1,
+     "wallColor": [
+      0.75,
+      0.42,
+      0.32,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1066",
+   "name": "House",
+   "transform": {
+    "position": [
+     -35.6,
+     4.35,
+     -55.1
+    ],
+    "rotation": [
+     0,
+     -90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 2,
+     "width": 9,
+     "depth": 8,
+     "roof": 2,
+     "wallMaterial": 3,
+     "wallColor": [
+      0.78,
+      0.6,
+      0.44,
+      1
+     ],
+     "roofColor": [
+      0.3,
+      0.3,
+      0.32,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1067",
+   "name": "Garden Tree",
+   "transform": {
+    "position": [
+     -46.02,
+     4.1,
+     -48.09
+    ],
+    "rotation": [
+     0,
+     315.01,
+     0
+    ],
+    "scale": [
+     0.42,
+     0.42,
+     0.42
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 5"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.6,
+     4,
+     0.6
+    ],
+    "offset": [
+     0,
+     4,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1068",
+   "name": "Building",
+   "transform": {
+    "position": [
+     -61.9,
+     4.35,
+     -12.4
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 6,
+     "width": 13,
+     "depth": 12,
+     "roof": 0,
+     "wallMaterial": 2,
+     "wallColor": [
+      0.62,
+      0.66,
+      0.7,
+      1
+     ],
+     "windows": 1,
+     "glassColor": [
+      0.18,
+      0.25,
+      0.32,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1069",
+   "name": "Building",
+   "transform": {
+    "position": [
+     -49.38,
+     4.35,
+     -12.4
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 3,
+     "width": 12,
+     "depth": 12,
+     "roof": 3,
+     "wallMaterial": 0,
+     "wallColor": [
+      0.93,
+      0.85,
+      0.62,
+      1
+     ],
+     "shopFront": true,
+     "awningColor": [
+      0.2,
+      0.55,
+      0.3,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1070",
+   "name": "Building",
+   "transform": {
+    "position": [
+     -37.555,
+     4.35,
+     -12.4
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 3,
+     "width": 11,
+     "depth": 12,
+     "roof": 1,
+     "wallMaterial": 1,
+     "wallColor": [
+      0.82,
+      0.62,
+      0.48,
+      1
+     ],
+     "shopFront": true,
+     "awningColor": [
+      0.8,
+      0.2,
+      0.15,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1071",
+   "name": "Building",
+   "transform": {
+    "position": [
+     -62.4,
+     4.35,
+     12.4
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 4,
+     "width": 12,
+     "depth": 12,
+     "roof": 0,
+     "wallMaterial": 2,
+     "wallColor": [
+      0.86,
+      0.84,
+      0.8,
+      1
+     ],
+     "shopFront": true,
+     "awningColor": [
+      0.18,
+      0.42,
+      0.7,
+      1
+     ],
+     "balconies": true
+    }
+   }
+  },
+  {
+   "id": "1072",
+   "name": "Building",
+   "transform": {
+    "position": [
+     -50.307,
+     4.35,
+     12.4
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 4,
+     "width": 12,
+     "depth": 12,
+     "roof": 0,
+     "wallMaterial": 2,
+     "wallColor": [
+      0.86,
+      0.84,
+      0.8,
+      1
+     ],
+     "shopFront": true,
+     "awningColor": [
+      0.18,
+      0.42,
+      0.7,
+      1
+     ],
+     "balconies": true
+    }
+   }
+  },
+  {
+   "id": "1073",
+   "name": "Building",
+   "transform": {
+    "position": [
+     -38.232,
+     4.35,
+     12.4
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 4,
+     "width": 12,
+     "depth": 12,
+     "roof": 0,
+     "wallMaterial": 2,
+     "wallColor": [
+      0.86,
+      0.84,
+      0.8,
+      1
+     ],
+     "shopFront": true,
+     "awningColor": [
+      0.18,
+      0.42,
+      0.7,
+      1
+     ],
+     "balconies": true
+    }
+   }
+  },
+  {
+   "id": "1074",
+   "name": "Building",
+   "transform": {
+    "position": [
+     -62.4,
+     4.35,
+     -0.1
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 3,
+     "width": 11,
+     "depth": 12,
+     "roof": 1,
+     "wallMaterial": 1,
+     "wallColor": [
+      0.82,
+      0.62,
+      0.48,
+      1
+     ],
+     "shopFront": true,
+     "awningColor": [
+      0.8,
+      0.2,
+      0.15,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1075",
+   "name": "Building",
+   "transform": {
+    "position": [
+     -37.6,
+     4.35,
+     -0.1
+    ],
+    "rotation": [
+     0,
+     -90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 5,
+     "width": 11,
+     "depth": 12,
+     "roof": 0,
+     "wallMaterial": 1,
+     "wallColor": [
+      0.72,
+      0.38,
+      0.28,
+      1
+     ],
+     "shopFront": true
+    }
+   }
+  },
+  {
+   "id": "1076",
+   "name": "House",
+   "transform": {
+    "position": [
+     -63.4,
+     4.35,
+     35.6
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 1,
+     "width": 10,
+     "depth": 8,
+     "roof": 2,
+     "wallMaterial": 1,
+     "wallColor": [
+      0.75,
+      0.42,
+      0.32,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1077",
+   "name": "House",
+   "transform": {
+    "position": [
+     -49.735,
+     4.35,
+     35.6
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 2,
+     "width": 9,
+     "depth": 8,
+     "roof": 2,
+     "wallMaterial": 3,
+     "wallColor": [
+      0.78,
+      0.6,
+      0.44,
+      1
+     ],
+     "roofColor": [
+      0.3,
+      0.3,
+      0.32,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1078",
+   "name": "House",
+   "transform": {
+    "position": [
+     -38.549,
+     4.35,
+     35.6
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 2,
+     "width": 9,
+     "depth": 8,
+     "roof": 2,
+     "wallMaterial": 3,
+     "wallColor": [
+      0.78,
+      0.6,
+      0.44,
+      1
+     ],
+     "roofColor": [
+      0.3,
+      0.3,
+      0.32,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1079",
+   "name": "House",
+   "transform": {
+    "position": [
+     -63.9,
+     4.35,
+     64.4
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 1,
+     "width": 9,
+     "depth": 8,
+     "roof": 1,
+     "wallMaterial": 0,
+     "wallColor": [
+      0.96,
+      0.9,
+      0.72,
+      1
+     ],
+     "windowSpacing": 2.4
+    }
+   }
+  },
+  {
+   "id": "1080",
+   "name": "House",
+   "transform": {
+    "position": [
+     -52.094,
+     4.35,
+     64.4
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 1,
+     "width": 10,
+     "depth": 8,
+     "roof": 2,
+     "wallMaterial": 1,
+     "wallColor": [
+      0.75,
+      0.42,
+      0.32,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1081",
+   "name": "House",
+   "transform": {
+    "position": [
+     -38.696,
+     4.35,
+     64.4
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 1,
+     "width": 10,
+     "depth": 8,
+     "roof": 2,
+     "wallMaterial": 1,
+     "wallColor": [
+      0.75,
+      0.42,
+      0.32,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1082",
+   "name": "House",
+   "transform": {
+    "position": [
+     -64.4,
+     4.35,
+     44.9
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 2,
+     "width": 9,
+     "depth": 8,
+     "roof": 1,
+     "wallMaterial": 0,
+     "wallColor": [
+      0.95,
+      0.78,
+      0.7,
+      1
+     ],
+     "roofColor": [
+      0.45,
+      0.2,
+      0.15,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1083",
+   "name": "House",
+   "transform": {
+    "position": [
+     -35.6,
+     4.35,
+     45.4
+    ],
+    "rotation": [
+     0,
+     -90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 1,
+     "width": 10,
+     "depth": 8,
+     "roof": 2,
+     "wallMaterial": 1,
+     "wallColor": [
+      0.75,
+      0.42,
+      0.32,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1084",
+   "name": "Garden Tree",
+   "transform": {
+    "position": [
+     -46.041,
+     4.1,
+     49.093
+    ],
+    "rotation": [
+     0,
+     9.66,
+     0
+    ],
+    "scale": [
+     0.42,
+     0.42,
+     0.42
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 1"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.6,
+     4,
+     0.6
+    ],
+    "offset": [
+     0,
+     4,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1085",
+   "name": "Building",
+   "transform": {
+    "position": [
+     -12.9,
+     4.35,
+     -62.4
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 5,
+     "width": 11,
+     "depth": 12,
+     "roof": 0,
+     "wallMaterial": 1,
+     "wallColor": [
+      0.72,
+      0.38,
+      0.28,
+      1
+     ],
+     "shopFront": true
+    }
+   }
+  },
+  {
+   "id": "1086",
+   "name": "Building",
+   "transform": {
+    "position": [
+     -0.469,
+     4.35,
+     -62.4
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 6,
+     "width": 13,
+     "depth": 12,
+     "roof": 0,
+     "wallMaterial": 2,
+     "wallColor": [
+      0.62,
+      0.66,
+      0.7,
+      1
+     ],
+     "windows": 1,
+     "glassColor": [
+      0.18,
+      0.25,
+      0.32,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1087",
+   "name": "Building",
+   "transform": {
+    "position": [
+     12.033,
+     4.35,
+     -62.4
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 4,
+     "width": 12,
+     "depth": 12,
+     "roof": 0,
+     "wallMaterial": 2,
+     "wallColor": [
+      0.86,
+      0.84,
+      0.8,
+      1
+     ],
+     "shopFront": true,
+     "awningColor": [
+      0.18,
+      0.42,
+      0.7,
+      1
+     ],
+     "balconies": true
+    }
+   }
+  },
+  {
+   "id": "1088",
+   "name": "Building",
+   "transform": {
+    "position": [
+     -13.4,
+     4.35,
+     -37.6
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 4,
+     "width": 10,
+     "depth": 12,
+     "roof": 0,
+     "wallMaterial": 0,
+     "wallColor": [
+      0.75,
+      0.82,
+      0.88,
+      1
+     ],
+     "balconies": true,
+     "trimColor": [
+      0.95,
+      0.95,
+      0.95,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1089",
+   "name": "Building",
+   "transform": {
+    "position": [
+     -3.267,
+     4.35,
+     -37.6
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 4,
+     "width": 10,
+     "depth": 12,
+     "roof": 0,
+     "wallMaterial": 0,
+     "wallColor": [
+      0.75,
+      0.82,
+      0.88,
+      1
+     ],
+     "balconies": true,
+     "trimColor": [
+      0.95,
+      0.95,
+      0.95,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1090",
+   "name": "Building",
+   "transform": {
+    "position": [
+     6.924,
+     4.35,
+     -37.6
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 4,
+     "width": 10,
+     "depth": 12,
+     "roof": 0,
+     "wallMaterial": 0,
+     "wallColor": [
+      0.75,
+      0.82,
+      0.88,
+      1
+     ],
+     "balconies": true,
+     "trimColor": [
+      0.95,
+      0.95,
+      0.95,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1091",
+   "name": "Building",
+   "transform": {
+    "position": [
+     -12.4,
+     4.35,
+     -50.1
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 5,
+     "width": 11,
+     "depth": 12,
+     "roof": 0,
+     "wallMaterial": 1,
+     "wallColor": [
+      0.72,
+      0.38,
+      0.28,
+      1
+     ],
+     "shopFront": true
+    }
+   }
+  },
+  {
+   "id": "1092",
+   "name": "Building",
+   "transform": {
+    "position": [
+     -13.4,
+     4.35,
+     37.6
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 4,
+     "width": 10,
+     "depth": 12,
+     "roof": 0,
+     "wallMaterial": 0,
+     "wallColor": [
+      0.75,
+      0.82,
+      0.88,
+      1
+     ],
+     "balconies": true,
+     "trimColor": [
+      0.95,
+      0.95,
+      0.95,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1093",
+   "name": "Building",
+   "transform": {
+    "position": [
+     -2.342,
+     4.35,
+     37.6
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 5,
+     "width": 11,
+     "depth": 12,
+     "roof": 0,
+     "wallMaterial": 1,
+     "wallColor": [
+      0.72,
+      0.38,
+      0.28,
+      1
+     ],
+     "shopFront": true
+    }
+   }
+  },
+  {
+   "id": "1094",
+   "name": "Building",
+   "transform": {
+    "position": [
+     9.22,
+     4.35,
+     37.6
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 4,
+     "width": 12,
+     "depth": 12,
+     "roof": 0,
+     "wallMaterial": 2,
+     "wallColor": [
+      0.86,
+      0.84,
+      0.8,
+      1
+     ],
+     "shopFront": true,
+     "awningColor": [
+      0.18,
+      0.42,
+      0.7,
+      1
+     ],
+     "balconies": true
+    }
+   }
+  },
+  {
+   "id": "1095",
+   "name": "Building",
+   "transform": {
+    "position": [
+     -11.9,
+     4.35,
+     62.4
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 6,
+     "width": 13,
+     "depth": 12,
+     "roof": 0,
+     "wallMaterial": 2,
+     "wallColor": [
+      0.62,
+      0.66,
+      0.7,
+      1
+     ],
+     "windows": 1,
+     "glassColor": [
+      0.18,
+      0.25,
+      0.32,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1096",
+   "name": "Building",
+   "transform": {
+    "position": [
+     0.325,
+     4.35,
+     62.4
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 3,
+     "width": 11,
+     "depth": 12,
+     "roof": 1,
+     "wallMaterial": 1,
+     "wallColor": [
+      0.82,
+      0.62,
+      0.48,
+      1
+     ],
+     "shopFront": true,
+     "awningColor": [
+      0.8,
+      0.2,
+      0.15,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1097",
+   "name": "Building",
+   "transform": {
+    "position": [
+     10.847,
+     4.35,
+     62.4
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 4,
+     "width": 10,
+     "depth": 12,
+     "roof": 0,
+     "wallMaterial": 0,
+     "wallColor": [
+      0.75,
+      0.82,
+      0.88,
+      1
+     ],
+     "balconies": true,
+     "trimColor": [
+      0.95,
+      0.95,
+      0.95,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1098",
+   "name": "Building",
+   "transform": {
+    "position": [
+     12.4,
+     4.35,
+     49.9
+    ],
+    "rotation": [
+     0,
+     -90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 5,
+     "width": 11,
+     "depth": 12,
+     "roof": 0,
+     "wallMaterial": 1,
+     "wallColor": [
+      0.72,
+      0.38,
+      0.28,
+      1
+     ],
+     "shopFront": true
+    }
+   }
+  },
+  {
+   "id": "1099",
+   "name": "House",
+   "transform": {
+    "position": [
+     36.1,
+     4.35,
+     -64.4
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 1,
+     "width": 9,
+     "depth": 8,
+     "roof": 1,
+     "wallMaterial": 0,
+     "wallColor": [
+      0.96,
+      0.9,
+      0.72,
+      1
+     ],
+     "windowSpacing": 2.4
+    }
+   }
+  },
+  {
+   "id": "1100",
+   "name": "House",
+   "transform": {
+    "position": [
+     49.808,
+     4.35,
+     -64.4
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 1,
+     "width": 10,
+     "depth": 8,
+     "roof": 2,
+     "wallMaterial": 1,
+     "wallColor": [
+      0.75,
+      0.42,
+      0.32,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1101",
+   "name": "House",
+   "transform": {
+    "position": [
+     62.573,
+     4.35,
+     -64.4
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 2,
+     "width": 9,
+     "depth": 8,
+     "roof": 2,
+     "wallMaterial": 3,
+     "wallColor": [
+      0.78,
+      0.6,
+      0.44,
+      1
+     ],
+     "roofColor": [
+      0.3,
+      0.3,
+      0.32,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1102",
+   "name": "House",
+   "transform": {
+    "position": [
+     36.1,
+     4.35,
+     -35.6
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 2,
+     "width": 9,
+     "depth": 8,
+     "roof": 2,
+     "wallMaterial": 3,
+     "wallColor": [
+      0.78,
+      0.6,
+      0.44,
+      1
+     ],
+     "roofColor": [
+      0.3,
+      0.3,
+      0.32,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1103",
+   "name": "House",
+   "transform": {
+    "position": [
+     49.005,
+     4.35,
+     -35.6
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 1,
+     "width": 10,
+     "depth": 8,
+     "roof": 2,
+     "wallMaterial": 1,
+     "wallColor": [
+      0.75,
+      0.42,
+      0.32,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1104",
+   "name": "House",
+   "transform": {
+    "position": [
+     63.018,
+     4.35,
+     -35.6
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 1,
+     "width": 10,
+     "depth": 8,
+     "roof": 2,
+     "wallMaterial": 1,
+     "wallColor": [
+      0.75,
+      0.42,
+      0.32,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1105",
+   "name": "House",
+   "transform": {
+    "position": [
+     35.6,
+     4.35,
+     -55.1
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 1,
+     "width": 9,
+     "depth": 8,
+     "roof": 1,
+     "wallMaterial": 0,
+     "wallColor": [
+      0.96,
+      0.9,
+      0.72,
+      1
+     ],
+     "windowSpacing": 2.4
+    }
+   }
+  },
+  {
+   "id": "1106",
+   "name": "House",
+   "transform": {
+    "position": [
+     64.4,
+     4.35,
+     -55.1
+    ],
+    "rotation": [
+     0,
+     -90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 1,
+     "width": 9,
+     "depth": 8,
+     "roof": 1,
+     "wallMaterial": 0,
+     "wallColor": [
+      0.96,
+      0.9,
+      0.72,
+      1
+     ],
+     "windowSpacing": 2.4
+    }
+   }
+  },
+  {
+   "id": "1107",
+   "name": "Garden Tree",
+   "transform": {
+    "position": [
+     49.156,
+     4.1,
+     -47.037
+    ],
+    "rotation": [
+     0,
+     232.36,
+     0
+    ],
+    "scale": [
+     0.42,
+     0.42,
+     0.42
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 2"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.6,
+     4,
+     0.6
+    ],
+    "offset": [
+     0,
+     4,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1108",
+   "name": "Building",
+   "transform": {
+    "position": [
+     37.1,
+     4.35,
+     -12.4
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 5,
+     "width": 11,
+     "depth": 12,
+     "roof": 0,
+     "wallMaterial": 1,
+     "wallColor": [
+      0.72,
+      0.38,
+      0.28,
+      1
+     ],
+     "shopFront": true
+    }
+   }
+  },
+  {
+   "id": "1109",
+   "name": "Building",
+   "transform": {
+    "position": [
+     49.548,
+     4.35,
+     -12.4
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 6,
+     "width": 13,
+     "depth": 12,
+     "roof": 0,
+     "wallMaterial": 2,
+     "wallColor": [
+      0.62,
+      0.66,
+      0.7,
+      1
+     ],
+     "windows": 1,
+     "glassColor": [
+      0.18,
+      0.25,
+      0.32,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1110",
+   "name": "Building",
+   "transform": {
+    "position": [
+     61.577,
+     4.35,
+     -12.4
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 5,
+     "width": 11,
+     "depth": 12,
+     "roof": 0,
+     "wallMaterial": 1,
+     "wallColor": [
+      0.72,
+      0.38,
+      0.28,
+      1
+     ],
+     "shopFront": true
+    }
+   }
+  },
+  {
+   "id": "1111",
+   "name": "Building",
+   "transform": {
+    "position": [
+     37.1,
+     4.35,
+     12.4
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 3,
+     "width": 11,
+     "depth": 12,
+     "roof": 1,
+     "wallMaterial": 1,
+     "wallColor": [
+      0.82,
+      0.62,
+      0.48,
+      1
+     ],
+     "shopFront": true,
+     "awningColor": [
+      0.8,
+      0.2,
+      0.15,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1112",
+   "name": "Building",
+   "transform": {
+    "position": [
+     48.387,
+     4.35,
+     12.4
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 5,
+     "width": 11,
+     "depth": 12,
+     "roof": 0,
+     "wallMaterial": 1,
+     "wallColor": [
+      0.72,
+      0.38,
+      0.28,
+      1
+     ],
+     "shopFront": true
+    }
+   }
+  },
+  {
+   "id": "1113",
+   "name": "Building",
+   "transform": {
+    "position": [
+     60.427,
+     4.35,
+     12.4
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 3,
+     "width": 12,
+     "depth": 12,
+     "roof": 3,
+     "wallMaterial": 0,
+     "wallColor": [
+      0.93,
+      0.85,
+      0.62,
+      1
+     ],
+     "shopFront": true,
+     "awningColor": [
+      0.2,
+      0.55,
+      0.3,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1114",
+   "name": "Building",
+   "transform": {
+    "position": [
+     37.6,
+     4.35,
+     -0.6
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 4,
+     "width": 10,
+     "depth": 12,
+     "roof": 0,
+     "wallMaterial": 0,
+     "wallColor": [
+      0.75,
+      0.82,
+      0.88,
+      1
+     ],
+     "balconies": true,
+     "trimColor": [
+      0.95,
+      0.95,
+      0.95,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1115",
+   "name": "Building",
+   "transform": {
+    "position": [
+     62.4,
+     4.35,
+     -0.6
+    ],
+    "rotation": [
+     0,
+     -90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 4,
+     "width": 10,
+     "depth": 12,
+     "roof": 0,
+     "wallMaterial": 0,
+     "wallColor": [
+      0.75,
+      0.82,
+      0.88,
+      1
+     ],
+     "balconies": true,
+     "trimColor": [
+      0.95,
+      0.95,
+      0.95,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1116",
+   "name": "House",
+   "transform": {
+    "position": [
+     35.6,
+     4.35,
+     35.6
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 2,
+     "width": 8,
+     "depth": 8,
+     "roof": 1,
+     "wallMaterial": 0,
+     "wallColor": [
+      0.72,
+      0.84,
+      0.78,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1117",
+   "name": "House",
+   "transform": {
+    "position": [
+     46.447,
+     4.35,
+     35.6
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 2,
+     "width": 9,
+     "depth": 8,
+     "roof": 1,
+     "wallMaterial": 0,
+     "wallColor": [
+      0.95,
+      0.78,
+      0.7,
+      1
+     ],
+     "roofColor": [
+      0.45,
+      0.2,
+      0.15,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1118",
+   "name": "House",
+   "transform": {
+    "position": [
+     58.137,
+     4.35,
+     35.6
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 1,
+     "width": 9,
+     "depth": 8,
+     "roof": 1,
+     "wallMaterial": 0,
+     "wallColor": [
+      0.96,
+      0.9,
+      0.72,
+      1
+     ],
+     "windowSpacing": 2.4
+    }
+   }
+  },
+  {
+   "id": "1119",
+   "name": "House",
+   "transform": {
+    "position": [
+     36.1,
+     4.35,
+     64.4
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 1,
+     "width": 9,
+     "depth": 8,
+     "roof": 1,
+     "wallMaterial": 0,
+     "wallColor": [
+      0.96,
+      0.9,
+      0.72,
+      1
+     ],
+     "windowSpacing": 2.4
+    }
+   }
+  },
+  {
+   "id": "1120",
+   "name": "House",
+   "transform": {
+    "position": [
+     47.261,
+     4.35,
+     64.4
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 2,
+     "width": 8,
+     "depth": 8,
+     "roof": 1,
+     "wallMaterial": 0,
+     "wallColor": [
+      0.72,
+      0.84,
+      0.78,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1121",
+   "name": "House",
+   "transform": {
+    "position": [
+     59.371,
+     4.35,
+     64.4
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 2,
+     "width": 9,
+     "depth": 8,
+     "roof": 1,
+     "wallMaterial": 0,
+     "wallColor": [
+      0.95,
+      0.78,
+      0.7,
+      1
+     ],
+     "roofColor": [
+      0.45,
+      0.2,
+      0.15,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1122",
+   "name": "House",
+   "transform": {
+    "position": [
+     35.6,
+     4.35,
+     44.9
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 2,
+     "width": 9,
+     "depth": 8,
+     "roof": 2,
+     "wallMaterial": 3,
+     "wallColor": [
+      0.78,
+      0.6,
+      0.44,
+      1
+     ],
+     "roofColor": [
+      0.3,
+      0.3,
+      0.32,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1123",
+   "name": "House",
+   "transform": {
+    "position": [
+     64.4,
+     4.35,
+     45.4
+    ],
+    "rotation": [
+     0,
+     -90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 1,
+     "width": 10,
+     "depth": 8,
+     "roof": 2,
+     "wallMaterial": 1,
+     "wallColor": [
+      0.75,
+      0.42,
+      0.32,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1124",
+   "name": "Garden Tree",
+   "transform": {
+    "position": [
+     51.134,
+     4.1,
+     52.289
+    ],
+    "rotation": [
+     0,
+     25.88,
+     0
+    ],
+    "scale": [
+     0.42,
+     0.42,
+     0.42
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 1"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.6,
+     4,
+     0.6
+    ],
+    "offset": [
+     0,
+     4,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1125",
+   "name": "Plaza",
+   "transform": {
+    "position": [
+     0,
+     4.42,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     38,
+     0.3,
+     38
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "texture": "textures/urban/sidewalk_albedo.png",
+    "normalMap": "textures/urban/sidewalk_normal.png",
+    "triplanar": true,
+    "triplanarScale": 0.5,
+    "color": [
+     0.95,
+     0.92,
+     0.86,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1126",
+   "name": "Fountain",
+   "transform": {
+    "position": [
+     0,
+     4.52,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     7,
+     0.7,
+     7
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cylinder",
+    "texture": "textures/nature/stone_albedo.png",
+    "normalMap": "textures/nature/stone_normal.png",
+    "triplanar": true,
+    "triplanarScale": 0.4,
+    "color": [
+     0.9,
+     0.88,
+     0.84,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.45,
+     0.5,
+     0.45
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1127",
+   "name": "Fountain Water",
+   "transform": {
+    "position": [
+     0,
+     5.14,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     6.2,
+     1,
+     6.2
+    ]
+   },
+   "water": {
+    "shallowColor": [
+     0.3,
+     0.55,
+     0.6
+    ],
+    "deepColor": [
+     0.08,
+     0.25,
+     0.3
+    ],
+    "clarity": 1.4,
+    "waveStrength": 0.4
+   }
+  },
+  {
+   "id": "1128",
+   "name": "Fountain Column",
+   "transform": {
+    "position": [
+     0,
+     5.72,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.8,
+     2.0,
+     0.8
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cylinder",
+    "texture": "textures/nature/stone_albedo.png",
+    "triplanar": true,
+    "triplanarScale": 0.5,
+    "color": [
+     0.92,
+     0.9,
+     0.86,
+     1
+    ]
+   }
+  },
+  {
+   "id": "1129",
+   "name": "Fountain Spray",
+   "transform": {
+    "position": [
+     0,
+     6.82,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "particles": {
+    "preset": "Waterfall",
+    "spawnBox": [
+     0.25,
+     0.1,
+     0.25
+    ],
+    "rate": 60
+   }
+  },
+  {
+   "id": "1130",
+   "name": "Plaza Tree",
+   "transform": {
+    "position": [
+     12.486,
+     4.2,
+     5.133
+    ],
+    "rotation": [
+     0,
+     235.92,
+     0
+    ],
+    "scale": [
+     0.36,
+     0.36,
+     0.36
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 1"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     4,
+     0.5
+    ],
+    "offset": [
+     0,
+     4,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1131",
+   "name": "Bench",
+   "transform": {
+    "position": [
+     7.894,
+     4.52,
+     5.285
+    ],
+    "rotation": [
+     0,
+     -123.8,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Bench",
+    "params": {
+     "length": 2.0
+    }
+   }
+  },
+  {
+   "id": "1132",
+   "name": "Plaza Tree",
+   "transform": {
+    "position": [
+     5.2,
+     4.2,
+     12.458
+    ],
+    "rotation": [
+     0,
+     45.55,
+     0
+    ],
+    "scale": [
+     0.36,
+     0.36,
+     0.36
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 2"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     4,
+     0.5
+    ],
+    "offset": [
+     0,
+     4,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1133",
+   "name": "Bench",
+   "transform": {
+    "position": [
+     1.844,
+     4.52,
+     9.319
+    ],
+    "rotation": [
+     0,
+     -168.8,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Bench",
+    "params": {
+     "length": 2.0
+    }
+   }
+  },
+  {
+   "id": "1134",
+   "name": "Plaza Tree",
+   "transform": {
+    "position": [
+     -5.133,
+     4.2,
+     12.486
+    ],
+    "rotation": [
+     0,
+     193.92,
+     0
+    ],
+    "scale": [
+     0.36,
+     0.36,
+     0.36
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 3"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     4,
+     0.5
+    ],
+    "offset": [
+     0,
+     4,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1135",
+   "name": "Bench",
+   "transform": {
+    "position": [
+     -5.285,
+     4.52,
+     7.894
+    ],
+    "rotation": [
+     0,
+     -213.8,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Bench",
+    "params": {
+     "length": 2.0
+    }
+   }
+  },
+  {
+   "id": "1136",
+   "name": "Plaza Tree",
+   "transform": {
+    "position": [
+     -12.458,
+     4.2,
+     5.2
+    ],
+    "rotation": [
+     0,
+     116.74,
+     0
+    ],
+    "scale": [
+     0.36,
+     0.36,
+     0.36
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 4"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     4,
+     0.5
+    ],
+    "offset": [
+     0,
+     4,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1137",
+   "name": "Bench",
+   "transform": {
+    "position": [
+     -9.319,
+     4.52,
+     1.844
+    ],
+    "rotation": [
+     0,
+     -258.8,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Bench",
+    "params": {
+     "length": 2.0
+    }
+   }
+  },
+  {
+   "id": "1138",
+   "name": "Plaza Tree",
+   "transform": {
+    "position": [
+     -12.486,
+     4.2,
+     -5.133
+    ],
+    "rotation": [
+     0,
+     177.79,
+     0
+    ],
+    "scale": [
+     0.36,
+     0.36,
+     0.36
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 5"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     4,
+     0.5
+    ],
+    "offset": [
+     0,
+     4,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1139",
+   "name": "Bench",
+   "transform": {
+    "position": [
+     -7.894,
+     4.52,
+     -5.285
+    ],
+    "rotation": [
+     0,
+     -303.8,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Bench",
+    "params": {
+     "length": 2.0
+    }
+   }
+  },
+  {
+   "id": "1140",
+   "name": "Plaza Tree",
+   "transform": {
+    "position": [
+     -5.2,
+     4.2,
+     -12.458
+    ],
+    "rotation": [
+     0,
+     79.06,
+     0
+    ],
+    "scale": [
+     0.36,
+     0.36,
+     0.36
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 6"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     4,
+     0.5
+    ],
+    "offset": [
+     0,
+     4,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1141",
+   "name": "Bench",
+   "transform": {
+    "position": [
+     -1.844,
+     4.52,
+     -9.319
+    ],
+    "rotation": [
+     0,
+     -348.8,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Bench",
+    "params": {
+     "length": 2.0
+    }
+   }
+  },
+  {
+   "id": "1142",
+   "name": "Plaza Tree",
+   "transform": {
+    "position": [
+     5.133,
+     4.2,
+     -12.486
+    ],
+    "rotation": [
+     0,
+     59.79,
+     0
+    ],
+    "scale": [
+     0.36,
+     0.36,
+     0.36
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 1"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     4,
+     0.5
+    ],
+    "offset": [
+     0,
+     4,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1143",
+   "name": "Bench",
+   "transform": {
+    "position": [
+     5.285,
+     4.52,
+     -7.894
+    ],
+    "rotation": [
+     0,
+     -393.8,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Bench",
+    "params": {
+     "length": 2.0
+    }
+   }
+  },
+  {
+   "id": "1144",
+   "name": "Plaza Tree",
+   "transform": {
+    "position": [
+     12.458,
+     4.2,
+     -5.2
+    ],
+    "rotation": [
+     0,
+     66.22,
+     0
+    ],
+    "scale": [
+     0.36,
+     0.36,
+     0.36
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 2"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     4,
+     0.5
+    ],
+    "offset": [
+     0,
+     4,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1145",
+   "name": "Bench",
+   "transform": {
+    "position": [
+     9.319,
+     4.52,
+     -1.844
+    ],
+    "rotation": [
+     0,
+     -438.8,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Bench",
+    "params": {
+     "length": 2.0
+    }
+   }
+  },
+  {
+   "id": "1146",
+   "name": "Market Stall",
+   "transform": {
+    "position": [
+     -12,
+     4.52,
+     15
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "MarketStall",
+    "params": {
+     "awning": [
+      0.85,
+      0.25,
+      0.18,
+      1
+     ],
+     "seed": 0
+    }
+   }
+  },
+  {
+   "id": "1147",
+   "name": "Market Stall",
+   "transform": {
+    "position": [
+     -6,
+     4.52,
+     15.5
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "MarketStall",
+    "params": {
+     "awning": [
+      0.2,
+      0.5,
+      0.75,
+      1
+     ],
+     "seed": 17
+    }
+   }
+  },
+  {
+   "id": "1148",
+   "name": "Market Stall",
+   "transform": {
+    "position": [
+     6,
+     4.52,
+     15.5
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "MarketStall",
+    "params": {
+     "awning": [
+      0.95,
+      0.7,
+      0.2,
+      1
+     ],
+     "seed": 34
+    }
+   }
+  },
+  {
+   "id": "1149",
+   "name": "Market Stall",
+   "transform": {
+    "position": [
+     12,
+     4.52,
+     15
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "MarketStall",
+    "params": {
+     "awning": [
+      0.3,
+      0.6,
+      0.3,
+      1
+     ],
+     "seed": 51
+    }
+   }
+  },
+  {
+   "id": "1150",
+   "name": "Flag Pole",
+   "transform": {
+    "position": [
+     -6,
+     4.52,
+     -15
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Flag Pole"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.1,
+     3.5,
+     0.1
+    ],
+    "offset": [
+     0,
+     3.5,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1151",
+   "name": "Flag",
+   "transform": {
+    "position": [
+     -5.95,
+     11.37,
+     -15
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "cloth": {
+    "width": 2.0,
+    "height": 1.3,
+    "columns": 14,
+    "rows": 10,
+    "pin": 2,
+    "stiffness": 0.9,
+    "wind": 1.3,
+    "gravity": 1.0,
+    "color": [
+     0.8,
+     0.12,
+     0.1,
+     1
+    ],
+    "collidePlayer": false
+   }
+  },
+  {
+   "id": "1152",
+   "name": "Flag Pole",
+   "transform": {
+    "position": [
+     6,
+     4.52,
+     -15
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Flag Pole"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.1,
+     3.5,
+     0.1
+    ],
+    "offset": [
+     0,
+     3.5,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1153",
+   "name": "Flag",
+   "transform": {
+    "position": [
+     6.05,
+     11.37,
+     -15
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "cloth": {
+    "width": 2.0,
+    "height": 1.3,
+    "columns": 14,
+    "rows": 10,
+    "pin": 2,
+    "stiffness": 0.9,
+    "wind": 1.3,
+    "gravity": 1.0,
+    "color": [
+     0.1,
+     0.25,
+     0.65,
+     1
+    ],
+    "collidePlayer": false
+   }
+  },
+  {
+   "id": "1154",
+   "name": "Street Lamp",
+   "transform": {
+    "position": [
+     -80.4,
+     4.79,
+     -80.4
+    ],
+    "rotation": [
+     0,
+     45,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.82,
+     0.58
+    ],
+    "intensity": 3.5,
+    "range": 16,
+    "nightOnly": true
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "arms": 0
+    }
+   }
+  },
+  {
+   "id": "1155",
+   "name": "Street Lamp",
+   "transform": {
+    "position": [
+     -69.6,
+     4.79,
+     -69.6
+    ],
+    "rotation": [
+     0,
+     225,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.82,
+     0.58
+    ],
+    "intensity": 3.5,
+    "range": 16,
+    "nightOnly": true
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "arms": 0
+    }
+   }
+  },
+  {
+   "id": "1156",
+   "name": "Street Lamp",
+   "transform": {
+    "position": [
+     -80.4,
+     4.79,
+     -30.4
+    ],
+    "rotation": [
+     0,
+     45,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.82,
+     0.58
+    ],
+    "intensity": 3.5,
+    "range": 16,
+    "nightOnly": true
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "arms": 0
+    }
+   }
+  },
+  {
+   "id": "1157",
+   "name": "Street Lamp",
+   "transform": {
+    "position": [
+     -69.6,
+     4.79,
+     -19.6
+    ],
+    "rotation": [
+     0,
+     225,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.82,
+     0.58
+    ],
+    "intensity": 3.5,
+    "range": 16,
+    "nightOnly": true
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "arms": 0
+    }
+   }
+  },
+  {
+   "id": "1158",
+   "name": "Street Lamp",
+   "transform": {
+    "position": [
+     -80.4,
+     4.79,
+     19.6
+    ],
+    "rotation": [
+     0,
+     45,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.82,
+     0.58
+    ],
+    "intensity": 3.5,
+    "range": 16,
+    "nightOnly": true
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "arms": 0
+    }
+   }
+  },
+  {
+   "id": "1159",
+   "name": "Street Lamp",
+   "transform": {
+    "position": [
+     -69.6,
+     4.79,
+     30.4
+    ],
+    "rotation": [
+     0,
+     225,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.82,
+     0.58
+    ],
+    "intensity": 3.5,
+    "range": 16,
+    "nightOnly": true
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "arms": 0
+    }
+   }
+  },
+  {
+   "id": "1160",
+   "name": "Street Lamp",
+   "transform": {
+    "position": [
+     -80.4,
+     4.79,
+     69.6
+    ],
+    "rotation": [
+     0,
+     45,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.82,
+     0.58
+    ],
+    "intensity": 3.5,
+    "range": 16,
+    "nightOnly": true
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "arms": 0
+    }
+   }
+  },
+  {
+   "id": "1161",
+   "name": "Street Lamp",
+   "transform": {
+    "position": [
+     -69.6,
+     4.79,
+     80.4
+    ],
+    "rotation": [
+     0,
+     225,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.82,
+     0.58
+    ],
+    "intensity": 3.5,
+    "range": 16,
+    "nightOnly": true
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "arms": 0
+    }
+   }
+  },
+  {
+   "id": "1162",
+   "name": "Street Lamp",
+   "transform": {
+    "position": [
+     -30.4,
+     4.79,
+     -80.4
+    ],
+    "rotation": [
+     0,
+     45,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.82,
+     0.58
+    ],
+    "intensity": 3.5,
+    "range": 16,
+    "nightOnly": true
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "arms": 0
+    }
+   }
+  },
+  {
+   "id": "1163",
+   "name": "Street Lamp",
+   "transform": {
+    "position": [
+     -19.6,
+     4.79,
+     -69.6
+    ],
+    "rotation": [
+     0,
+     225,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.82,
+     0.58
+    ],
+    "intensity": 3.5,
+    "range": 16,
+    "nightOnly": true
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "arms": 0
+    }
+   }
+  },
+  {
+   "id": "1164",
+   "name": "Street Lamp",
+   "transform": {
+    "position": [
+     -30.4,
+     4.79,
+     -30.4
+    ],
+    "rotation": [
+     0,
+     45,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.82,
+     0.58
+    ],
+    "intensity": 3.5,
+    "range": 16,
+    "nightOnly": true
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "arms": 0
+    }
+   }
+  },
+  {
+   "id": "1165",
+   "name": "Street Lamp",
+   "transform": {
+    "position": [
+     -19.6,
+     4.79,
+     -19.6
+    ],
+    "rotation": [
+     0,
+     225,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.82,
+     0.58
+    ],
+    "intensity": 3.5,
+    "range": 16,
+    "nightOnly": true
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "arms": 0
+    }
+   }
+  },
+  {
+   "id": "1166",
+   "name": "Street Lamp",
+   "transform": {
+    "position": [
+     -30.4,
+     4.79,
+     19.6
+    ],
+    "rotation": [
+     0,
+     45,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.82,
+     0.58
+    ],
+    "intensity": 3.5,
+    "range": 16,
+    "nightOnly": true
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "arms": 0
+    }
+   }
+  },
+  {
+   "id": "1167",
+   "name": "Street Lamp",
+   "transform": {
+    "position": [
+     -19.6,
+     4.79,
+     30.4
+    ],
+    "rotation": [
+     0,
+     225,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.82,
+     0.58
+    ],
+    "intensity": 3.5,
+    "range": 16,
+    "nightOnly": true
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "arms": 0
+    }
+   }
+  },
+  {
+   "id": "1168",
+   "name": "Street Lamp",
+   "transform": {
+    "position": [
+     -30.4,
+     4.79,
+     69.6
+    ],
+    "rotation": [
+     0,
+     45,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.82,
+     0.58
+    ],
+    "intensity": 3.5,
+    "range": 16,
+    "nightOnly": true
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "arms": 0
+    }
+   }
+  },
+  {
+   "id": "1169",
+   "name": "Street Lamp",
+   "transform": {
+    "position": [
+     -19.6,
+     4.79,
+     80.4
+    ],
+    "rotation": [
+     0,
+     225,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.82,
+     0.58
+    ],
+    "intensity": 3.5,
+    "range": 16,
+    "nightOnly": true
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "arms": 0
+    }
+   }
+  },
+  {
+   "id": "1170",
+   "name": "Street Lamp",
+   "transform": {
+    "position": [
+     19.6,
+     4.79,
+     -80.4
+    ],
+    "rotation": [
+     0,
+     45,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.82,
+     0.58
+    ],
+    "intensity": 3.5,
+    "range": 16,
+    "nightOnly": true
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "arms": 0
+    }
+   }
+  },
+  {
+   "id": "1171",
+   "name": "Street Lamp",
+   "transform": {
+    "position": [
+     30.4,
+     4.79,
+     -69.6
+    ],
+    "rotation": [
+     0,
+     225,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.82,
+     0.58
+    ],
+    "intensity": 3.5,
+    "range": 16,
+    "nightOnly": true
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "arms": 0
+    }
+   }
+  },
+  {
+   "id": "1172",
+   "name": "Street Lamp",
+   "transform": {
+    "position": [
+     19.6,
+     4.79,
+     -30.4
+    ],
+    "rotation": [
+     0,
+     45,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.82,
+     0.58
+    ],
+    "intensity": 3.5,
+    "range": 16,
+    "nightOnly": true
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "arms": 0
+    }
+   }
+  },
+  {
+   "id": "1173",
+   "name": "Street Lamp",
+   "transform": {
+    "position": [
+     30.4,
+     4.79,
+     -19.6
+    ],
+    "rotation": [
+     0,
+     225,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.82,
+     0.58
+    ],
+    "intensity": 3.5,
+    "range": 16,
+    "nightOnly": true
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "arms": 0
+    }
+   }
+  },
+  {
+   "id": "1174",
+   "name": "Street Lamp",
+   "transform": {
+    "position": [
+     19.6,
+     4.79,
+     19.6
+    ],
+    "rotation": [
+     0,
+     45,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.82,
+     0.58
+    ],
+    "intensity": 3.5,
+    "range": 16,
+    "nightOnly": true
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "arms": 0
+    }
+   }
+  },
+  {
+   "id": "1175",
+   "name": "Street Lamp",
+   "transform": {
+    "position": [
+     30.4,
+     4.79,
+     30.4
+    ],
+    "rotation": [
+     0,
+     225,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.82,
+     0.58
+    ],
+    "intensity": 3.5,
+    "range": 16,
+    "nightOnly": true
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "arms": 0
+    }
+   }
+  },
+  {
+   "id": "1176",
+   "name": "Street Lamp",
+   "transform": {
+    "position": [
+     19.6,
+     4.79,
+     69.6
+    ],
+    "rotation": [
+     0,
+     45,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.82,
+     0.58
+    ],
+    "intensity": 3.5,
+    "range": 16,
+    "nightOnly": true
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "arms": 0
+    }
+   }
+  },
+  {
+   "id": "1177",
+   "name": "Street Lamp",
+   "transform": {
+    "position": [
+     30.4,
+     4.79,
+     80.4
+    ],
+    "rotation": [
+     0,
+     225,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.82,
+     0.58
+    ],
+    "intensity": 3.5,
+    "range": 16,
+    "nightOnly": true
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "arms": 0
+    }
+   }
+  },
+  {
+   "id": "1178",
+   "name": "Street Lamp",
+   "transform": {
+    "position": [
+     69.6,
+     4.79,
+     -80.4
+    ],
+    "rotation": [
+     0,
+     45,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.82,
+     0.58
+    ],
+    "intensity": 3.5,
+    "range": 16,
+    "nightOnly": true
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "arms": 0
+    }
+   }
+  },
+  {
+   "id": "1179",
+   "name": "Street Lamp",
+   "transform": {
+    "position": [
+     80.4,
+     4.79,
+     -69.6
+    ],
+    "rotation": [
+     0,
+     225,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.82,
+     0.58
+    ],
+    "intensity": 3.5,
+    "range": 16,
+    "nightOnly": true
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "arms": 0
+    }
+   }
+  },
+  {
+   "id": "1180",
+   "name": "Street Lamp",
+   "transform": {
+    "position": [
+     69.6,
+     4.79,
+     -30.4
+    ],
+    "rotation": [
+     0,
+     45,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.82,
+     0.58
+    ],
+    "intensity": 3.5,
+    "range": 16,
+    "nightOnly": true
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "arms": 0
+    }
+   }
+  },
+  {
+   "id": "1181",
+   "name": "Street Lamp",
+   "transform": {
+    "position": [
+     80.4,
+     4.79,
+     -19.6
+    ],
+    "rotation": [
+     0,
+     225,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.82,
+     0.58
+    ],
+    "intensity": 3.5,
+    "range": 16,
+    "nightOnly": true
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "arms": 0
+    }
+   }
+  },
+  {
+   "id": "1182",
+   "name": "Street Lamp",
+   "transform": {
+    "position": [
+     69.6,
+     4.79,
+     19.6
+    ],
+    "rotation": [
+     0,
+     45,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.82,
+     0.58
+    ],
+    "intensity": 3.5,
+    "range": 16,
+    "nightOnly": true
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "arms": 0
+    }
+   }
+  },
+  {
+   "id": "1183",
+   "name": "Street Lamp",
+   "transform": {
+    "position": [
+     80.4,
+     4.79,
+     30.4
+    ],
+    "rotation": [
+     0,
+     225,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.82,
+     0.58
+    ],
+    "intensity": 3.5,
+    "range": 16,
+    "nightOnly": true
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "arms": 0
+    }
+   }
+  },
+  {
+   "id": "1184",
+   "name": "Street Lamp",
+   "transform": {
+    "position": [
+     69.6,
+     4.79,
+     69.6
+    ],
+    "rotation": [
+     0,
+     45,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.82,
+     0.58
+    ],
+    "intensity": 3.5,
+    "range": 16,
+    "nightOnly": true
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "arms": 0
+    }
+   }
+  },
+  {
+   "id": "1185",
+   "name": "Street Lamp",
+   "transform": {
+    "position": [
+     80.4,
+     4.79,
+     80.4
+    ],
+    "rotation": [
+     0,
+     225,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.82,
+     0.58
+    ],
+    "intensity": 3.5,
+    "range": 16,
+    "nightOnly": true
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "arms": 0
+    }
+   }
+  },
+  {
+   "id": "1186",
+   "name": "Mayor",
+   "transform": {
+    "position": [
+     3.5,
+     4.52,
+     -9
+    ],
+    "rotation": [
+     0,
+     200,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.55,
+     0.5,
+     0.75,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle"
+   },
+   "behaviours": [
+    {
+     "type": "NPC",
+     "setup": true,
+     "params": {
+      "name": "Mayor Alva",
+      "lines": "Welcome to Emberport, traveller!|Five ancient relics are hidden around the island: the old watchtower on the eastern hill, the snowy peak, the northern temple, the lake and the southern beach.|Bandits camp in the western hills - be careful.|Take a car (F), ride the horse by the west road or simply walk. Good luck!",
+      "givesItem": "Island map"
+     }
+    }
+   ],
+   "hair": {
+    "style": 0,
+    "strands": 100,
+    "length": 0.12,
+    "color": [
+     0.6,
+     0.6,
+     0.62
+    ]
+   },
+   "rules": [
+    {
+     "when": 2,
+     "once": true,
+     "value": 1.0,
+     "do": [
+      {
+       "action": 1,
+       "value": 1.0,
+       "text": "Find the 5 relics (watchtower, snowy peak, temple, lake, beach)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "1187",
+   "name": "Townsperson 1",
+   "transform": {
+    "position": [
+     -9.936,
+     4.52,
+     9.591
+    ],
+    "rotation": [
+     0,
+     198.01,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.62,
+     0.92,
+     1.04,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25
+   },
+   "behaviours": [
+    {
+     "type": "Pedestrian",
+     "setup": true,
+     "params": {
+      "radius": 14
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "hair": {
+    "style": 0,
+    "strands": 110,
+    "length": 0.14,
+    "color": [
+     0.12,
+     0.07,
+     0.04
+    ]
+   }
+  },
+  {
+   "id": "1188",
+   "name": "Townsperson 2",
+   "transform": {
+    "position": [
+     -11.803,
+     4.52,
+     10.061
+    ],
+    "rotation": [
+     0,
+     143.26,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.88,
+     0.98,
+     0.72,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25
+   },
+   "behaviours": [
+    {
+     "type": "Pedestrian",
+     "setup": true,
+     "params": {
+      "radius": 14
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "hair": {
+    "style": 2,
+    "strands": 110,
+    "length": 0.28,
+    "color": [
+     0.6,
+     0.6,
+     0.62
+    ]
+   }
+  },
+  {
+   "id": "1189",
+   "name": "Townsperson 3",
+   "transform": {
+    "position": [
+     9.923,
+     4.52,
+     2.675
+    ],
+    "rotation": [
+     0,
+     111.39,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     1.05,
+     0.73,
+     0.85,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25
+   },
+   "behaviours": [
+    {
+     "type": "Pedestrian",
+     "setup": true,
+     "params": {
+      "radius": 14
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "hair": {
+    "style": 3,
+    "strands": 110,
+    "length": 0.14,
+    "color": [
+     0.35,
+     0.12,
+     0.06
+    ]
+   }
+  },
+  {
+   "id": "1190",
+   "name": "Townsperson 4",
+   "transform": {
+    "position": [
+     10.271,
+     4.52,
+     7.321
+    ],
+    "rotation": [
+     0,
+     182.96,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.97,
+     1.04,
+     0.76,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25
+   },
+   "behaviours": [
+    {
+     "type": "Pedestrian",
+     "setup": true,
+     "params": {
+      "radius": 14
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "hair": {
+    "style": 1,
+    "strands": 110,
+    "length": 0.28,
+    "color": [
+     0.12,
+     0.07,
+     0.04
+    ]
+   }
+  },
+  {
+   "id": "1191",
+   "name": "Townsperson 5",
+   "transform": {
+    "position": [
+     -7.13,
+     4.52,
+     -6.403
+    ],
+    "rotation": [
+     0,
+     72.48,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.63,
+     0.9,
+     0.81,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25
+   },
+   "behaviours": [
+    {
+     "type": "Pedestrian",
+     "setup": true,
+     "params": {
+      "radius": 14
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "hair": {
+    "style": 0,
+    "strands": 110,
+    "length": 0.14,
+    "color": [
+     0.6,
+     0.6,
+     0.62
+    ]
+   }
+  },
+  {
+   "id": "1192",
+   "name": "Townsperson 6",
+   "transform": {
+    "position": [
+     13.398,
+     4.52,
+     6.651
+    ],
+    "rotation": [
+     0,
+     273.57,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.82,
+     0.88,
+     0.61,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25
+   },
+   "behaviours": [
+    {
+     "type": "Pedestrian",
+     "setup": true,
+     "params": {
+      "radius": 14
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "hair": {
+    "style": 3,
+    "strands": 110,
+    "length": 0.14,
+    "color": [
+     0.75,
+     0.6,
+     0.35
+    ]
+   }
+  },
+  {
+   "id": "1193",
+   "name": "Townsperson 7",
+   "transform": {
+    "position": [
+     -10.222,
+     4.52,
+     -1.124
+    ],
+    "rotation": [
+     0,
+     144.54,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.71,
+     0.62,
+     0.82,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25
+   },
+   "behaviours": [
+    {
+     "type": "Pedestrian",
+     "setup": true,
+     "params": {
+      "radius": 14
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "hair": {
+    "style": 1,
+    "strands": 110,
+    "length": 0.28,
+    "color": [
+     0.55,
+     0.36,
+     0.18
+    ]
+   }
+  },
+  {
+   "id": "1194",
+   "name": "Townsperson 8",
+   "transform": {
+    "position": [
+     -4.256,
+     4.52,
+     -14.373
+    ],
+    "rotation": [
+     0,
+     260.55,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.83,
+     0.71,
+     0.79,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25
+   },
+   "behaviours": [
+    {
+     "type": "Pedestrian",
+     "setup": true,
+     "params": {
+      "radius": 14
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "hair": {
+    "style": 3,
+    "strands": 110,
+    "length": 0.14,
+    "color": [
+     0.05,
+     0.04,
+     0.035
+    ]
+   }
+  },
+  {
+   "id": "1195",
+   "name": "Townsperson 9",
+   "transform": {
+    "position": [
+     -11.22,
+     4.52,
+     -12.226
+    ],
+    "rotation": [
+     0,
+     30.75,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.84,
+     0.82,
+     0.96,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25
+   },
+   "behaviours": [
+    {
+     "type": "Pedestrian",
+     "setup": true,
+     "params": {
+      "radius": 14
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "hair": {
+    "style": 1,
+    "strands": 110,
+    "length": 0.28,
+    "color": [
+     0.75,
+     0.6,
+     0.35
+    ]
+   }
+  },
+  {
+   "id": "1196",
+   "name": "Townsperson 10",
+   "transform": {
+    "position": [
+     -10.027,
+     4.52,
+     -10.257
+    ],
+    "rotation": [
+     0,
+     240.49,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     1.03,
+     0.91,
+     0.94,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25
+   },
+   "behaviours": [
+    {
+     "type": "Pedestrian",
+     "setup": true,
+     "params": {
+      "radius": 14
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "hair": {
+    "style": 1,
+    "strands": 110,
+    "length": 0.28,
+    "color": [
+     0.75,
+     0.6,
+     0.35
+    ]
+   }
+  },
+  {
+   "id": "1197",
+   "name": "Townsperson 11",
+   "transform": {
+    "position": [
+     8.873,
+     4.52,
+     -5.122
+    ],
+    "rotation": [
+     0,
+     221.3,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     1.01,
+     1.03,
+     1.09,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25
+   },
+   "behaviours": [
+    {
+     "type": "Pedestrian",
+     "setup": true,
+     "params": {
+      "radius": 14
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "hair": {
+    "style": 0,
+    "strands": 110,
+    "length": 0.14,
+    "color": [
+     0.05,
+     0.04,
+     0.035
+    ]
+   }
+  },
+  {
+   "id": "1198",
+   "name": "Townsperson 12",
+   "transform": {
+    "position": [
+     -3.615,
+     4.52,
+     8.709
+    ],
+    "rotation": [
+     0,
+     140.84,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.67,
+     0.85,
+     0.64,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25
+   },
+   "behaviours": [
+    {
+     "type": "Pedestrian",
+     "setup": true,
+     "params": {
+      "radius": 14
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "hair": {
+    "style": 2,
+    "strands": 110,
+    "length": 0.28,
+    "color": [
+     0.35,
+     0.12,
+     0.06
+    ]
+   }
+  },
+  {
+   "id": "1199",
+   "name": "Shopper 1",
+   "transform": {
+    "position": [
+     -50,
+     4.67,
+     -25
+    ],
+    "rotation": [
+     0,
+     339.67,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.97,
+     0.81,
+     0.65,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25
+   },
+   "behaviours": [
+    {
+     "type": "Pedestrian",
+     "setup": true,
+     "params": {
+      "radius": 18
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "hair": {
+    "style": 1,
+    "strands": 110,
+    "length": 0.28,
+    "color": [
+     0.6,
+     0.6,
+     0.62
+    ]
+   }
+  },
+  {
+   "id": "1200",
+   "name": "Shopper 2",
+   "transform": {
+    "position": [
+     25,
+     4.67,
+     52
+    ],
+    "rotation": [
+     0,
+     155.98,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.94,
+     0.77,
+     0.89,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25
+   },
+   "behaviours": [
+    {
+     "type": "Pedestrian",
+     "setup": true,
+     "params": {
+      "radius": 18
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "hair": {
+    "style": 1,
+    "strands": 110,
+    "length": 0.28,
+    "color": [
+     0.55,
+     0.36,
+     0.18
+    ]
+   }
+  },
+  {
+   "id": "1201",
+   "name": "Shopper 3",
+   "transform": {
+    "position": [
+     52,
+     4.67,
+     -25
+    ],
+    "rotation": [
+     0,
+     29.52,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.61,
+     0.83,
+     1.07,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25
+   },
+   "behaviours": [
+    {
+     "type": "Pedestrian",
+     "setup": true,
+     "params": {
+      "radius": 18
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "hair": {
+    "style": 1,
+    "strands": 110,
+    "length": 0.28,
+    "color": [
+     0.6,
+     0.6,
+     0.62
+    ]
+   }
+  },
+  {
+   "id": "1202",
+   "name": "Shopper 4",
+   "transform": {
+    "position": [
+     -25,
+     4.67,
+     52
+    ],
+    "rotation": [
+     0,
+     182.54,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.72,
+     0.91,
+     0.96,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25
+   },
+   "behaviours": [
+    {
+     "type": "Pedestrian",
+     "setup": true,
+     "params": {
+      "radius": 18
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "hair": {
+    "style": 1,
+    "strands": 110,
+    "length": 0.28,
+    "color": [
+     0.75,
+     0.6,
+     0.35
+    ]
+   }
+  },
+  {
+   "id": "1203",
+   "name": "Weather Shrine",
+   "transform": {
+    "position": [
+     -15,
+     4.52,
+     -15
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.8,
+     1.4,
+     0.8
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cylinder",
+    "color": [
+     0.4,
+     0.55,
+     0.9,
+     1
+    ],
+    "emissive": [
+     0.2,
+     0.4,
+     1.2
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0.5,
+     0
+    ],
+    "isTrigger": false
+   },
+   "rules": [
+    {
+     "when": 2,
+     "once": false,
+     "value": 1.0,
+     "do": [
+      {
+       "action": 25,
+       "value": 3
+      },
+      {
+       "action": 0,
+       "value": 1.0,
+       "text": "Storm clouds gather..."
+      }
+     ],
+     "arg": "E   Call a storm"
+    },
+    {
+     "when": 3,
+     "once": false,
+     "value": 1.0,
+     "do": [
+      {
+       "action": 25,
+       "value": 0
+      }
+     ],
+     "arg": "K"
+    }
+   ]
+  },
+  {
+   "id": "1204",
+   "name": "Town Loop 1",
+   "transform": {
+    "position": [
+     -23.2,
+     4.64,
+     -23.2
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  {
+   "id": "1205",
+   "name": "Town Loop 2",
+   "transform": {
+    "position": [
+     -23.2,
+     4.64,
+     0.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  {
+   "id": "1206",
+   "name": "Town Loop 3",
+   "transform": {
+    "position": [
+     -23.2,
+     4.64,
+     23.2
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  {
+   "id": "1207",
+   "name": "Town Loop 4",
+   "transform": {
+    "position": [
+     0.0,
+     4.64,
+     23.2
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  {
+   "id": "1208",
+   "name": "Town Loop 5",
+   "transform": {
+    "position": [
+     23.2,
+     4.64,
+     23.2
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  {
+   "id": "1209",
+   "name": "Town Loop 6",
+   "transform": {
+    "position": [
+     23.2,
+     4.64,
+     0.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  {
+   "id": "1210",
+   "name": "Town Loop 7",
+   "transform": {
+    "position": [
+     23.2,
+     4.64,
+     -23.2
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  {
+   "id": "1211",
+   "name": "Town Loop 8",
+   "transform": {
+    "position": [
+     0.0,
+     4.64,
+     -23.2
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  {
+   "id": "1212",
+   "name": "Traffic Car 1",
+   "transform": {
+    "position": [
+     -23.2,
+     4.64,
+     -23.2
+    ],
+    "rotation": [
+     0,
+     -180.0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "rigidBody": {
+    "type": 2
+   },
+   "behaviours": [
+    {
+     "type": "FollowRoute",
+     "params": {
+      "route": "Town Loop",
+      "speed": 7.5,
+      "turnSpeed": 110,
+      "reach": 4
+     }
+    }
+   ],
+   "shape": {
+    "type": "Car",
+    "params": {
+     "body": 0,
+     "paint": [
+      0.9,
+      0.9,
+      0.88,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1213",
+   "name": "Traffic Car 2",
+   "transform": {
+    "position": [
+     0.0,
+     4.64,
+     23.2
+    ],
+    "rotation": [
+     0,
+     -90.0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "rigidBody": {
+    "type": 2
+   },
+   "behaviours": [
+    {
+     "type": "FollowRoute",
+     "params": {
+      "route": "Town Loop",
+      "speed": 7.5,
+      "turnSpeed": 110,
+      "reach": 4
+     }
+    }
+   ],
+   "shape": {
+    "type": "Car",
+    "params": {
+     "body": 1,
+     "paint": [
+      0.12,
+      0.12,
+      0.13,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1214",
+   "name": "Traffic Car 3",
+   "transform": {
+    "position": [
+     23.2,
+     4.64,
+     -23.2
+    ],
+    "rotation": [
+     0,
+     90.0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "rigidBody": {
+    "type": 2
+   },
+   "behaviours": [
+    {
+     "type": "FollowRoute",
+     "params": {
+      "route": "Town Loop",
+      "speed": 7.5,
+      "turnSpeed": 110,
+      "reach": 4
+     }
+    }
+   ],
+   "shape": {
+    "type": "Car",
+    "params": {
+     "body": 2,
+     "paint": [
+      0.95,
+      0.65,
+      0.08,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1215",
+   "name": "Car 1",
+   "transform": {
+    "position": [
+     -21.6,
+     4.74,
+     8
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "Vehicle",
+     "setup": true,
+     "params": {
+      "maxSpeed": 120
+     }
+    }
+   ],
+   "shape": {
+    "type": "Car",
+    "params": {
+     "body": 0,
+     "paint": [
+      0.75,
+      0.08,
+      0.06,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1216",
+   "name": "Car 2",
+   "transform": {
+    "position": [
+     21.6,
+     4.74,
+     -6
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "Vehicle",
+     "setup": true,
+     "params": {
+      "maxSpeed": 150
+     }
+    }
+   ],
+   "shape": {
+    "type": "Car",
+    "params": {
+     "body": 2,
+     "paint": [
+      0.08,
+      0.25,
+      0.7,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1217",
+   "name": "Car 3",
+   "transform": {
+    "position": [
+     -48,
+     4.74,
+     23.4
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "Vehicle",
+     "setup": true,
+     "params": {
+      "maxSpeed": 120
+     }
+    }
+   ],
+   "shape": {
+    "type": "Car",
+    "params": {
+     "body": 3,
+     "paint": [
+      0.9,
+      0.9,
+      0.88,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1218",
+   "name": "Car 4",
+   "transform": {
+    "position": [
+     60,
+     4.74,
+     73.4
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "Vehicle",
+     "setup": true,
+     "params": {
+      "maxSpeed": 120
+     }
+    }
+   ],
+   "shape": {
+    "type": "Car",
+    "params": {
+     "body": 4,
+     "paint": [
+      0.12,
+      0.12,
+      0.13,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1219",
+   "name": "Parked Car",
+   "transform": {
+    "position": [
+     12,
+     4.64,
+     77.6
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Car",
+    "params": {
+     "body": 2,
+     "paint": [
+      0.15,
+      0.45,
+      0.25,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1220",
+   "name": "Parked Car",
+   "transform": {
+    "position": [
+     -22.4,
+     4.64,
+     62
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Car",
+    "params": {
+     "body": 1,
+     "paint": [
+      0.75,
+      0.08,
+      0.06,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1221",
+   "name": "Parked Car",
+   "transform": {
+    "position": [
+     -44,
+     4.64,
+     22.4
+    ],
+    "rotation": [
+     0,
+     -90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Car",
+    "params": {
+     "body": 0,
+     "paint": [
+      0.12,
+      0.12,
+      0.13,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1222",
+   "name": "Parked Car",
+   "transform": {
+    "position": [
+     -38,
+     4.64,
+     72.4
+    ],
+    "rotation": [
+     0,
+     -90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Car",
+    "params": {
+     "body": 1,
+     "paint": [
+      0.75,
+      0.08,
+      0.06,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1223",
+   "name": "Parked Car",
+   "transform": {
+    "position": [
+     -6,
+     4.64,
+     27.6
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Car",
+    "params": {
+     "body": 2,
+     "paint": [
+      0.08,
+      0.25,
+      0.7,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1224",
+   "name": "Parked Car",
+   "transform": {
+    "position": [
+     -27.6,
+     4.64,
+     62
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Car",
+    "params": {
+     "body": 3,
+     "paint": [
+      0.12,
+      0.12,
+      0.13,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1225",
+   "name": "Parked Car",
+   "transform": {
+    "position": [
+     44,
+     4.64,
+     -22.4
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Car",
+    "params": {
+     "body": 0,
+     "paint": [
+      0.15,
+      0.45,
+      0.25,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1226",
+   "name": "Parked Car",
+   "transform": {
+    "position": [
+     -77.6,
+     4.64,
+     -12
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Car",
+    "params": {
+     "body": 3,
+     "paint": [
+      0.95,
+      0.65,
+      0.08,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1227",
+   "name": "Parked Car",
+   "transform": {
+    "position": [
+     77.6,
+     4.64,
+     62
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Car",
+    "params": {
+     "body": 1,
+     "paint": [
+      0.9,
+      0.9,
+      0.88,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1228",
+   "name": "Parked Car",
+   "transform": {
+    "position": [
+     56,
+     4.64,
+     22.4
+    ],
+    "rotation": [
+     0,
+     -90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Car",
+    "params": {
+     "body": 0,
+     "paint": [
+      0.15,
+      0.45,
+      0.25,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1229",
+   "name": "Horse",
+   "transform": {
+    "position": [
+     -95,
+     4.5,
+     22
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/horse.glb"
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25
+   },
+   "behaviours": [
+    {
+     "type": "Mount",
+     "setup": true
+    }
+   ],
+   "snap": {
+    "offset": 0.0,
+    "align": false
+   }
+  },
+  {
+   "id": "1230",
+   "name": "Corral Fence",
+   "transform": {
+    "position": [
+     -95,
+     4.5,
+     17
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Fence",
+    "params": {
+     "length": 10,
+     "style": 1,
+     "color": [
+      0.55,
+      0.4,
+      0.26,
+      1
+     ]
+    }
+   },
+   "snap": {
+    "offset": 0.0,
+    "align": false
+   }
+  },
+  {
+   "id": "1231",
+   "name": "Corral Fence",
+   "transform": {
+    "position": [
+     -95,
+     4.5,
+     27
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Fence",
+    "params": {
+     "length": 10,
+     "style": 1,
+     "color": [
+      0.55,
+      0.4,
+      0.26,
+      1
+     ]
+    }
+   },
+   "snap": {
+    "offset": 0.0,
+    "align": false
+   }
+  },
+  {
+   "id": "1232",
+   "name": "Corral Fence",
+   "transform": {
+    "position": [
+     -100,
+     4.5,
+     22
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Fence",
+    "params": {
+     "length": 10,
+     "style": 1,
+     "color": [
+      0.55,
+      0.4,
+      0.26,
+      1
+     ]
+    }
+   },
+   "snap": {
+    "offset": 0.0,
+    "align": false
+   }
+  },
+  {
+   "id": "1233",
+   "name": "Corral Fence",
+   "transform": {
+    "position": [
+     -90,
+     4.5,
+     22
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Fence",
+    "params": {
+     "length": 10,
+     "style": 1,
+     "color": [
+      0.55,
+      0.4,
+      0.26,
+      1
+     ]
+    }
+   },
+   "snap": {
+    "offset": 0.0,
+    "align": false
+   }
+  },
+  {
+   "id": "1234",
+   "name": "Bandit Campfire",
+   "transform": {
+    "position": [
+     -255,
+     0,
+     -110
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Campfire"
+   },
+   "snap": {
+    "offset": 0.0,
+    "align": false
+   },
+   "particles": {
+    "preset": "Fire",
+    "spawnBox": [
+     0.4,
+     0.1,
+     0.4
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1,
+     0.6,
+     0.3
+    ],
+    "intensity": 4,
+    "range": 12
+   },
+   "behaviours": [
+    {
+     "type": "Flicker"
+    }
+   ]
+  },
+  {
+   "id": "1235",
+   "name": "Bandit Tent",
+   "transform": {
+    "position": [
+     -246.71,
+     0,
+     -106.495
+    ],
+    "rotation": [
+     0,
+     67.08,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "flammable": {
+    "burning": false,
+    "burnTime": 20,
+    "spreadRadius": 4,
+    "catchTime": 2,
+    "damage": 10,
+    "destroyWhenBurnt": true
+   },
+   "shape": {
+    "type": "Tent",
+    "params": {
+     "size": 2.6,
+     "color": [
+      0.55,
+      0.45,
+      0.32,
+      1
+     ]
+    }
+   },
+   "snap": {
+    "offset": 0.0,
+    "align": false
+   }
+  },
+  {
+   "id": "1236",
+   "name": "Bandit Tent",
+   "transform": {
+    "position": [
+     -258.505,
+     0,
+     -101.71
+    ],
+    "rotation": [
+     0,
+     -22.92,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "flammable": {
+    "burning": false,
+    "burnTime": 20,
+    "spreadRadius": 4,
+    "catchTime": 2,
+    "damage": 10,
+    "destroyWhenBurnt": true
+   },
+   "shape": {
+    "type": "Tent",
+    "params": {
+     "size": 2.6,
+     "color": [
+      0.55,
+      0.45,
+      0.32,
+      1
+     ]
+    }
+   },
+   "snap": {
+    "offset": 0.0,
+    "align": false
+   }
+  },
+  {
+   "id": "1237",
+   "name": "Bandit Tent",
+   "transform": {
+    "position": [
+     -263.29,
+     0,
+     -113.505
+    ],
+    "rotation": [
+     0,
+     -112.92,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "flammable": {
+    "burning": false,
+    "burnTime": 20,
+    "spreadRadius": 4,
+    "catchTime": 2,
+    "damage": 10,
+    "destroyWhenBurnt": true
+   },
+   "shape": {
+    "type": "Tent",
+    "params": {
+     "size": 2.6,
+     "color": [
+      0.55,
+      0.45,
+      0.32,
+      1
+     ]
+    }
+   },
+   "snap": {
+    "offset": 0.0,
+    "align": false
+   }
+  },
+  {
+   "id": "1238",
+   "name": "Bandit Tent",
+   "transform": {
+    "position": [
+     -251.495,
+     0,
+     -118.29
+    ],
+    "rotation": [
+     0,
+     -202.92,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "flammable": {
+    "burning": false,
+    "burnTime": 20,
+    "spreadRadius": 4,
+    "catchTime": 2,
+    "damage": 10,
+    "destroyWhenBurnt": true
+   },
+   "shape": {
+    "type": "Tent",
+    "params": {
+     "size": 2.6,
+     "color": [
+      0.55,
+      0.45,
+      0.32,
+      1
+     ]
+    }
+   },
+   "snap": {
+    "offset": 0.0,
+    "align": false
+   }
+  },
+  {
+   "id": "1239",
+   "name": "Explosive Barrel",
+   "transform": {
+    "position": [
+     -250.445,
+     0,
+     -107.939
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "Explosive",
+     "setup": true,
+     "params": {
+      "radius": 5,
+      "damage": 90
+     }
+    }
+   ],
+   "shape": {
+    "type": "Barrel",
+    "params": {
+     "hazard": true
+    }
+   },
+   "snap": {
+    "offset": 0.0,
+    "align": false
+   }
+  },
+  {
+   "id": "1240",
+   "name": "Explosive Barrel",
+   "transform": {
+    "position": [
+     -259.986,
+     0,
+     -110.369
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "Explosive",
+     "setup": true,
+     "params": {
+      "radius": 5,
+      "damage": 90
+     }
+    }
+   ],
+   "shape": {
+    "type": "Barrel",
+    "params": {
+     "hazard": true
+    }
+   },
+   "snap": {
+    "offset": 0.0,
+    "align": false
+   }
+  },
+  {
+   "id": "1241",
+   "name": "Explosive Barrel",
+   "transform": {
+    "position": [
+     -257.185,
+     0,
+     -114.497
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "Explosive",
+     "setup": true,
+     "params": {
+      "radius": 5,
+      "damage": 90
+     }
+    }
+   ],
+   "shape": {
+    "type": "Barrel",
+    "params": {
+     "hazard": true
+    }
+   },
+   "snap": {
+    "offset": 0.0,
+    "align": false
+   }
+  },
+  {
+   "id": "1242",
+   "name": "Explosive Barrel",
+   "transform": {
+    "position": [
+     -253.153,
+     0,
+     -105.354
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "Explosive",
+     "setup": true,
+     "params": {
+      "radius": 5,
+      "damage": 90
+     }
+    }
+   ],
+   "shape": {
+    "type": "Barrel",
+    "params": {
+     "hazard": true
+    }
+   },
+   "snap": {
+    "offset": 0.0,
+    "align": false
+   }
+  },
+  {
+   "id": "1243",
+   "name": "Explosive Barrel",
+   "transform": {
+    "position": [
+     -255.622,
+     0,
+     -105.039
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "Explosive",
+     "setup": true,
+     "params": {
+      "radius": 5,
+      "damage": 90
+     }
+    }
+   ],
+   "shape": {
+    "type": "Barrel",
+    "params": {
+     "hazard": true
+    }
+   },
+   "snap": {
+    "offset": 0.0,
+    "align": false
+   }
+  },
+  {
+   "id": "1244",
+   "name": "Bandit 1",
+   "transform": {
+    "position": [
+     -249.0,
+     0,
+     -110.0
+    ],
+    "rotation": [
+     0,
+     21.15,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.55,
+     0.32,
+     0.28,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2
+   },
+   "behaviours": [
+    {
+     "type": "Enemy",
+     "setup": true,
+     "params": {
+      "sightRange": 18,
+      "patrolRadius": 7,
+      "damage": 12
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "health": {
+    "hp": 70,
+    "maxHp": 70,
+    "destroyOnDeath": true,
+    "scoreOnDeath": 0,
+    "deathEffect": "Dust",
+    "invulnerableTime": 0.25
+   },
+   "hair": {
+    "style": 3,
+    "strands": 90,
+    "length": 0.12,
+    "color": [
+     0.08,
+     0.05,
+     0.03
+    ]
+   }
+  },
+  {
+   "id": "1245",
+   "name": "Bandit 2",
+   "transform": {
+    "position": [
+     -255.0,
+     0,
+     -104.0
+    ],
+    "rotation": [
+     0,
+     13.37,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.55,
+     0.32,
+     0.28,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2
+   },
+   "behaviours": [
+    {
+     "type": "Enemy",
+     "setup": true,
+     "params": {
+      "sightRange": 18,
+      "patrolRadius": 7,
+      "damage": 12
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "health": {
+    "hp": 70,
+    "maxHp": 70,
+    "destroyOnDeath": true,
+    "scoreOnDeath": 0,
+    "deathEffect": "Dust",
+    "invulnerableTime": 0.25
+   },
+   "hair": {
+    "style": 3,
+    "strands": 90,
+    "length": 0.12,
+    "color": [
+     0.08,
+     0.05,
+     0.03
+    ]
+   }
+  },
+  {
+   "id": "1246",
+   "name": "Bandit 3",
+   "transform": {
+    "position": [
+     -261.0,
+     0,
+     -110.0
+    ],
+    "rotation": [
+     0,
+     178.22,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.55,
+     0.32,
+     0.28,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2
+   },
+   "behaviours": [
+    {
+     "type": "Enemy",
+     "setup": true,
+     "params": {
+      "sightRange": 18,
+      "patrolRadius": 7,
+      "damage": 12
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "health": {
+    "hp": 70,
+    "maxHp": 70,
+    "destroyOnDeath": true,
+    "scoreOnDeath": 0,
+    "deathEffect": "Dust",
+    "invulnerableTime": 0.25
+   },
+   "hair": {
+    "style": 3,
+    "strands": 90,
+    "length": 0.12,
+    "color": [
+     0.08,
+     0.05,
+     0.03
+    ]
+   }
+  },
+  {
+   "id": "1247",
+   "name": "Bandit 4",
+   "transform": {
+    "position": [
+     -255.0,
+     0,
+     -116.0
+    ],
+    "rotation": [
+     0,
+     245.07,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.55,
+     0.32,
+     0.28,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2
+   },
+   "behaviours": [
+    {
+     "type": "Enemy",
+     "setup": true,
+     "params": {
+      "sightRange": 18,
+      "patrolRadius": 7,
+      "damage": 12
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "health": {
+    "hp": 70,
+    "maxHp": 70,
+    "destroyOnDeath": true,
+    "scoreOnDeath": 0,
+    "deathEffect": "Dust",
+    "invulnerableTime": 0.25
+   },
+   "hair": {
+    "style": 3,
+    "strands": 90,
+    "length": 0.12,
+    "color": [
+     0.08,
+     0.05,
+     0.03
+    ]
+   }
+  },
+  {
+   "id": "1248",
+   "name": "Watchtower",
+   "transform": {
+    "position": [
+     125,
+     0,
+     -325
+    ],
+    "rotation": [
+     0,
+     20,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 5,
+     "width": 5,
+     "depth": 5,
+     "roof": 0,
+     "wallMaterial": 4,
+     "wallColor": [
+      0.75,
+      0.72,
+      0.66,
+      1
+     ],
+     "door": true,
+     "windows": 2,
+     "litWindows": 0.0
+    }
+   },
+   "snap": {
+    "offset": -0.3,
+    "align": false
+   }
+  },
+  {
+   "id": "1249",
+   "name": "Watchtower Stairs",
+   "transform": {
+    "position": [
+     131,
+     0,
+     -324
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Stairs",
+    "params": {
+     "height": 3,
+     "length": 5,
+     "material": 4,
+     "color": [
+      0.75,
+      0.72,
+      0.66,
+      1
+     ]
+    }
+   },
+   "snap": {
+    "offset": -0.1,
+    "align": false
+   }
+  },
+  {
+   "id": "1250",
+   "name": "Relic of the Watchtower",
+   "transform": {
+    "position": [
+     125,
+     0,
+     -325
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.4,
+     0.4,
+     0.4
+    ]
+   },
+   "tag": "Collectible",
+   "meshRenderer": {
+    "mesh": "Sphere",
+    "color": [
+     1,
+     0.82,
+     0.35,
+     1
+    ],
+    "metallic": 1,
+    "roughness": 0.2,
+    "emissive": [
+     2.6,
+     1.7,
+     0.45
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1,
+     0.78,
+     0.4
+    ],
+    "intensity": 2.0,
+    "range": 6
+   },
+   "sphereCollider": {
+    "radius": 2.6,
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": true
+   },
+   "behaviours": [
+    {
+     "type": "Collectible",
+     "params": {
+      "score": 1,
+      "message": "You found an ancient relic!",
+      "effect": "Sparks"
+     }
+    }
+   ],
+   "snap": {
+    "offset": 16.9,
+    "align": false
+   }
+  },
+  {
+   "id": "1251",
+   "name": "Shrine Pillar",
+   "transform": {
+    "position": [
+     455.0,
+     0,
+     -700.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.9,
+     4.5,
+     0.9
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cylinder",
+    "texture": "textures/nature/stone_albedo.png",
+    "triplanar": true,
+    "triplanarScale": 0.4,
+    "color": [
+     0.85,
+     0.85,
+     0.9,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   },
+   "snap": {
+    "offset": 1.8,
+    "align": false
+   }
+  },
+  {
+   "id": "1252",
+   "name": "Shrine Pillar",
+   "transform": {
+    "position": [
+     452.5,
+     0,
+     -695.67
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.9,
+     4.5,
+     0.9
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cylinder",
+    "texture": "textures/nature/stone_albedo.png",
+    "triplanar": true,
+    "triplanarScale": 0.4,
+    "color": [
+     0.85,
+     0.85,
+     0.9,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   },
+   "snap": {
+    "offset": 1.8,
+    "align": false
+   }
+  },
+  {
+   "id": "1253",
+   "name": "Shrine Pillar",
+   "transform": {
+    "position": [
+     447.5,
+     0,
+     -695.67
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.9,
+     4.5,
+     0.9
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cylinder",
+    "texture": "textures/nature/stone_albedo.png",
+    "triplanar": true,
+    "triplanarScale": 0.4,
+    "color": [
+     0.85,
+     0.85,
+     0.9,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   },
+   "snap": {
+    "offset": 1.8,
+    "align": false
+   }
+  },
+  {
+   "id": "1254",
+   "name": "Shrine Pillar",
+   "transform": {
+    "position": [
+     445.0,
+     0,
+     -700.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.9,
+     4.5,
+     0.9
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cylinder",
+    "texture": "textures/nature/stone_albedo.png",
+    "triplanar": true,
+    "triplanarScale": 0.4,
+    "color": [
+     0.85,
+     0.85,
+     0.9,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   },
+   "snap": {
+    "offset": 1.8,
+    "align": false
+   }
+  },
+  {
+   "id": "1255",
+   "name": "Shrine Pillar",
+   "transform": {
+    "position": [
+     447.5,
+     0,
+     -704.33
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.9,
+     4.5,
+     0.9
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cylinder",
+    "texture": "textures/nature/stone_albedo.png",
+    "triplanar": true,
+    "triplanarScale": 0.4,
+    "color": [
+     0.85,
+     0.85,
+     0.9,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   },
+   "snap": {
+    "offset": 1.8,
+    "align": false
+   }
+  },
+  {
+   "id": "1256",
+   "name": "Shrine Pillar",
+   "transform": {
+    "position": [
+     452.5,
+     0,
+     -704.33
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.9,
+     4.5,
+     0.9
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cylinder",
+    "texture": "textures/nature/stone_albedo.png",
+    "triplanar": true,
+    "triplanarScale": 0.4,
+    "color": [
+     0.85,
+     0.85,
+     0.9,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   },
+   "snap": {
+    "offset": 1.8,
+    "align": false
+   }
+  },
+  {
+   "id": "1257",
+   "name": "Relic of the Peak",
+   "transform": {
+    "position": [
+     450,
+     0,
+     -700
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.4,
+     0.4,
+     0.4
+    ]
+   },
+   "tag": "Collectible",
+   "meshRenderer": {
+    "mesh": "Sphere",
+    "color": [
+     1,
+     0.82,
+     0.35,
+     1
+    ],
+    "metallic": 1,
+    "roughness": 0.2,
+    "emissive": [
+     2.6,
+     1.7,
+     0.45
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1,
+     0.78,
+     0.4
+    ],
+    "intensity": 2.0,
+    "range": 6
+   },
+   "sphereCollider": {
+    "radius": 2.6,
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": true
+   },
+   "behaviours": [
+    {
+     "type": "Collectible",
+     "params": {
+      "score": 1,
+      "message": "You found an ancient relic!",
+      "effect": "Sparks"
+     }
+    }
+   ],
+   "snap": {
+    "offset": 1.2,
+    "align": false
+   }
+  },
+  {
+   "id": "1258",
+   "name": "Temple Steps",
+   "transform": {
+    "position": [
+     0,
+     0,
+     -766
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Stairs",
+    "params": {
+     "width": 10,
+     "height": 2.5,
+     "length": 5,
+     "steps": 8,
+     "material": 4,
+     "color": [
+      0.8,
+      0.76,
+      0.68,
+      1
+     ]
+    }
+   },
+   "snap": {
+    "offset": -0.2,
+    "align": false
+   }
+  },
+  {
+   "id": "1259",
+   "name": "Temple Wall",
+   "transform": {
+    "position": [
+     0,
+     0,
+     -781.5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Wall",
+    "params": {
+     "width": 13,
+     "height": 6,
+     "thickness": 0.8,
+     "material": 4,
+     "opening": 0,
+     "openingWidth": 4,
+     "openingHeight": 4,
+     "color": [
+      0.78,
+      0.74,
+      0.66,
+      1
+     ],
+     "cap": true
+    }
+   },
+   "snap": {
+    "offset": 2.2,
+    "align": false
+   }
+  },
+  {
+   "id": "1260",
+   "name": "Temple Wall",
+   "transform": {
+    "position": [
+     -6.5,
+     0,
+     -775
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Wall",
+    "params": {
+     "width": 13,
+     "height": 6,
+     "thickness": 0.8,
+     "material": 4,
+     "opening": 0,
+     "openingWidth": 4,
+     "openingHeight": 4,
+     "color": [
+      0.78,
+      0.74,
+      0.66,
+      1
+     ],
+     "cap": true
+    }
+   },
+   "snap": {
+    "offset": 2.2,
+    "align": false
+   }
+  },
+  {
+   "id": "1261",
+   "name": "Temple Wall",
+   "transform": {
+    "position": [
+     6.5,
+     0,
+     -775
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Wall",
+    "params": {
+     "width": 13,
+     "height": 6,
+     "thickness": 0.8,
+     "material": 4,
+     "opening": 0,
+     "openingWidth": 4,
+     "openingHeight": 4,
+     "color": [
+      0.78,
+      0.74,
+      0.66,
+      1
+     ],
+     "cap": true
+    }
+   },
+   "snap": {
+    "offset": 2.2,
+    "align": false
+   }
+  },
+  {
+   "id": "1262",
+   "name": "Temple Wall",
+   "transform": {
+    "position": [
+     0,
+     0,
+     -768.5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Wall",
+    "params": {
+     "width": 13,
+     "height": 6,
+     "thickness": 0.8,
+     "material": 4,
+     "opening": 3,
+     "openingWidth": 4,
+     "openingHeight": 4,
+     "color": [
+      0.78,
+      0.74,
+      0.66,
+      1
+     ],
+     "cap": true
+    }
+   },
+   "snap": {
+    "offset": 2.2,
+    "align": false
+   }
+  },
+  {
+   "id": "1263",
+   "name": "Temple Floor",
+   "transform": {
+    "position": [
+     0,
+     0,
+     -775
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     13,
+     0.4,
+     13
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "texture": "textures/nature/paving_albedo.png",
+    "triplanar": true,
+    "triplanarScale": 0.3,
+    "color": [
+     0.9,
+     0.88,
+     0.82,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   },
+   "snap": {
+    "offset": 2.3,
+    "align": false
+   }
+  },
+  {
+   "id": "1264",
+   "name": "Relic of the Temple",
+   "transform": {
+    "position": [
+     0,
+     0,
+     -775
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.4,
+     0.4,
+     0.4
+    ]
+   },
+   "tag": "Collectible",
+   "meshRenderer": {
+    "mesh": "Sphere",
+    "color": [
+     1,
+     0.82,
+     0.35,
+     1
+    ],
+    "metallic": 1,
+    "roughness": 0.2,
+    "emissive": [
+     2.6,
+     1.7,
+     0.45
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1,
+     0.78,
+     0.4
+    ],
+    "intensity": 2.0,
+    "range": 6
+   },
+   "sphereCollider": {
+    "radius": 2.6,
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": true
+   },
+   "behaviours": [
+    {
+     "type": "Collectible",
+     "params": {
+      "score": 1,
+      "message": "You found an ancient relic!",
+      "effect": "Sparks"
+     }
+    }
+   ],
+   "snap": {
+    "offset": 3.4,
+    "align": false
+   }
+  },
+  {
+   "id": "1265",
+   "name": "Fisherman's Hut",
+   "transform": {
+    "position": [
+     -345,
+     0,
+     -590
+    ],
+    "rotation": [
+     0,
+     35,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 1,
+     "width": 6,
+     "depth": 5,
+     "roof": 1,
+     "wallMaterial": 3,
+     "wallColor": [
+      0.62,
+      0.46,
+      0.32,
+      1
+     ],
+     "litWindows": 0.6
+    }
+   },
+   "snap": {
+    "offset": -0.2,
+    "align": false
+   }
+  },
+  {
+   "id": "1266",
+   "name": "Relic of the Lake",
+   "transform": {
+    "position": [
+     -339,
+     0,
+     -586
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.4,
+     0.4,
+     0.4
+    ]
+   },
+   "tag": "Collectible",
+   "meshRenderer": {
+    "mesh": "Sphere",
+    "color": [
+     1,
+     0.82,
+     0.35,
+     1
+    ],
+    "metallic": 1,
+    "roughness": 0.2,
+    "emissive": [
+     2.6,
+     1.7,
+     0.45
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1,
+     0.78,
+     0.4
+    ],
+    "intensity": 2.0,
+    "range": 6
+   },
+   "sphereCollider": {
+    "radius": 2.6,
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": true
+   },
+   "behaviours": [
+    {
+     "type": "Collectible",
+     "params": {
+      "score": 1,
+      "message": "You found an ancient relic!",
+      "effect": "Sparks"
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.9,
+    "align": false
+   }
+  },
+  {
+   "id": "1267",
+   "name": "Beach House",
+   "transform": {
+    "position": [
+     228,
+     0,
+     360
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 1,
+     "width": 10,
+     "depth": 8,
+     "roof": 2,
+     "wallMaterial": 1,
+     "wallColor": [
+      0.75,
+      0.42,
+      0.32,
+      1
+     ]
+    }
+   },
+   "snap": {
+    "offset": -0.2,
+    "align": false
+   }
+  },
+  {
+   "id": "1268",
+   "name": "Beach House",
+   "transform": {
+    "position": [
+     240,
+     0,
+     360
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 1,
+     "width": 9,
+     "depth": 8,
+     "roof": 2,
+     "wallMaterial": 3,
+     "wallColor": [
+      0.78,
+      0.6,
+      0.44,
+      1
+     ],
+     "roofColor": [
+      0.3,
+      0.3,
+      0.32,
+      1
+     ]
+    }
+   },
+   "snap": {
+    "offset": -0.2,
+    "align": false
+   }
+  },
+  {
+   "id": "1269",
+   "name": "Beach House",
+   "transform": {
+    "position": [
+     252,
+     0,
+     360
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 1,
+     "width": 9,
+     "depth": 8,
+     "roof": 1,
+     "wallMaterial": 0,
+     "wallColor": [
+      0.96,
+      0.9,
+      0.72,
+      1
+     ],
+     "windowSpacing": 2.4
+    }
+   },
+   "snap": {
+    "offset": -0.2,
+    "align": false
+   }
+  },
+  {
+   "id": "1270",
+   "name": "Relic of the Beach",
+   "transform": {
+    "position": [
+     242,
+     0,
+     390
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.4,
+     0.4,
+     0.4
+    ]
+   },
+   "tag": "Collectible",
+   "meshRenderer": {
+    "mesh": "Sphere",
+    "color": [
+     1,
+     0.82,
+     0.35,
+     1
+    ],
+    "metallic": 1,
+    "roughness": 0.2,
+    "emissive": [
+     2.6,
+     1.7,
+     0.45
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1,
+     0.78,
+     0.4
+    ],
+    "intensity": 2.0,
+    "range": 6
+   },
+   "sphereCollider": {
+    "radius": 2.6,
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": true
+   },
+   "behaviours": [
+    {
+     "type": "Collectible",
+     "params": {
+      "score": 1,
+      "message": "You found an ancient relic!",
+      "effect": "Sparks"
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.9,
+    "align": false
+   }
+  },
+  {
+   "id": "1271",
+   "name": "Fox",
+   "transform": {
+    "position": [
+     -95.014,
+     0,
+     -368.296
+    ],
+    "rotation": [
+     0,
+     193.88,
+     0
+    ],
+    "scale": [
+     0.011,
+     0.011,
+     0.011
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/Fox.glb"
+   },
+   "animator": {
+    "clip": "Survey"
+   },
+   "behaviours": [
+    {
+     "type": "Wanderer",
+     "params": {
+      "radius": 25
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.0,
+    "align": false
+   }
+  },
+  {
+   "id": "1272",
+   "name": "Fox",
+   "transform": {
+    "position": [
+     -21.98,
+     0,
+     -397.097
+    ],
+    "rotation": [
+     0,
+     262.01,
+     0
+    ],
+    "scale": [
+     0.011,
+     0.011,
+     0.011
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/Fox.glb"
+   },
+   "animator": {
+    "clip": "Survey"
+   },
+   "behaviours": [
+    {
+     "type": "Wanderer",
+     "params": {
+      "radius": 25
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.0,
+    "align": false
+   }
+  },
+  {
+   "id": "1273",
+   "name": "Fox",
+   "transform": {
+    "position": [
+     5.899,
+     0,
+     -470.603
+    ],
+    "rotation": [
+     0,
+     297.82,
+     0
+    ],
+    "scale": [
+     0.011,
+     0.011,
+     0.011
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/Fox.glb"
+   },
+   "animator": {
+    "clip": "Survey"
+   },
+   "behaviours": [
+    {
+     "type": "Wanderer",
+     "params": {
+      "radius": 25
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.0,
+    "align": false
+   }
+  },
+  {
+   "id": "1274",
+   "name": "Hero",
+   "transform": {
+    "position": [
+     0,
+     4.52,
+     8
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb"
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2
+   },
+   "behaviours": [
+    {
+     "type": "ThirdPersonCharacter",
+     "setup": true,
+     "params": {
+      "useClassScreen": true,
+      "class": 0
+     }
+    }
+   ],
+   "hair": {
+    "style": 1,
+    "strands": 160,
+    "length": 0.3,
+    "color": [
+     0.1,
+     0.06,
+     0.035
+    ]
+   },
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   }
+  },
+  {
+   "id": "1275",
+   "name": "Main Camera",
+   "transform": {
+    "position": [
+     0,
+     7.52,
+     13
+    ],
+    "rotation": [
+     -12,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "camera": {
+    "primary": true,
+    "fov": 62,
+    "near": 0.1,
+    "far": 2000
+   }
+  },
+  {
+   "id": "1276",
+   "name": "Game Rules",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "rules": [
+    {
+     "when": 0,
+     "once": true,
+     "value": 1.0,
+     "do": [
+      {
+       "action": 0,
+       "value": 6,
+       "text": "Welcome to Emberport. Talk to the mayor in the square (E)."
+      }
+     ]
+    },
+    {
+     "when": 9,
+     "once": true,
+     "value": 1.0,
+     "do": [
+      {
+       "action": 15,
+       "value": 1.0,
+       "text": "You found all five relics!"
+      }
+     ]
+    },
+    {
+     "when": 4,
+     "once": false,
+     "value": 480,
+     "do": [
+      {
+       "action": 25,
+       "value": 2
+      },
+      {
+       "action": 0,
+       "value": 3,
+       "text": "Rain is coming..."
+      },
+      {
+       "action": 25,
+       "value": 0,
+       "delay": 150
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

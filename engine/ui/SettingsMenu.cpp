@@ -330,6 +330,8 @@ static bool TabWorld(GraphicsSettings& s) {
     changed |= Slider("Grass distance", s.grassDistance, 10.0f, 150.0f, "%.0f m");
     Section("Detail");
     changed |= Slider("Draw distance", s.drawDistance, 50.0f, 1500.0f, "%.0f m", "Objects further than this are not drawn.");
+    changed |= Slider("Horizon distance", s.viewDistance, 0.0f, 12000.0f, s.viewDistance < 1.0f ? "Off" : "%.0f m",
+                      "Low-detail landscape out to the horizon (mountains far away). Very cheap.");
     changed |= Slider("Level of detail", s.lodBias, 0.3f, 3.0f, "%.2f", "Higher = detailed models stay longer as they move away.");
     changed |= Slider("Particles", s.particleDensity, 0.0f, 2.0f, "%.2f", "Amount of smoke, fire, dust, leaves, fireflies...");
     ImGui::EndTable();

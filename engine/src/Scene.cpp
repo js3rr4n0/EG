@@ -6,6 +6,7 @@
 #include "ember/Model.h"
 #include "ember/Terrain.h"
 #include "ember/Noise.h"
+#include "ember/Shapes.h"
 
 #include <algorithm>
 #include <cmath>
@@ -15,14 +16,78 @@
 namespace ember {
 
 // ------------------------------------------------------------ registry -----
-std::map<std::string, ScriptRegistry::Factory>& ScriptRegistry::All() {
-    static std::map<std::string, Factory> m;
+std::map<std::string, ScriptRegistry::Entry>& ScriptRegistry::All() {
+    static std::map<std::string, Entry> m;
     return m;
 }
-bool ScriptRegistry::Register(const std::string& name, Factory f) { All()[name] = std::move(f); return true; }
+bool ScriptRegistry::Register(const std::string& name, Factory f, BehaviourInfo info) {
+    info.id = name;
+    if (info.name.empty()) { info.name = name; info.category = "Custom"; }
+    All()[name] = {std::move(f), std::move(info)};
+    return true;
+}
 Script* ScriptRegistry::Create(const std::string& name) {
     auto it = All().find(name);
-    return it == All().end() ? nullptr : it->second();
+    if (it == All().end()) return nullptr;
+    Script* s = it->second.create();
+    s->info = &it->second.info;
+    return s;
+}
+const BehaviourInfo* ScriptRegistry::Info(const std::string& name) {
+    auto it = All().find(name);
+    return it == All().end() ? nullptr : &it->second.info;
+}
+void ScriptRegistry::ApplyDefaults(BehaviourSlot& slot) {
+    const BehaviourInfo* info = Info(slot.type);
+    if (!info) return;
+    auto& p = slot.params;
+    for (auto& pi : info->params) {
+        switch (pi.type) {
+            case ParamType::Float: case ParamType::Int: case ParamType::Bool: case ParamType::Choice:
+                if (!p.num.count(pi.key)) p.num[pi.key] = pi.def;
+                break;
+            case ParamType::Vec3:
+                for (int i = 0; i < 3; ++i) { std::string k = pi.key + "." + "xyz"[i]; if (!p.num.count(k)) p.num[k] = pi.defVec[i]; }
+                break;
+            case ParamType::Color:
+                for (int i = 0; i < 4; ++i) { std::string k = pi.key + "." + "rgba"[i]; if (!p.num.count(k)) p.num[k] = pi.defVec[i]; }
+                break;
+            default:
+                if (!p.text.count(pi.key)) p.text[pi.key] = pi.defText;
+                break;
+        }
+    }
+}
+
+// ----------------------------------------------------------- parameters -----
+float Script::P(const std::string& key) const {
+    if (slot) { auto it = slot->params.num.find(key); if (it != slot->params.num.end()) return it->second; }
+    if (info) if (auto* p = info->Find(key)) return p->def;
+    return 0.0f;
+}
+std::string Script::PS(const std::string& key) const {
+    if (slot) { auto it = slot->params.text.find(key); if (it != slot->params.text.end()) return it->second; }
+    if (info) if (auto* p = info->Find(key)) return p->defText;
+    return "";
+}
+glm::vec3 Script::PV(const std::string& key) const {
+    glm::vec3 d(0.0f);
+    if (info) if (auto* p = info->Find(key)) d = glm::vec3(p->defVec);
+    if (!slot) return d;
+    for (int i = 0; i < 3; ++i) { auto it = slot->params.num.find(key + "." + "xyz"[i]); if (it != slot->params.num.end()) d[i] = it->second; }
+    return d;
+}
+glm::vec4 Script::PC(const std::string& key) const {
+    glm::vec4 d(1.0f);
+    if (info) if (auto* p = info->Find(key)) d = p->defVec;
+    if (!slot) return d;
+    for (int i = 0; i < 4; ++i) { auto it = slot->params.num.find(key + "." + "rgba"[i]); if (it != slot->params.num.end()) d[i] = it->second; }
+    return d;
+}
+
+static void DestroyScripts(ScriptComponent& sc) {
+    for (auto& sl : sc.slots)
+        if (sl.instance) { sl.instance->OnDestroy(); delete sl.instance; sl.instance = nullptr; }
 }
 
 static uint64_t NewID() {
@@ -60,14 +125,15 @@ Entity Scene::CreateEntity(const std::string& name, uint64_t id) {
 void Scene::DestroyEntity(Entity e) {
     if (!e.Valid()) return;
     if (m_running) { m_pendingDestroy.push_back(e.Handle()); return; }
-    if (auto* sc = e.TryGet<ScriptComponent>(); sc && sc->instance) { sc->instance->OnDestroy(); delete sc->instance; }
+    if (auto* sc = e.TryGet<ScriptComponent>()) DestroyScripts(*sc);
     m_registry.destroy(e.Handle());
 }
 
 void Scene::FlushDestroyed() {
     for (auto h : m_pendingDestroy) {
         if (!m_registry.valid(h)) continue;
-        if (auto* sc = m_registry.try_get<ScriptComponent>(h); sc && sc->instance) { sc->instance->OnDestroy(); delete sc->instance; }
+        if (m_running) NotifyRules({h, this}, RuleTrigger::Destroyed);
+        if (auto* sc = m_registry.try_get<ScriptComponent>(h)) DestroyScripts(*sc);
         m_registry.destroy(h);
     }
     m_pendingDestroy.clear();
@@ -95,11 +161,24 @@ Entity Scene::Duplicate(Entity src) {
     CopyIf<ParticleEmitterComponent>(src, e);
     CopyIf<DestructibleComponent>(src, e);
     CopyIf<CinematicComponent>(src, e);
+    CopyIf<HealthComponent>(src, e);
+    CopyIf<FlammableComponent>(src, e);
+    CopyIf<ClothComponent>(src, e);
+    CopyIf<HairComponent>(src, e);
+    CopyIf<ShapeComponent>(src, e);
+    CopyIf<GroundSnapComponent>(src, e);
+    if (auto* r = src.TryGet<RulesComponent>()) {
+        auto& c = e.Add<RulesComponent>(*r);
+        for (auto& rule : c.rules) { rule.fired = 0; rule.timer = 0; rule.inside = false; }
+    }
     if (auto* a = src.TryGet<AnimatorComponent>()) {
         auto& c = e.Add<AnimatorComponent>(*a);
         c.currentClip.clear(); c.time = 0; c.prevClip.clear(); c.blend = 1;
     }
-    if (auto* sc = src.TryGet<ScriptComponent>()) e.Add<ScriptComponent>().className = sc->className;
+    if (auto* sc = src.TryGet<ScriptComponent>()) {
+        auto& c = e.Add<ScriptComponent>();
+        for (auto& sl : sc->slots) { BehaviourSlot copy = sl; copy.instance = nullptr; c.slots.push_back(copy); }
+    }
     return e;
 }
 
@@ -152,20 +231,38 @@ void Scene::Each(const std::function<void(Entity)>& fn) {
 
 // -------------------------------------------------------------- runtime ----
 static void EnsureScript(Scene* scene, entt::entity h, ScriptComponent& sc) {
-    if (sc.instance || sc.className.empty()) return;
-    sc.instance = ScriptRegistry::Create(sc.className);
-    if (!sc.instance) {
-        EMBER_WARN("Unknown script '%s'", sc.className.c_str());
-        sc.className.clear();
-        return;
+    // OnCreate may add behaviours / entities, so index-based and re-fetching each time
+    for (size_t i = 0; i < sc.slots.size(); ++i) {
+        auto& sl = sc.slots[i];
+        if (sl.instance || sl.type.empty() || !sl.enabled) continue;
+        Script* s = ScriptRegistry::Create(sl.type);
+        if (!s) {
+            EMBER_WARN("Unknown behaviour '%s'", sl.type.c_str());
+            sl.enabled = false;
+            continue;
+        }
+        sl.instance = s;
+        s->entity = Entity(h, scene);
+        s->slot = &sl;
+        s->OnCreate();
+        if (!scene->Registry().valid(h)) return;
     }
-    sc.instance->entity = Entity(h, scene);
-    sc.instance->OnCreate();
 }
 
 void Scene::Start() {
     if (m_running) return;
     m_running = true;
+    {
+        bool god = game.godMode;
+        game = GameState();
+        game.godMode = god;
+        game.choosingClass = hud.classSelect;
+        if (Entity p = Player()) { game.checkpoint = p.Transform().position + glm::vec3(0, 0.2f, 0); game.hasCheckpoint = true; }
+        for (auto [h, sc] : m_registry.view<ScriptComponent>().each())
+            if (sc.Has("Collectible")) ++game.collectiblesTotal;
+        for (auto [h, r] : m_registry.view<RulesComponent>().each())
+            for (auto& rule : r.rules) { rule.fired = 0; rule.timer = 0.0f; rule.inside = false; }
+    }
     m_accumulator = 0.0f;
     m_contacts.clear();
     m_prevContacts.clear();
@@ -179,20 +276,26 @@ void Scene::Start() {
         if (m_registry.valid(h)) EnsureScript(this, h, m_registry.get<ScriptComponent>(h));
     for (auto [h, c] : m_registry.view<CinematicComponent>().each())
         if (c.playOnStart) { PlayCinematic({h, this}); break; }
+    std::vector<entt::entity> ruled;
+    for (auto h : m_registry.view<RulesComponent>()) ruled.push_back(h);
+    for (auto h : ruled) if (m_registry.valid(h)) NotifyRules({h, this}, RuleTrigger::GameStart);
 }
 
 void Scene::Stop() {
     if (!m_running) return;
-    for (auto [h, sc] : m_registry.view<ScriptComponent>().each()) {
-        if (sc.instance) { sc.instance->OnDestroy(); delete sc.instance; sc.instance = nullptr; }
-    }
+    for (auto [h, sc] : m_registry.view<ScriptComponent>().each()) DestroyScripts(sc);
     Audio::StopAll();
+    m_pendingSteps.clear();
+    m_tweens.clear();
+    m_wx.rainLoop = -1;
+    m_fires.clear();
     m_pendingDestroy.clear();
     m_running = false;
 }
 
 void Scene::Update(float dt) {
     if (!m_running || paused) return;
+    UpdateShapes();
     hudPrompt.clear();
     dt = std::min(dt, 0.1f) * timeScale;
 
@@ -201,10 +304,14 @@ void Scene::Update(float dt) {
     for (auto h : scripted) {
         if (!m_registry.valid(h)) continue;
         if (!m_registry.get<TagComponent>(h).active) continue;
-        auto& sc = m_registry.get<ScriptComponent>(h);
-        EnsureScript(this, h, sc);
-        if (sc.instance) sc.instance->OnUpdate(dt);
+        EnsureScript(this, h, m_registry.get<ScriptComponent>(h));
+        for (size_t i = 0; m_registry.valid(h) && i < m_registry.get<ScriptComponent>(h).slots.size(); ++i) {
+            auto& sl = m_registry.get<ScriptComponent>(h).slots[i];
+            if (sl.instance && sl.enabled) sl.instance->OnUpdate(dt);
+        }
     }
+    UpdateGame(dt);
+    UpdateWorld(dt);
 
     UpdateAnimations(dt);
     UpdateParticles(dt);
@@ -320,9 +427,15 @@ static bool Overlap(const Shape& a, const Shape& b, glm::vec3& n, float& depth) 
     return true;
 }
 
+float OceanHeight(float x, float z, float t, float H, float L, glm::vec2 wind);   // World.cpp
+
 bool Scene::WaterLevel(float x, float z, float& level) {
     for (auto [e, w, tf, tag] : m_registry.view<WaterComponent, TransformComponent, TagComponent>().each()) {
         if (!tag.active) continue;
+        if (w.ocean) {
+            level = tf.position.y + OceanHeight(x, z, Renderer::Time(), w.waveHeight, w.waveLength, environment.windDirection);
+            return true;
+        }
         glm::vec3 hs = glm::abs(tf.scale) * 0.5f;
         if (std::abs(x - tf.position.x) <= hs.x && std::abs(z - tf.position.z) <= hs.z) { level = tf.position.y; return true; }
     }
@@ -377,6 +490,28 @@ void Scene::StepPhysics(float dt) {
         s.radius = c.radius * std::max(sc.x, std::max(sc.y, sc.z));
         UpdateAabb(s);
         shapes.push_back(s);
+    }
+
+    // Shapes (buildings, stairs, roads...) bring their own collision boxes
+    for (auto [h, sh, tf, tag] : m_registry.view<ShapeComponent, TransformComponent, TagComponent>().each()) {
+        if (!tag.active || !sh.collision) continue;
+        if (m_registry.any_of<BoxColliderComponent, SphereColliderComponent>(h)) continue;
+        auto* mr = m_registry.try_get<MeshRendererComponent>(h);
+        if (!mr || !ShapeRegistry::IsShape(mr->mesh)) continue;
+        auto* rb = m_registry.try_get<RigidBodyComponent>(h);
+        if (rb && rb->type == BodyType::Dynamic) continue;     // moving shapes need their own collider
+        if (rb && rb->type == BodyType::Static) rb = nullptr;
+        const auto& ph = ShapeRegistry::PhysicsOf(mr->mesh);
+        glm::mat3 R = glm::mat3_cast(glm::quat(glm::radians(tf.rotation)));
+        for (auto& lb : ph.colliders) {
+            Shape s{};
+            s.e = h; s.box = true; s.trigger = false; s.rb = rb; s.tf = &tf;
+            s.axes = R * glm::mat3_cast(glm::quat(glm::radians(lb.rotation)));
+            s.center = tf.position + R * (lb.center * tf.scale);
+            s.half = glm::max(lb.half * glm::abs(tf.scale), glm::vec3(1e-3f));
+            UpdateAabb(s);
+            shapes.push_back(s);
+        }
     }
 
     // Narrow phase: sort-and-sweep on X keeps this fast with hundreds of bodies
@@ -521,10 +656,22 @@ void Scene::StepPhysics(float dt) {
         }
         auto notify = [&](entt::entity self, entt::entity other) {
             if (!m_registry.valid(self) || !m_registry.valid(other)) return;
-            auto* sc = m_registry.try_get<ScriptComponent>(self);
-            if (!sc || !sc->instance) return;
-            if (trigger) sc->instance->OnTrigger({other, this});
-            else sc->instance->OnCollision({other, this});
+            if (auto* sc = m_registry.try_get<ScriptComponent>(self)) {
+                for (size_t i = 0; i < sc->slots.size(); ++i) {
+                    Script* inst = sc->slots[i].instance;
+                    if (!inst || !sc->slots[i].enabled) continue;
+                    if (trigger) inst->OnTrigger({other, this}); else inst->OnCollision({other, this});
+                    if (!m_registry.valid(self) || !m_registry.valid(other)) return;
+                    sc = m_registry.try_get<ScriptComponent>(self);
+                    if (!sc) break;
+                }
+            }
+            if (m_registry.all_of<RulesComponent>(self)) {
+                auto* tag = m_registry.try_get<TagComponent>(other);
+                bool isPlayer = tag && tag->tag == "Player";
+                if (isPlayer) NotifyRules({self, this}, RuleTrigger::PlayerTouches, {other, this});
+                NotifyRules({self, this}, RuleTrigger::AnythingTouches, {other, this});
+            }
         };
         notify(c.first, c.second);
         notify(c.second, c.first);
@@ -557,12 +704,17 @@ RenderCamera Scene::CameraFor(Entity e, int w, int h) {
     rc.view = glm::inverse(world);
     rc.projection = cam.Projection(aspect);
     float fovOverride = Renderer::Settings().fov;
-    if (!cam.orthographic && fovOverride > 1.0f)   // player's FOV setting from the options menu
-        rc.projection = glm::perspective(glm::radians(fovOverride), aspect, cam.nearClip, cam.farClip);
+    float farClip = cam.farClip, nearClip = cam.nearClip;
+    if (!cam.orthographic && m_registry.view<TerrainComponent>().size() > 0 && Renderer::Settings().viewDistance > farClip) {
+        farClip = Renderer::Settings().viewDistance * 1.05f;           // see the horizon
+        nearClip = std::max(nearClip, 0.15f);
+    }
+    if (!cam.orthographic && (fovOverride > 1.0f || farClip != cam.farClip))
+        rc.projection = glm::perspective(glm::radians(fovOverride > 1.0f ? fovOverride : cam.fov), aspect, nearClip, farClip);
     rc.position = tf.position;
     rc.orthographic = cam.orthographic;
-    rc.nearClip = cam.nearClip;
-    rc.farClip = cam.farClip;
+    rc.nearClip = nearClip;
+    rc.farClip = farClip;
     rc.aperture = cam.aperture;
     rc.focusDistance = cam.focusDistance;
     if (cameraShake > 0.0f) {   // trauma-style shake
@@ -613,6 +765,38 @@ static Material MaterialFrom(const MeshRendererComponent& mr) {
     return m;
 }
 
+bool Scene::BoneWorld(Entity e, const std::string& bone, glm::mat4& out) {
+    auto* mr = e.TryGet<MeshRendererComponent>();
+    if (!mr) return false;
+    Model* model = Assets::GetModel(mr->mesh);
+    if (!model || model->nodes.empty()) return false;
+    int node = -1;
+    std::string want = bone;
+    std::transform(want.begin(), want.end(), want.begin(), ::tolower);
+    for (size_t i = 0; i < model->nodes.size(); ++i) {
+        std::string n = model->nodes[i].name;
+        std::transform(n.begin(), n.end(), n.begin(), ::tolower);
+        if (n == want) { node = (int)i; break; }
+        if (node < 0 && n.find(want) != std::string::npos) node = (int)i;
+    }
+    if (node < 0) return false;
+    glm::mat4 local;
+    auto it = m_anim.find(e.Handle());
+    if (it != m_anim.end() && it->second && (int)it->second->globals.size() > node) local = it->second->globals[node];
+    else {
+        Pose p;
+        std::vector<glm::mat4> globals;
+        model->BindPose(p);
+        model->NodeGlobals(p, globals);
+        if ((int)globals.size() <= node) return false;
+        local = globals[node];
+    }
+    glm::mat4 world = e.Transform().Matrix();
+    if (mr->FacesBackward()) world = world * glm::rotate(glm::mat4(1.0f), glm::pi<float>(), glm::vec3(0, 1, 0));
+    out = world * local;
+    return true;
+}
+
 void Scene::UpdateAnimations(float dt) {
     for (auto [e, an, mr] : m_registry.view<AnimatorComponent, MeshRendererComponent>().each()) {
         Model* model = Assets::GetModel(mr.mesh);
@@ -653,7 +837,9 @@ void Scene::UpdateAnimations(float dt) {
     }
 }
 
-void Scene::AnimatePreview(float dt) { UpdateAnimations(dt); UpdateParticles(dt); }
+void Scene::AnimatePreview(float dt) {
+    UpdateShapes();
+    UpdateWorld(dt); UpdateAnimations(dt); UpdateParticles(dt); }
 
 Scene::AnimInfo Scene::Animation(Entity e) {
     AnimInfo info;
@@ -672,8 +858,71 @@ bool Scene::TerrainHeight(float x, float z, float& h) {
     return true;
 }
 
+// Roads, plazas and buildings keep grass and plants off their footprint. Rebuilt a few times a second;
+// only the chunks under footprints that changed are regenerated.
+void Scene::UpdateVegetationBlockers(TerrainComponent& tc) {
+    float now = Renderer::Time();
+    if (m_blockers && std::abs(now - m_blockerTimer) < 0.5f) { tc.blockers = m_blockers; return; }
+    m_blockerTimer = now;
+    auto list = std::make_shared<std::vector<VegetationBlocker>>();
+    auto add = [&](const TransformComponent& tf, glm::vec3 lc, glm::vec3 lh) {
+        glm::mat3 R = glm::mat3_cast(glm::quat(glm::radians(tf.rotation)));
+        glm::vec3 c = tf.position + R * (lc * tf.scale);
+        glm::vec3 half = lh * glm::abs(tf.scale);
+        if (half.x < 0.3f && half.z < 0.3f) return;
+        float g;
+        if (TerrainHeight(c.x, c.z, g) && c.y - half.y > g + 1.5f) return;   // floating above the ground
+        list->push_back({glm::vec2(c.x, c.z), glm::vec2(half.x, half.z), glm::radians(tf.rotation.y)});
+    };
+    for (auto [h, sh, mr, tf, tag] : m_registry.view<ShapeComponent, MeshRendererComponent, TransformComponent, TagComponent>().each()) {
+        if (!tag.active || !ShapeRegistry::IsShape(mr.mesh)) continue;
+        if (auto* rb = m_registry.try_get<RigidBodyComponent>(h); rb && rb->type != BodyType::Static) continue;
+        const auto& ph = ShapeRegistry::PhysicsOf(mr.mesh);
+        add(tf, (ph.bmin + ph.bmax) * 0.5f, (ph.bmax - ph.bmin) * 0.5f);
+    }
+    for (auto [h, bc, tf, tag] : m_registry.view<BoxColliderComponent, TransformComponent, TagComponent>().each()) {
+        if (!tag.active || bc.isTrigger || m_registry.all_of<ShapeComponent>(h)) continue;
+        if (auto* rb = m_registry.try_get<RigidBodyComponent>(h); rb && rb->type != BodyType::Static) continue;
+        if (m_registry.all_of<TerrainComponent>(h)) continue;
+        glm::vec3 half = bc.halfExtents * glm::abs(tf.scale);
+        if (half.x < 1.0f && half.z < 1.0f) continue;   // posts, trees: leave the grass
+        add(tf, bc.offset, bc.halfExtents);
+    }
+    if (m_blockers && *m_blockers == *list) { tc.blockers = m_blockers; return; }
+    // regenerate only where footprints appeared / disappeared
+    std::vector<VegetationBlocker> changed;
+    auto missing = [](const std::vector<VegetationBlocker>& a, const std::vector<VegetationBlocker>& b, std::vector<VegetationBlocker>& out) {
+        for (auto& x : a) if (std::find(b.begin(), b.end(), x) == b.end()) out.push_back(x);
+    };
+    static const std::vector<VegetationBlocker> none;
+    missing(*list, m_blockers ? *m_blockers : none, changed);
+    if (m_blockers) missing(*m_blockers, *list, changed);
+    m_blockers = list;
+    tc.blockers = list;
+    if (m_terrain) {
+        m_terrain->Configure(tc);
+        for (auto& b : changed) {
+            float r = glm::length(b.half) + 3.0f;
+            m_terrain->Invalidate(b.center - glm::vec2(r), b.center + glm::vec2(r));
+        }
+    }
+}
+
 void Scene::Render(const RenderCamera& camera, int w, int h) {
-    Renderer::BeginScene(camera, environment, w, h);
+    UpdateShapes();
+    Environment env = EffectiveEnvironment();
+    {   // camera under water: tint the picture
+        float level;
+        env.underwater = 0.0f;
+        if (WaterLevel(camera.position.x, camera.position.z, level) && camera.position.y < level - 0.05f) {
+            env.underwater = 1.0f;
+            for (auto [e, wc, tag] : m_registry.view<WaterComponent, TagComponent>().each())
+                if (tag.active) { env.underwaterColor = wc.deepColor * 2.0f + wc.shallowColor * 0.4f; break; }
+        }
+    }
+    if (m_registry.valid(m_wx.emitter)) m_registry.get<TransformComponent>(m_wx.emitter).position = camera.position + glm::vec3(0, 9.0f, 0);
+    Renderer::BeginScene(camera, env, w, h);
+    SubmitWorld(camera);
     // Terrain (first one wins)
     {
         auto tv = m_registry.view<TerrainComponent, TagComponent>();
@@ -681,6 +930,7 @@ void Scene::Render(const RenderCamera& camera, int w, int h) {
         for (auto [e, tc, tag] : tv.each()) {
             if (!tag.active) continue;
             if (!m_terrain) m_terrain = std::make_unique<TerrainSystem>();
+            UpdateVegetationBlockers(tc);
             m_terrain->Configure(tc);
             m_terrain->Update(camera.position);
             m_terrain->Submit(camera.position);
@@ -694,6 +944,7 @@ void Scene::Render(const RenderCamera& camera, int w, int h) {
         Model* model = Assets::GetModel(mr.mesh);
         if (!model) continue;
         glm::mat4 world = tf.Matrix();
+        if (mr.FacesBackward()) world = world * glm::rotate(glm::mat4(1.0f), glm::pi<float>(), glm::vec3(0, 1, 0));
         if (!model->lods.empty()) {
             float d = glm::length(tf.position - camera.position) / Renderer::Settings().lodBias;
             for (size_t q = 0; q < model->lodDistances.size(); ++q)
@@ -740,7 +991,9 @@ void Scene::Render(const RenderCamera& camera, int w, int h) {
     }
     for (auto [e, pl, tf, tag] : m_registry.view<PointLightComponent, TransformComponent, TagComponent>().each()) {
         if (!tag.active) continue;
-        Renderer::SubmitPointLight({tf.position, pl.color, pl.intensity, pl.range});
+        float on = pl.nightOnly ? glm::smoothstep(0.15f, 0.7f, env.night) : 1.0f;
+        if (on <= 0.001f) continue;
+        Renderer::SubmitPointLight({tf.position, pl.color, pl.intensity * on, pl.range});
     }
     for (auto [e, wc, tf, tag] : m_registry.view<WaterComponent, TransformComponent, TagComponent>().each()) {
         if (!tag.active) continue;
@@ -750,6 +1003,10 @@ void Scene::Render(const RenderCamera& camera, int w, int h) {
         wp.deepColor = wc.deepColor;
         wp.clarity = wc.clarity;
         wp.waveStrength = wc.waveStrength;
+        wp.ocean = wc.ocean;
+        wp.waveHeight = wc.waveHeight;
+        wp.waveLength = wc.waveLength;
+        wp.level = tf.position.y;
         Renderer::SubmitWater(wp);
     }
     SubmitParticles();

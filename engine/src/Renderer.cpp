@@ -23,7 +23,8 @@ bool Material::operator==(const Material& o) const {
     return color == o.color && albedo == o.albedo && normal == o.normal && orm == o.orm && tiling == o.tiling &&
            metallic == o.metallic && roughness == o.roughness && normalStrength == o.normalStrength && emissive == o.emissive &&
            alphaCutoff == o.alphaCutoff && doubleSided == o.doubleSided && unlit == o.unlit && triplanar == o.triplanar &&
-           triplanarScale == o.triplanarScale && moss == o.moss && wind == o.wind && translucency == o.translucency && terrain == o.terrain;
+           triplanarScale == o.triplanarScale && moss == o.moss && wind == o.wind && translucency == o.translucency && terrain == o.terrain &&
+           seaLevel == o.seaLevel && snowHeight == o.snowHeight && nightGlow == o.nightGlow && terrainCut == o.terrainCut;
 }
 
 // ============================================================== state =======
@@ -32,8 +33,11 @@ struct FrameUBO {
     glm::mat4 cascadeMat[4];
     glm::vec4 cascadeSplits;
     glm::vec4 camPos, sunDir, sunColor, skyTop, skyHorizon, ambient, fogColor, screen, shadowParams;
-    glm::vec4 pointPos[8], pointColor[8];
+    glm::vec4 pointPos[16], pointColor[16];
     glm::vec4 cascadeTexel;
+    glm::vec4 wind;        // xy direction (x, z), z strength, w gust phase
+    glm::vec4 weather;     // x wetness, y snow, z lightning flash, w night
+    glm::vec4 sky;         // x cloud cover, y underwater, z rain, w unused
 };
 
 struct Single { InstanceData inst; glm::vec4 sphere; };
@@ -61,7 +65,9 @@ struct RendererData {
     std::unique_ptr<Shader> sky, grass, water, decal, sprite, line, grid, bloomDown, bloomUp, godRays, composite, final;
     std::unique_ptr<Shader> ssao, ssaoApply, taa, dofFocus, dofPrefilter, dofBokeh, dofPost, dofCombine, motionBlur;
     std::unique_ptr<RenderTarget> ao, history[2], dofHalfA, dofHalfB, dofOut, focus[2], mbOut, giA, giB;
-    std::unique_ptr<Shader> ssgi, ssBlur, ssLight;
+    std::unique_ptr<Shader> ssgi, ssBlur, ssLight, volumetric, addTex;
+    std::unique_ptr<RenderTarget> volRT;
+    std::unique_ptr<Mesh> oceanMesh;
     int focusIndex = 0;
     bool focusValid = false;
     float lastTime = 0.0f;
@@ -191,7 +197,7 @@ void Renderer::Init(int shadowMapSize) {
 
     R->sky = Make(kSkyVS, kSkyFS, "sky");
     R->grass = Make(kGrassVS, kGrassFS, "grass", {}, true);
-    R->water = Make(kWaterVS, kWaterFS, "water", {}, true);
+    R->water = Make(std::string(kOceanCommon) + kWaterVS, std::string(kOceanCommon) + kWaterFS, "water", {}, true);
     R->decal = Make(kDecalVS, kDecalFS, "decal", {}, true);
     R->sprite = Make(kSpriteVS, kSpriteFS, "sprite");
     R->line = Make(kLineVS, kLineFS, "line");
@@ -213,6 +219,23 @@ void Renderer::Init(int shadowMapSize) {
     R->ssgi = Make(kFullscreenVS, std::string(kSsCommon) + kSsgiFS, "ssgi");
     R->ssBlur = Make(kFullscreenVS, std::string(kSsCommon) + kSsBlurFS, "ssBlur");
     R->ssLight = Make(kFullscreenVS, std::string(kSsCommon) + kSsLightFS, "ssLight");
+    R->volumetric = Make(kFullscreenVS, std::string(kSsCommon) + kVolumetricFS, "volumetric", {}, true);
+    R->volumetric->Bind(); R->volumetric->Set("uShadow", 5); R->volumetric->Set("uDepth", 0);
+    R->addTex = Make(kFullscreenVS, kCopyFS, "addTex");
+    R->volRT = std::make_unique<RenderTarget>(16, 16, TextureFormat::RGBA16F, false);
+    {   // dense grid for the ocean (vertices pulled toward the centre in the shader)
+        const int n = 192;
+        std::vector<Vertex> v;
+        std::vector<uint32_t> idx;
+        for (int z = 0; z <= n; ++z)
+            for (int x = 0; x <= n; ++x) v.push_back({glm::vec3(x / (float)n - 0.5f, 0.0f, z / (float)n - 0.5f), glm::vec3(0, 1, 0), glm::vec2(0)});
+        for (int z = 0; z < n; ++z)
+            for (int x = 0; x < n; ++x) {
+                uint32_t a = z * (n + 1) + x, b = a + 1, c = a + n + 1, d = c + 1;
+                idx.insert(idx.end(), {a, c, b, b, c, d});
+            }
+        R->oceanMesh = std::make_unique<Mesh>(v, idx);
+    }
     R->giA = std::make_unique<RenderTarget>(16, 16, TextureFormat::RGBA16F, false);
     R->giB = std::make_unique<RenderTarget>(16, 16, TextureFormat::RGBA16F, false);
     // ring kernels (1 + 7 + 14 + ...): 22, 43 and 71 samples
@@ -254,6 +277,7 @@ void Renderer::Init(int shadowMapSize) {
     glEnableVertexAttribArray(1); glVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE, sizeof(ParticleInstance), (void*)0); glVertexAttribDivisor(1, 1);
     glEnableVertexAttribArray(2); glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, sizeof(ParticleInstance), (void*)16); glVertexAttribDivisor(2, 1);
     glEnableVertexAttribArray(3); glVertexAttribPointer(3, 1, GL_FLOAT, GL_FALSE, sizeof(ParticleInstance), (void*)32); glVertexAttribDivisor(3, 1);
+    glEnableVertexAttribArray(4); glVertexAttribPointer(4, 4, GL_FLOAT, GL_FALSE, sizeof(ParticleInstance), (void*)offsetof(ParticleInstance, velocity)); glVertexAttribDivisor(4, 1);
     glBindVertexArray(0);
     for (Shader* s : {R->grass.get(), R->water.get(), R->decal.get()}) { s->Bind(); s->Set("uShadow", 5); }
     R->grass->Bind(); R->grass->Set("uHeight", 0);
@@ -366,7 +390,10 @@ static void CollectTimers() {
     }
 }
 
-float Renderer::Time() { return std::chrono::duration<float>(std::chrono::steady_clock::now() - R->start).count(); }
+float Renderer::Time() {
+    static auto fallback = std::chrono::steady_clock::now();
+    return std::chrono::duration<float>(std::chrono::steady_clock::now() - (R ? R->start : fallback)).count();
+}
 const RenderStats& Renderer::LastStats() { return R->lastStats; }
 
 // ============================================================ culling =======
@@ -468,7 +495,12 @@ void Renderer::SubmitSprite(const glm::mat4& t, const glm::vec4& color, Texture*
     float depth = glm::length(glm::vec3(t[3]) - R->cam.position);
     R->sprites.push_back({t, color, tex ? tex : Assets::White(), order, depth, flipX, uv});
 }
-void Renderer::SubmitPointLight(const PointLightData& l) { if (R->points.size() < 8) R->points.push_back(l); }
+void Renderer::SubmitPointLight(const PointLightData& l) {
+    glm::vec3 c = l.position;
+    if (glm::distance(c, R->cam.position) - l.range > R->settings.drawDistance * 0.5f) return;
+    if (!SphereVisible(c, l.range)) return;
+    R->points.push_back(l);
+}
 void Renderer::SubmitWater(const WaterParams& w) { R->waters.push_back(w); }
 void Renderer::SubmitDecal(const DecalData& d) {
     glm::vec3 c(d.transform[3]);
@@ -532,6 +564,8 @@ static void BindMaterial(Shader& s, const Material& m) {
     s.Set("uHasORM", m.orm ? 1 : 0);
     s.Set("uUnlit", m.unlit ? 1 : 0);
     s.Set("uDoubleSided", m.doubleSided ? 1 : 0);
+    s.Set("uNightGlow", m.nightGlow ? 1 : 0);
+    if (m.terrain) { s.Set("uSeaLevel", m.seaLevel); s.Set("uSnowHeight", m.snowHeight); s.Set("uTerrainCut", m.terrainCut); }
 }
 
 static void DepthMaterial(Shader& s, const Material& m) {
@@ -725,7 +759,20 @@ void Renderer::EndScene() {
     u.ambient = glm::vec4(Lin(env.ambient), env.fogHeightFalloff);
     u.fogColor = glm::vec4(Lin(env.fogColor), env.windStrength);
     u.screen = glm::vec4(R->inW, R->inH, 1.0f / R->inW, 1.0f / R->inH);
-    u.shadowParams = glm::vec4(1.0f / R->shadow->Size(), set.softShadows ? 1.0f : 0.0f, (float)R->points.size(), env.clouds ? 1.0f : 0.0f);
+    // keep the 16 lights that matter most (close and strong)
+    if (R->points.size() > 16) {
+        auto score = [&](const PointLightData& l) { return glm::distance(l.position, cam.position) / std::max(l.range * std::sqrt(l.intensity), 0.01f); };
+        std::partial_sort(R->points.begin(), R->points.begin() + 16, R->points.end(),
+                          [&](const PointLightData& a, const PointLightData& b) { return score(a) < score(b); });
+        R->points.resize(16);
+    }
+    u.shadowParams = glm::vec4(1.0f / R->shadow->Size(), set.softShadows ? 1.0f : 0.0f, (float)R->points.size(), env.clouds ? std::max(env.cloudCover, 0.01f) : 0.0f);
+    {
+        glm::vec2 wd = glm::length(env.windDirection) > 1e-4f ? glm::normalize(env.windDirection) : glm::vec2(1.0f, 0.0f);
+        u.wind = glm::vec4(wd, env.windStrength, now);
+        u.weather = glm::vec4(env.wetness, env.snow, env.lightning, env.night);
+        u.sky = glm::vec4(env.cloudCover, env.underwater, env.rain, 0.0f);
+    }
     for (size_t i = 0; i < R->points.size(); ++i) {
         u.pointPos[i] = glm::vec4(R->points[i].position, std::max(R->points[i].range, 0.01f));
         u.pointColor[i] = glm::vec4(Lin(R->points[i].color) * R->points[i].intensity, 0);
@@ -1011,9 +1058,11 @@ void Renderer::EndScene() {
             R->water->Set("uDeep", Lin(w.deepColor));
             R->water->Set("uClarity", w.clarity);
             R->water->Set("uWaves", w.waveStrength);
+            R->water->Set("uOcean", w.ocean ? 1 : 0);
+            R->water->Set("uOceanP", glm::vec4(w.waveHeight, std::max(w.waveLength, 1.0f), w.level, std::min(cam.farClip * 0.95f, 2500.0f)));
             InstanceData id;
             Mesh::UploadInstances(&id, 1);
-            R->planeMesh->DrawInstanced(1);
+            (w.ocean ? R->oceanMesh.get() : R->planeMesh)->DrawInstanced(1);
         }
         glEnable(GL_CULL_FACE);
     }
@@ -1105,6 +1154,35 @@ void Renderer::EndScene() {
     }
     glDisable(GL_BLEND);
     glDisable(GL_DEPTH_TEST);
+
+    // ---- 5b. Volumetric light scattering (ray-marched through the shadow map) --
+    float volStrength = std::max(env.volumetric, env.godRays * 0.5f);
+    bool volumetric = set.volumetricFog && volStrength > 0.0f && doShadows && !cam.orthographic;
+    if (volumetric) {
+        PassBegin(GP_Effects);
+        if (!needDepth) {
+            glBindFramebuffer(GL_READ_FRAMEBUFFER, R->hdr->Fbo());
+            glBindFramebuffer(GL_DRAW_FRAMEBUFFER, R->depthCopy->Fbo());
+            glBlitFramebuffer(0, 0, R->inW, R->inH, 0, 0, R->inW, R->inH, GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT, GL_NEAREST);
+        }
+        R->volRT->Resize(std::max(1, R->inW / 2), std::max(1, R->inH / 2));
+        R->volRT->Bind();
+        R->volumetric->Bind();
+        glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, R->depthCopy->Depth());
+        glActiveTexture(GL_TEXTURE5); glBindTexture(GL_TEXTURE_2D, R->shadow->DepthTexture());
+        R->volumetric->Set("uStrength", volStrength);
+        R->volumetric->Set("uFrame", taa ? (float)(R->frameIndex % 64) : 0.0f);
+        R->volumetric->Set("uSteps", set.preset == 3 ? 32 : 20);
+        DrawFullscreen();
+        R->hdr->Bind();
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_ONE, GL_ONE);
+        R->addTex->Bind();
+        glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, R->volRT->Color());
+        R->addTex->Set("uSrc", 0);
+        DrawFullscreen();
+        glDisable(GL_BLEND);
+    }
 
     // ---- 6. Post processing ---------------------------------------------------
     uint32_t sceneTex = R->hdr->Color();
@@ -1268,7 +1346,7 @@ void Renderer::EndScene() {
         glDisable(GL_BLEND);
     }
     bool rays = false;
-    if (set.godRays && env.godRays > 0.0f && set.godRaysIntensity > 0.0f && env.drawSky && !cam.orthographic) {
+    if (!volumetric && set.godRays && env.godRays > 0.0f && set.godRaysIntensity > 0.0f && env.drawSky && !cam.orthographic) {
         glm::vec4 sp = u.viewProj * glm::vec4(cam.position - sunDir * 1000.0f, 1.0f);
         glm::vec3 camFwd = -glm::vec3(glm::inverse(cam.view)[2]);
         float facing = glm::dot(camFwd, -sunDir);
@@ -1309,6 +1387,7 @@ void Renderer::EndScene() {
     R->composite->Set("uGrain", styled ? set.filmGrain : 0.0f);
     R->composite->Set("uChroma", styled ? set.chromaticAberration : 0.0f);
     R->composite->Set("uTime", now);
+    R->composite->Set("uWater", Lin(env.underwaterColor));
     DrawFullscreen();
 
     // ---- 7. Final: FXAA + upscale into the caller's framebuffer ------------------

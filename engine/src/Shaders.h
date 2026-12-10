@@ -17,9 +17,12 @@ layout(std140) uniform Frame {
   vec4 uFogColor;     // w = wind strength
   vec4 uScreen;       // xy size, zw 1/size
   vec4 uShadowParams; // x atlas texel, y soft, z point count, w clouds
-  vec4 uPointPos[8];  // w = range
-  vec4 uPointColor[8];
+  vec4 uPointPos[16]; // w = range
+  vec4 uPointColor[16];
   vec4 uCascadeTexel;
+  vec4 uWindDir;      // xy direction, z strength, w time
+  vec4 uWeather;      // x wetness, y snow, z lightning, w night
+  vec4 uSkyParams;    // x cloud cover, y underwater, z rain
 };
 )";
 
@@ -117,7 +120,7 @@ vec3 Shade(vec3 world, vec3 N, vec3 albedo, float metallic, float rough, float a
     color += tc * uSunColor.rgb * (wrap * 0.35 + forward) * transl * mix(0.25, 1.0, sh);
   }
   int pc = int(uShadowParams.z);
-  for (int i = 0; i < 8; ++i) {
+  for (int i = 0; i < 16; ++i) {
     if (i >= pc) break;
     vec3 d = uPointPos[i].xyz - world;
     float dist = length(d);
@@ -198,7 +201,8 @@ void main() {
   float gust = sin(t * 0.6 + phase * 0.5) * 0.5 + 0.5;
   vec3 sway = vec3(sin(t * 1.3 + phase), 0.0, cos(t * 1.1 + phase * 1.3)) * sqrt(h) * 0.05 * (0.5 + gust);
   sway += vec3(sin(t * 6.0 + w.x * 2.1 + w.y), sin(t * 5.3 + w.z * 1.7), cos(t * 6.4 + w.z * 2.3)) * 0.025 * min(h, 1.0);
-  w.xyz += sway * uWind * uFogColor.w;
+  sway += vec3(uWindDir.x, 0.0, uWindDir.y) * sqrt(h) * 0.04 * (0.4 + gust);
+  w.xyz += sway * uWind * uWindDir.z;
 #endif
   vWorld = w.xyz;
   vNormal = normalize(transpose(inverse(mat3(iModel))) * n);
@@ -217,10 +221,14 @@ layout(location = 2) out vec4 GAlbedo;    // sqrt(albedo), a = metallic
 uniform sampler2D uAlbedo, uNormalMap, uORM, uMoss, uMossNormal;
 uniform vec4 uColor; uniform vec3 uEmissive;
 uniform float uMetallic, uRoughness, uNormalStrength, uAlphaCutoff, uMossAmount, uTranslucency, uTriScale;
-uniform int uHasNormal, uHasORM, uUnlit, uDoubleSided;
+uniform int uHasNormal, uHasORM, uUnlit, uDoubleSided, uNightGlow;
+vec3 Emission() { return uNightGlow == 1 ? uEmissive * smoothstep(0.15, 0.7, uWeather.w) : uEmissive; }
 #ifdef TERRAIN
 uniform sampler2D uLayerA[4];
 uniform sampler2D uLayerN[4];
+uniform float uSeaLevel;
+uniform float uSnowHeight;
+uniform vec4 uTerrainCut;
 #endif
 
 vec4 Tri(sampler2D tex, vec3 p, vec3 w) {
@@ -242,6 +250,11 @@ void main() {
   float rough = uRoughness, metal = uMetallic, ao = 1.0;
   vec3 tw = pow(abs(N), vec3(4.0)); tw /= max(tw.x + tw.y + tw.z, 1e-5);
 #ifdef TERRAIN
+  // seamless hand-over between the detailed chunks and the horizon mesh
+  if (uTerrainCut.y > 0.5) {
+    float dc = distance(vWorld.xz, uTerrainCut.xz);
+    if (uTerrainCut.y > 1.5 ? dc > uTerrainCut.w : dc < uTerrainCut.w) discard;
+  }
   // Splat by slope / height / noise: 0 grass, 1 dirt, 2 rock, 3 moss
   float slope = 1.0 - N.y;
   float n1 = FbmN(vWorld.xz * 0.045), n2 = FbmN(vWorld.xz * 0.12 + 17.0);
@@ -264,6 +277,31 @@ void main() {
   N = normalize(mix(Np, Nr, bw.z));
   rough = mix(0.95, 0.8, bw.z);
   base.rgb = ToLinear(base.rgb) * ToLinear(uColor.rgb);
+  {
+    // beaches: dry sand above the waterline, darker wet sand at it, muddy under water
+    float hs = vWorld.y - uSeaLevel + (FbmN(vWorld.xz * 0.08) - 0.5) * 0.9;
+    float sand = (1.0 - smoothstep(1.2, 2.6, hs)) * smoothstep(0.35, 0.05, slope + 0.05);
+    vec3 sandCol = ToLinear(vec3(0.78, 0.70, 0.52)) * mix(0.85, 1.05, FbmN(vWorld.xz * 0.6));
+    sandCol *= mix(0.55, 1.0, smoothstep(-0.1, 0.5, hs));
+    sandCol = mix(sandCol, ToLinear(vec3(0.33, 0.33, 0.24)), smoothstep(-0.4, -2.5, hs));
+    base.rgb = mix(base.rgb, sandCol, sand);
+    rough = mix(rough, mix(0.35, 0.9, smoothstep(-0.1, 0.6, hs)), sand);
+    // snow-capped peaks
+    if (uSnowHeight > 0.0) {
+      float sh = vWorld.y - uSnowHeight + (FbmN(vWorld.xz * 0.02) - 0.5) * 14.0;
+      float snowT = smoothstep(0.0, 6.0, sh) * smoothstep(0.75, 0.45, slope);
+      base.rgb = mix(base.rgb, vec3(0.86, 0.9, 0.95), snowT);
+      rough = mix(rough, 0.6, snowT);
+    }
+  }
+  if (uNormalStrength <= 0.0) {
+    // far field: forests seen from kilometres away are dark, bumpy canopy
+    float canopy = clamp(vUV.x * 1.25, 0.0, 1.0) * smoothstep(0.5, 0.9, N.y);
+    vec3 forestCol = vec3(0.018, 0.036, 0.014) * mix(0.7, 1.3, FbmN(vWorld.xz * 0.02));
+    base.rgb = mix(base.rgb, forestCol, canopy);
+    ao = mix(ao, 0.5, canopy);
+    N = normalize(N + vec3(FbmN(vWorld.xz * 0.08) - 0.5, 0.0, FbmN(vWorld.zx * 0.08) - 0.5) * canopy * 0.8);
+  }
 #else
   #ifdef TRIPLANAR
   vec3 tp = vWorld * uTriScale;
@@ -276,7 +314,7 @@ void main() {
   #ifdef ALPHA_TEST
   if (base.a < uAlphaCutoff) discard;
   #endif
-  if (uUnlit == 1) { FragColor = vec4(SafeColor(base.rgb + uEmissive), 1.0); GNormal = vec4(0.0); GAlbedo = vec4(0.0); return; }
+  if (uUnlit == 1) { FragColor = vec4(SafeColor(base.rgb + Emission()), 1.0); GNormal = vec4(0.0); GAlbedo = vec4(0.0); return; }
   if (uHasORM == 1) {
     #ifdef TRIPLANAR
     vec3 orm = Tri(uORM, tp, tw).rgb;
@@ -302,7 +340,18 @@ void main() {
     rough = mix(rough, 0.95, mossMask);
   }
 #endif
-  vec3 color = Shade(vWorld, N, base.rgb, metal, rough, ao, uTranslucency, vViewDepth) + uEmissive;
+  // weather: wet surfaces get darker and glossy, snow settles on top
+  if (uWeather.x > 0.0) {
+    float wet = uWeather.x * smoothstep(-0.2, 0.6, N.y) * (1.0 - metal);
+    base.rgb *= mix(1.0, 0.55, wet);
+    rough = mix(rough, 0.12, wet * 0.85);
+  }
+  if (uWeather.y > 0.0) {
+    float snowMask = smoothstep(0.35, 0.8, N.y + (FbmN(vWorld.xz * 1.3) - 0.5) * 0.4) * uWeather.y;
+    base.rgb = mix(base.rgb, vec3(0.92, 0.95, 1.0), snowMask);
+    rough = mix(rough, 0.7, snowMask);
+  }
+  vec3 color = Shade(vWorld, N, base.rgb, metal, rough, ao, uTranslucency, vViewDepth) + Emission();
   color = ApplyFog(color, vWorld);
   FragColor = vec4(SafeColor(color), 1.0);
   GNormal = vec4(N * 0.5 + 0.5, clamp(rough, 0.02, 1.0));
@@ -362,13 +411,29 @@ void main() {
   vec3 c = SkyColor(dir);
   vec3 L = normalize(-uSunDir.xyz);
   float sun = max(dot(dir, L), 0.0);
-  c += uSunColor.rgb * (pow(sun, 1200.0) * 40.0 + pow(sun, 16.0) * 0.25 + pow(sun, 3.0) * 0.05);
-  if (uShadowParams.w > 0.5 && dir.y > 0.0) {
-    vec2 uv = dir.xz / (dir.y + 0.12) * 0.6 + uCamPos.w * 0.004;
-    float cl = smoothstep(0.45, 0.85, FbmN(uv * 1.5) * 0.7 + FbmN(uv * 5.0) * 0.3);
-    vec3 cloudCol = mix(uSkyHorizon.rgb * 1.1, uSunColor.rgb * 0.9 + uSkyTop.rgb * 0.3, 0.5 + 0.5 * pow(sun, 4.0));
-    c = mix(c, cloudCol, cl * smoothstep(0.0, 0.25, dir.y) * 0.85);
+  float night = uWeather.w;
+  float cover = uShadowParams.w;
+  // stars + moon at night (the "sun" light is the moon then)
+  if (night > 0.01 && dir.y > 0.0) {
+    vec3 sd = dir * 300.0;
+    vec3 cell = floor(sd);
+    float h = Hash12(cell.xy + cell.z * 17.13);
+    float star = step(0.9965, h) * smoothstep(0.5, 0.0, length(fract(sd) - 0.5));
+    float tw = 0.7 + 0.3 * sin(uCamPos.w * 3.0 + h * 50.0);
+    c += vec3(0.9, 0.95, 1.0) * star * tw * night * (1.0 - cover) * smoothstep(0.0, 0.2, dir.y) * 2.0;
+    c += vec3(0.85, 0.9, 1.0) * smoothstep(0.9993, 0.9996, sun) * 3.0 * night;   // moon disc
+    c += vec3(0.3, 0.35, 0.5) * pow(sun, 60.0) * 0.4 * night;
   }
+  c += uSunColor.rgb * (pow(sun, 1200.0) * 40.0 + pow(sun, 16.0) * 0.25 + pow(sun, 3.0) * 0.05) * (1.0 - night) * (1.0 - cover * 0.8);
+  if (cover > 0.0 && dir.y > 0.0) {
+    vec2 uv = dir.xz / (dir.y + 0.12) * 0.6 + uWindDir.xy * uCamPos.w * 0.004 * (1.0 + uWindDir.z);
+    float thr = mix(0.78, 0.08, cover);
+    float cl = smoothstep(thr, thr + 0.35, FbmN(uv * 1.5) * 0.7 + FbmN(uv * 5.0) * 0.3);
+    vec3 cloudCol = mix(uSkyHorizon.rgb * 1.1, uSunColor.rgb * 0.9 + uSkyTop.rgb * 0.3, 0.5 + 0.5 * pow(sun, 4.0));
+    cloudCol = mix(cloudCol, cloudCol * 0.45 + uSkyHorizon.rgb * 0.15, smoothstep(0.6, 1.0, cover));   // rain clouds are dark
+    c = mix(c, cloudCol, cl * smoothstep(0.0, 0.25, dir.y) * 0.9);
+  }
+  c += vec3(0.6, 0.65, 0.9) * uWeather.z * 0.8;   // lightning
   FragColor = vec4(SafeColor(c), 1.0);
 }
 )";
@@ -414,7 +479,7 @@ void main() {
   float tm = uCamPos.w;
   float wave = sin(tm * 1.7 + dot(pos, vec2(0.13, 0.09))) * 0.5 + 0.5;
   float gust = VNoise(pos * 0.05 + tm * 0.15);
-  vec2 wind = normalize(vec2(1.0, 0.35)) * (wave * 0.6 + gust * 0.9) * uFogColor.w;
+  vec2 wind = uWindDir.xy * (wave * 0.6 + gust * 0.9) * uWindDir.z;
   vec2 bend = (dir * (0.25 + h.x * 0.3) + wind * 0.55) * t * t * H;
   // pushed aside by characters / objects
   float flatten = 0.0;
@@ -450,7 +515,9 @@ void main() {
   vec3 col = mix(uColorBase, uColorTip, vT) * mix(0.75, 1.2, vVar.y);
   col = mix(col, col * vec3(1.15, 1.05, 0.6), smoothstep(0.6, 1.0, vVar.x) * 0.5);   // dry tips
   float ao = mix(0.3, 1.0, vT);
-  vec3 c = Shade(vWorld, N, col, 0.0, 0.7, ao, uGrassTransl, vViewDepth);
+  col = mix(col, vec3(0.9, 0.93, 0.97), uWeather.y * smoothstep(0.3, 1.0, vT));
+  col *= mix(1.0, 0.7, uWeather.x);
+  vec3 c = Shade(vWorld, N, col, 0.0, mix(0.7, 0.3, uWeather.x), ao, uGrassTransl, vViewDepth);
   FragColor = vec4(SafeColor(ApplyFog(c, vWorld)), 1.0);
   GNormal = vec4(N * 0.5 + 0.5, 0.7);
   GAlbedo = vec4(sqrt(clamp(col * ao, 0.0, 1.0)), 0.0);
@@ -458,16 +525,51 @@ void main() {
 )";
 
 // ----------------------------------------------------------------- water ----
+// Ocean waves: identical to OceanHeight() on the CPU (World.cpp) so swimming and buoyancy match.
+static const char* kOceanCommon = R"(
+float OceanH(vec2 p, float t, float H, float L, vec2 wind, out vec2 grad) {
+  const float ang[4] = float[](0.0, 0.55, -0.6, 1.15);
+  const float lf[4] = float[](1.0, 0.62, 0.41, 0.27);
+  const float af[4] = float[](0.5, 0.27, 0.15, 0.08);
+  float h = 0.0; grad = vec2(0.0);
+  for (int i = 0; i < 4; ++i) {
+    float c = cos(ang[i]), s = sin(ang[i]);
+    vec2 d = vec2(wind.x * c - wind.y * s, wind.x * s + wind.y * c);
+    float k = 6.2831853 / (L * lf[i]);
+    float w = sqrt(9.81 * k);
+    float ph = k * dot(d, p) - w * t + float(i) * 1.7;
+    float A = H * af[i];
+    h += A * sin(ph);
+    grad += A * cos(ph) * k * d;
+  }
+  return h;
+}
+)";
 static const char* kWaterVS = R"(
 layout(location=0) in vec3 aPos;
 uniform mat4 uModel;
-out vec3 vWorld;
-void main() { vec4 w = uModel * vec4(aPos, 1.0); vWorld = w.xyz; gl_Position = uViewProj * w; }
+uniform int uOcean; uniform vec4 uOceanP;   // x height, y length, z level, w radius
+out vec3 vWorld; out float vWaveH;
+void main() {
+  vec4 w = uModel * vec4(aPos, 1.0);
+  vWaveH = 0.0;
+  if (uOcean == 1) {
+    vec2 l = aPos.xz * 2.0;                                  // -1..1, denser toward the camera
+    vec2 g = sign(l) * pow(abs(l), vec2(2.4)) * uOceanP.w;
+    vec2 p = floor(uCamPos.xz / 2.0) * 2.0 + g;
+    vec2 grad;
+    vWaveH = OceanH(p, uCamPos.w, uOceanP.x, uOceanP.y, uWindDir.xy, grad);
+    w = vec4(p.x, uOceanP.z + vWaveH, p.y, 1.0);
+  }
+  vWorld = w.xyz;
+  gl_Position = uViewProj * w;
+}
 )";
 static const char* kWaterFS = R"(
-in vec3 vWorld; out vec4 FragColor;
+in vec3 vWorld; in float vWaveH; out vec4 FragColor;
 uniform sampler2D uSceneColor, uSceneDepth;
 uniform vec3 uShallow, uDeep; uniform float uClarity, uWaves; uniform int uSSR;
+uniform int uOcean; uniform vec4 uOceanP;
 float LinearDepth(float d) { return uProj[3][2] / ((d * 2.0 - 1.0) + uProj[2][2]); }
 vec3 WaveNormal(vec2 p, float t) {
   vec2 g = vec2(0.0);
@@ -484,7 +586,16 @@ vec3 WaveNormal(vec2 p, float t) {
 void main() {
   float t = uCamPos.w;
   vec3 N = WaveNormal(vWorld.xz, t);
+  float foam = 0.0;
+  if (uOcean == 1) {
+    vec2 grad;
+    OceanH(vWorld.xz, t, uOceanP.x, uOceanP.y, uWindDir.xy, grad);
+    vec3 big = normalize(vec3(-grad.x, 1.0, -grad.y));
+    N = normalize(big + vec3(N.x, 0.0, N.z) * 0.6);
+    foam = smoothstep(uOceanP.x * 0.35, uOceanP.x * 0.75, vWaveH) * smoothstep(0.35, 0.75, FbmN(vWorld.xz * 0.35 + t * 0.2));
+  }
   vec3 V = normalize(uCamPos.xyz - vWorld);
+  if (!gl_FrontFacing) N = -N;
   vec2 uv = gl_FragCoord.xy * uScreen.zw;
   float fragLin = LinearDepth(gl_FragCoord.z);
   float sceneLin = LinearDepth(texture(uSceneDepth, uv).r);
@@ -523,6 +634,9 @@ void main() {
   float spec = D_GGX(max(dot(N, H), 0.0), 0.02) * 0.25 * ShadowFactor(vWorld, vec3(0,1,0), -(uView * vec4(vWorld,1)).z);
   vec3 col = mix(water, refl, fres) + uSunColor.rgb * spec;
   col = mix(col, vec3(0.75), (1.0 - smoothstep(0.0, 0.12, depth)) * 0.25);   // soft shoreline
+  col = mix(col, (uSunColor.rgb * 0.5 + uAmbient.rgb) * 0.9, foam * 0.7);             // wave crests
+  // rain drops on the surface
+  if (uSkyParams.z > 0.0) col += vec3(0.05) * uSkyParams.z * step(0.985, Hash12(floor(vWorld.xz * 6.0) + floor(t * 6.0)));
   FragColor = vec4(SafeColor(ApplyFog(col, vWorld)), 1.0);
 }
 )";
@@ -697,6 +811,7 @@ static const char* kCompositeFS = R"(
 in vec2 vUV; out vec4 FragColor;
 uniform sampler2D uHdr, uBloom, uRays;
 uniform float uBloomStr, uExposure, uContrast, uSaturation, uTemperature, uVignette, uGrain, uChroma, uTime;
+uniform vec3 uWater;
 uniform int uTonemap, uHasBloom, uHasRays;
 vec3 ACES(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
 vec3 SoftTone(vec3 x) { x = max(x, 0.0); vec3 y = x / (1.0 + x * 0.9); return pow(y, vec3(0.95)); }
@@ -709,6 +824,10 @@ void main() {
   }
   if (uHasBloom == 1) c += SafeColor(texture(uBloom, vUV).rgb) * uBloomStr;
   if (uHasRays == 1) c += SafeColor(texture(uRays, vUV).rgb);
+  if (uSkyParams.y > 0.5) {   // under water: absorb red, tint, darken
+    float lum = dot(c, vec3(0.3, 0.5, 0.2));
+    c = mix(c * vec3(0.35, 0.7, 0.85), uWater * (0.3 + lum), 0.55) + uWater * 0.08;
+  }
   c *= uExposure;
   if (uTonemap == 1) c = ACES(c);
   else if (uTonemap == 2) c = SoftTone(c);
@@ -801,9 +920,10 @@ void main() {
     vec2 suv = c.xy / c.w * 0.5 + 0.5;
     float sz = ViewPos(suv).z;
     float range = smoothstep(0.0, 1.0, uRadius / max(abs(P.z - sz), 1e-3));
-    occ += (sz >= s.z + 0.03 ? 1.0 : 0.0) * range;
+    occ += (sz >= s.z + 0.03 - P.z * 0.0025 ? 1.0 : 0.0) * range;   // bias grows with distance (depth precision)
   }
   float ao = clamp(1.0 - occ / float(S) * uIntensity, 0.0, 1.0);
+  ao = mix(ao, 1.0, smoothstep(70.0, 150.0, -P.z));   // far away the depth buffer is too coarse for AO
   if (!(ao >= 0.0 && ao <= 1.0)) ao = 1.0;
   FragColor = vec4(ao, ao, ao, 1.0);
 }
@@ -1126,6 +1246,41 @@ void main() {
   FragColor = vec4(col, 1.0);
 }
 )";
+// Ray-marched light scattering through the shadow map: real sun shafts through trees and fog.
+static const char* kVolumetricFS = R"(
+in vec2 vUV; out vec4 FragColor;
+uniform sampler2D uDepth; uniform float uStrength, uFrame; uniform int uSteps;
+void main() {
+  gSoft = 0.0;
+  float d = texture(uDepth, vUV).r;
+  vec3 P = WorldPos(vUV, min(d, 0.99999));
+  vec3 ro = uCamPos.xyz, rd = P - ro;
+  float dist = length(rd);
+  rd /= max(dist, 1e-4);
+  if (d >= 1.0) dist = 150.0;
+  dist = min(dist, 150.0);
+  vec3 L = normalize(-uSunDir.xyz);
+  const float g = 0.55;
+  float cosT = dot(rd, L);
+  float phase = (1.0 - g * g) / (12.566 * pow(1.0 + g * g - 2.0 * g * cosT, 1.5));
+  float jitter = IGN(gl_FragCoord.xy + uFrame * 5.3);
+  float stepLen = dist / float(uSteps);
+  vec3 fwd = -vec3(uView[0][2], uView[1][2], uView[2][2]);
+  float scatter = 0.0, trans = 1.0;
+  for (int i = 0; i < 48; ++i) {
+    if (i >= uSteps) break;
+    float t = (float(i) + jitter) * stepLen;
+    vec3 q = ro + rd * t;
+    float hf = uAmbient.w > 0.0 ? exp(-uAmbient.w * max(q.y, 0.0)) : 1.0;
+    float dens = (uSkyHorizon.w * 0.6 + 0.004) * hf * (0.6 + 0.4 * VNoise(q.xz * 0.08 + uCamPos.w * 0.03));
+    float vis = ShadowFactor(q, vec3(0.0), t * dot(rd, fwd));
+    scatter += trans * dens * vis * stepLen;
+    trans *= exp(-dens * stepLen * 0.3);
+  }
+  vec3 inscatter = uSunColor.rgb * phase * scatter * uStrength * 4.0 + uAmbient.rgb * scatter * uStrength * 0.12;
+  FragColor = vec4(SafeColor(inscatter), 1.0);
+}
+)";
 static const char* kCopyFS = R"(
 in vec2 vUV; out vec4 FragColor; uniform sampler2D uSrc;
 void main() { FragColor = texture(uSrc, vUV); }
@@ -1139,13 +1294,25 @@ layout(location=0) in vec2 aCorner;
 layout(location=1) in vec4 iPosSize;
 layout(location=2) in vec4 iColor;
 layout(location=3) in float iRot;
+layout(location=4) in vec4 iVel;
 out vec2 vUV; out vec4 vColor; out vec3 vWorld;
 void main() {
   vec3 right = vec3(uView[0][0], uView[1][0], uView[2][0]);
   vec3 up = vec3(uView[0][1], uView[1][1], uView[2][1]);
-  float c = cos(iRot), s = sin(iRot);
-  vec2 k = vec2(aCorner.x * c - aCorner.y * s, aCorner.x * s + aCorner.y * c);
-  vec3 w = iPosSize.xyz + (right * k.x + up * k.y) * iPosSize.w;
+  vec3 w;
+  if (iVel.w > 0.0 && dot(iVel.xyz, iVel.xyz) > 0.01) {
+    // streak: long axis along the motion as seen from the camera (rain, sparks)
+    vec3 v = iVel.xyz;
+    vec3 toCam = normalize(uCamPos.xyz - iPosSize.xyz);
+    vec3 along = normalize(v - toCam * dot(v, toCam) + vec3(1e-5));
+    vec3 side = normalize(cross(along, toCam));
+    float len = iPosSize.w * (1.0 + iVel.w * length(v) * 1.5);
+    w = iPosSize.xyz + side * aCorner.x * iPosSize.w + along * aCorner.y * len;
+  } else {
+    float c = cos(iRot), s = sin(iRot);
+    vec2 k = vec2(aCorner.x * c - aCorner.y * s, aCorner.x * s + aCorner.y * c);
+    w = iPosSize.xyz + (right * k.x + up * k.y) * iPosSize.w;
+  }
   vUV = aCorner + 0.5; vColor = iColor; vWorld = w;
   gl_Position = uViewProj * vec4(w, 1.0);
 }

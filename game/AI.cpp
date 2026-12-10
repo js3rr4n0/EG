@@ -1,0 +1,431 @@
+// Characters controlled by the game: animals, enemies, turrets, people to talk to, pedestrians.
+#include "Common.h"
+
+using namespace ember;
+using namespace ember::game;
+
+namespace {
+float Rand(uint32_t& rng) { rng = noise::Hash(rng + 0x9e3779b9u); return noise::Rand01(rng); }
+
+// Steering for ground characters without a navmesh: go toward a point, slide around obstacles.
+glm::vec3 Steer(Scene& w, Entity self, const glm::vec3& from, const glm::vec3& to, float probe) {
+    glm::vec3 d = to - from;
+    d.y = 0.0f;
+    if (glm::length(d) < 1e-3f) return glm::vec3(0.0f);
+    d = glm::normalize(d);
+    Scene::RayHit hit;
+    glm::vec3 eye = from + glm::vec3(0, 0.6f, 0);
+    if (!w.Raycast(eye, d, probe, hit, self) || hit.terrain || (hit.entity.Valid() && hit.entity.Has<RigidBodyComponent>() &&
+                                                               hit.entity.Get<RigidBodyComponent>().type == BodyType::Dynamic))
+        return d;
+    // try 45 / 90 degrees left and right
+    for (float a : {45.0f, -45.0f, 90.0f, -90.0f, 135.0f, -135.0f}) {
+        glm::vec3 alt = glm::rotate(glm::quat(glm::radians(glm::vec3(0, a, 0))), d);
+        if (!w.Raycast(eye, alt, probe, hit, self)) return alt;
+    }
+    return -d;
+}
+
+bool CanSee(Scene& w, Entity self, Entity target, float range) {
+    glm::vec3 a = self.Transform().position + glm::vec3(0, 1.2f, 0), b = target.Transform().position + glm::vec3(0, 1.0f, 0);
+    float d = glm::distance(a, b);
+    if (d > range) return false;
+    Scene::RayHit hit;
+    if (!w.Raycast(a, b - a, d, hit, self)) return true;
+    return hit.entity == target;
+}
+
+// Objects face -Z; imported models that face +Z are turned by the renderer (MeshRenderer::front).
+float FacingFor(Entity, const glm::vec3& dir) { return YawOf(dir); }
+} // namespace
+
+// ================================================================ wanderer ===
+class Wanderer : public Script {
+public:
+    glm::vec3 home{0.0f}, goal{0.0f};
+    float wait = 0.0f, facing = 0.0f;
+    uint32_t rng = 1;
+    void OnCreate() override { home = goal = Transform().position; rng = (uint32_t)entity.ID() | 1u; facing = Transform().rotation.y; }
+    void OnUpdate(float dt) override {
+        auto& t = Transform();
+        glm::vec3 to = goal - t.position;
+        to.y = 0.0f;
+        if (glm::length(to) < 0.4f || wait > 0.0f) {
+            PlayAnim(entity, {PS("animIdle").c_str(), "Idle", "Survey"});
+            wait -= dt;
+            if (wait <= 0.0f && glm::length(to) < 0.4f) {
+                wait = 1.5f + Rand(rng) * P("pause");
+                float a = Rand(rng) * 6.2831f, r = Rand(rng) * P("radius");
+                goal = home + glm::vec3(std::cos(a) * r, 0.0f, std::sin(a) * r);
+            }
+        } else {
+            glm::vec3 d = glm::normalize(to);
+            facing += Wrap180(FacingFor(entity, d) - facing) * std::min(1.0f, 5.0f * dt);
+            t.position += d * P("speed") * dt;
+            PlayAnim(entity, {PS("animWalk").c_str(), "Walk"});
+        }
+        t.rotation.y = facing;
+        float ground;
+        if (World().TerrainHeight(t.position.x, t.position.z, ground)) t.position.y = ground;
+    }
+};
+EMBER_BEHAVIOUR(Wanderer,
+    BehaviourInfo("Wandering animal", "Characters", "Walks around its starting point, stops, looks around. For animals and ambient life.", "paw")
+        .Float("radius", "Wander radius", 12.0f, 1.0f, 100.0f)
+        .Float("speed", "Speed", 1.4f, 0.1f, 10.0f)
+        .Float("pause", "Pause time", 4.0f, 0.0f, 30.0f)
+        .Text("animWalk", "Walk animation", "Walk")
+        .Text("animIdle", "Idle animation", "Survey"))
+
+// =================================================================== enemy ===
+// Patrols / wanders, chases the player on sight and attacks up close.
+class Enemy : public Script {
+public:
+    glm::vec3 home{0.0f}, goal{0.0f};
+    float facing = 0.0f, attackTimer = 0.0f, wait = 0.0f, lostTimer = 0.0f, strike = 0.0f;
+    bool chasing = false;
+    uint32_t rng = 1;
+    void OnCreate() override { home = goal = Transform().position; rng = (uint32_t)entity.ID() | 1u; facing = Transform().rotation.y; }
+    void OnUpdate(float dt) override {
+        Scene& w = World();
+        auto& tf = Transform();
+        auto* rb = TryGet<RigidBodyComponent>();
+        Entity p = w.Player();
+        if (auto* h = TryGet<HealthComponent>(); h && h->dead) return;
+        bool sees = p && CanSee(w, entity, p, P("sightRange"));
+        if (sees) { chasing = true; lostTimer = 4.0f; }
+        else if (chasing && (lostTimer -= dt) <= 0.0f) { chasing = false; goal = home; }
+        glm::vec3 target = goal;
+        float speed = P("walkSpeed");
+        attackTimer -= dt;
+        strike -= dt;
+        if (chasing && p) {
+            target = p.Transform().position;
+            speed = P("chaseSpeed");
+            float d = glm::distance(tf.position, target);
+            if (d < P("attackRange")) {
+                speed = 0.0f;
+                if (attackTimer <= 0.0f) {
+                    attackTimer = P("attackCooldown");
+                    strike = 0.5f;
+                    w.Damage(p, P("damage"), tf.position);
+                    if (!PS("attackSound").empty()) Audio::Play(PS("attackSound"), 0.6f);
+                }
+            }
+        } else {
+            glm::vec3 to = goal - tf.position; to.y = 0.0f;
+            if (glm::length(to) < 0.6f) {
+                speed = 0.0f;
+                wait -= dt;
+                if (wait <= 0.0f) {
+                    wait = 1.0f + Rand(rng) * 3.0f;
+                    float a = Rand(rng) * 6.2831f, r = Rand(rng) * P("patrolRadius");
+                    goal = home + glm::vec3(std::cos(a) * r, 0.0f, std::sin(a) * r);
+                }
+            }
+        }
+        glm::vec3 dir = speed > 0.0f ? Steer(w, entity, tf.position, target, 1.2f) : glm::vec3(0.0f);
+        if (chasing && p && speed == 0.0f) { dir = p.Transform().position - tf.position; dir.y = 0.0f; }
+        if (glm::length(dir) > 1e-3f) facing += Wrap180(FacingFor(entity, glm::normalize(dir)) - facing) * std::min(1.0f, 8.0f * dt);
+        tf.rotation.y = facing;
+        glm::vec3 v = (speed > 0.0f ? glm::normalize(dir + glm::vec3(1e-5f)) : glm::vec3(0.0f)) * speed;
+        if (rb) { rb->velocity.x = v.x; rb->velocity.z = v.z; }
+        else {
+            tf.position += v * dt;
+            float g;
+            if (w.TerrainHeight(tf.position.x, tf.position.z, g)) tf.position.y = g;
+        }
+        if (strike > 0.0f) PlayAnim(entity, {"Attack", "Strike", "Punch"}, 1.0f, false);
+        else if (speed > P("walkSpeed") * 1.2f) PlayAnim(entity, {"Run", "Walk"});
+        else if (speed > 0.0f) PlayAnim(entity, {"Walk", "Run"});
+        else PlayAnim(entity, {"Idle", "Survey"});
+        if (auto* mr = TryGet<MeshRendererComponent>()) {   // red flash when hit
+            auto* h = TryGet<HealthComponent>();
+            float f = h ? h->hitFlash : 0.0f;
+            mr->emissive = glm::vec3(f > 0.0f ? 3.0f : 0.0f, 0.0f, 0.0f) * (f / 0.25f);
+        }
+    }
+};
+EMBER_BEHAVIOUR(Enemy,
+    BehaviourInfo("Enemy (chaser)", "Characters",
+                  "Patrols around its spot, chases the player when it sees them and attacks up close. Has health: "
+                  "defeat it with a weapon, a car or anything that does damage.", "enemy")
+        .Float("walkSpeed", "Patrol speed", 1.5f, 0.0f, 10.0f)
+        .Float("chaseSpeed", "Chase speed", 4.0f, 0.0f, 20.0f)
+        .Float("sightRange", "Sight range", 15.0f, 1.0f, 100.0f)
+        .Float("patrolRadius", "Patrol radius", 6.0f, 0.0f, 100.0f)
+        .Float("attackRange", "Attack range", 1.6f, 0.3f, 10.0f)
+        .Float("damage", "Damage", 15.0f, 0.0f, 500.0f)
+        .Float("attackCooldown", "Seconds between attacks", 1.0f, 0.1f, 10.0f)
+        .Text("attackSound", "Attack sound", "sounds/land.wav", "", ParamType::Sound)
+        .Setup([](Entity e) {
+            e.Get<TagComponent>().tag = "Enemy";
+            SetupCharacter(e);
+            auto& h = e.GetOrAdd<HealthComponent>();
+            h.maxHp = h.hp = 60.0f; h.scoreOnDeath = 10; h.invulnerableTime = 0.15f;
+            if (e.Has<MeshRendererComponent>()) e.GetOrAdd<AnimatorComponent>();
+        }))
+
+// ================================================================== turret ===
+class Turret : public Script {
+public:
+    float timer = 0.0f, yaw = 0.0f;
+    void OnCreate() override { yaw = Transform().rotation.y; timer = P("fireRate"); }
+    void OnUpdate(float dt) override {
+        Scene& w = World();
+        Entity p = w.Player();
+        if (!p) return;
+        if (auto* h = TryGet<HealthComponent>(); h && h->dead) return;
+        glm::vec3 from = Transform().position + glm::vec3(0, P("muzzleHeight"), 0);
+        glm::vec3 to = p.Transform().position + glm::vec3(0, 1.0f, 0);
+        if (!CanSee(w, entity, p, P("range"))) return;
+        glm::vec3 d = to - from;
+        if (PB("rotate")) { yaw += Wrap180(YawOf(d) - yaw) * std::min(1.0f, 6.0f * dt); Transform().rotation.y = yaw; }
+        timer -= dt;
+        if (timer > 0.0f) return;
+        timer = P("fireRate");
+        // projectile
+        Entity b = w.CreateEntity("Enemy shot");
+        b.Transform().position = from + glm::normalize(d) * 0.8f;
+        b.Transform().scale = glm::vec3(P("size"));
+        auto& mr = b.Add<MeshRendererComponent>();
+        mr.mesh = "Sphere"; mr.color = PC("color"); mr.emissive = glm::vec3(PC("color")) * 4.0f; mr.unlit = true; mr.castShadows = false;
+        auto& rb = b.Add<RigidBodyComponent>();
+        rb.gravityScale = 0.0f; rb.buoyancy = 0.0f; rb.velocity = glm::normalize(d) * P("projectileSpeed");
+        b.Add<SphereColliderComponent>().isTrigger = true;
+        auto& sc = b.Add<ScriptComponent>();
+        auto& sl = sc.Add("Projectile");
+        sl.params.num["damage"] = P("damage");
+        sl.params.num["fromEnemy"] = 1.0f;
+        sl.params.num["life"] = P("range") / std::max(P("projectileSpeed"), 1.0f) + 0.5f;
+        if (!PS("sound").empty()) Audio::Play(PS("sound"), 0.4f);
+    }
+};
+EMBER_BEHAVIOUR(Turret,
+    BehaviourInfo("Turret / shooter", "Characters", "Turns toward the player and shoots glowing projectiles when it has line of sight.", "turret")
+        .Float("range", "Range", 25.0f, 2.0f, 200.0f)
+        .Float("fireRate", "Seconds between shots", 1.2f, 0.05f, 10.0f)
+        .Float("damage", "Damage", 10.0f, 0.0f, 500.0f)
+        .Float("projectileSpeed", "Projectile speed", 18.0f, 1.0f, 200.0f)
+        .Float("size", "Projectile size", 0.25f, 0.05f, 2.0f)
+        .Color("color", "Projectile colour", {1.0f, 0.35f, 0.15f, 1.0f})
+        .Float("muzzleHeight", "Muzzle height", 1.2f, 0.0f, 10.0f)
+        .Bool("rotate", "Turns toward the player", true)
+        .Text("sound", "Shot sound", "sounds/jump.wav", "", ParamType::Sound)
+        .Setup([](Entity e) {
+            e.Get<TagComponent>().tag = "Enemy";
+            if (!e.Has<BoxColliderComponent>()) e.Add<BoxColliderComponent>();
+            auto& h = e.GetOrAdd<HealthComponent>();
+            h.maxHp = h.hp = 80.0f; h.scoreOnDeath = 25;
+        }))
+
+// ===================================================================== NPC ===
+class NPC : public Script {
+public:
+    float facing = 0.0f;
+    void OnCreate() override { facing = Transform().rotation.y; }
+    void OnUpdate(float dt) override {
+        Scene& w = World();
+        Entity p = w.Player();
+        if (!p) return;
+        glm::vec3 d = p.Transform().position - Transform().position;
+        d.y = 0.0f;
+        float dist = glm::length(d);
+        if (dist < P("radius") * 2.0f && dist > 0.1f && PB("lookAtPlayer")) {
+            facing += Wrap180(FacingFor(entity, d / dist) - facing) * std::min(1.0f, 4.0f * dt);
+            Transform().rotation.y = facing;
+        }
+        PlayAnim(entity, {"Idle", "Survey"});
+        if (dist > P("radius") || w.InDialog() || Blocked(w)) return;
+        w.hudPrompt = "E   Talk to " + PS("name");
+        if (!Input::KeyPressed(Key::E)) return;
+        std::vector<std::string> lines;
+        std::string all = PS("lines"), cur;
+        for (char c : all) { if (c == '|') { if (!cur.empty()) lines.push_back(cur); cur.clear(); } else cur += c; }
+        if (!cur.empty()) lines.push_back(cur);
+        w.StartDialog(PS("name"), lines);
+        if (!PS("givesItem").empty() && !w.HasItem(PS("givesItem"))) w.GiveItem(PS("givesItem"));
+        w.NotifyRules(entity, RuleTrigger::PlayerInteracts, p);
+    }
+};
+EMBER_BEHAVIOUR(NPC,
+    BehaviourInfo("Person to talk to", "Characters",
+                  "Shows a dialogue when the player presses E nearby. Separate lines with | . Can give an item (a key, a quest object).", "talk")
+        .Text("name", "Name", "Villager")
+        .Text("lines", "Dialogue", "Hello, traveller!|The temple is to the north.|Be careful in the jungle.", "Each | starts a new box")
+        .Float("radius", "Talk distance", 2.5f, 0.5f, 10.0f)
+        .Bool("lookAtPlayer", "Looks at the player", true)
+        .Text("givesItem", "Gives item", "", "Optional")
+        .Setup([](Entity e) {
+            if (!e.Has<BoxColliderComponent>()) { auto& b = e.Add<BoxColliderComponent>(); b.halfExtents = {0.3f, 0.9f, 0.3f}; b.offset = {0, 0.9f, 0}; }
+            if (e.Has<MeshRendererComponent>()) e.GetOrAdd<AnimatorComponent>();
+        }))
+
+// =============================================================== pedestrian ===
+// City / village life: walks between random points, runs away from danger (fast cars, shooting).
+class Pedestrian : public Script {
+public:
+    glm::vec3 home{0.0f}, goal{0.0f};
+    float facing = 0.0f, fear = 0.0f, wait = 0.0f;
+    uint32_t rng = 1;
+    void OnCreate() override { home = goal = Transform().position; rng = (uint32_t)entity.ID() | 1u; facing = Transform().rotation.y; }
+    void OnUpdate(float dt) override {
+        Scene& w = World();
+        auto& tf = Transform();
+        auto* rb = TryGet<RigidBodyComponent>();
+        if (auto* h = TryGet<HealthComponent>(); h && h->dead) return;
+        Entity p = w.Player();
+        glm::vec3 away(0.0f);
+        if (p) {
+            glm::vec3 d = tf.position - p.Transform().position;
+            d.y = 0.0f;
+            float dist = glm::length(d);
+            auto* prb = p.TryGet<RigidBodyComponent>();
+            float pspeed = prb ? glm::length(glm::vec2(prb->velocity.x, prb->velocity.z)) : 0.0f;
+            bool danger = (dist < 9.0f && pspeed > 7.0f) || (dist < 15.0f && w.game.crosshair.size() && Input::MouseDown(Mouse::Left));
+            if (danger) { fear = 4.0f; if (dist > 0.01f) away = d / dist; }
+        }
+        fear -= dt;
+        float speed = 0.0f;
+        glm::vec3 dir(0.0f);
+        if (fear > 0.0f) {
+            if (glm::length(away) > 0.0f) goal = tf.position + away * 12.0f;
+            speed = P("runSpeed");
+        } else {
+            glm::vec3 to = goal - tf.position; to.y = 0.0f;
+            if (glm::length(to) < 0.6f) {
+                wait -= dt;
+                if (wait <= 0.0f) {
+                    wait = Rand(rng) * 4.0f;
+                    float a = Rand(rng) * 6.2831f, r = 3.0f + Rand(rng) * P("radius");
+                    goal = home + glm::vec3(std::cos(a) * r, 0.0f, std::sin(a) * r);
+                }
+            } else speed = P("walkSpeed");
+        }
+        if (speed > 0.0f) dir = Steer(w, entity, tf.position, goal, 1.5f);
+        if (glm::length(dir) > 1e-3f) facing += Wrap180(FacingFor(entity, dir) - facing) * std::min(1.0f, 7.0f * dt);
+        tf.rotation.y = facing;
+        if (rb) { rb->velocity.x = dir.x * speed; rb->velocity.z = dir.z * speed; }
+        if (speed > P("walkSpeed") * 1.2f) PlayAnim(entity, {"Run", "Walk"});
+        else if (speed > 0.0f) PlayAnim(entity, {"Walk"});
+        else PlayAnim(entity, {"Idle", "Survey"});
+    }
+};
+EMBER_BEHAVIOUR(Pedestrian,
+    BehaviourInfo("Pedestrian", "Characters",
+                  "Ambient people for towns and cities: stroll around, run away from speeding cars and gunfire.", "walk")
+        .Float("walkSpeed", "Walk speed", 1.3f, 0.2f, 5.0f)
+        .Float("runSpeed", "Run speed", 4.5f, 1.0f, 12.0f)
+        .Float("radius", "Wander radius", 20.0f, 2.0f, 200.0f)
+        .Setup([](Entity e) {
+            e.Get<TagComponent>().tag = "Pedestrian";
+            SetupCharacter(e);
+            auto& h = e.GetOrAdd<HealthComponent>();
+            h.maxHp = h.hp = 30.0f;
+            if (e.Has<MeshRendererComponent>()) e.GetOrAdd<AnimatorComponent>();
+        }))
+
+// ============================================================ route follower ===
+// Traffic, patrols, racing rivals, boats, tour buses: drives / walks through numbered waypoints
+// ("Route A 1", "Route A 2"...), slows down for whatever is in front and loops.
+class FollowRoute : public Script {
+public:
+    std::vector<Entity> points;
+    int next = 0, dirSign = 1;
+    float speed = 0.0f, facing = 0.0f, wait = 0.0f, rescan = 0.0f, honk = 0.0f;
+    void Collect() {
+        points.clear();
+        std::string prefix = PS("route");
+        if (prefix.empty()) return;
+        std::vector<std::pair<int, Entity>> found;
+        World().Each([&](Entity e) {
+            const std::string& n = e.Get<TagComponent>().name;
+            if (n.size() <= prefix.size() || n.compare(0, prefix.size(), prefix) != 0) return;
+            const char* rest = n.c_str() + prefix.size();
+            while (*rest == ' ' || *rest == '#' || *rest == '_') ++rest;
+            if (*rest < '0' || *rest > '9') return;
+            found.push_back({std::atoi(rest), e});
+        });
+        std::sort(found.begin(), found.end(), [](auto& a, auto& b) { return a.first < b.first; });
+        for (auto& f : found) points.push_back(f.second);
+    }
+    void OnCreate() override {
+        facing = Transform().rotation.y;
+        Collect();
+        // start toward the closest point ahead
+        float best = 1e9f;
+        for (size_t i = 0; i < points.size(); ++i) {
+            float d = glm::distance(points[i].Transform().position, Transform().position);
+            if (d < best) { best = d; next = (int)i; }
+        }
+        if (!points.empty() && best < 3.0f) next = (next + 1) % (int)points.size();
+    }
+    void OnUpdate(float dt) override {
+        Scene& w = World();
+        if (Blocked(w) && w.game.result != 0) return;
+        if ((rescan -= dt) <= 0.0f) { rescan = 2.0f; if (points.empty()) Collect(); }
+        if (points.empty()) return;
+        if (!points[next].Valid()) { Collect(); next = 0; return; }
+        auto& tf = Transform();
+        auto* rb = TryGet<RigidBodyComponent>();
+        glm::vec3 target = points[next].Transform().position;
+        glm::vec3 to = target - tf.position;
+        to.y = 0.0f;
+        float dist = glm::length(to);
+        if (wait > 0.0f) { wait -= dt; speed = 0.0f; }
+        else if (dist < P("reach")) {
+            wait = P("waitTime");
+            int n = (int)points.size();
+            if (PB("pingPong")) {
+                if (next + dirSign >= n || next + dirSign < 0) dirSign = -dirSign;
+                next += dirSign;
+            } else next = (next + 1) % n;
+        }
+        // look ahead for obstacles (player, pedestrians, other cars)
+        float want = wait > 0.0f ? 0.0f : P("speed");
+        glm::vec3 fwd = YawForward(facing);
+        if (PB("stopForObstacles") && want > 0.0f) {
+            Scene::RayHit hit;
+            float look = 3.0f + speed * 0.9f;
+            if (w.Raycast(tf.position + glm::vec3(0, 0.8f, 0) + fwd * 1.0f, fwd, look, hit, entity) && !hit.terrain && hit.entity.Valid() &&
+                (hit.entity.Has<RigidBodyComponent>() || hit.entity.Get<TagComponent>().tag == "Player")) {
+                want *= glm::clamp((hit.distance - 2.5f) / look, 0.0f, 1.0f);
+                if (want < 0.5f && (honk -= dt) <= 0.0f && PB("honk")) { Audio::Play("sounds/land.wav", 0.25f); honk = 3.0f; }
+            }
+        }
+        // slow for sharp turns
+        if (dist > 0.1f) {
+            float turnNeed = std::abs(Wrap180(YawOf(to / dist) - facing));
+            want *= glm::mix(1.0f, 0.35f, glm::clamp((turnNeed - 20.0f) / 70.0f, 0.0f, 1.0f));
+            facing += Wrap180(YawOf(to / dist) - facing) * std::min(1.0f, P("turnSpeed") / 45.0f * dt);
+        }
+        speed += (want - speed) * std::min(1.0f, P("acceleration") * dt / std::max(P("speed"), 0.1f));
+        fwd = YawForward(facing);
+        tf.rotation.y = facing;
+        if (rb && rb->type == BodyType::Dynamic) { rb->velocity.x = fwd.x * speed; rb->velocity.z = fwd.z * speed; }
+        else {
+            tf.position += fwd * speed * dt;
+            float g;
+            if (PB("followGround") && w.TerrainHeight(tf.position.x, tf.position.z, g)) tf.position.y = std::max(tf.position.y, g);
+        }
+        if (entity.Has<AnimatorComponent>()) {
+            if (speed > P("speed") * 0.6f && P("speed") > 3.0f) PlayAnim(entity, {"Run", "Walk"});
+            else if (speed > 0.2f) PlayAnim(entity, {"Walk", "Run"});
+            else PlayAnim(entity, {"Idle", "Survey"});
+        }
+    }
+};
+EMBER_BEHAVIOUR(FollowRoute,
+    BehaviourInfo("Follow a route", "Movement",
+                  "Moves through numbered waypoints: make empty objects called \"Route A 1\", \"Route A 2\"... and type \"Route A\". "
+                  "For traffic, patrols, racing rivals, boats and tours. Slows down for things in front.", "route")
+        .Text("route", "Route name", "Route A", "Waypoints are objects named <route name> 1, 2, 3...")
+        .Float("speed", "Speed", 8.0f, 0.2f, 80.0f, "Metres per second")
+        .Float("acceleration", "Acceleration", 6.0f, 0.5f, 60.0f)
+        .Float("turnSpeed", "Turning", 90.0f, 10.0f, 720.0f, "Degrees per second")
+        .Float("reach", "Waypoint radius", 3.0f, 0.3f, 30.0f)
+        .Float("waitTime", "Wait at each point", 0.0f, 0.0f, 60.0f)
+        .Bool("pingPong", "Back and forth", false, "Off = loops from the last point to the first")
+        .Bool("stopForObstacles", "Stops for obstacles", true)
+        .Bool("honk", "Honks", true)
+        .Bool("followGround", "Follows the ground", true))

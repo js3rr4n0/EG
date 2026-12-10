@@ -1,0 +1,152 @@
+[
+ {
+  "id": "open_world",
+  "name": {
+   "en": "Open world",
+   "es": "Mundo abierto"
+  },
+  "description": {
+   "en": "A whole island: a town with streets, shops and traffic, cars and a horse, people, bandits, day/night, weather, ocean and mountains. Pick a class and hunt for 5 relics.",
+   "es": "Una isla entera: pueblo con calles, tiendas y tráfico, carros y un caballo, gente, bandidos, día/noche, clima, mar y montañas. Elige una clase y busca 5 reliquias."
+  },
+  "tags": [
+   "3D",
+   "Third person"
+  ],
+  "scene": "templates/open_world/scene.json",
+  "thumbnail": "templates/open_world/thumb.png"
+ },
+ {
+  "id": "adventure",
+  "name": {
+   "en": "3D adventure",
+   "es": "Aventura 3D"
+  },
+  "description": {
+   "en": "Jungle ruins with a hero who climbs, glides and fights. Collect the relics to open the temple.",
+   "es": "Ruinas en la jungla con un héroe que escala, planea y pelea. Junta las reliquias para abrir el templo."
+  },
+  "tags": [
+   "3D",
+   "Third person"
+  ],
+  "scene": "templates/adventure/scene.json",
+  "thumbnail": "templates/adventure/thumb.png"
+ },
+ {
+  "id": "fps",
+  "name": {
+   "en": "First-person shooter",
+   "es": "Disparos en primera persona"
+  },
+  "description": {
+   "en": "A guarded compound at dusk: guards, turrets, explosive barrels, a keycard and a locked lab.",
+   "es": "Un complejo vigilado al atardecer: guardias, torretas, barriles explosivos, una tarjeta y un laboratorio cerrado."
+  },
+  "tags": [
+   "3D",
+   "First person"
+  ],
+  "scene": "templates/fps/scene.json",
+  "thumbnail": "templates/fps/thumb.png"
+ },
+ {
+  "id": "platformer_2d",
+  "name": {
+   "en": "2D platformer",
+   "es": "Plataformas 2D"
+  },
+  "description": {
+   "en": "Jump across platforms, collect coins, dodge spike balls and reach the flag.",
+   "es": "Salta entre plataformas, junta monedas, esquiva las bolas de púas y llega a la bandera."
+  },
+  "tags": [
+   "2D"
+  ],
+  "scene": "templates/platformer_2d/scene.json",
+  "thumbnail": "templates/platformer_2d/thumb.png"
+ },
+ {
+  "id": "topdown",
+  "name": {
+   "en": "Top-down shooter",
+   "es": "Disparos desde arriba"
+  },
+  "description": {
+   "en": "Survive waves of zombies in an arena. The character aims at the mouse.",
+   "es": "Sobrevive a oleadas de zombis en una arena. El personaje apunta con el ratón."
+  },
+  "tags": [
+   "3D",
+   "Top-down"
+  ],
+  "scene": "templates/topdown/scene.json",
+  "thumbnail": "templates/topdown/thumb.png"
+ },
+ {
+  "id": "racing",
+  "name": {
+   "en": "Racing",
+   "es": "Carreras"
+  },
+  "description": {
+   "en": "A coastal circuit with rival cars, laps, a finish line and ramps.",
+   "es": "Un circuito junto al mar con carros rivales, vueltas, meta y rampas."
+  },
+  "tags": [
+   "3D",
+   "Vehicles"
+  ],
+  "scene": "templates/racing/scene.json",
+  "thumbnail": "templates/racing/thumb.png"
+ },
+ {
+  "id": "sandbox",
+  "name": {
+   "en": "Physics sandbox",
+   "es": "Sandbox de física"
+  },
+  "description": {
+   "en": "Crates, towers, walls and barrels to blow up, ramps and cars. No goal, just fun.",
+   "es": "Cajas, torres, muros y barriles para volar en pedazos, rampas y carros. Sin meta, solo diversión."
+  },
+  "tags": [
+   "3D",
+   "Physics"
+  ],
+  "scene": "templates/sandbox/scene.json",
+  "thumbnail": "templates/sandbox/thumb.png"
+ },
+ {
+  "id": "empty_3d",
+  "name": {
+   "en": "Empty 3D",
+   "es": "3D vacío"
+  },
+  "description": {
+   "en": "Just ground, sky and a hero. Build anything.",
+   "es": "Solo suelo, cielo y un héroe. Construye lo que quieras."
+  },
+  "tags": [
+   "3D"
+  ],
+  "scene": "templates/empty_3d/scene.json",
+  "thumbnail": "templates/empty_3d/thumb.png"
+ },
+ {
+  "id": "empty_2d",
+  "name": {
+   "en": "Empty 2D",
+   "es": "2D vacío"
+  },
+  "description": {
+   "en": "A side-view level with a player. Build anything.",
+   "es": "Un nivel de vista lateral con un jugador. Construye lo que quieras."
+  },
+  "tags": [
+   "2D"
+  ],
+  "scene": "templates/empty_2d/scene.json",
+  "thumbnail": "templates/empty_2d/thumb.png"
+ }
+]

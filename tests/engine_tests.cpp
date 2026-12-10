@@ -59,7 +59,7 @@ int main() {
         Entity coin = s.CreateEntity("Coin");
         coin.Transform().position = {0, 0.8f, 0};
         coin.Add<SphereColliderComponent>().isTrigger = true;
-        coin.Add<ScriptComponent>().className = "Coin";
+        coin.Add<ScriptComponent>().Add("Coin");
         s.Start();
         for (int i = 0; i < 120; ++i) {
             player.Get<RigidBodyComponent>().velocity.x = 4.0f;
@@ -75,13 +75,13 @@ int main() {
         Entity e = a.CreateEntity("Thing");
         e.Transform().position = {1, 2, 3};
         e.Add<MeshRendererComponent>().color = {0.1f, 0.2f, 0.3f, 1.0f};
-        e.Add<ScriptComponent>().className = "Spinner";
+        e.Add<ScriptComponent>().Add("Spinner");
         std::string json = SceneSerializer::ToString(a);
         Scene b;
         bool ok = SceneSerializer::FromString(b, json);
         Entity t = b.FindByName("Thing");
         CHECK(ok && t && t.Transform().position == glm::vec3(1, 2, 3) && t.Get<MeshRendererComponent>().color.g == 0.2f &&
-              t.Get<ScriptComponent>().className == "Spinner" && t.ID() == e.ID(), "scene serializes and loads back");
+              t.Get<ScriptComponent>().Has("Spinner") && t.ID() == e.ID(), "scene serializes and loads back");
         CHECK(SceneSerializer::ToString(b) == json, "serialization is stable");
     }
     // 5. Demo scenes load.
@@ -194,6 +194,63 @@ int main() {
         });
         CHECK(fine, "debris stays above the ground");
         s.Stop();
+    }
+    // 14. Shapes: a character walks up parametric stairs and stands on a building's roof collision.
+    {
+        Scene s;
+        Ground(s);
+        Entity st = s.CreateEntity("Stairs");
+        auto& sc = st.Add<ShapeComponent>();
+        sc.type = "Stairs";
+        sc.params.num["height"] = 2.5f; sc.params.num["length"] = 4.5f; sc.params.num["steps"] = 10.0f;
+        Entity p = s.CreateEntity("Walker");
+        p.Transform().position = {0, 0.1f, 3.3f};
+        auto& rb = p.Add<RigidBodyComponent>();
+        rb.type = BodyType::Dynamic; rb.friction = 0; rb.stepHeight = 0.45f; rb.freezeRotation = true;
+        auto& bc = p.Add<BoxColliderComponent>(); bc.halfExtents = {0.25f, 0.9f, 0.25f}; bc.offset = {0, 0.9f, 0};
+        s.Start();
+        float maxY = 0.0f;
+        for (int i = 0; i < 240; ++i) {   // walk toward -Z (up the stairs)
+            rb.velocity.x = 0; rb.velocity.z = -2.0f;
+            s.Update(1.0f / 60.0f);
+            maxY = std::max(maxY, p.Transform().position.y);
+        }
+        CHECK(maxY > 2.2f, "walks up shape stairs (reached %.2f m of 2.5)", maxY);
+        std::string key = st.Get<MeshRendererComponent>().mesh;
+        CHECK(key.rfind("shape:Stairs", 0) == 0 && key.find("height=2.5") != std::string::npos && key.find("steps") == std::string::npos, "shape model key (%s)", key.c_str());
+        Scene::RayHit hit;
+        CHECK(s.Raycast({0, 5, 0}, {0, -1, 0}, 10.0f, hit) && hit.entity == st, "raycast hits the stairs");
+        s.Stop();
+    }
+    // 15. Sculpting changes the terrain height and survives save / load.
+    {
+        Scene s;
+        Entity t = s.CreateEntity("Terrain");
+        auto& tc = t.Add<TerrainComponent>();
+        tc.heightScale = 0.0f;
+        float before = TerrainSystem::Height(tc, 10, 10);
+        for (int i = 0; i < 10; ++i) s.SculptTerrain({10, 10}, 6.0f, 1.0f, 0);
+        float raised = TerrainSystem::Height(t.Get<TerrainComponent>(), 10, 10);
+        CHECK(raised > before + 5.0f, "raise brush lifts the ground (%.2f -> %.2f)", before, raised);
+        for (int i = 0; i < 30; ++i) s.SculptTerrain({10, 10}, 8.0f, 1.0f, 2, 3.0f);
+        float flat = TerrainSystem::Height(t.Get<TerrainComponent>(), 10, 10);
+        CHECK(std::abs(flat - 3.0f) < 0.5f, "flatten brush levels to 3 m (%.2f)", flat);
+        std::string json = SceneSerializer::ToString(s);
+        Scene b;
+        SceneSerializer::FromString(b, json);
+        Entity t2 = b.FindByName("Terrain");
+        float loaded = t2 ? TerrainSystem::Height(t2.Get<TerrainComponent>(), 10, 10) : -99.0f;
+        CHECK(std::abs(loaded - flat) < 0.02f, "sculpted terrain saved and loaded (%.2f vs %.2f)", loaded, flat);
+    }
+    // 16. Classes are scene data: custom ones replace the built-in five.
+    {
+        Scene s;
+        CHECK(s.Classes().size() == 5 && s.Classes()[1].name == "Warrior", "built-in classes");
+        Scene::CharacterClass k; k.name = "Paladin"; k.hp = 220; k.healSpell = true;
+        s.classes.push_back(k);
+        Scene b;
+        SceneSerializer::FromString(b, SceneSerializer::ToString(s));
+        CHECK(b.Classes().size() == 1 && b.Classes()[0].name == "Paladin" && b.Classes()[0].hp == 220.0f, "custom classes saved and loaded");
     }
     std::printf(g_failed ? "\n%d test(s) failed\n" : "\nall tests passed\n", g_failed);
     return g_failed ? 1 : 0;

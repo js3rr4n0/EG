@@ -1,7 +1,11 @@
 #pragma once
 // All built-in components. Components are plain data; systems live in Scene.
+#include <cmath>
 #include <cstdint>
+#include <map>
+#include <memory>
 #include <string>
+#include <unordered_map>
 #include <vector>
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -55,6 +59,14 @@ struct MeshRendererComponent {
     float wind = 0.0f;
     float translucency = 0.0f;
     bool useModelMaterials = true;     // imported/procedural models keep their own materials (tinted by color)
+    int front = 0;                     // which way the model faces: 0 auto (glTF/FBX: +Z), 1 -Z, 2 +Z
+    // True if the visible model has to be turned 180 degrees so it looks where the object goes (-Z).
+    bool FacesBackward() const {
+        if (front == 1) return false;
+        if (front == 2) return true;
+        auto has = [&](const char* ext) { return mesh.size() > 4 && mesh.find(ext) != std::string::npos; };
+        return has(".glb") || has(".gltf") || has(".fbx") || has(".GLB") || has(".FBX");
+    }
 };
 
 // Skeletal animation player for models with clips (glTF / FBX / Mixamo).
@@ -73,6 +85,36 @@ struct AnimatorComponent {
 };
 
 // Infinite procedural terrain with grass and scattered vegetation.
+// Hand-sculpted changes on top of the procedural terrain (raise, lower, flatten, smooth brushes).
+// Stored as 64 m tiles of height offsets; snapshots are immutable so the streaming thread can read
+// them while the editor paints (each brush stroke makes a new snapshot sharing untouched tiles).
+struct TerrainEdits {
+    static constexpr int kRes = 65;          // samples per tile side (1 m apart)
+    static constexpr float kTile = 64.0f;
+    struct Tile { int tx = 0, tz = 0; std::vector<float> h; };
+    std::unordered_map<int64_t, std::shared_ptr<const Tile>> tiles;
+    static int64_t Key(int tx, int tz) { return ((int64_t)tx << 32) | (uint32_t)tz; }
+    float Sample(float x, float z) const {
+        float fx = x / kTile, fz = z / kTile;
+        int tx = (int)std::floor(fx), tz = (int)std::floor(fz);
+        auto it = tiles.find(Key(tx, tz));
+        if (it == tiles.end()) return 0.0f;
+        float lx = (fx - tx) * (kRes - 1), lz = (fz - tz) * (kRes - 1);
+        int ix = std::min((int)lx, kRes - 2), iz = std::min((int)lz, kRes - 2);
+        float ax = lx - ix, az = lz - iz;
+        const auto& h = it->second->h;
+        float a = h[iz * kRes + ix], b = h[iz * kRes + ix + 1], c = h[(iz + 1) * kRes + ix], d = h[(iz + 1) * kRes + ix + 1];
+        return (a * (1 - ax) + b * ax) * (1 - az) + (c * (1 - ax) + d * ax) * az;
+    }
+};
+
+// Footprint where no grass or plants grow (roads, plazas, buildings). Filled in automatically.
+struct VegetationBlocker {
+    glm::vec2 center{0.0f}, half{0.0f};
+    float yaw = 0.0f;                  // radians
+    bool operator==(const VegetationBlocker& o) const { return center == o.center && half == o.half && yaw == o.yaw; }
+};
+
 struct TerrainComponent {
     uint32_t seed = 1;
     float chunkSize = 48.0f;
@@ -96,6 +138,13 @@ struct TerrainComponent {
     glm::vec3 grassColorTip{0.42f, 0.58f, 0.20f};
     float grassHeight = 0.55f;
     glm::vec3 tint{1.0f};
+    // open worlds
+    float islandRadius = 0.0f;         // > 0: the land sinks into the sea beyond this distance (island / coastline)
+    glm::vec2 islandCenter{0.0f};
+    float seaLevel = -1000.0f;         // beaches below +2 m, no plants under water (match your ocean's height)
+    float snowHeight = 0.0f;           // > 0: snow-capped peaks above this height
+    std::shared_ptr<const TerrainEdits> edits;   // sculpted changes (may be null)
+    std::shared_ptr<const std::vector<VegetationBlocker>> blockers;   // runtime: built from the scene's objects
 };
 
 // CPU particle system (dust, smoke, fire, sparks, splashes, fireflies, leaves, rain...).
@@ -121,6 +170,8 @@ struct ParticleEmitterComponent {
     int maxParticles = 400;
     float duration = 0.0f;            // > 0: stop emitting after this many seconds
     bool destroyWhenDone = false;     // remove the entity when all particles died
+    float wind = 0.0f;                // how much the scene wind pushes the particles
+    float stretch = 0.0f;             // > 0: stretched along their motion (rain streaks, sparks)
 };
 
 // Fills an emitter with one of the built-in looks: Dust, Smoke, Fire, Sparks, Splash, Fireflies,
@@ -174,6 +225,55 @@ struct WaterComponent {             // unit plane on XZ, sized by Transform scal
     glm::vec3 deepColor{0.03f, 0.09f, 0.07f};
     float clarity = 1.6f;
     float waveStrength = 1.0f;
+    bool ocean = false;                // infinite sea around the camera (ignores scale) with big waves
+    float waveHeight = 0.6f;           // metres (ocean)
+    float waveLength = 14.0f;          // metres (ocean)
+};
+
+// Keeps the object sitting on the terrain (placed automatically when the scene loads / plays).
+struct GroundSnapComponent {
+    float offset = 0.0f;               // metres above the ground
+    bool align = false;                // tilt to the slope
+};
+
+// Fire that spreads: burning things set nearby flammable things on fire, hurt what has health,
+// and burn out. Rain and water put it out. Explosions and torches start it.
+struct FlammableComponent {
+    bool burning = false;              // already on fire when the game starts
+    float burnTime = 14.0f;            // seconds until burnt out
+    float spreadRadius = 3.0f;         // metres the heat reaches
+    float catchTime = 2.0f;            // seconds near a fire before catching
+    float damage = 12.0f;              // per second to things with health in the flames
+    bool destroyWhenBurnt = true;
+    // runtime
+    float heat = 0.0f, burned = 0.0f;
+    bool burnt = false;
+};
+
+// Simulated fabric: flags, banners, curtains, capes, tents.
+struct ClothComponent {
+    float width = 2.0f, height = 3.0f;
+    int columns = 14, rows = 20;
+    int pin = 0;                       // 0 top edge, 1 top corners, 2 left edge (flag), 3 four corners (awning)
+    float stiffness = 0.9f;            // 0..1
+    float wind = 1.0f;                 // how much wind pushes it
+    float gravity = 1.0f;
+    glm::vec4 color{0.62f, 0.12f, 0.1f, 1.0f};
+    std::string texture;
+    bool collidePlayer = true;
+};
+
+// Physically simulated hair strands growing from a bone (head) of an animated character.
+struct HairComponent {
+    int style = 0;                     // 0 short, 1 long, 2 ponytail, 3 mohawk
+    int strands = 140;
+    float length = 0.22f;              // metres
+    float width = 0.012f;              // strand ribbon width
+    glm::vec3 color{0.16f, 0.1f, 0.06f};
+    float stiffness = 0.55f;           // 0 floppy .. 1 stiff
+    std::string bone = "Head";
+    glm::vec3 offset{0.0f, 0.12f, 0.0f};   // head centre relative to the bone
+    float radius = 0.11f;              // head size
 };
 
 struct DecalComponent {             // projected along the box's local -Y
@@ -215,6 +315,7 @@ struct PointLightComponent {
     glm::vec3 color{1.0f, 0.85f, 0.6f};
     float intensity = 1.5f;
     float range = 10.0f;
+    bool nightOnly = false;            // street lamps, windows: switches on after sunset
 };
 
 enum class BodyType { Static = 0, Dynamic = 1, Kinematic = 2 };
@@ -254,9 +355,97 @@ struct SphereColliderComponent {
     bool isTrigger = false;
 };
 
-struct ScriptComponent {
-    std::string className;
+// Editable values of one behaviour (numbers incl. bools/vectors as key.x/.y/.z, and text).
+struct BehaviourParams {
+    std::map<std::string, float> num;
+    std::map<std::string, std::string> text;
+};
+struct BehaviourSlot {
+    std::string type;             // registered behaviour (see Script.h)
+    BehaviourParams params;
+    bool enabled = true;
     Script* instance = nullptr;   // runtime only
+};
+
+// Editable parametric model (building, stairs, road, car...). See Shapes.h. The model and its
+// collision are rebuilt whenever a parameter changes.
+struct ShapeComponent {
+    std::string type = "Building";
+    BehaviourParams params;
+    bool collision = true;             // solid; ignored when the object has its own collider
+    bool dirty = true;                 // runtime: parameters changed, rebuild
+};
+
+// "Behaviours" in the editor: what an object does (player controls, enemy AI, collectible...).
+// Several behaviours can live on one object; each has its own parameters.
+struct ScriptComponent {
+    std::vector<BehaviourSlot> slots;
+    BehaviourSlot* Find(const std::string& type) {
+        for (auto& s : slots) if (s.type == type) return &s;
+        return nullptr;
+    }
+    bool Has(const std::string& type) const {
+        for (auto& s : slots) if (s.type == type) return true;
+        return false;
+    }
+    BehaviourSlot& Add(const std::string& type) {
+        if (auto* s = Find(type)) return *s;
+        slots.push_back({});
+        slots.back().type = type;
+        return slots.back();
+    }
+};
+
+// Hit points for players, enemies and breakable things. Scene::Damage() drives it.
+struct HealthComponent {
+    float hp = 100.0f;
+    float maxHp = 100.0f;
+    bool destroyOnDeath = true;     // non-players: removed (or broken if Destructible) at 0
+    int scoreOnDeath = 0;
+    std::string deathEffect = "Debris Dust";
+    float invulnerableTime = 0.6f;  // seconds of protection after a hit
+    int onDeath = 0;                // players: 0 respawn at the last checkpoint, 1 game over
+    float damageScale = 1.0f;       // runtime: < 1 while blocking
+    // runtime
+    float invulnerable = 0.0f;
+    float hitFlash = 0.0f;
+    bool dead = false;
+};
+
+// --------------------------------------------------------------- rules ------
+// Visual logic: "When <trigger> -> do <actions>". Targets are text:
+//   ""  this object | "@player" | "name:Door" | "tag:Enemy"
+enum class RuleTrigger {
+    GameStart = 0, PlayerTouches, PlayerInteracts, KeyPressed, EveryNSeconds, AfterNSeconds, Dies, Destroyed,
+    ScoreReaches, AllCollected, AnythingTouches, PlayerLeaves, Count
+};
+enum class RuleAction {
+    ShowMessage = 0, SetObjective, PlaySound, SpawnEffect, Destroy, Break, Enable, Disable, Move, Rotate, TeleportPlayer,
+    AddScore, DamagePlayer, HealPlayer, GiveItem, Win, Lose, PlayCinematic, LoadScene, Push, SpawnCopy, Checkpoint,
+    ShakeCamera, Ignite, Extinguish, SetWeather, SetTime, TakeItem, Count
+};
+struct RuleStep {
+    RuleAction action = RuleAction::ShowMessage;
+    std::string target;               // see above
+    std::string text;                 // message / sound / effect / scene / item name
+    glm::vec3 vec{0.0f};              // offset, rotation, impulse
+    float value = 1.0f;               // amount / seconds
+    float delay = 0.0f;               // wait before doing it
+};
+struct Rule {
+    RuleTrigger trigger = RuleTrigger::PlayerTouches;
+    std::string arg;                  // key name / tag / interaction prompt
+    float value = 1.0f;               // seconds / score / radius
+    bool once = true;                 // fire only the first time
+    std::string requires;             // only if the player has this item (e.g. "Gold key")
+    std::vector<RuleStep> steps;
+    // runtime
+    int fired = 0;
+    float timer = 0.0f;
+    bool inside = false;
+};
+struct RulesComponent {
+    std::vector<Rule> rules;
 };
 
 struct AudioSourceComponent {

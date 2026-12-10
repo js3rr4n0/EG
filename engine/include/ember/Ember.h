@@ -15,7 +15,8 @@
 #include "ember/Script.h"
 #include "ember/Audio.h"
 #include "ember/Serializer.h"
+#include "ember/WorldMap.h"
 
 namespace ember {
-constexpr const char* kVersion = "2.2.0";
+constexpr const char* kVersion = "3.0.0";
 }

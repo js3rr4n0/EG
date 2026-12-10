@@ -1,0 +1,2258 @@
+{
+ "engine": "Ember",
+ "version": 3,
+ "name": "Physics Sandbox",
+ "gravity": [
+  0,
+  -20,
+  0
+ ],
+ "hud": {
+  "title": "SANDBOX",
+  "objective": "Have fun",
+  "compass": false,
+  "minimap": false,
+  "health": true,
+  "score": false,
+  "timer": false,
+  "crosshair": true,
+  "classSelect": false
+ },
+ "environment": {
+  "dayNight": false,
+  "sunDirection": [
+   -0.45,
+   -0.75,
+   -0.35
+  ],
+  "shadows": true,
+  "shadowDistance": 80,
+  "drawSky": true,
+  "clouds": true,
+  "fogDensity": 0.002,
+  "bloom": 0.06,
+  "godRays": 0.6
+ },
+ "entities": [
+  {
+   "id": "1001",
+   "name": "Ground",
+   "transform": {
+    "position": [
+     0,
+     -0.5,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     240,
+     1,
+     240
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "texture": "textures/nature/ground_grass_albedo.png",
+    "normalMap": "textures/nature/ground_grass_normal.png",
+    "triplanar": true,
+    "triplanarScale": 0.3,
+    "color": [
+     0.9,
+     0.95,
+     0.85,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1002",
+   "name": "Crate",
+   "transform": {
+    "position": [
+     -10.0,
+     0.5,
+     -12
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "rigidBody": {
+    "type": 1,
+    "mass": 1.0,
+    "friction": 0.6,
+    "freezeRotation": false
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0.5,
+     0
+    ],
+    "isTrigger": false
+   },
+   "shape": {
+    "type": "Crate",
+    "params": {
+     "size": 1.0
+    }
+   }
+  },
+  {
+   "id": "1003",
+   "name": "Crate",
+   "transform": {
+    "position": [
+     -8.95,
+     0.5,
+     -12
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "rigidBody": {
+    "type": 1,
+    "mass": 1.0,
+    "friction": 0.6,
+    "freezeRotation": false
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0.5,
+     0
+    ],
+    "isTrigger": false
+   },
+   "shape": {
+    "type": "Crate",
+    "params": {
+     "size": 1.0
+    }
+   }
+  },
+  {
+   "id": "1004",
+   "name": "Crate",
+   "transform": {
+    "position": [
+     -7.9,
+     0.5,
+     -12
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "rigidBody": {
+    "type": 1,
+    "mass": 1.0,
+    "friction": 0.6,
+    "freezeRotation": false
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0.5,
+     0
+    ],
+    "isTrigger": false
+   },
+   "shape": {
+    "type": "Crate",
+    "params": {
+     "size": 1.0
+    }
+   }
+  },
+  {
+   "id": "1005",
+   "name": "Crate",
+   "transform": {
+    "position": [
+     -6.85,
+     0.5,
+     -12
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "rigidBody": {
+    "type": 1,
+    "mass": 1.0,
+    "friction": 0.6,
+    "freezeRotation": false
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0.5,
+     0
+    ],
+    "isTrigger": false
+   },
+   "shape": {
+    "type": "Crate",
+    "params": {
+     "size": 1.0
+    }
+   }
+  },
+  {
+   "id": "1006",
+   "name": "Crate",
+   "transform": {
+    "position": [
+     -5.8,
+     0.5,
+     -12
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "rigidBody": {
+    "type": 1,
+    "mass": 1.0,
+    "friction": 0.6,
+    "freezeRotation": false
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0.5,
+     0
+    ],
+    "isTrigger": false
+   },
+   "shape": {
+    "type": "Crate",
+    "params": {
+     "size": 1.0
+    }
+   }
+  },
+  {
+   "id": "1007",
+   "name": "Crate",
+   "transform": {
+    "position": [
+     -9.48,
+     1.52,
+     -12
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "rigidBody": {
+    "type": 1,
+    "mass": 1.0,
+    "friction": 0.6,
+    "freezeRotation": false
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0.5,
+     0
+    ],
+    "isTrigger": false
+   },
+   "shape": {
+    "type": "Crate",
+    "params": {
+     "size": 1.0
+    }
+   }
+  },
+  {
+   "id": "1008",
+   "name": "Crate",
+   "transform": {
+    "position": [
+     -8.43,
+     1.52,
+     -12
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "rigidBody": {
+    "type": 1,
+    "mass": 1.0,
+    "friction": 0.6,
+    "freezeRotation": false
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0.5,
+     0
+    ],
+    "isTrigger": false
+   },
+   "shape": {
+    "type": "Crate",
+    "params": {
+     "size": 1.0
+    }
+   }
+  },
+  {
+   "id": "1009",
+   "name": "Crate",
+   "transform": {
+    "position": [
+     -7.38,
+     1.52,
+     -12
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "rigidBody": {
+    "type": 1,
+    "mass": 1.0,
+    "friction": 0.6,
+    "freezeRotation": false
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0.5,
+     0
+    ],
+    "isTrigger": false
+   },
+   "shape": {
+    "type": "Crate",
+    "params": {
+     "size": 1.0
+    }
+   }
+  },
+  {
+   "id": "1010",
+   "name": "Crate",
+   "transform": {
+    "position": [
+     -6.33,
+     1.52,
+     -12
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "rigidBody": {
+    "type": 1,
+    "mass": 1.0,
+    "friction": 0.6,
+    "freezeRotation": false
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0.5,
+     0
+    ],
+    "isTrigger": false
+   },
+   "shape": {
+    "type": "Crate",
+    "params": {
+     "size": 1.0
+    }
+   }
+  },
+  {
+   "id": "1011",
+   "name": "Crate",
+   "transform": {
+    "position": [
+     -8.96,
+     2.54,
+     -12
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "rigidBody": {
+    "type": 1,
+    "mass": 1.0,
+    "friction": 0.6,
+    "freezeRotation": false
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0.5,
+     0
+    ],
+    "isTrigger": false
+   },
+   "shape": {
+    "type": "Crate",
+    "params": {
+     "size": 1.0
+    }
+   }
+  },
+  {
+   "id": "1012",
+   "name": "Crate",
+   "transform": {
+    "position": [
+     -7.91,
+     2.54,
+     -12
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "rigidBody": {
+    "type": 1,
+    "mass": 1.0,
+    "friction": 0.6,
+    "freezeRotation": false
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0.5,
+     0
+    ],
+    "isTrigger": false
+   },
+   "shape": {
+    "type": "Crate",
+    "params": {
+     "size": 1.0
+    }
+   }
+  },
+  {
+   "id": "1013",
+   "name": "Crate",
+   "transform": {
+    "position": [
+     -6.86,
+     2.54,
+     -12
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "rigidBody": {
+    "type": 1,
+    "mass": 1.0,
+    "friction": 0.6,
+    "freezeRotation": false
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0.5,
+     0
+    ],
+    "isTrigger": false
+   },
+   "shape": {
+    "type": "Crate",
+    "params": {
+     "size": 1.0
+    }
+   }
+  },
+  {
+   "id": "1014",
+   "name": "Crate",
+   "transform": {
+    "position": [
+     -8.44,
+     3.56,
+     -12
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "rigidBody": {
+    "type": 1,
+    "mass": 1.0,
+    "friction": 0.6,
+    "freezeRotation": false
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0.5,
+     0
+    ],
+    "isTrigger": false
+   },
+   "shape": {
+    "type": "Crate",
+    "params": {
+     "size": 1.0
+    }
+   }
+  },
+  {
+   "id": "1015",
+   "name": "Crate",
+   "transform": {
+    "position": [
+     -7.39,
+     3.56,
+     -12
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "rigidBody": {
+    "type": 1,
+    "mass": 1.0,
+    "friction": 0.6,
+    "freezeRotation": false
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0.5,
+     0
+    ],
+    "isTrigger": false
+   },
+   "shape": {
+    "type": "Crate",
+    "params": {
+     "size": 1.0
+    }
+   }
+  },
+  {
+   "id": "1016",
+   "name": "Crate",
+   "transform": {
+    "position": [
+     -7.92,
+     4.58,
+     -12
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "rigidBody": {
+    "type": 1,
+    "mass": 1.0,
+    "friction": 0.6,
+    "freezeRotation": false
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0.5,
+     0
+    ],
+    "isTrigger": false
+   },
+   "shape": {
+    "type": "Crate",
+    "params": {
+     "size": 1.0
+    }
+   }
+  },
+  {
+   "id": "1017",
+   "name": "Tower Block",
+   "transform": {
+    "position": [
+     8,
+     0.75,
+     -14
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     3,
+     1.5,
+     3
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "texture": "textures/urban/brick_albedo.png",
+    "normalMap": "textures/urban/brick_normal.png",
+    "triplanar": true,
+    "triplanarScale": 0.5,
+    "color": [
+     0.8,
+     0.45,
+     0.35,
+     1
+    ]
+   },
+   "rigidBody": {
+    "type": 1,
+    "mass": 4,
+    "friction": 0.7,
+    "freezeRotation": false
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   },
+   "destructible": {
+    "pieces": 2,
+    "force": 6,
+    "debrisLifetime": 20,
+    "dust": true,
+    "breakOnImpact": true,
+    "impactSpeed": 8,
+    "sound": "sounds/crumble.wav"
+   }
+  },
+  {
+   "id": "1018",
+   "name": "Tower Block",
+   "transform": {
+    "position": [
+     8,
+     2.25,
+     -14
+    ],
+    "rotation": [
+     0,
+     15,
+     0
+    ],
+    "scale": [
+     3,
+     1.5,
+     3
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "texture": "textures/urban/brick_albedo.png",
+    "normalMap": "textures/urban/brick_normal.png",
+    "triplanar": true,
+    "triplanarScale": 0.5,
+    "color": [
+     0.8,
+     0.45,
+     0.35,
+     1
+    ]
+   },
+   "rigidBody": {
+    "type": 1,
+    "mass": 4,
+    "friction": 0.7,
+    "freezeRotation": false
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   },
+   "destructible": {
+    "pieces": 2,
+    "force": 6,
+    "debrisLifetime": 20,
+    "dust": true,
+    "breakOnImpact": true,
+    "impactSpeed": 8,
+    "sound": "sounds/crumble.wav"
+   }
+  },
+  {
+   "id": "1019",
+   "name": "Tower Block",
+   "transform": {
+    "position": [
+     8,
+     3.75,
+     -14
+    ],
+    "rotation": [
+     0,
+     30,
+     0
+    ],
+    "scale": [
+     3,
+     1.5,
+     3
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "texture": "textures/urban/brick_albedo.png",
+    "normalMap": "textures/urban/brick_normal.png",
+    "triplanar": true,
+    "triplanarScale": 0.5,
+    "color": [
+     0.8,
+     0.45,
+     0.35,
+     1
+    ]
+   },
+   "rigidBody": {
+    "type": 1,
+    "mass": 4,
+    "friction": 0.7,
+    "freezeRotation": false
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   },
+   "destructible": {
+    "pieces": 2,
+    "force": 6,
+    "debrisLifetime": 20,
+    "dust": true,
+    "breakOnImpact": true,
+    "impactSpeed": 8,
+    "sound": "sounds/crumble.wav"
+   }
+  },
+  {
+   "id": "1020",
+   "name": "Tower Block",
+   "transform": {
+    "position": [
+     8,
+     5.25,
+     -14
+    ],
+    "rotation": [
+     0,
+     45,
+     0
+    ],
+    "scale": [
+     3,
+     1.5,
+     3
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "texture": "textures/urban/brick_albedo.png",
+    "normalMap": "textures/urban/brick_normal.png",
+    "triplanar": true,
+    "triplanarScale": 0.5,
+    "color": [
+     0.8,
+     0.45,
+     0.35,
+     1
+    ]
+   },
+   "rigidBody": {
+    "type": 1,
+    "mass": 4,
+    "friction": 0.7,
+    "freezeRotation": false
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   },
+   "destructible": {
+    "pieces": 2,
+    "force": 6,
+    "debrisLifetime": 20,
+    "dust": true,
+    "breakOnImpact": true,
+    "impactSpeed": 8,
+    "sound": "sounds/crumble.wav"
+   }
+  },
+  {
+   "id": "1021",
+   "name": "Tower Block",
+   "transform": {
+    "position": [
+     8,
+     6.75,
+     -14
+    ],
+    "rotation": [
+     0,
+     60,
+     0
+    ],
+    "scale": [
+     3,
+     1.5,
+     3
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "texture": "textures/urban/brick_albedo.png",
+    "normalMap": "textures/urban/brick_normal.png",
+    "triplanar": true,
+    "triplanarScale": 0.5,
+    "color": [
+     0.8,
+     0.45,
+     0.35,
+     1
+    ]
+   },
+   "rigidBody": {
+    "type": 1,
+    "mass": 4,
+    "friction": 0.7,
+    "freezeRotation": false
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   },
+   "destructible": {
+    "pieces": 2,
+    "force": 6,
+    "debrisLifetime": 20,
+    "dust": true,
+    "breakOnImpact": true,
+    "impactSpeed": 8,
+    "sound": "sounds/crumble.wav"
+   }
+  },
+  {
+   "id": "1022",
+   "name": "Tower Block",
+   "transform": {
+    "position": [
+     8,
+     8.25,
+     -14
+    ],
+    "rotation": [
+     0,
+     75,
+     0
+    ],
+    "scale": [
+     3,
+     1.5,
+     3
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "texture": "textures/urban/brick_albedo.png",
+    "normalMap": "textures/urban/brick_normal.png",
+    "triplanar": true,
+    "triplanarScale": 0.5,
+    "color": [
+     0.8,
+     0.45,
+     0.35,
+     1
+    ]
+   },
+   "rigidBody": {
+    "type": 1,
+    "mass": 4,
+    "friction": 0.7,
+    "freezeRotation": false
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   },
+   "destructible": {
+    "pieces": 2,
+    "force": 6,
+    "debrisLifetime": 20,
+    "dust": true,
+    "breakOnImpact": true,
+    "impactSpeed": 8,
+    "sound": "sounds/crumble.wav"
+   }
+  },
+  {
+   "id": "1023",
+   "name": "Brick Wall",
+   "transform": {
+    "position": [
+     -2,
+     2,
+     -24
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     14,
+     4,
+     0.8
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "texture": "textures/urban/brick_albedo.png",
+    "triplanar": true,
+    "triplanarScale": 0.5,
+    "color": [
+     0.75,
+     0.42,
+     0.32,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   },
+   "destructible": {
+    "pieces": 4,
+    "force": 7,
+    "debrisLifetime": 25,
+    "dust": true,
+    "breakOnImpact": true,
+    "impactSpeed": 7,
+    "sound": "sounds/crumble.wav"
+   }
+  },
+  {
+   "id": "1024",
+   "name": "Explosive Barrel",
+   "transform": {
+    "position": [
+     -16.0,
+     0,
+     6
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "Explosive",
+     "setup": true,
+     "params": {
+      "radius": 6,
+      "damage": 100
+     }
+    }
+   ],
+   "shape": {
+    "type": "Barrel",
+    "params": {
+     "hazard": true
+    }
+   }
+  },
+  {
+   "id": "1025",
+   "name": "Explosive Barrel",
+   "transform": {
+    "position": [
+     -13.8,
+     0,
+     6
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "Explosive",
+     "setup": true,
+     "params": {
+      "radius": 6,
+      "damage": 100
+     }
+    }
+   ],
+   "shape": {
+    "type": "Barrel",
+    "params": {
+     "hazard": true
+    }
+   }
+  },
+  {
+   "id": "1026",
+   "name": "Explosive Barrel",
+   "transform": {
+    "position": [
+     -11.6,
+     0,
+     6
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "Explosive",
+     "setup": true,
+     "params": {
+      "radius": 6,
+      "damage": 100
+     }
+    }
+   ],
+   "shape": {
+    "type": "Barrel",
+    "params": {
+     "hazard": true
+    }
+   }
+  },
+  {
+   "id": "1027",
+   "name": "Explosive Barrel",
+   "transform": {
+    "position": [
+     -9.4,
+     0,
+     6
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "Explosive",
+     "setup": true,
+     "params": {
+      "radius": 6,
+      "damage": 100
+     }
+    }
+   ],
+   "shape": {
+    "type": "Barrel",
+    "params": {
+     "hazard": true
+    }
+   }
+  },
+  {
+   "id": "1028",
+   "name": "Explosive Barrel",
+   "transform": {
+    "position": [
+     -7.2,
+     0,
+     6
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "Explosive",
+     "setup": true,
+     "params": {
+      "radius": 6,
+      "damage": 100
+     }
+    }
+   ],
+   "shape": {
+    "type": "Barrel",
+    "params": {
+     "hazard": true
+    }
+   }
+  },
+  {
+   "id": "1029",
+   "name": "Explosive Barrel",
+   "transform": {
+    "position": [
+     -5.0,
+     0,
+     6
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "Explosive",
+     "setup": true,
+     "params": {
+      "radius": 6,
+      "damage": 100
+     }
+    }
+   ],
+   "shape": {
+    "type": "Barrel",
+    "params": {
+     "hazard": true
+    }
+   }
+  },
+  {
+   "id": "1030",
+   "name": "Ball",
+   "transform": {
+    "position": [
+     -6.291,
+     2,
+     12.216
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1.122,
+     1.122,
+     1.122
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Sphere",
+    "color": [
+     0.9403523895661179,
+     0.27111522656032316,
+     0.25577551343303917,
+     1
+    ],
+    "roughness": 0.3
+   },
+   "rigidBody": {
+    "type": 1,
+    "mass": 1,
+    "restitution": 0.7,
+    "friction": 0.3,
+    "freezeRotation": false
+   },
+   "sphereCollider": {
+    "radius": 0.5,
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1031",
+   "name": "Ball",
+   "transform": {
+    "position": [
+     3.745,
+     3,
+     11.951
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.842,
+     0.842,
+     0.842
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Sphere",
+    "color": [
+     0.6842331280769555,
+     0.39667364503301394,
+     0.7775165878901124,
+     1
+    ],
+    "roughness": 0.3
+   },
+   "rigidBody": {
+    "type": 1,
+    "mass": 1,
+    "restitution": 0.7,
+    "friction": 0.3,
+    "freezeRotation": false
+   },
+   "sphereCollider": {
+    "radius": 0.5,
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1032",
+   "name": "Ball",
+   "transform": {
+    "position": [
+     -6.106,
+     4,
+     9.34
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1.321,
+     1.321,
+     1.321
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Sphere",
+    "color": [
+     0.35803267961629326,
+     0.260402331953273,
+     0.8042812841588886,
+     1
+    ],
+    "roughness": 0.3
+   },
+   "rigidBody": {
+    "type": 1,
+    "mass": 1,
+    "restitution": 0.7,
+    "friction": 0.3,
+    "freezeRotation": false
+   },
+   "sphereCollider": {
+    "radius": 0.5,
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1033",
+   "name": "Ball",
+   "transform": {
+    "position": [
+     2.107,
+     5,
+     8.898
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1.041,
+     1.041,
+     1.041
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Sphere",
+    "color": [
+     0.663999052907005,
+     0.16494824745211967,
+     0.6516982918227969,
+     1
+    ],
+    "roughness": 0.3
+   },
+   "rigidBody": {
+    "type": 1,
+    "mass": 1,
+    "restitution": 0.7,
+    "friction": 0.3,
+    "freezeRotation": false
+   },
+   "sphereCollider": {
+    "radius": 0.5,
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1034",
+   "name": "Ball",
+   "transform": {
+    "position": [
+     -6.032,
+     6,
+     10.022
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.667,
+     0.667,
+     0.667
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Sphere",
+    "color": [
+     0.20442169795989296,
+     0.9779995335778577,
+     0.4036757989472546,
+     1
+    ],
+    "roughness": 0.3
+   },
+   "rigidBody": {
+    "type": 1,
+    "mass": 1,
+    "restitution": 0.7,
+    "friction": 0.3,
+    "freezeRotation": false
+   },
+   "sphereCollider": {
+    "radius": 0.5,
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1035",
+   "name": "Ball",
+   "transform": {
+    "position": [
+     7.847,
+     7,
+     10.632
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1.086,
+     1.086,
+     1.086
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Sphere",
+    "color": [
+     0.87259538204121,
+     0.6868835008602954,
+     0.11153145565674027,
+     1
+    ],
+    "roughness": 0.3
+   },
+   "rigidBody": {
+    "type": 1,
+    "mass": 1,
+    "restitution": 0.7,
+    "friction": 0.3,
+    "freezeRotation": false
+   },
+   "sphereCollider": {
+    "radius": 0.5,
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1036",
+   "name": "Ball",
+   "transform": {
+    "position": [
+     1.425,
+     8,
+     11.802
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.745,
+     0.745,
+     0.745
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Sphere",
+    "color": [
+     0.09467249920221965,
+     0.8747939205663485,
+     0.5137814556974902,
+     1
+    ],
+    "roughness": 0.3
+   },
+   "rigidBody": {
+    "type": 1,
+    "mass": 1,
+    "restitution": 0.7,
+    "friction": 0.3,
+    "freezeRotation": false
+   },
+   "sphereCollider": {
+    "radius": 0.5,
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1037",
+   "name": "Ball",
+   "transform": {
+    "position": [
+     -4.899,
+     9,
+     10.716
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.775,
+     0.775,
+     0.775
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Sphere",
+    "color": [
+     0.7982419005135095,
+     0.500480124761316,
+     0.10242802740025991,
+     1
+    ],
+    "roughness": 0.3
+   },
+   "rigidBody": {
+    "type": 1,
+    "mass": 1,
+    "restitution": 0.7,
+    "friction": 0.3,
+    "freezeRotation": false
+   },
+   "sphereCollider": {
+    "radius": 0.5,
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1038",
+   "name": "Ball",
+   "transform": {
+    "position": [
+     5.09,
+     10,
+     8.537
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.825,
+     0.825,
+     0.825
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Sphere",
+    "color": [
+     0.0279974055418043,
+     0.7403412417461651,
+     0.11387461935131027,
+     1
+    ],
+    "roughness": 0.3
+   },
+   "rigidBody": {
+    "type": 1,
+    "mass": 1,
+    "restitution": 0.7,
+    "friction": 0.3,
+    "freezeRotation": false
+   },
+   "sphereCollider": {
+    "radius": 0.5,
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1039",
+   "name": "Ball",
+   "transform": {
+    "position": [
+     0.412,
+     11,
+     8.558
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.984,
+     0.984,
+     0.984
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Sphere",
+    "color": [
+     0.6853721303371548,
+     0.5348504736027736,
+     0.4551669009739504,
+     1
+    ],
+    "roughness": 0.3
+   },
+   "rigidBody": {
+    "type": 1,
+    "mass": 1,
+    "restitution": 0.7,
+    "friction": 0.3,
+    "freezeRotation": false
+   },
+   "sphereCollider": {
+    "radius": 0.5,
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1040",
+   "name": "Big Ramp",
+   "transform": {
+    "position": [
+     20,
+     0,
+     5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Ramp",
+    "params": {
+     "width": 6,
+     "length": 14,
+     "height": 4,
+     "material": 2
+    }
+   }
+  },
+  {
+   "id": "1041",
+   "name": "Ramp",
+   "transform": {
+    "position": [
+     28,
+     0,
+     5
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Ramp",
+    "params": {
+     "width": 6,
+     "length": 10,
+     "height": 2.5,
+     "material": 3,
+     "color": [
+      0.9,
+      0.75,
+      0.5,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1042",
+   "name": "Stunt Car",
+   "transform": {
+    "position": [
+     20,
+     0.1,
+     20
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "Vehicle",
+     "setup": true,
+     "params": {
+      "maxSpeed": 170
+     }
+    }
+   ],
+   "shape": {
+    "type": "Car",
+    "params": {
+     "body": 2,
+     "paint": [
+      0.95,
+      0.6,
+      0.05,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1043",
+   "name": "Truck",
+   "transform": {
+    "position": [
+     12,
+     0.1,
+     22
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "Vehicle",
+     "setup": true,
+     "params": {
+      "maxSpeed": 110
+     }
+    }
+   ],
+   "shape": {
+    "type": "Car",
+    "params": {
+     "body": 3,
+     "paint": [
+      0.2,
+      0.3,
+      0.5,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1044",
+   "name": "Jump Pad",
+   "transform": {
+    "position": [
+     -8,
+     0.1,
+     18
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     3,
+     0.2,
+     3
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "color": [
+     0.2,
+     0.9,
+     0.5,
+     1
+    ],
+    "emissive": [
+     0.2,
+     1.2,
+     0.5
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "JumpPad",
+     "setup": true,
+     "params": {
+      "height": 12
+     }
+    }
+   ]
+  },
+  {
+   "id": "1045",
+   "name": "Spinning Bar",
+   "transform": {
+    "position": [
+     0,
+     0.6,
+     30
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     12,
+     0.4,
+     0.6
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "color": [
+     0.9,
+     0.2,
+     0.2,
+     1
+    ]
+   },
+   "rigidBody": {
+    "type": 2
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   },
+   "behaviours": [
+    {
+     "type": "Spinner",
+     "params": {
+      "axisSpeed": [
+       0,
+       70,
+       0
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "1046",
+   "name": "Player",
+   "transform": {
+    "position": [
+     0,
+     0.1,
+     40
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "Player",
+   "behaviours": [
+    {
+     "type": "FirstPersonCharacter",
+     "setup": true
+    },
+    {
+     "type": "Weapon",
+     "params": {
+      "type": 1,
+      "damage": 60,
+      "fireRate": 1.5,
+      "automatic": false,
+      "explosion": 4,
+      "projectileSpeed": 40,
+      "size": 0.3,
+      "color": [
+       1,
+       0.5,
+       0.2,
+       1
+      ]
+     }
+    }
+   ],
+   "health": {
+    "hp": 300,
+    "maxHp": 300
+   }
+  },
+  {
+   "id": "1047",
+   "name": "Main Camera",
+   "transform": {
+    "position": [
+     0,
+     1.7,
+     40
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "camera": {
+    "primary": true,
+    "fov": 70,
+    "near": 0.1,
+    "far": 1000
+   }
+  },
+  {
+   "id": "1048",
+   "name": "Info",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "rules": [
+    {
+     "when": 0,
+     "once": true,
+     "value": 1.0,
+     "do": [
+      {
+       "action": 0,
+       "value": 6,
+       "text": "Sandbox: shoot rockets, drive the cars (F), break everything."
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -66,7 +66,7 @@ target_include_directories(imgui PUBLIC ${imgui_SOURCE_DIR} ${imgui_SOURCE_DIR}/
 target_link_libraries(imgui PUBLIC glfw)
 
 # Built-in options menu / performance overlay for games (Dear ImGui)
-add_library(ember_ui STATIC engine/ui/SettingsMenu.cpp)
+add_library(ember_ui STATIC engine/ui/SettingsMenu.cpp engine/ui/GameHud.cpp)
 target_link_libraries(ember_ui PUBLIC ember imgui)
 
 # ---- Player (standalone runtime) --------------------------------------------

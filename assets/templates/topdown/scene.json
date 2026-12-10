@@ -1,0 +1,1327 @@
+{
+ "engine": "Ember",
+ "version": 3,
+ "name": "Last Stand",
+ "gravity": [
+  0,
+  -20,
+  0
+ ],
+ "hud": {
+  "title": "LAST STAND",
+  "objective": "Defeat 30 zombies",
+  "compass": false,
+  "minimap": false,
+  "health": true,
+  "score": true,
+  "scoreLabel": "Kills",
+  "timer": true,
+  "crosshair": true,
+  "classSelect": false
+ },
+ "environment": {
+  "dayNight": true,
+  "timeOfDay": 16.2,
+  "dayLength": 100000,
+  "shadows": true,
+  "shadowDistance": 60,
+  "drawSky": true,
+  "clouds": true,
+  "fogDensity": 0.004,
+  "bloom": 0.08,
+  "vignette": 0.35,
+  "contrast": 1.08
+ },
+ "entities": [
+  {
+   "id": "1001",
+   "name": "Arena Floor",
+   "transform": {
+    "position": [
+     0,
+     -0.25,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     70,
+     0.5,
+     70
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "texture": "textures/urban/concrete_albedo.png",
+    "normalMap": "textures/urban/concrete_normal.png",
+    "triplanar": true,
+    "triplanarScale": 0.25,
+    "color": [
+     0.75,
+     0.72,
+     0.66,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1002",
+   "name": "Arena Wall",
+   "transform": {
+    "position": [
+     0,
+     0,
+     -35
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Wall",
+    "params": {
+     "width": 70.6,
+     "height": 3,
+     "thickness": 1.0,
+     "material": 1,
+     "color": [
+      0.6,
+      0.35,
+      0.28,
+      1
+     ],
+     "cap": true
+    }
+   }
+  },
+  {
+   "id": "1003",
+   "name": "Arena Wall",
+   "transform": {
+    "position": [
+     0,
+     0,
+     35
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Wall",
+    "params": {
+     "width": 70.6,
+     "height": 3,
+     "thickness": 1.0,
+     "material": 1,
+     "color": [
+      0.6,
+      0.35,
+      0.28,
+      1
+     ],
+     "cap": true
+    }
+   }
+  },
+  {
+   "id": "1004",
+   "name": "Arena Wall",
+   "transform": {
+    "position": [
+     -35,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Wall",
+    "params": {
+     "width": 70.6,
+     "height": 3,
+     "thickness": 1.0,
+     "material": 1,
+     "color": [
+      0.6,
+      0.35,
+      0.28,
+      1
+     ],
+     "cap": true
+    }
+   }
+  },
+  {
+   "id": "1005",
+   "name": "Arena Wall",
+   "transform": {
+    "position": [
+     35,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Wall",
+    "params": {
+     "width": 70.6,
+     "height": 3,
+     "thickness": 1.0,
+     "material": 1,
+     "color": [
+      0.6,
+      0.35,
+      0.28,
+      1
+     ],
+     "cap": true
+    }
+   }
+  },
+  {
+   "id": "1006",
+   "name": "Crate",
+   "transform": {
+    "position": [
+     -2.072,
+     0,
+     -7.095
+    ],
+    "rotation": [
+     0,
+     77.99,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Crate",
+    "params": {
+     "size": 1.6
+    }
+   }
+  },
+  {
+   "id": "1007",
+   "name": "Low Wall",
+   "transform": {
+    "position": [
+     -27.64,
+     0,
+     0.156
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Wall",
+    "params": {
+     "width": 5,
+     "height": 1.2,
+     "thickness": 0.5,
+     "material": 2,
+     "color": [
+      0.7,
+      0.7,
+      0.7,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1008",
+   "name": "Barrel",
+   "transform": {
+    "position": [
+     -9.295,
+     0,
+     24.438
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "Explosive",
+     "setup": true,
+     "params": {
+      "radius": 5,
+      "damage": 120
+     }
+    }
+   ],
+   "shape": {
+    "type": "Barrel",
+    "params": {
+     "hazard": true
+    }
+   }
+  },
+  {
+   "id": "1009",
+   "name": "Low Wall",
+   "transform": {
+    "position": [
+     12.779,
+     0,
+     -18.513
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Wall",
+    "params": {
+     "width": 5,
+     "height": 1.2,
+     "thickness": 0.5,
+     "material": 2,
+     "color": [
+      0.7,
+      0.7,
+      0.7,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1010",
+   "name": "Crate",
+   "transform": {
+    "position": [
+     -19.199,
+     0,
+     -14.671
+    ],
+    "rotation": [
+     0,
+     45.56,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Crate",
+    "params": {
+     "size": 1.6
+    }
+   }
+  },
+  {
+   "id": "1011",
+   "name": "Low Wall",
+   "transform": {
+    "position": [
+     23.734,
+     0,
+     5.064
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Wall",
+    "params": {
+     "width": 5,
+     "height": 1.2,
+     "thickness": 0.5,
+     "material": 2,
+     "color": [
+      0.7,
+      0.7,
+      0.7,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1012",
+   "name": "Low Wall",
+   "transform": {
+    "position": [
+     16.217,
+     0,
+     21.687
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Wall",
+    "params": {
+     "width": 5,
+     "height": 1.2,
+     "thickness": 0.5,
+     "material": 2,
+     "color": [
+      0.7,
+      0.7,
+      0.7,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1013",
+   "name": "Crate",
+   "transform": {
+    "position": [
+     9.757,
+     0,
+     12.64
+    ],
+    "rotation": [
+     0,
+     7.89,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Crate",
+    "params": {
+     "size": 1.6
+    }
+   }
+  },
+  {
+   "id": "1014",
+   "name": "Crate",
+   "transform": {
+    "position": [
+     -13.063,
+     0,
+     -16.246
+    ],
+    "rotation": [
+     0,
+     72.86,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Crate",
+    "params": {
+     "size": 1.6
+    }
+   }
+  },
+  {
+   "id": "1015",
+   "name": "Low Wall",
+   "transform": {
+    "position": [
+     -16.829,
+     0,
+     21.638
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Wall",
+    "params": {
+     "width": 5,
+     "height": 1.2,
+     "thickness": 0.5,
+     "material": 2,
+     "color": [
+      0.7,
+      0.7,
+      0.7,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1016",
+   "name": "Crate",
+   "transform": {
+    "position": [
+     22.166,
+     0,
+     19.365
+    ],
+    "rotation": [
+     0,
+     21.31,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Crate",
+    "params": {
+     "size": 1.6
+    }
+   }
+  },
+  {
+   "id": "1017",
+   "name": "Low Wall",
+   "transform": {
+    "position": [
+     13.229,
+     0,
+     19.641
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Wall",
+    "params": {
+     "width": 5,
+     "height": 1.2,
+     "thickness": 0.5,
+     "material": 2,
+     "color": [
+      0.7,
+      0.7,
+      0.7,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1018",
+   "name": "Low Wall",
+   "transform": {
+    "position": [
+     -21.211,
+     0,
+     4.407
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Wall",
+    "params": {
+     "width": 5,
+     "height": 1.2,
+     "thickness": 0.5,
+     "material": 2,
+     "color": [
+      0.7,
+      0.7,
+      0.7,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "1019",
+   "name": "Crate",
+   "transform": {
+    "position": [
+     -9.508,
+     0,
+     21.979
+    ],
+    "rotation": [
+     0,
+     82.59,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Crate",
+    "params": {
+     "size": 1.6
+    }
+   }
+  },
+  {
+   "id": "1020",
+   "name": "Crate",
+   "transform": {
+    "position": [
+     2.105,
+     0,
+     -16.902
+    ],
+    "rotation": [
+     0,
+     17.29,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Crate",
+    "params": {
+     "size": 1.6
+    }
+   }
+  },
+  {
+   "id": "1021",
+   "name": "Zombie Template",
+   "transform": {
+    "position": [
+     0,
+     0,
+     -60
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.4,
+     0.55,
+     0.35,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2
+   },
+   "behaviours": [
+    {
+     "type": "Enemy",
+     "setup": true,
+     "params": {
+      "sightRange": 80,
+      "patrolRadius": 0,
+      "damage": 10,
+      "chaseSpeed": 3.4
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "health": {
+    "hp": 40,
+    "maxHp": 40,
+    "destroyOnDeath": true,
+    "scoreOnDeath": 1,
+    "deathEffect": "Dust",
+    "invulnerableTime": 0.25
+   },
+   "hair": {
+    "style": 3,
+    "strands": 90,
+    "length": 0.12,
+    "color": [
+     0.08,
+     0.05,
+     0.03
+    ]
+   },
+   "active": false
+  },
+  {
+   "id": "1022",
+   "name": "Spawner 1",
+   "transform": {
+    "position": [
+     -30,
+     0.5,
+     -30
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "Spawner",
+     "params": {
+      "template": "Zombie Template",
+      "interval": 4.0,
+      "maxAlive": 4,
+      "radius": 2.5,
+      "effect": "Smoke"
+     }
+    }
+   ]
+  },
+  {
+   "id": "1023",
+   "name": "Spawner 2",
+   "transform": {
+    "position": [
+     30,
+     0.5,
+     -30
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "Spawner",
+     "params": {
+      "template": "Zombie Template",
+      "interval": 5.0,
+      "maxAlive": 4,
+      "radius": 2.5,
+      "effect": "Smoke"
+     }
+    }
+   ]
+  },
+  {
+   "id": "1024",
+   "name": "Spawner 3",
+   "transform": {
+    "position": [
+     -30,
+     0.5,
+     30
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "Spawner",
+     "params": {
+      "template": "Zombie Template",
+      "interval": 6.0,
+      "maxAlive": 4,
+      "radius": 2.5,
+      "effect": "Smoke"
+     }
+    }
+   ]
+  },
+  {
+   "id": "1025",
+   "name": "Spawner 4",
+   "transform": {
+    "position": [
+     30,
+     0.5,
+     30
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "Spawner",
+     "params": {
+      "template": "Zombie Template",
+      "interval": 7.0,
+      "maxAlive": 4,
+      "radius": 2.5,
+      "effect": "Smoke"
+     }
+    }
+   ]
+  },
+  {
+   "id": "1026",
+   "name": "Medkit",
+   "transform": {
+    "position": [
+     -15,
+     0.5,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.6,
+     0.6,
+     0.6
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "color": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "emissive": [
+     0.8,
+     0.1,
+     0.1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "HealthPickup",
+     "setup": true,
+     "params": {
+      "amount": 40
+     }
+    }
+   ]
+  },
+  {
+   "id": "1027",
+   "name": "Medkit",
+   "transform": {
+    "position": [
+     15,
+     0.5,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.6,
+     0.6,
+     0.6
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "color": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "emissive": [
+     0.8,
+     0.1,
+     0.1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "HealthPickup",
+     "setup": true,
+     "params": {
+      "amount": 40
+     }
+    }
+   ]
+  },
+  {
+   "id": "1028",
+   "name": "Medkit",
+   "transform": {
+    "position": [
+     0,
+     0.5,
+     15
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.6,
+     0.6,
+     0.6
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "color": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "emissive": [
+     0.8,
+     0.1,
+     0.1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "HealthPickup",
+     "setup": true,
+     "params": {
+      "amount": 40
+     }
+    }
+   ]
+  },
+  {
+   "id": "1029",
+   "name": "Player",
+   "transform": {
+    "position": [
+     0,
+     0.1,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb"
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.15
+   },
+   "behaviours": [
+    {
+     "type": "TopDownCharacter",
+     "setup": true,
+     "params": {
+      "cameraHeight": 22,
+      "cameraAngle": 62
+     }
+    },
+    {
+     "type": "Weapon",
+     "params": {
+      "damage": 20,
+      "fireRate": 8,
+      "automatic": true,
+      "type": 0,
+      "range": 40
+     }
+    }
+   ],
+   "health": {
+    "hp": 100,
+    "maxHp": 100
+   },
+   "hair": {
+    "style": 3,
+    "strands": 120,
+    "length": 0.14,
+    "color": [
+     0.9,
+     0.3,
+     0.1
+    ]
+   }
+  },
+  {
+   "id": "1030",
+   "name": "Main Camera",
+   "transform": {
+    "position": [
+     0,
+     22,
+     12
+    ],
+    "rotation": [
+     -62,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "camera": {
+    "primary": true,
+    "fov": 55,
+    "near": 0.1,
+    "far": 400
+   }
+  },
+  {
+   "id": "1031",
+   "name": "Survival",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "rules": [
+    {
+     "when": 0,
+     "once": true,
+     "value": 1.0,
+     "do": [
+      {
+       "action": 0,
+       "value": 4,
+       "text": "Survive! Defeat 30 zombies."
+      }
+     ]
+    },
+    {
+     "when": 8,
+     "once": true,
+     "value": 30,
+     "do": [
+      {
+       "action": 15,
+       "value": 1.0,
+       "text": "You survived the horde!"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "1032",
+   "name": "Arena Light",
+   "transform": {
+    "position": [
+     -20,
+     0,
+     -20
+    ],
+    "rotation": [
+     0,
+     45,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1,
+     0.85,
+     0.6
+    ],
+    "intensity": 5,
+    "range": 24
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "height": 6,
+     "arms": 2
+    }
+   }
+  },
+  {
+   "id": "1033",
+   "name": "Arena Light",
+   "transform": {
+    "position": [
+     20,
+     0,
+     -20
+    ],
+    "rotation": [
+     0,
+     45,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1,
+     0.85,
+     0.6
+    ],
+    "intensity": 5,
+    "range": 24
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "height": 6,
+     "arms": 2
+    }
+   }
+  },
+  {
+   "id": "1034",
+   "name": "Arena Light",
+   "transform": {
+    "position": [
+     -20,
+     0,
+     20
+    ],
+    "rotation": [
+     0,
+     45,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1,
+     0.85,
+     0.6
+    ],
+    "intensity": 5,
+    "range": 24
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "height": 6,
+     "arms": 2
+    }
+   }
+  },
+  {
+   "id": "1035",
+   "name": "Arena Light",
+   "transform": {
+    "position": [
+     20,
+     0,
+     20
+    ],
+    "rotation": [
+     0,
+     45,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1,
+     0.85,
+     0.6
+    ],
+    "intensity": 5,
+    "range": 24
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "height": 6,
+     "arms": 2
+    }
+   }
+  }
+ ]
+}
