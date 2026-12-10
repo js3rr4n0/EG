@@ -17,5 +17,5 @@
 #include "ember/Serializer.h"
 
 namespace ember {
-constexpr const char* kVersion = "2.1.0";
+constexpr const char* kVersion = "2.2.0";
 }

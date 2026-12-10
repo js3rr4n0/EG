@@ -556,6 +556,9 @@ RenderCamera Scene::CameraFor(Entity e, int w, int h) {
     glm::mat4 world = glm::translate(glm::mat4(1.0f), tf.position) * glm::toMat4(glm::quat(glm::radians(tf.rotation)));
     rc.view = glm::inverse(world);
     rc.projection = cam.Projection(aspect);
+    float fovOverride = Renderer::Settings().fov;
+    if (!cam.orthographic && fovOverride > 1.0f)   // player's FOV setting from the options menu
+        rc.projection = glm::perspective(glm::radians(fovOverride), aspect, cam.nearClip, cam.farClip);
     rc.position = tf.position;
     rc.orthographic = cam.orthographic;
     rc.nearClip = cam.nearClip;

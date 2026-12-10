@@ -1,3 +1,4 @@
+#include <algorithm>
 #include "ember/Window.h"
 #include "ember/Core.h"
 #include "ember/Graphics.h"
@@ -45,18 +46,58 @@ void Window::PollEvents() { glfwPollEvents(); }
 void Window::SwapBuffers() { glfwSwapBuffers(m_window); }
 void Window::SetTitle(const std::string& t) { glfwSetWindowTitle(m_window, t.c_str()); }
 void Window::SetVSync(bool on) { glfwSwapInterval(on ? 1 : 0); }
-void Window::SetFullscreen(bool on) {
-    if (on == m_fullscreen) return;
-    if (on) {
+void Window::SetFullscreen(bool on) { SetDisplayMode(on ? 1 : 0); }
+
+void Window::SetDisplayMode(int mode, int w, int h, int hz) {
+    GLFWmonitor* mon = glfwGetPrimaryMonitor();
+    const GLFWvidmode* desk = mon ? glfwGetVideoMode(mon) : nullptr;
+    if (m_mode == 0 && mode != 0) {   // remember the window to come back to
         glfwGetWindowPos(m_window, &m_savedX, &m_savedY);
         glfwGetWindowSize(m_window, &m_savedW, &m_savedH);
-        GLFWmonitor* mon = glfwGetPrimaryMonitor();
-        const GLFWvidmode* mode = glfwGetVideoMode(mon);
-        glfwSetWindowMonitor(m_window, mon, 0, 0, mode->width, mode->height, mode->refreshRate);
-    } else {
-        glfwSetWindowMonitor(m_window, nullptr, m_savedX, m_savedY, m_savedW, m_savedH, 0);
     }
-    m_fullscreen = on;
+    if (mode == 0 || !desk) {
+        int ww = w > 0 ? w : m_savedW, hh = h > 0 ? h : m_savedH;
+        if (desk) { ww = std::min(ww, desk->width); hh = std::min(hh, desk->height); }
+        int x = m_savedX, y = m_savedY;
+        if (m_mode != 0 && desk) { x = (desk->width - ww) / 2; y = (desk->height - hh) / 2; }
+        glfwSetWindowMonitor(m_window, nullptr, std::max(x, 0), std::max(y, 30), ww, hh, 0);
+        m_savedW = ww; m_savedH = hh;
+        m_mode = 0;
+    } else if (mode == 1) {
+        // "windowed fullscreen": same mode as the desktop, so GLFW does not switch resolutions
+        glfwSetWindowMonitor(m_window, mon, 0, 0, desk->width, desk->height, desk->refreshRate);
+        m_mode = 1;
+    } else {
+        int ww = w > 0 ? w : desk->width, hh = h > 0 ? h : desk->height;
+        glfwSetWindowMonitor(m_window, mon, 0, 0, ww, hh, hz > 0 ? hz : GLFW_DONT_CARE);
+        m_mode = 2;
+    }
+}
+
+std::vector<VideoMode> Window::VideoModes() {
+    std::vector<VideoMode> out;
+    GLFWmonitor* mon = glfwGetPrimaryMonitor();
+    if (!mon) return out;
+    int n = 0;
+    const GLFWvidmode* modes = glfwGetVideoModes(mon, &n);
+    for (int i = 0; i < n; ++i) {
+        if (modes[i].width < 800 || modes[i].height < 600) continue;
+        bool dup = false;
+        for (auto& m : out) if (m.width == modes[i].width && m.height == modes[i].height && m.refreshRate == modes[i].refreshRate) dup = true;
+        if (!dup) out.push_back({modes[i].width, modes[i].height, modes[i].refreshRate});
+    }
+    std::sort(out.begin(), out.end(), [](const VideoMode& a, const VideoMode& b) {
+        if (a.width != b.width) return a.width > b.width;
+        if (a.height != b.height) return a.height > b.height;
+        return a.refreshRate > b.refreshRate;
+    });
+    return out;
+}
+
+VideoMode Window::DesktopMode() {
+    GLFWmonitor* mon = glfwGetPrimaryMonitor();
+    const GLFWvidmode* d = mon ? glfwGetVideoMode(mon) : nullptr;
+    return d ? VideoMode{d->width, d->height, d->refreshRate} : VideoMode{1920, 1080, 60};
 }
 int Window::Width() const { int w, h; glfwGetFramebufferSize(m_window, &w, &h); return w; }
 int Window::Height() const { int w, h; glfwGetFramebufferSize(m_window, &w, &h); return h; }

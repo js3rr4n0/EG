@@ -27,12 +27,19 @@ Sigue el flujo de trabajo clásico estilo Unreal (viewport, jerarquía, panel de
 - Decals proyectados (musgo, hojas caídas, charcos mojados)
 - Texturizado triplanar "en espacio del mundo" y musgo automático en caras superiores: sin estiramiento en bloques escalados
 - Instancing automático (mallas y materiales iguales se dibujan en una sola llamada) y frustum culling
-- Oclusión ambiental (SSAO), profundidad de campo (bokeh, enfoque automático o distancia de enfoque por cámara)
+- Trazado de rayos en pantalla: iluminación global de un rebote (SSGI), reflejos en superficies brillantes, sombras de contacto
+- Oclusión ambiental (SSAO), profundidad de campo bokeh (planos cercano/lejano, enfoque automático suave), desenfoque de movimiento, grano de película, aberración cromática
 - Antialiasing temporal (TAA) con reescalado temporal: renderiza al 50-75 % y TAA reconstruye el detalle; es la forma principal de ganar FPS en GPUs integradas
 - Escala de resolución 25-200 % con reescalado bilineal, con nitidez (estilo FSR, contrast-adaptive sharpening) o nearest; FXAA
 - Partículas: fuego, humo, polvo, chispas, salpicaduras, luciérnagas, hojas que caen, lluvia, niebla (suaves, iluminadas o aditivas)
 - Presets de calidad: Bajo (1 GB / GPU integrada), Medio, Alto, Ultra, y cada opción por separado
 - Renderizador de sprites 2D por lotes para juegos pixel art
+
+**Menú de opciones integrado en el motor**: todo juego hecho con Ember lo trae (Esc en la demo, panel *Graphics* en el editor):
+- Pantalla: ventana / pantalla completa sin bordes / exclusiva, resolución, frecuencia, VSync, límite de FPS, campo de visión, brillo
+- Presets de calidad con recomendación según tu GPU, escala de renderizado 25-200 % (supermuestreo por encima de 100 %), TAA / FXAA, filtrado de texturas
+- Todas las opciones de iluminación, trazado de rayos, efectos y detalle del mundo, con descripción al pasar el ratón
+- Pestaña de rendimiento y overlay con `F3` que muestra el tiempo de GPU de cada pase, para ver exactamente qué cuesta FPS
 
 **Animación e importación**
 - glTF 2.0 (`.gltf` / `.glb`), la exportación estándar de Blender

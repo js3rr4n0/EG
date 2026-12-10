@@ -4,6 +4,7 @@
 #include "ember/Audio.h"
 #include "ember/Core.h"
 #include "ember/Noise.h"
+#include "ember/Renderer.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtx/quaternion.hpp>
@@ -109,7 +110,7 @@ void Scene::UpdateParticles(float dt) {
         if (!em.loop && em.duration <= 0.0f && st->started && em.rate <= 0.0f) active = false;
         if (active) {
             if (!st->started) for (int i = 0; i < em.burst; ++i) spawn();
-            st->accum += em.rate * dt;
+            st->accum += em.rate * Renderer::Settings().particleDensity * dt;
             while (st->accum >= 1.0f) { spawn(); st->accum -= 1.0f; }
         }
         st->started = true;

@@ -3,6 +3,7 @@
 
 #include <glad/gl.h>
 #include <condition_variable>
+#include <chrono>
 #include <cstdlib>
 #include <deque>
 #include <cstdio>
@@ -11,12 +12,62 @@
 #include <thread>
 #include <vector>
 
+#include <atomic>
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#endif
+
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include <stb_image_write.h>
 
 namespace fs = std::filesystem;
 
 namespace ember {
+
+// Runs a program without flashing a console window (std::system opens cmd.exe on Windows).
+static int RunHidden(const std::string& exe, const std::string& args) {
+#ifdef _WIN32
+    std::string cmd = "\"" + exe + "\" " + args;
+    STARTUPINFOA si{};
+    si.cb = sizeof(si);
+    PROCESS_INFORMATION pi{};
+    std::vector<char> buf(cmd.begin(), cmd.end());
+    buf.push_back(0);
+    if (!CreateProcessA(nullptr, buf.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi)) return -1;
+    WaitForSingleObject(pi.hProcess, INFINITE);
+    DWORD code = 1;
+    GetExitCodeProcess(pi.hProcess, &code);
+    CloseHandle(pi.hProcess);
+    CloseHandle(pi.hThread);
+    return (int)code;
+#else
+    return std::system(("\"" + exe + "\" " + args + " >/dev/null 2>&1").c_str());
+#endif
+}
+
+// ffmpeg next to the game (ffmpeg.exe / tools/ffmpeg.exe) or on PATH; checked once, in the background.
+static std::string FindFfmpeg() {
+    std::error_code ec;
+#ifdef _WIN32
+    const char* names[] = {"ffmpeg.exe", "tools/ffmpeg.exe", "ffmpeg/bin/ffmpeg.exe"};
+#else
+    const char* names[] = {"ffmpeg", "tools/ffmpeg"};
+#endif
+    for (auto* n : names)
+        if (fs::exists(n, ec)) return fs::absolute(n, ec).string();
+    if (RunHidden("ffmpeg", "-version") == 0) return "ffmpeg";
+    return "";
+}
+static std::atomic<int> g_ffmpegState{0};   // 0 unknown, 1 checking, 2 done
+static std::string g_ffmpegPath;
+static void EnsureFfmpegCheck(bool wait) {
+    int expected = 0;
+    if (g_ffmpegState.compare_exchange_strong(expected, 1))
+        std::thread([] { g_ffmpegPath = FindFfmpeg(); g_ffmpegState = 2; }).detach();
+    while (wait && g_ffmpegState != 2) std::this_thread::sleep_for(std::chrono::milliseconds(5));
+}
 
 struct FrameJob { std::vector<unsigned char> px; int w, h, index; };
 
@@ -91,11 +142,12 @@ std::string FrameRecorder::Stop() {
     m->workers.clear();
     m->recording = false;
     std::string video;
-    if (FfmpegAvailable() && m->frames > 0) {
+    EnsureFfmpegCheck(true);
+    if (!g_ffmpegPath.empty() && m->frames > 0) {
         video = (fs::path(m->folder) / "video.mp4").string();
-        std::string cmd = "ffmpeg -y -loglevel error -framerate " + std::to_string(m->fps) + " -i \"" +
-                          (fs::path(m->folder) / "frame_%05d.jpg").string() + "\" -c:v libx264 -pix_fmt yuv420p -crf 17 \"" + video + "\"";
-        if (std::system(cmd.c_str()) != 0) video.clear();
+        std::string args = "-y -loglevel error -framerate " + std::to_string(m->fps) + " -i \"" +
+                           (fs::path(m->folder) / "frame_%05d.jpg").string() + "\" -c:v libx264 -pix_fmt yuv420p -crf 17 \"" + video + "\"";
+        if (RunHidden(g_ffmpegPath, args) != 0) video.clear();
         else {   // the MP4 is the result; drop the intermediate frames
             std::error_code ec;
             for (int i = 1; i <= m->frames; ++i) {
@@ -125,12 +177,9 @@ bool FrameRecorder::SaveScreenshot(const std::string& path, int w, int h) {
     return ok;
 }
 
-bool FrameRecorder::FfmpegAvailable() {
-#ifdef _WIN32
-    return std::system("ffmpeg -version >NUL 2>&1") == 0;
-#else
-    return std::system("ffmpeg -version >/dev/null 2>&1") == 0;
-#endif
+bool FrameRecorder::FfmpegAvailable() {   // never blocks: false until the background check finishes
+    EnsureFfmpegCheck(false);
+    return g_ffmpegState == 2 && !g_ffmpegPath.empty();
 }
 
 } // namespace ember

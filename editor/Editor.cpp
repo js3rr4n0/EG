@@ -18,6 +18,7 @@
 #include <filesystem>
 #include <fstream>
 #include <chrono>
+#include <ember/ui/SettingsMenu.h>
 
 namespace fs = std::filesystem;
 
@@ -214,6 +215,7 @@ void Editor::Frame(float dt) {
     m_lastStats = Stats();
     Stats() = {};
     m_fpsAccum += dt; ++m_fpsFrames;
+    ui::RecordFrameTime(dt * 1000.0f);
     if (m_fpsAccum >= 0.5f) { m_fps = m_fpsFrames / m_fpsAccum; m_frameMs = 1000.0f * m_fpsAccum / m_fpsFrames; m_fpsAccum = 0; m_fpsFrames = 0; }
 
     ImGui_ImplOpenGL3_NewFrame();
@@ -1121,6 +1123,12 @@ void Editor::DrawStats() {
     ImGui::ProgressBar((float)(mem / 1024.0), {-1, 0}, "");
     ImGui::PopStyleColor();
     ImGui::Text("Audio        %s", Audio::Available() ? "on" : "no device");
+    const RenderStats& rs = Renderer::LastStats();
+    if (rs.gpuTimers && ImGui::CollapsingHeader("GPU time per pass", ImGuiTreeNodeFlags_DefaultOpen)) {
+        for (int i = 0; i < GP_Count; ++i)
+            if (rs.gpuMs[i] >= 0.02f) ImGui::Text("%-20s %6.2f ms", RenderStats::PassName(i), rs.gpuMs[i]);
+        ImGui::Text("%-20s %6.2f ms", "Total", rs.gpuTotalMs);
+    }
     ImGui::End();
 }
 
@@ -1167,33 +1175,8 @@ void Editor::DrawPopups() {
 
 void Editor::DrawGraphics() {
     ImGui::Begin("Graphics");
-    auto& gs = Renderer::Settings();
-    const char* presets[] = {"Low (1 GB / iGPU)", "Medium", "High", "Ultra", "Custom"};
-    int p = gs.preset;
-    if (ImGui::Combo("Preset", &p, presets, 5) && p < 4) { bool v = gs.vsync; gs = GraphicsSettings::Preset(p); gs.vsync = v; Renderer::ApplySettings(); }
-    bool changed = false;
-    ImGui::SeparatorText("Resolution");
-    changed |= ImGui::SliderFloat("Render Scale", &gs.renderScale, 0.25f, 2.0f, "%.2fx");
-    changed |= ImGui::Combo("Upscaler", &gs.upscaler, "Bilinear\0Sharpened (FSR-style)\0Nearest (pixel art)\0");
-    if (gs.upscaler == 1) changed |= ImGui::SliderFloat("Sharpness", &gs.sharpness, 0.0f, 1.0f);
-    changed |= ImGui::Checkbox("FXAA anti-aliasing", &gs.fxaa);
-    ImGui::SeparatorText("Lighting");
-    changed |= ImGui::Checkbox("Shadows", &gs.shadows);
-    int res = gs.shadowResolution == 512 ? 0 : gs.shadowResolution == 1024 ? 1 : gs.shadowResolution == 2048 ? 2 : 3;
-    if (ImGui::Combo("Shadow Quality", &res, "512\0001024\0002048\0004096\0")) { gs.shadowResolution = 512 << res; changed = true; }
-    changed |= ImGui::SliderInt("Cascades", &gs.shadowCascades, 1, 4);
-    changed |= ImGui::Checkbox("Soft Shadows", &gs.softShadows);
-    changed |= ImGui::Checkbox("Bloom", &gs.bloom);
-    changed |= ImGui::Checkbox("Light Shafts", &gs.godRays);
-    changed |= ImGui::Checkbox("Water Reflections (SSR)", &gs.ssr);
-    ImGui::SeparatorText("World detail");
-    changed |= ImGui::SliderFloat("Grass Density", &gs.grassDensity, 0.0f, 3.0f);
-    changed |= ImGui::SliderFloat("Grass Distance", &gs.grassDistance, 10.0f, 150.0f);
-    changed |= ImGui::SliderFloat("Draw Distance", &gs.drawDistance, 50.0f, 1500.0f);
-    changed |= ImGui::SliderFloat("Detail (LOD bias)", &gs.lodBias, 0.3f, 3.0f);
-    ImGui::SeparatorText("Display");
-    if (ImGui::Checkbox("VSync", &gs.vsync)) m_window.SetVSync(gs.vsync);
-    if (changed) { gs.preset = 4; Renderer::ApplySettings(); }
+    // Same options screen every Ember game gets (ember/ui/SettingsMenu.h); the editor keeps its own window mode.
+    ui::SettingsMenu(&m_window, ui::MenuNoDisplay);
     ImGui::End();
 }
 

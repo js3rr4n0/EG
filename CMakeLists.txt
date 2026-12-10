@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(EmberEngine VERSION 2.1.0 LANGUAGES C CXX)
+project(EmberEngine VERSION 2.2.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -65,16 +65,20 @@ add_library(imgui STATIC
 target_include_directories(imgui PUBLIC ${imgui_SOURCE_DIR} ${imgui_SOURCE_DIR}/backends ${imguizmo_SOURCE_DIR}/src)
 target_link_libraries(imgui PUBLIC glfw)
 
+# Built-in options menu / performance overlay for games (Dear ImGui)
+add_library(ember_ui STATIC engine/ui/SettingsMenu.cpp)
+target_link_libraries(ember_ui PUBLIC ember imgui)
+
 # ---- Player (standalone runtime) --------------------------------------------
 add_executable(ember_player player/main.cpp)
-target_link_libraries(ember_player PRIVATE ember_game imgui)
+target_link_libraries(ember_player PRIVATE ember_game ember_ui)
 
 # ---- Editor ----------------------------------------------------------------
 if(EMBER_BUILD_EDITOR)
 
   file(GLOB_RECURSE EDITOR_SOURCES CONFIGURE_DEPENDS editor/*.cpp)
   add_executable(ember_editor ${EDITOR_SOURCES})
-  target_link_libraries(ember_editor PRIVATE ember_game imgui)
+  target_link_libraries(ember_editor PRIVATE ember_game ember_ui)
 endif()
 
 # Ship the assets folder next to the binaries

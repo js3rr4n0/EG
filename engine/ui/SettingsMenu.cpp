@@ -1,0 +1,412 @@
+#include "ember/ui/SettingsMenu.h"
+#include "ember/Core.h"
+#include "ember/Window.h"
+
+#include <imgui.h>
+#include <algorithm>
+#include <cctype>
+#include <cstdio>
+#include <string>
+#include <vector>
+
+namespace ember::ui {
+
+// ------------------------------------------------------------------ helpers ---
+static bool g_custom = false;   // set when any individual option changed (preset becomes Custom)
+
+static void Help(const char* tip) {
+    if (tip && ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort)) {
+        ImGui::BeginTooltip();
+        ImGui::PushTextWrapPos(ImGui::GetFontSize() * 26.0f);
+        ImGui::TextUnformatted(tip);
+        ImGui::PopTextWrapPos();
+        ImGui::EndTooltip();
+    }
+}
+static bool Begin(const char* id) {
+    if (!ImGui::BeginTable(id, 2, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_PadOuterX)) return false;
+    ImGui::TableSetupColumn("name", ImGuiTableColumnFlags_WidthStretch, 0.44f);
+    ImGui::TableSetupColumn("value", ImGuiTableColumnFlags_WidthStretch, 0.56f);
+    return true;
+}
+static void Label(const char* name, const char* tip, bool enabled = true) {
+    ImGui::TableNextRow();
+    ImGui::TableSetColumnIndex(0);
+    ImGui::AlignTextToFramePadding();
+    if (enabled) ImGui::TextUnformatted(name); else ImGui::TextDisabled("%s", name);
+    Help(tip);
+    ImGui::TableSetColumnIndex(1);
+    ImGui::SetNextItemWidth(-FLT_MIN);
+}
+static void Section(const char* title) {
+    ImGui::TableNextRow();
+    ImGui::TableSetColumnIndex(0);
+    ImGui::Spacing();
+    ImGui::TextColored(ImVec4(0.95f, 0.72f, 0.38f, 1.0f), "%s", title);
+}
+static bool Check(const char* name, bool& v, const char* tip = nullptr) {
+    Label(name, tip);
+    ImGui::PushID(name);
+    bool c = ImGui::Checkbox(v ? "On" : "Off", &v);
+    ImGui::PopID();
+    Help(tip);
+    if (c) g_custom = true;
+    return c;
+}
+static bool Slider(const char* name, float& v, float lo, float hi, const char* fmt, const char* tip = nullptr, bool enabled = true) {
+    Label(name, tip, enabled);
+    ImGui::BeginDisabled(!enabled);
+    ImGui::PushID(name);
+    bool c = ImGui::SliderFloat("##v", &v, lo, hi, fmt);
+    ImGui::PopID();
+    ImGui::EndDisabled();
+    Help(tip);
+    if (c) g_custom = true;
+    return c;
+}
+static bool SliderI(const char* name, int& v, int lo, int hi, const char* fmt, const char* tip = nullptr, bool enabled = true) {
+    Label(name, tip, enabled);
+    ImGui::BeginDisabled(!enabled);
+    ImGui::PushID(name);
+    bool c = ImGui::SliderInt("##v", &v, lo, hi, fmt);
+    ImGui::PopID();
+    ImGui::EndDisabled();
+    Help(tip);
+    if (c) g_custom = true;
+    return c;
+}
+static bool Choice(const char* name, int& v, const char* const* items, int count, const char* tip = nullptr, bool enabled = true) {
+    Label(name, tip, enabled);
+    ImGui::BeginDisabled(!enabled);
+    ImGui::PushID(name);
+    bool c = ImGui::Combo("##v", &v, items, count);
+    ImGui::PopID();
+    ImGui::EndDisabled();
+    Help(tip);
+    if (c) g_custom = true;
+    return c;
+}
+
+// --------------------------------------------------------------- GPU guess ---
+int RecommendedPreset() {
+    std::string g = GpuName();
+    std::transform(g.begin(), g.end(), g.begin(), [](unsigned char c) { return (char)std::tolower(c); });
+    auto has = [&](const char* k) { return g.find(k) != std::string::npos; };
+    if (g.empty() || has("llvmpipe") || has("software") || has("swiftshader")) return 0;
+    if (has("intel") || has("uhd") || has("iris") || has("adreno") || has("mali") || has("apple m1")) return has("arc") ? 2 : 1;
+    if (has("radeon(tm) graphics") || has("vega") || has("radeon graphics")) return 1;   // AMD integrated
+    if (has("rtx 40") || has("rtx 50") || has("rtx 3060") || has("rtx 3070") || has("rtx 3080") || has("rtx 3090") ||
+        has("rx 6700") || has("rx 6800") || has("rx 6900") || has("rx 7")) return 3;
+    return 2;
+}
+
+// ------------------------------------------------------------------ display ---
+void ApplyDisplay(Window& window, const GraphicsSettings& s) {
+    window.SetDisplayMode(s.displayMode, s.resolutionW, s.resolutionH, s.refreshRate);
+    window.SetVSync(s.vsync);
+}
+
+// ---------------------------------------------------------- frame history ---
+static float g_frames[180] = {};
+static int g_frameHead = 0;
+void RecordFrameTime(float ms) { g_frames[g_frameHead] = ms; g_frameHead = (g_frameHead + 1) % 180; }
+
+static void PresetRow(GraphicsSettings& s) {
+    static const char* presets[] = {"Low  (1 GB RAM / integrated GPU)", "Medium", "High", "Ultra", "Custom"};
+    int p = s.preset;
+    Label("Quality preset", "Sets every option below at once. Changing any single option switches to Custom.");
+    ImGui::PushID("preset");
+    if (ImGui::Combo("##v", &p, presets, 5) && p < 4) {
+        GraphicsSettings keep = s;
+        s = GraphicsSettings::Preset(p);
+        // presets never touch display / personal preferences
+        s.displayMode = keep.displayMode; s.resolutionW = keep.resolutionW; s.resolutionH = keep.resolutionH;
+        s.refreshRate = keep.refreshRate; s.vsync = keep.vsync; s.fpsLimit = keep.fpsLimit; s.fov = keep.fov;
+        s.brightness = keep.brightness; s.contrast = keep.contrast; s.saturation = keep.saturation;
+        s.motionBlur = keep.motionBlur; s.filmGrain = keep.filmGrain; s.chromaticAberration = keep.chromaticAberration;
+        Renderer::ApplySettings();
+    }
+    ImGui::PopID();
+    static const char* names[] = {"Low", "Medium", "High", "Ultra"};
+    int rec = RecommendedPreset();
+    Label("", nullptr);
+    ImGui::TextDisabled("Recommended for %s: %s", GpuName().empty() ? "this GPU" : GpuName().c_str(), names[rec]);
+    if (s.preset != rec) {
+        ImGui::SameLine();
+        if (ImGui::SmallButton("Use")) {
+            GraphicsSettings keep = s;
+            s = GraphicsSettings::Preset(rec);
+            s.displayMode = keep.displayMode; s.resolutionW = keep.resolutionW; s.resolutionH = keep.resolutionH;
+            s.refreshRate = keep.refreshRate; s.vsync = keep.vsync; s.fpsLimit = keep.fpsLimit; s.fov = keep.fov;
+            Renderer::ApplySettings();
+        }
+    }
+}
+
+// --------------------------------------------------------------------- tabs ---
+static bool TabDisplay(Window* window, GraphicsSettings& s) {
+    bool changed = false;
+    static GraphicsSettings pending;
+    static bool editing = false;
+    if (!editing) { pending = s; editing = true; }
+    if (!Begin("display")) return false;
+    Section("Screen");
+    static const char* modes[] = {"Windowed", "Borderless fullscreen", "Fullscreen (exclusive)"};
+    Choice("Display mode", pending.displayMode, modes, 3,
+           "Borderless: instant alt-tab, uses your desktop resolution.\nFullscreen: can change the monitor resolution and refresh rate.");
+    // resolution list
+    std::vector<VideoMode> list = Window::VideoModes();
+    VideoMode desk = Window::DesktopMode();
+    if (list.empty()) list.push_back(desk);
+    std::vector<std::string> labels;
+    std::vector<VideoMode> sizes;
+    for (auto& m : list) {
+        bool dup = false;
+        for (auto& z : sizes) if (z.width == m.width && z.height == m.height) dup = true;
+        if (!dup) { sizes.push_back(m); labels.push_back(std::to_string(m.width) + " x " + std::to_string(m.height)); }
+    }
+    int cur = 0;
+    int rw = pending.resolutionW > 0 ? pending.resolutionW : desk.width, rh = pending.resolutionH > 0 ? pending.resolutionH : desk.height;
+    if (pending.displayMode == 0 && window && pending.resolutionW <= 0) { rw = window->Width(); rh = window->Height(); }
+    for (size_t i = 0; i < sizes.size(); ++i) if (sizes[i].width == rw && sizes[i].height == rh) cur = (int)i;
+    Label("Resolution", "Size of the window or the monitor mode. For sharper images without changing the monitor, raise Render Scale instead.",
+          pending.displayMode != 1);
+    ImGui::BeginDisabled(pending.displayMode == 1);
+    if (ImGui::BeginCombo("##res", pending.displayMode == 1 ? (std::to_string(desk.width) + " x " + std::to_string(desk.height) + "  (desktop)").c_str()
+                                                             : labels[std::min<size_t>(cur, labels.size() - 1)].c_str())) {
+        for (size_t i = 0; i < sizes.size(); ++i)
+            if (ImGui::Selectable(labels[i].c_str(), (int)i == cur)) { pending.resolutionW = sizes[i].width; pending.resolutionH = sizes[i].height; }
+        ImGui::EndCombo();
+    }
+    ImGui::EndDisabled();
+    if (pending.displayMode == 2) {
+        std::vector<int> rates;
+        for (auto& m : list) if (m.width == rw && m.height == rh && std::find(rates.begin(), rates.end(), m.refreshRate) == rates.end()) rates.push_back(m.refreshRate);
+        Label("Refresh rate", "Higher refresh rates feel smoother if the game reaches that many FPS.");
+        std::string curHz = pending.refreshRate > 0 ? std::to_string(pending.refreshRate) + " Hz" : "Highest";
+        if (ImGui::BeginCombo("##hz", curHz.c_str())) {
+            if (ImGui::Selectable("Highest", pending.refreshRate == 0)) pending.refreshRate = 0;
+            for (int r : rates) if (ImGui::Selectable((std::to_string(r) + " Hz").c_str(), r == pending.refreshRate)) pending.refreshRate = r;
+            ImGui::EndCombo();
+        }
+    }
+    bool dirty = pending.displayMode != s.displayMode || pending.resolutionW != s.resolutionW || pending.resolutionH != s.resolutionH ||
+                 pending.refreshRate != s.refreshRate;
+    Label("", nullptr);
+    ImGui::BeginDisabled(!dirty || !window);
+    if (ImGui::Button("Apply", {110, 0})) {
+        s.displayMode = pending.displayMode; s.resolutionW = pending.resolutionW; s.resolutionH = pending.resolutionH;
+        s.refreshRate = pending.refreshRate;
+        if (window) ApplyDisplay(*window, s);
+        changed = true;
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Revert", {110, 0})) pending = s;
+    ImGui::EndDisabled();
+
+    Section("Frame rate");
+    Label("VSync", "Syncs frames with the monitor: no tearing, FPS capped at the refresh rate.");
+    if (ImGui::Checkbox(s.vsync ? "On##vs" : "Off##vs", &s.vsync)) { if (window) window->SetVSync(s.vsync); changed = true; }
+    pending.vsync = s.vsync;
+    static const int limits[] = {0, 30, 60, 75, 90, 120, 144, 165, 240, 360};
+    static const char* limitNames[] = {"Unlimited", "30", "60", "75", "90", "120", "144", "165", "240", "360"};
+    int li = 0;
+    for (int i = 0; i < 10; ++i) if (limits[i] == s.fpsLimit) li = i;
+    Label("FPS limit", "Caps the frame rate to save power and keep the fans quiet.");
+    if (ImGui::Combo("##fps", &li, limitNames, 10)) { s.fpsLimit = limits[li]; changed = true; }
+
+    Section("Picture");
+    float fov = s.fov > 1.0f ? s.fov : 0.0f;
+    Label("Field of view", "0 keeps the game's own camera. Wider = see more, objects look smaller.");
+    if (ImGui::SliderFloat("##fov", &fov, 0.0f, 110.0f, fov < 1.0f ? "Game default" : "%.0f deg")) { s.fov = fov < 40.0f ? (fov < 20.0f ? 0.0f : 40.0f) : fov; changed = true; }
+    changed |= Slider("Brightness", s.brightness, 0.5f, 2.0f, "%.2f", "Exposure of the final image.");
+    changed |= Slider("Contrast", s.contrast, 0.7f, 1.4f, "%.2f");
+    changed |= Slider("Color saturation", s.saturation, 0.0f, 1.6f, "%.2f");
+    ImGui::EndTable();
+    return changed;
+}
+
+static bool TabQuality(GraphicsSettings& s) {
+    bool changed = false;
+    if (!Begin("quality")) return false;
+    Section("Preset");
+    PresetRow(s);
+    Section("Resolution");
+    int pct = (int)std::lround(s.renderScale * 100.0f);
+    Label("Render scale", "Internal resolution. Below 100% = more FPS (TAA rebuilds detail).\nAbove 100% = supersampling: sharper, much slower.");
+    char fmt[64];
+    int ow = 0, oh = 0;
+    {
+        ImGuiIO& io = ImGui::GetIO();
+        ow = (int)(io.DisplaySize.x * io.DisplayFramebufferScale.x);
+        oh = (int)(io.DisplaySize.y * io.DisplayFramebufferScale.y);
+    }
+    std::snprintf(fmt, sizeof(fmt), "%%d%%%%  (%dx%d)", (int)(ow * s.renderScale), (int)(oh * s.renderScale));
+    if (ImGui::SliderInt("##scale", &pct, 25, 200, fmt)) { s.renderScale = pct / 100.0f; changed = g_custom = true; }
+    static const char* aa[] = {"Off", "FXAA (fast)", "TAA (best, temporal upscaling)"};
+    int aaIdx = s.taa ? 2 : s.fxaa ? 1 : 0;
+    if (Choice("Anti-aliasing", aaIdx, aa, 3, "TAA smooths edges and shimmering grass using previous frames. It is also the upscaler that makes Render Scale below 100% look sharp.")) {
+        s.taa = aaIdx == 2; s.fxaa = aaIdx == 1; changed = true;
+    }
+    static const char* ups[] = {"Bilinear", "Sharpened (FSR-style CAS)", "Nearest (pixel art)"};
+    changed |= Choice("Upscaling filter", s.upscaler, ups, 3, "How the internal image is stretched to your screen.");
+    changed |= Slider("Sharpening", s.sharpness, 0.0f, 1.0f, "%.2f", "Contrast-adaptive sharpening (works with the Sharpened filter).", s.upscaler == 1);
+    static const char* af[] = {"Bilinear", "2x", "4x", "8x", "16x"};
+    int afIdx = s.anisotropy >= 16 ? 4 : s.anisotropy >= 8 ? 3 : s.anisotropy >= 4 ? 2 : s.anisotropy >= 2 ? 1 : 0;
+    if (Choice("Texture filtering", afIdx, af, 5, "Anisotropic filtering keeps ground textures sharp at grazing angles. Almost free on dedicated GPUs.")) {
+        s.anisotropy = afIdx == 0 ? 1 : 1 << afIdx; changed = true;
+    }
+    ImGui::EndTable();
+    return changed;
+}
+
+static bool TabLighting(GraphicsSettings& s) {
+    bool changed = false;
+    if (!Begin("lighting")) return false;
+    Section("Shadows");
+    changed |= Check("Shadows", s.shadows);
+    int res = s.shadowResolution <= 512 ? 0 : s.shadowResolution <= 1024 ? 1 : s.shadowResolution <= 2048 ? 2 : 3;
+    static const char* sq[] = {"Low (512)", "Medium (1024)", "High (2048)", "Ultra (4096)"};
+    if (Choice("Shadow quality", res, sq, 4, "Resolution of each shadow cascade. Ultra uses a lot of video memory.", s.shadows)) { s.shadowResolution = 512 << res; changed = true; }
+    changed |= SliderI("Shadow cascades", s.shadowCascades, 1, 4, "%d", "More cascades = sharp shadows both near and far.", s.shadows);
+    changed |= Slider("Shadow distance", s.shadowDistance, 0.3f, 2.0f, "%.1fx", "How far shadows are drawn (relative to the scene setting).", s.shadows);
+    changed |= Check("Soft shadows", s.softShadows, "Filtered shadow edges.");
+    changed |= Check("Shadow caching", s.shadowCache, "Far shadow cascades refresh every 2nd/4th frame. Big FPS gain, invisible in practice.");
+    Section("Ambient light");
+    static const char* ao[] = {"Off", "Low", "Medium", "High", "Ultra"};
+    int aoIdx = s.ssao ? s.aoQuality + 1 : 0;
+    if (Choice("Ambient occlusion (SSAO)", aoIdx, ao, 5, "Soft contact darkening in corners, under rocks and between grass.")) {
+        s.ssao = aoIdx > 0; if (aoIdx > 0) s.aoQuality = aoIdx - 1; changed = true;
+    }
+    changed |= Slider("Foliage translucency", s.foliageTranslucency, 0.0f, 2.0f, "%.2f", "Sunlight shining through leaves and grass blades.");
+    ImGui::EndTable();
+    if (changed) Renderer::ApplySettings();
+    return changed;
+}
+
+static bool TabRayTracing(GraphicsSettings& s) {
+    bool changed = false;
+    ImGui::PushTextWrapPos(0.0f);
+    ImGui::TextDisabled("These effects trace rays through the depth buffer on any GPU (screen-space ray tracing). "
+                        "Hardware RT cores and DLSS need DirectX 12 / Vulkan, which Ember does not use.");
+    ImGui::PopTextWrapPos();
+    if (!Begin("rt")) return false;
+    Section("Real-time");
+    static const char* refl[] = {"Sky only", "Water", "Water + wet & glossy surfaces"};
+    int ri = s.ssr ? (s.ssrSurfaces ? 2 : 1) : 0;
+    if (Choice("Reflections", ri, refl, 3, "Screen-space ray-traced reflections.")) { s.ssr = ri > 0; s.ssrSurfaces = ri == 2; changed = true; }
+    changed |= Check("Global illumination (SSGI)", s.ssgi, "Light bounces once off nearby surfaces: sunlit grass tints the stones green. Costs ~1-3 ms.");
+    changed |= Check("Contact shadows", s.contactShadows, "Short ray-marched shadows for small details the shadow map misses.");
+    ImGui::EndTable();
+    return changed;
+}
+
+static bool TabEffects(GraphicsSettings& s) {
+    bool changed = false;
+    if (!Begin("effects")) return false;
+    Section("Light");
+    changed |= Check("Bloom", s.bloom, "Glow around bright light.");
+    changed |= Slider("Bloom intensity", s.bloomIntensity, 0.0f, 2.0f, "%.2f", nullptr, s.bloom);
+    changed |= Check("Light shafts", s.godRays, "God rays from the sun through trees.");
+    changed |= Slider("Light shaft intensity", s.godRaysIntensity, 0.0f, 2.0f, "%.2f", nullptr, s.godRays);
+    Section("Camera");
+    changed |= Check("Depth of field", s.dof, "Background/foreground blur used by cinematic cameras and cameras with an aperture.");
+    static const char* dq[] = {"Low (22 samples)", "High (43 samples)", "Ultra (71 samples)"};
+    changed |= Choice("Depth of field quality", s.dofQuality, dq, 3, nullptr, s.dof);
+    changed |= Check("Motion blur", s.motionBlur, "Blur when the camera turns fast. Nearby objects stay sharp.");
+    changed |= Slider("Motion blur strength", s.motionBlurStrength, 0.0f, 1.5f, "%.2f", nullptr, s.motionBlur);
+    changed |= Slider("Film grain", s.filmGrain, 0.0f, 1.0f, "%.2f");
+    changed |= Slider("Chromatic aberration", s.chromaticAberration, 0.0f, 1.0f, "%.2f", "Lens colour fringing toward the screen corners.");
+    changed |= Slider("Vignette", s.vignette, 0.0f, 2.0f, "%.2f", "Darker screen corners (relative to the scene setting).");
+    ImGui::EndTable();
+    return changed;
+}
+
+static bool TabWorld(GraphicsSettings& s) {
+    bool changed = false;
+    if (!Begin("world")) return false;
+    Section("Vegetation");
+    changed |= Slider("Grass density", s.grassDensity, 0.0f, 3.0f, "%.2f", "0 disables grass. One of the most expensive options.");
+    changed |= Slider("Grass distance", s.grassDistance, 10.0f, 150.0f, "%.0f m");
+    Section("Detail");
+    changed |= Slider("Draw distance", s.drawDistance, 50.0f, 1500.0f, "%.0f m", "Objects further than this are not drawn.");
+    changed |= Slider("Level of detail", s.lodBias, 0.3f, 3.0f, "%.2f", "Higher = detailed models stay longer as they move away.");
+    changed |= Slider("Particles", s.particleDensity, 0.0f, 2.0f, "%.2f", "Amount of smoke, fire, dust, leaves, fireflies...");
+    ImGui::EndTable();
+    return changed;
+}
+
+static void TabPerformance() {
+    const RenderStats& st = Renderer::LastStats();
+    ImGui::Text("GPU: %s", GpuName().c_str());
+    ImGui::Text("RAM used: %.0f MB", ProcessMemoryMB());
+    float avg = 0.0f, worst = 0.0f;
+    for (float f : g_frames) { avg += f; worst = std::max(worst, f); }
+    avg /= 180.0f;
+    ImGui::Text("Frame: %.2f ms avg (%.0f FPS), worst %.1f ms", avg, avg > 0 ? 1000.0f / avg : 0.0f, worst);
+    char overlay[32];
+    std::snprintf(overlay, sizeof(overlay), "%.1f ms", avg);
+    ImGui::PlotLines("##frames", g_frames, 180, g_frameHead, overlay, 0.0f, std::max(33.3f, worst * 1.1f), ImVec2(-1, 70));
+    ImGui::SeparatorText("GPU time per pass");
+    if (!st.gpuTimers) { ImGui::TextDisabled("GPU timers are not available on this driver."); return; }
+    for (int i = 0; i < GP_Count; ++i) {
+        if (st.gpuMs[i] < 0.01f) continue;
+        ImGui::Text("%-22s %6.2f ms", RenderStats::PassName(i), st.gpuMs[i]);
+        ImGui::SameLine(300);
+        ImGui::ProgressBar(std::min(1.0f, st.gpuMs[i] / 16.6f), ImVec2(-1, 0), "");
+    }
+    ImGui::Text("%-22s %6.2f ms", "Total GPU", st.gpuTotalMs);
+    ImGui::TextDisabled("Bars are relative to 16.6 ms (60 FPS). Hover any option to see what it does.");
+    ImGui::Text("Instances %u  |  batches %u  |  shadow cascades redrawn %u", st.instances, st.batches, st.shadowCascadesDrawn);
+}
+
+bool SettingsMenu(Window* window, int flags) {
+    GraphicsSettings& s = Renderer::Settings();
+    GraphicsSettings before = s;
+    g_custom = false;
+    bool changed = false;
+    if (ImGui::BeginTabBar("##options")) {
+        if (!(flags & MenuNoDisplay) && ImGui::BeginTabItem("Display")) { g_custom = false; changed |= TabDisplay(window, s); g_custom = false; ImGui::EndTabItem(); }
+        if (ImGui::BeginTabItem("Quality")) { changed |= TabQuality(s); ImGui::EndTabItem(); }
+        if (ImGui::BeginTabItem("Lighting")) { changed |= TabLighting(s); ImGui::EndTabItem(); }
+        if (ImGui::BeginTabItem("Ray tracing")) { changed |= TabRayTracing(s); ImGui::EndTabItem(); }
+        if (ImGui::BeginTabItem("Effects")) { changed |= TabEffects(s); ImGui::EndTabItem(); }
+        if (ImGui::BeginTabItem("World")) { changed |= TabWorld(s); ImGui::EndTabItem(); }
+        if (!(flags & MenuNoPerformance) && ImGui::BeginTabItem("Performance")) { TabPerformance(); ImGui::EndTabItem(); }
+        ImGui::EndTabBar();
+    }
+    if (g_custom) s.preset = 4;
+    if (changed || g_custom) Renderer::ApplySettings();
+    (void)before;
+    return changed || g_custom;
+}
+
+// ------------------------------------------------------------------ overlay ---
+void PerformanceOverlay(int mode, float fps, float cpuMs) {
+    if (mode <= 0) return;
+    const RenderStats& st = Renderer::LastStats();
+    ImGuiIO& io = ImGui::GetIO();
+    ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x - 12, 12), ImGuiCond_Always, ImVec2(1, 0));
+    ImGui::SetNextWindowBgAlpha(0.55f);
+    ImGuiWindowFlags wf = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings |
+                          ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoInputs;
+    if (ImGui::Begin("##perf", nullptr, wf)) {
+        ImVec4 col = fps >= 55 ? ImVec4(0.5f, 1, 0.5f, 1) : fps >= 30 ? ImVec4(1, 0.85f, 0.4f, 1) : ImVec4(1, 0.45f, 0.4f, 1);
+        ImGui::TextColored(col, "%.0f FPS", fps);
+        ImGui::SameLine();
+        ImGui::TextDisabled("%.1f ms  |  %.0f MB", fps > 0 ? 1000.0f / fps : 0.0f, ProcessMemoryMB());
+        ImGui::TextDisabled("GPU: %s", GpuName().c_str());
+        if (mode >= 2) {
+            ImGui::Separator();
+            ImGui::Text("CPU %.2f ms   GPU %.2f ms", cpuMs, st.gpuTotalMs);
+            if (st.gpuTimers) {
+                for (int i = 0; i < GP_Count; ++i)
+                    if (st.gpuMs[i] >= 0.05f) ImGui::Text("  %-20s %5.2f", RenderStats::PassName(i), st.gpuMs[i]);
+            }
+            ImGui::TextDisabled("F3: cycle overlay");
+        }
+    }
+    ImGui::End();
+}
+
+} // namespace ember::ui

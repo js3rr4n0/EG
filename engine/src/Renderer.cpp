@@ -26,28 +26,6 @@ bool Material::operator==(const Material& o) const {
            triplanarScale == o.triplanarScale && moss == o.moss && wind == o.wind && translucency == o.translucency && terrain == o.terrain;
 }
 
-GraphicsSettings GraphicsSettings::Preset(int p) {
-    GraphicsSettings s;
-    s.preset = p;
-    switch (p) {
-        case 0:  // Low: ~1 GB RAM laptops / integrated GPUs
-            s.renderScale = 0.67f; s.upscaler = 1; s.sharpness = 0.6f; s.taa = false; s.fxaa = true; s.ssao = false; s.dof = false;
-            s.bloom = false; s.godRays = false;
-            s.ssr = false; s.shadowResolution = 1024; s.shadowCascades = 2; s.softShadows = false;
-            s.grassDensity = 0.35f; s.grassDistance = 30.0f; s.drawDistance = 180.0f; s.lodBias = 0.6f; break;
-        case 1:  // Medium
-            s.renderScale = 0.75f; s.upscaler = 1; s.sharpness = 0.5f; s.bloom = true; s.godRays = true; s.ssr = false; s.ssao = false;
-            s.shadowResolution = 1024; s.shadowCascades = 3; s.grassDensity = 0.6f; s.grassDistance = 45.0f;
-            s.drawDistance = 280.0f; s.lodBias = 0.8f; break;
-        case 3:  // Ultra
-            s.renderScale = 1.0f; s.shadowResolution = 4096; s.shadowCascades = 4; s.grassDensity = 2.0f;
-            s.grassDistance = 90.0f; s.drawDistance = 700.0f; s.lodBias = 1.6f; break;
-        default: // High
-            break;
-    }
-    return s;
-}
-
 // ============================================================== state =======
 struct FrameUBO {
     glm::mat4 viewProj, view, proj, invViewProj;
@@ -81,8 +59,26 @@ struct RendererData {
     GraphicsSettings settings;
     std::map<int, std::unique_ptr<Shader>> meshShaders, depthShaders;
     std::unique_ptr<Shader> sky, grass, water, decal, sprite, line, grid, bloomDown, bloomUp, godRays, composite, final;
-    std::unique_ptr<Shader> ssao, ssaoApply, taa, dof, dofCombine;
-    std::unique_ptr<RenderTarget> ao, history[2], dofBlur, dofOut;
+    std::unique_ptr<Shader> ssao, ssaoApply, taa, dofFocus, dofPrefilter, dofBokeh, dofPost, dofCombine, motionBlur;
+    std::unique_ptr<RenderTarget> ao, history[2], dofHalfA, dofHalfB, dofOut, focus[2], mbOut, giA, giB;
+    std::unique_ptr<Shader> ssgi, ssBlur, ssLight;
+    int focusIndex = 0;
+    bool focusValid = false;
+    float lastTime = 0.0f;
+    std::vector<glm::vec2> dofKernel[3];
+    // shadow cascade cache
+    glm::mat4 shadowVP[4];
+    float shadowTexel[4] = {};
+    glm::vec3 shadowCamPos[4], shadowCamFwd[4];
+    bool shadowValid = false;
+    glm::vec3 shadowSun{0.0f};
+    int shadowRes = 0, shadowCount = 0;
+    // GPU timer queries (3 frames in flight so reading never stalls)
+    GLuint queries[3][GP_Count] = {};
+    bool queryUsed[3][GP_Count] = {};
+    float gpuMs[GP_Count] = {};
+    int queryFrame = 0, activePass = -1;
+    bool timersOk = false;
     int historyIndex = 0;
     bool historyValid = false;
     glm::mat4 prevViewProj{1.0f};
@@ -208,12 +204,39 @@ void Renderer::Init(int shadowMapSize) {
     R->ssao = Make(kFullscreenVS, kSsaoFS, "ssao");
     R->ssaoApply = Make(kFullscreenVS, kSsaoApplyFS, "ssaoApply");
     R->taa = Make(kFullscreenVS, kTaaFS, "taa");
-    R->dof = Make(kFullscreenVS, kDofFS, "dof");
+    R->dofFocus = Make(kFullscreenVS, kDofFocusFS, "dofFocus");
+    R->dofPrefilter = Make(kFullscreenVS, kDofPrefilterFS, "dofPrefilter");
+    R->dofBokeh = Make(kFullscreenVS, kDofBokehFS, "dofBokeh");
+    R->dofPost = Make(kFullscreenVS, kDofPostFS, "dofPost");
     R->dofCombine = Make(kFullscreenVS, kDofCombineFS, "dofCombine");
+    R->motionBlur = Make(kFullscreenVS, kMotionBlurFS, "motionBlur");
+    R->ssgi = Make(kFullscreenVS, std::string(kSsCommon) + kSsgiFS, "ssgi");
+    R->ssBlur = Make(kFullscreenVS, std::string(kSsCommon) + kSsBlurFS, "ssBlur");
+    R->ssLight = Make(kFullscreenVS, std::string(kSsCommon) + kSsLightFS, "ssLight");
+    R->giA = std::make_unique<RenderTarget>(16, 16, TextureFormat::RGBA16F, false);
+    R->giB = std::make_unique<RenderTarget>(16, 16, TextureFormat::RGBA16F, false);
+    // ring kernels (1 + 7 + 14 + ...): 22, 43 and 71 samples
+    for (int q = 0; q < 3; ++q) {
+        int rings = 3 + q;
+        for (int i = 0; i < rings; ++i) {
+            int count = i == 0 ? 1 : i * 7;
+            float r = (float)i / (rings - 1);
+            for (int j = 0; j < count; ++j) {
+                float a = glm::two_pi<float>() * j / count + i * 0.35f;
+                R->dofKernel[q].push_back(glm::vec2(std::cos(a), std::sin(a)) * r);
+            }
+        }
+    }
+    R->timersOk = true;
+    glGenQueries(3 * GP_Count, &R->queries[0][0]);
+    if (glGetError() != GL_NO_ERROR) R->timersOk = false;
     R->ao = std::make_unique<RenderTarget>(16, 16, TextureFormat::RGBA8, false);
     for (auto& h : R->history) h = std::make_unique<RenderTarget>(16, 16, TextureFormat::RGBA16F, false);
-    R->dofBlur = std::make_unique<RenderTarget>(16, 16, TextureFormat::RGBA16F, false);
+    R->dofHalfA = std::make_unique<RenderTarget>(16, 16, TextureFormat::RGBA16F, false);
+    R->dofHalfB = std::make_unique<RenderTarget>(16, 16, TextureFormat::RGBA16F, false);
     R->dofOut = std::make_unique<RenderTarget>(16, 16, TextureFormat::RGBA16F, false);
+    R->mbOut = std::make_unique<RenderTarget>(16, 16, TextureFormat::RGBA16F, false);
+    for (auto& f : R->focus) f = std::make_unique<RenderTarget>(1, 1, TextureFormat::RGBA16F, false);
     R->particleShader = Make(kParticleVS, kParticleFS, "particles", {}, true);
     R->particleShader->Bind();
     R->particleShader->Set("uTex", 0); R->particleShader->Set("uSceneDepth", 1); R->particleShader->Set("uShadow", 5);
@@ -292,18 +315,55 @@ void Renderer::Shutdown() {
     glDeleteVertexArrays(1, &R->particleVao);
     glDeleteBuffers(1, &R->particleQuad);
     glDeleteBuffers(1, &R->particleInst);
+    if (R->timersOk) glDeleteQueries(3 * GP_Count, &R->queries[0][0]);
     delete R;
     R = nullptr;
 }
 
-GraphicsSettings& Renderer::Settings() { return R->settings; }
+GraphicsSettings& Renderer::Settings() { static GraphicsSettings fallback; return R ? R->settings : fallback; }
 
 void Renderer::ApplySettings() {
     auto& s = R->settings;
     s.shadowCascades = glm::clamp(s.shadowCascades, 1, 4);
     s.renderScale = glm::clamp(s.renderScale, 0.25f, 2.0f);
+    s.aoQuality = glm::clamp(s.aoQuality, 0, 3);
+    s.dofQuality = glm::clamp(s.dofQuality, 0, 2);
+    s.ptBounces = glm::clamp(s.ptBounces, 1, 8);
+    s.ptSamples = glm::clamp(s.ptSamples, 1, 16);
     int atlas = std::clamp(s.shadowResolution, 256, 4096) * 2;
-    if (!R->shadow || R->shadow->Size() != atlas) R->shadow = std::make_unique<ShadowMap>(atlas);
+    if (!R->shadow || R->shadow->Size() != atlas) { R->shadow = std::make_unique<ShadowMap>(atlas); R->shadowValid = false; }
+    static int lastAniso = -1;
+    if (s.anisotropy != lastAniso) { Texture::SetAnisotropy(s.anisotropy); lastAniso = s.anisotropy; }
+}
+
+// ------------------------------------------------------------ GPU timers ----
+static void PassBegin(int p) {
+    if (!R->timersOk) return;
+    if (R->activePass >= 0) { glEndQuery(GL_TIME_ELAPSED); }
+    int f = R->queryFrame % 3;
+    glBeginQuery(GL_TIME_ELAPSED, R->queries[f][p]);
+    R->queryUsed[f][p] = true;
+    R->activePass = p;
+}
+static void PassEnd() {
+    if (!R->timersOk || R->activePass < 0) return;
+    glEndQuery(GL_TIME_ELAPSED);
+    R->activePass = -1;
+}
+// Reads the slot written three frames ago, then frees it for this frame.
+static void CollectTimers() {
+    if (!R->timersOk) return;
+    int f = R->queryFrame % 3;
+    for (int p = 0; p < GP_Count; ++p) {
+        float ms = 0.0f;
+        if (R->queryUsed[f][p]) {
+            GLuint64 ns = 0;
+            glGetQueryObjectui64v(R->queries[f][p], GL_QUERY_RESULT, &ns);
+            ms = (float)(ns / 1.0e6);
+            R->queryUsed[f][p] = false;
+        }
+        R->gpuMs[p] = R->gpuMs[p] * 0.9f + ms * 0.1f;
+    }
 }
 
 float Renderer::Time() { return std::chrono::duration<float>(std::chrono::steady_clock::now() - R->start).count(); }
@@ -385,7 +445,7 @@ void Renderer::SubmitMesh(const Mesh* mesh, const glm::mat4& t, const Material& 
     float distCam = glm::length(glm::vec3(sph) - R->cam.position) - sph.w;
     if (distCam > R->settings.drawDistance) { R->stats.culled++; return; }
     bool visible = SphereVisible(glm::vec3(sph), sph.w);
-    bool shadowRelevant = shadows && !m.unlit && distCam < R->env.shadowDistance;
+    bool shadowRelevant = shadows && !m.unlit && distCam < R->env.shadowDistance * R->settings.shadowDistance;
     if (!visible && !shadowRelevant) { R->stats.culled++; return; }
     if (!visible) R->stats.culled++;
     GetBatch(mesh, m, shadows && !m.unlit).singles.push_back({{t, tint}, visible ? sph : glm::vec4(glm::vec3(sph), -sph.w)});
@@ -465,7 +525,7 @@ static void BindMaterial(Shader& s, const Material& m) {
     s.Set("uEmissive", m.emissive);
     s.Set("uAlphaCutoff", m.alphaCutoff);
     s.Set("uMossAmount", m.moss);
-    s.Set("uTranslucency", m.translucency);
+    s.Set("uTranslucency", m.translucency * R->settings.foliageTranslucency);
     s.Set("uTriScale", m.triplanarScale);
     s.Set("uWind", m.wind);
     s.Set("uHasNormal", m.normal ? 1 : 0);
@@ -498,7 +558,7 @@ static void SetupCascades(FrameUBO& u, glm::mat4* lightVP, int& count) {
     auto& cam = R->cam;
     count = R->settings.shadowCascades;
     glm::vec3 L = glm::normalize(R->env.sunDirection);
-    float n = std::max(cam.nearClip, 0.05f), f = std::min(R->env.shadowDistance, cam.farClip);
+    float n = std::max(cam.nearClip, 0.05f), f = std::min(R->env.shadowDistance * R->settings.shadowDistance, cam.farClip);
     float splits[5];
     splits[0] = n;
     for (int i = 1; i <= count; ++i) {
@@ -570,6 +630,7 @@ static void DrawGrass() {
     sh.Set("uColorBase", Lin(g.colorBase));
     sh.Set("uColorTip", Lin(g.colorTip));
     sh.Set("uBladeH", g.bladeHeight);
+    sh.Set("uGrassTransl", 0.45f * s.foliageTranslucency);
     glm::vec4 bend[16];
     for (size_t i = 0; i < 16; ++i) bend[i] = i < R->benders.size() ? glm::vec4(R->benders[i].position, R->benders[i].radius) : glm::vec4(0, -1e6f, 0, 0);
     sh.SetArray("uBenders", bend, 16);
@@ -586,6 +647,7 @@ static void DrawGrass() {
         sh.Set("uInner", r[1]);
         sh.Set("uOuter", r[2]);
         sh.Set("uGridN", n);
+        sh.Set("uRingSoft", &r == &rings[0] ? 1.0f : 0.0f);
         glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 7, n * n);
         Stats().drawCalls++;
         Stats().triangles += (uint32_t)(n * n * 5 * 0.6f);
@@ -605,6 +667,11 @@ void Renderer::EndScene() {
     glGetIntegerv(GL_VIEWPORT, prevViewport);
 
     // ---- frame uniforms ----------------------------------------------------
+    CollectTimers();
+    glm::mat4 prevVP = R->prevViewProj;
+    float now = Time();
+    float frameDt = glm::clamp(now - R->lastTime, 0.0f, 0.25f);
+    R->lastTime = now;
     FrameUBO& u = R->ubo_data;
     bool taa = set.taa && !cam.orthographic;
     glm::mat4 proj = cam.projection;
@@ -627,7 +694,29 @@ void Renderer::EndScene() {
                      (!R->batches.empty() || !R->skinned.empty());
     glm::mat4 lightVP[4];
     int cascades = 0;
-    if (doShadows) SetupCascades(u, lightVP, cascades);
+    bool updateCascade[4] = {true, true, true, true};
+    if (doShadows) {
+        SetupCascades(u, lightVP, cascades);
+        bool invalid = !R->shadowValid || R->shadowRes != R->shadow->Size() || R->shadowCount != cascades || !set.shadowCache ||
+                       cam.cut || glm::dot(sunDir, R->shadowSun) < 0.99999f;
+        glm::vec3 fwd = -glm::vec3(glm::inverse(cam.view)[2]);
+        for (int c = 0; c < cascades; ++c) {
+            bool due = c < 2 || (c == 2 && R->frameIndex % 2 == 0) || (c == 3 && R->frameIndex % 4 == 1);
+            bool moved = glm::dot(fwd, R->shadowCamFwd[c]) < 0.9986f || glm::distance(cam.position, R->shadowCamPos[c]) > 1.5f * (c + 1);
+            updateCascade[c] = invalid || due || moved;
+            if (updateCascade[c]) {
+                R->shadowVP[c] = lightVP[c]; R->shadowTexel[c] = u.cascadeTexel[c];
+                R->shadowCamFwd[c] = fwd; R->shadowCamPos[c] = cam.position;
+            } else {
+                lightVP[c] = R->shadowVP[c];
+                u.cascadeMat[c] = lightVP[c];
+                u.cascadeTexel[c] = R->shadowTexel[c];
+            }
+        }
+        R->shadowValid = true; R->shadowRes = R->shadow->Size(); R->shadowCount = cascades; R->shadowSun = sunDir;
+    } else {
+        R->shadowValid = false;
+    }
     u.camPos = glm::vec4(cam.position, Time());
     u.sunDir = glm::vec4(sunDir, doShadows ? 1.0f : 0.0f);
     u.sunColor = glm::vec4(Lin(env.sunColor) * env.sunIntensity * 3.0f, (float)cascades);
@@ -655,16 +744,23 @@ void Renderer::EndScene() {
     });
 
     // ---- 1. Cascaded shadow maps ----------------------------------------------
+    PassBegin(GP_Shadows);
     if (doShadows) {
         R->shadow->Bind();
-        glClear(GL_DEPTH_BUFFER_BIT);
+        glEnable(GL_SCISSOR_TEST);
         glEnable(GL_DEPTH_TEST);
         glDepthFunc(GL_LESS);
         glEnable(GL_POLYGON_OFFSET_FILL);
         glPolygonOffset(1.5f, 2.0f);
         int res = R->shadow->Size() / 2;
         for (int c = 0; c < cascades; ++c) {
+            if (!updateCascade[c]) continue;
+            R->stats.shadowCascadesDrawn++;
             glViewport((c % 2) * res, (c / 2) * res, res, res);
+            glScissor((c % 2) * res, (c / 2) * res, res, res);
+            glDepthMask(GL_TRUE);
+            glClear(GL_DEPTH_BUFFER_BIT);
+            float minRadius = c == 2 ? 0.35f : c == 3 ? 0.8f : 0.0f;   // tiny props do not need far shadows
             glm::vec4 planes[6];
             ExtractFrustum(lightVP[c], planes);
             auto sphereIn = [&](const glm::vec3& p, float r) {
@@ -681,7 +777,7 @@ void Renderer::EndScene() {
             };
             for (int bi : order) {
                 auto& b = R->batches[bi];
-                if (!b.shadows) continue;
+                if (!b.shadows || b.mesh->boundsRadius < minRadius) continue;
                 const Material& m = R->materials[b.material];
                 int n = Gather(b, false, sphereIn, boxIn);
                 if (!n) continue;
@@ -707,14 +803,27 @@ void Renderer::EndScene() {
             }
         }
         glDisable(GL_POLYGON_OFFSET_FILL);
+        glDisable(GL_SCISSOR_TEST);
         glEnable(GL_CULL_FACE);
     }
 
     // ---- 2. HDR scene: clear + sky ---------------------------------------------
+    PassBegin(GP_Opaque);
+    bool gbuf = (set.ssgi || set.ssrSurfaces || set.contactShadows) && !cam.orthographic;
+    if (gbuf) R->hdr->SetExtraColors({TextureFormat::RGBA8, TextureFormat::RGBA8});   // normal+rough, albedo+metal
+    else R->hdr->SetExtraColors({});
     R->hdr->Bind();
     glm::vec3 clear = Lin(env.drawSky ? env.skyHorizon : env.clearColor);
     glClearColor(clear.r, clear.g, clear.b, 1.0f);
+    R->hdr->DrawBuffers(1);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    if (gbuf) {
+        R->hdr->DrawBuffers(3);
+        const float zero[4] = {0, 0, 0, 0};
+        glClearBufferfv(GL_COLOR, 1, zero);
+        glClearBufferfv(GL_COLOR, 2, zero);
+        R->hdr->DrawBuffers(1);
+    }
     if (env.drawSky && !cam.orthographic) {
         glDisable(GL_DEPTH_TEST);
         glDepthMask(GL_FALSE);
@@ -724,6 +833,7 @@ void Renderer::EndScene() {
     }
 
     // ---- 3. Opaque geometry ---------------------------------------------------
+    if (gbuf) R->hdr->DrawBuffers(3);
     glEnable(GL_DEPTH_TEST);
     glDepthFunc(GL_LEQUAL);
     glEnable(GL_CULL_FACE);
@@ -768,18 +878,69 @@ void Renderer::EndScene() {
         sk.mesh->DrawInstanced(1);
     }
     glEnable(GL_CULL_FACE);
+    PassBegin(GP_Grass);
     DrawGrass();
+    if (gbuf) R->hdr->DrawBuffers(1);
 
     // ---- 4. Decals + water (need copies of depth / colour) ---------------------
     bool ssao = set.ssao && env.aoIntensity > 0.0f && !cam.orthographic;
     bool dof = set.dof && cam.aperture > 0.0f && !cam.orthographic;
-    bool needDepth = !R->decals.empty() || !R->waters.empty() || (set.godRays && env.godRays > 0.0f) || ssao || taa || dof;
+    bool needDepth = !R->decals.empty() || !R->waters.empty() || (set.godRays && env.godRays > 0.0f) || ssao || taa || dof || gbuf;
     if (needDepth) {
         glBindFramebuffer(GL_READ_FRAMEBUFFER, R->hdr->Fbo());
         glBindFramebuffer(GL_DRAW_FRAMEBUFFER, R->depthCopy->Fbo());
         glBlitFramebuffer(0, 0, R->inW, R->inH, 0, 0, R->inW, R->inH, GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT, GL_NEAREST);
         R->hdr->Bind();
     }
+    if (gbuf) {
+        // Screen-space ray tracing: one-bounce GI, glossy reflections, contact shadows
+        PassBegin(GP_RayTrace);
+        glDisable(GL_DEPTH_TEST);
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, R->hdr->Fbo());
+        glReadBuffer(GL_COLOR_ATTACHMENT0);
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, R->colorCopy->Fbo());
+        glBlitFramebuffer(0, 0, R->inW, R->inH, 0, 0, R->inW, R->inH, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+        float frameNoise = (float)(R->frameIndex % 64);
+        if (set.ssgi) {
+            int hw = std::max(1, R->inW / 2), hh = std::max(1, R->inH / 2);
+            R->giA->Resize(hw, hh);
+            R->giB->Resize(hw, hh);
+            R->giA->Bind();
+            R->ssgi->Bind();
+            glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, R->colorCopy->Color());
+            glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, R->depthCopy->Depth());
+            glActiveTexture(GL_TEXTURE2); glBindTexture(GL_TEXTURE_2D, R->hdr->Color(1));
+            R->ssgi->Set("uColor", 0); R->ssgi->Set("uDepth", 1); R->ssgi->Set("uNormal", 2);
+            R->ssgi->Set("uFrame", taa ? frameNoise : 0.0f);
+            R->ssgi->Set("uRays", set.aoQuality >= 2 ? 4 : 2);
+            DrawFullscreen();
+            R->ssBlur->Bind();
+            R->ssBlur->Set("uSrc", 0); R->ssBlur->Set("uDepth", 1); R->ssBlur->Set("uNormal", 2);
+            for (int pass = 0; pass < 2; ++pass) {
+                (pass == 0 ? R->giB : R->giA)->Bind();
+                glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, (pass == 0 ? R->giA : R->giB)->Color());
+                R->ssBlur->Set("uDir", pass == 0 ? glm::vec2(1.0f / hw, 0.0f) : glm::vec2(0.0f, 1.0f / hh));
+                DrawFullscreen();
+            }
+        }
+        R->hdr->Bind();
+        R->ssLight->Bind();
+        glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, R->colorCopy->Color());
+        glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, R->depthCopy->Depth());
+        glActiveTexture(GL_TEXTURE2); glBindTexture(GL_TEXTURE_2D, R->hdr->Color(1));
+        glActiveTexture(GL_TEXTURE3); glBindTexture(GL_TEXTURE_2D, R->hdr->Color(2));
+        glActiveTexture(GL_TEXTURE4); glBindTexture(GL_TEXTURE_2D, R->giA->Color());
+        R->ssLight->Set("uColor", 0); R->ssLight->Set("uDepth", 1); R->ssLight->Set("uNormal", 2);
+        R->ssLight->Set("uAlbedo", 3); R->ssLight->Set("uGI", 4);
+        R->ssLight->Set("uUseGI", set.ssgi ? 1 : 0);
+        R->ssLight->Set("uUseSSR", set.ssrSurfaces ? 1 : 0);
+        R->ssLight->Set("uUseContact", set.contactShadows ? 1 : 0);
+        R->ssLight->Set("uFrame", taa ? frameNoise : 0.0f);
+        R->ssLight->Set("uGIStrength", 1.0f);
+        DrawFullscreen();
+        glEnable(GL_DEPTH_TEST);
+    }
+    PassBegin(GP_AO);
     if (ssao) {
         R->ao->Resize(R->inW / 2, R->inH / 2);
         R->ao->Bind();
@@ -790,6 +951,9 @@ void Renderer::EndScene() {
         R->ssao->Set("uRadius", env.aoRadius);
         R->ssao->Set("uIntensity", env.aoIntensity * 1.4f);
         R->ssao->Set("uTexel", glm::vec2(1.0f / R->inW, 1.0f / R->inH));
+        const int aoSamples[4] = {8, 12, 16, 24};
+        R->ssao->Set("uSamples", aoSamples[set.aoQuality]);
+        R->ssao->Set("uFrameRot", taa ? std::fmod(R->frameIndex * 0.618034f, 1.0f) : 0.0f);
         DrawFullscreen();
         R->hdr->Bind();
         glEnable(GL_BLEND);
@@ -805,6 +969,7 @@ void Renderer::EndScene() {
         glEnable(GL_DEPTH_TEST);
         glDisable(GL_BLEND);
     }
+    PassBegin(GP_Effects);
     if (!R->decals.empty()) {
         glEnable(GL_BLEND);
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -854,6 +1019,7 @@ void Renderer::EndScene() {
     }
 
     // ---- 4b. Particles (soft, sorted far to near) --------------------------------
+    PassBegin(GP_Transparent);
     if (!R->particles.empty()) {
         if (!needDepth) {
             glBindFramebuffer(GL_READ_FRAMEBUFFER, R->hdr->Fbo());
@@ -943,8 +1109,78 @@ void Renderer::EndScene() {
     // ---- 6. Post processing ---------------------------------------------------
     uint32_t sceneTex = R->hdr->Color();
     int sceneW = R->inW, sceneH = R->inH;
+    if (dof) {
+        // Bokeh depth of field at internal resolution (before TAA, which then smooths it further)
+        PassBegin(GP_Dof);
+        int q = set.dofQuality;
+        int hw = std::max(1, R->inW / 2), hh = std::max(1, R->inH / 2);
+        float maxCoC = hh * (q == 0 ? 0.018f : q == 1 ? 0.026f : 0.032f);
+        auto& prevF = R->focus[R->focusIndex];
+        auto& nextF = R->focus[1 - R->focusIndex];
+        nextF->Bind();
+        R->dofFocus->Bind();
+        glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, R->depthCopy->Depth());
+        glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, prevF->Color());
+        R->dofFocus->Set("uDepth", 0);
+        R->dofFocus->Set("uPrevFocus", 1);
+        R->dofFocus->Set("uManual", cam.focusDistance);
+        R->dofFocus->Set("uBlend", (!R->focusValid || cam.cut) ? 1.0f : 1.0f - std::exp(-frameDt * 5.0f));
+        DrawFullscreen();
+        R->focusIndex = 1 - R->focusIndex;
+        R->focusValid = true;
+        uint32_t focusTex = nextF->Color();
+
+        R->dofHalfA->Resize(hw, hh);
+        R->dofHalfB->Resize(hw, hh);
+        R->dofHalfA->Bind();
+        R->dofPrefilter->Bind();
+        glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, sceneTex);
+        glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, R->depthCopy->Depth());
+        glActiveTexture(GL_TEXTURE2); glBindTexture(GL_TEXTURE_2D, focusTex);
+        R->dofPrefilter->Set("uColor", 0); R->dofPrefilter->Set("uDepth", 1); R->dofPrefilter->Set("uFocusTex", 2);
+        R->dofPrefilter->Set("uSrcTexel", glm::vec2(1.0f / R->inW, 1.0f / R->inH));
+        R->dofPrefilter->Set("uAperture", cam.aperture);
+        R->dofPrefilter->Set("uMaxCoC", maxCoC);
+        DrawFullscreen();
+
+        R->dofHalfB->Bind();
+        R->dofBokeh->Bind();
+        glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, R->dofHalfA->Color());
+        R->dofBokeh->Set("uSrc", 0);
+        R->dofBokeh->Set("uTexel", glm::vec2(1.0f / hw, 1.0f / hh));
+        auto& kern = R->dofKernel[q];
+        R->dofBokeh->SetArray("uKernel", kern.data(), (int)kern.size());
+        R->dofBokeh->Set("uCount", (int)kern.size());
+        R->dofBokeh->Set("uMaxCoC", maxCoC);
+        float ang = taa ? R->frameIndex * 2.39996f : 0.0f;
+        R->dofBokeh->Set("uRot", glm::mat2(std::cos(ang), std::sin(ang), -std::sin(ang), std::cos(ang)));
+        DrawFullscreen();
+
+        R->dofHalfA->Bind();
+        R->dofPost->Bind();
+        glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, R->dofHalfB->Color());
+        R->dofPost->Set("uSrc", 0);
+        R->dofPost->Set("uTexel", glm::vec2(1.0f / hw, 1.0f / hh));
+        DrawFullscreen();
+
+        R->dofOut->Resize(R->inW, R->inH);
+        R->dofOut->Bind();
+        R->dofCombine->Bind();
+        glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, sceneTex);
+        glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, R->dofHalfA->Color());
+        glActiveTexture(GL_TEXTURE2); glBindTexture(GL_TEXTURE_2D, R->depthCopy->Depth());
+        glActiveTexture(GL_TEXTURE3); glBindTexture(GL_TEXTURE_2D, focusTex);
+        R->dofCombine->Set("uSharp", 0); R->dofCombine->Set("uBlur", 1); R->dofCombine->Set("uDepth", 2); R->dofCombine->Set("uFocusTex", 3);
+        R->dofCombine->Set("uAperture", cam.aperture);
+        R->dofCombine->Set("uMaxCoC", maxCoC);
+        DrawFullscreen();
+        sceneTex = R->dofOut->Color();
+    } else {
+        R->focusValid = false;
+    }
     if (taa) {
         // Temporal AA (+ temporal upscaling when the render scale is below 1)
+        PassBegin(GP_Taa);
         bool cut = cam.cut || !R->historyValid || glm::length(cam.position - R->prevCamPos) > 4.0f;
         auto& cur = R->history[R->historyIndex];
         auto& prev = R->history[1 - R->historyIndex];
@@ -955,7 +1191,7 @@ void Renderer::EndScene() {
         }
         cur->Bind();
         R->taa->Bind();
-        glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, R->hdr->Color());
+        glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, sceneTex);
         glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, prev->Color());
         glActiveTexture(GL_TEXTURE2); glBindTexture(GL_TEXTURE_2D, R->depthCopy->Depth());
         R->taa->Set("uCurrent", 0);
@@ -976,31 +1212,25 @@ void Renderer::EndScene() {
     }
     R->prevViewProj = unjitteredVP;
     R->prevCamPos = cam.position;
-    if (dof) {
-        R->dofBlur->Resize(sceneW / 2, sceneH / 2);
-        R->dofBlur->Bind();
-        R->dof->Bind();
+    if (set.motionBlur && set.motionBlurStrength > 0.0f && !cam.orthographic && !cam.cut && frameDt > 0.0f) {
+        PassBegin(GP_MotionBlur);
+        R->mbOut->Resize(sceneW, sceneH);
+        R->mbOut->Bind();
+        R->motionBlur->Bind();
         glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, sceneTex);
         glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, R->depthCopy->Depth());
-        R->dof->Set("uColor", 0);
-        R->dof->Set("uDepth", 1);
-        R->dof->Set("uFocus", cam.focusDistance);
-        R->dof->Set("uAperture", cam.aperture);
-        R->dof->Set("uMaxRadius", 12.0f);
-        R->dof->Set("uTexel", glm::vec2(1.0f / R->dofBlur->Width(), 1.0f / R->dofBlur->Height()));
+        R->motionBlur->Set("uColor", 0);
+        R->motionBlur->Set("uDepth", 1);
+        R->motionBlur->Set("uCurInvVP", glm::inverse(unjitteredVP));
+        R->motionBlur->Set("uPrevVP", prevVP);
+        // shutter of half a 60 Hz frame, independent of the real frame rate
+        R->motionBlur->Set("uStrength", set.motionBlurStrength * (1.0f / 60.0f) / std::max(frameDt, 1.0f / 500.0f));
         DrawFullscreen();
-        R->dofOut->Resize(sceneW, sceneH);
-        R->dofOut->Bind();
-        R->dofCombine->Bind();
-        glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, sceneTex);
-        glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, R->dofBlur->Color());
-        R->dofCombine->Set("uSharp", 0);
-        R->dofCombine->Set("uBlur", 1);
-        DrawFullscreen();
-        sceneTex = R->dofOut->Color();
+        sceneTex = R->mbOut->Color();
     }
     R->ldr->Resize(sceneW, sceneH);
-    bool bloom = set.bloom && env.bloom > 0.0f && env.tonemap != 0;
+    bool bloom = set.bloom && env.bloom > 0.0f && set.bloomIntensity > 0.0f && env.tonemap != 0;
+    PassBegin(GP_Bloom);
     if (bloom) {
         int w = sceneW / 2, h = sceneH / 2, levels = 0;
         for (auto& b : R->bloom) {
@@ -1038,7 +1268,7 @@ void Renderer::EndScene() {
         glDisable(GL_BLEND);
     }
     bool rays = false;
-    if (set.godRays && env.godRays > 0.0f && env.drawSky && !cam.orthographic) {
+    if (set.godRays && env.godRays > 0.0f && set.godRaysIntensity > 0.0f && env.drawSky && !cam.orthographic) {
         glm::vec4 sp = u.viewProj * glm::vec4(cam.position - sunDir * 1000.0f, 1.0f);
         glm::vec3 camFwd = -glm::vec3(glm::inverse(cam.view)[2]);
         float facing = glm::dot(camFwd, -sunDir);
@@ -1052,11 +1282,12 @@ void Renderer::EndScene() {
             R->godRays->Set("uDepth", 0);
             R->godRays->Set("uColor", 1);
             R->godRays->Set("uSunUV", sunUV);
-            R->godRays->Set("uStrength", env.godRays * glm::smoothstep(0.0f, 0.5f, facing));
+            R->godRays->Set("uStrength", env.godRays * set.godRaysIntensity * glm::smoothstep(0.0f, 0.5f, facing));
             DrawFullscreen();
             rays = true;
         }
     }
+    PassBegin(GP_Final);
     R->ldr->Bind();
     R->composite->Bind();
     glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, sceneTex);
@@ -1067,13 +1298,17 @@ void Renderer::EndScene() {
     R->composite->Set("uRays", 2);
     R->composite->Set("uHasBloom", bloom ? 1 : 0);
     R->composite->Set("uHasRays", rays ? 1 : 0);
-    R->composite->Set("uBloomStr", env.bloom);
-    R->composite->Set("uExposure", env.tonemap == 0 ? 1.0f : env.exposure);
+    bool styled = env.tonemap != 0;   // 2D pixel art stays untouched
+    R->composite->Set("uBloomStr", env.bloom * set.bloomIntensity);
+    R->composite->Set("uExposure", styled ? env.exposure * set.brightness : 1.0f);
     R->composite->Set("uTonemap", env.tonemap);
-    R->composite->Set("uContrast", env.contrast);
-    R->composite->Set("uSaturation", env.saturation);
+    R->composite->Set("uContrast", styled ? env.contrast * set.contrast : env.contrast);
+    R->composite->Set("uSaturation", styled ? env.saturation * set.saturation : env.saturation);
     R->composite->Set("uTemperature", env.temperature);
-    R->composite->Set("uVignette", env.tonemap == 0 ? 0.0f : env.vignette);
+    R->composite->Set("uVignette", styled ? env.vignette * set.vignette : 0.0f);
+    R->composite->Set("uGrain", styled ? set.filmGrain : 0.0f);
+    R->composite->Set("uChroma", styled ? set.chromaticAberration : 0.0f);
+    R->composite->Set("uTime", now);
     DrawFullscreen();
 
     // ---- 7. Final: FXAA + upscale into the caller's framebuffer ------------------
@@ -1092,8 +1327,14 @@ void Renderer::EndScene() {
     R->final->Set("uSharp", set.upscaler == 1 ? set.sharpness : 0.0f);
     DrawFullscreen();
 
+    PassEnd();
     glEnable(GL_DEPTH_TEST);
     glBindVertexArray(0);
+    R->queryFrame++;
+    float total = 0.0f;
+    for (int p = 0; p < GP_Count; ++p) { R->stats.gpuMs[p] = R->gpuMs[p]; total += R->gpuMs[p]; }
+    R->stats.gpuTotalMs = total;
+    R->stats.gpuTimers = R->timersOk;
     R->lastStats = R->stats;
 }
 

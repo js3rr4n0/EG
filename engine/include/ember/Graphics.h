@@ -29,6 +29,9 @@ public:
     void SetArray(const char* name, const glm::mat4* v, int count);
     void SetArray(const char* name, const glm::vec4* v, int count);
     void SetArray(const char* name, const float* v, int count);
+    void SetArray(const char* name, const glm::vec2* v, int count);
+    void Set(const char* name, const glm::mat2& v);
+    void Set(const char* name, const glm::mat3& v);
     uint32_t Id() const { return m_id; }
     bool Valid() const { return m_ok; }
 private:
@@ -79,6 +82,7 @@ public:
     static std::shared_ptr<Texture> LoadFromMemory(const uint8_t* bytes, size_t size, const std::string& debugName);
     void Bind(int slot = 0) const;
     void Update(const void* data);   // same size/format
+    static void SetAnisotropy(int level);   // all mipmapped textures, now and later
     uint32_t Id() const { return m_id; }
     int Width() const { return m_w; }
     int Height() const { return m_h; }
@@ -117,13 +121,19 @@ public:
     void Bind() const;
     uint32_t Fbo() const { return m_fbo; }
     uint32_t Color() const { return m_color; }
+    uint32_t Color(int i) const { return i == 0 ? m_color : m_extra[i - 1]; }
     uint32_t Depth() const { return m_depth; }
     int Width() const { return m_w; }
     int Height() const { return m_h; }
+    // Extra colour attachments (G-buffer style MRT). Recreates the target.
+    void SetExtraColors(const std::vector<TextureFormat>& formats);
+    void DrawBuffers(int count) const;     // enable attachments 0..count-1 (target must be bound)
 private:
     void Create();
     void Destroy();
     uint32_t m_fbo = 0, m_color = 0, m_depth = 0;
+    std::vector<TextureFormat> m_extraFormats;
+    std::vector<uint32_t> m_extra;
     int m_w, m_h;
     TextureFormat m_format;
     bool m_hasDepth, m_linear;

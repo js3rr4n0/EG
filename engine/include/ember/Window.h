@@ -1,10 +1,13 @@
 #pragma once
 #include <string>
+#include <vector>
 #include <glm/glm.hpp>
 
 struct GLFWwindow;
 
 namespace ember {
+
+struct VideoMode { int width, height, refreshRate; };
 
 struct WindowConfig {
     std::string title = "Ember";
@@ -27,8 +30,13 @@ public:
     void SwapBuffers();
     void SetTitle(const std::string& title);
     void SetVSync(bool on);
-    void SetFullscreen(bool on);
-    bool Fullscreen() const { return m_fullscreen; }
+    void SetFullscreen(bool on);                 // borderless fullscreen on/off
+    bool Fullscreen() const { return m_mode != 0; }
+    // 0 windowed (width x height), 1 borderless fullscreen (desktop resolution), 2 exclusive fullscreen
+    void SetDisplayMode(int mode, int width = 0, int height = 0, int refreshRate = 0);
+    int DisplayMode() const { return m_mode; }
+    static std::vector<VideoMode> VideoModes();  // primary monitor, largest first
+    static VideoMode DesktopMode();
 
     int Width() const;
     int Height() const;
@@ -37,7 +45,7 @@ public:
 
 private:
     GLFWwindow* m_window = nullptr;
-    bool m_fullscreen = false;
+    int m_mode = 0;
     int m_savedX = 100, m_savedY = 100, m_savedW = 1280, m_savedH = 720;
 };
 

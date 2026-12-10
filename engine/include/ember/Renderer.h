@@ -4,6 +4,7 @@
 // post-processing stack (bloom, god rays, tonemapping, FXAA, resolution scaling).
 #include "ember/Graphics.h"
 #include <glm/glm.hpp>
+#include <string>
 #include <vector>
 
 namespace ember {
@@ -70,30 +71,67 @@ struct Environment {
 };
 
 // Hardware-dependent settings (the player's "Graphics" menu).
+// Every user-facing graphics option. The built-in settings menu (ember/ui/SettingsMenu.h) edits this
+// for any game; SaveUserSettings/LoadUserSettings persist it.
 struct GraphicsSettings {
     int preset = 2;                  // 0 low, 1 medium, 2 high, 3 ultra, 4 custom
-    float renderScale = 1.0f;        // internal resolution 0.25..2
+    // display (applied by the window / app)
+    int displayMode = 0;             // 0 windowed, 1 borderless fullscreen, 2 exclusive fullscreen
+    int resolutionW = 0, resolutionH = 0, refreshRate = 0;   // 0 = desktop / current
+    bool vsync = true;
+    int fpsLimit = 0;                // 0 = unlimited
+    float fov = 0.0f;                // 0 = use the camera's own field of view
+    // resolution & anti-aliasing
+    float renderScale = 1.0f;        // internal resolution 0.25..2 (above 1 = supersampling)
     int upscaler = 1;                // 0 bilinear, 1 sharpened (FSR-style), 2 nearest (pixel art)
     float sharpness = 0.5f;
     bool taa = true;                 // temporal anti-aliasing; with renderScale < 1 it also upscales temporally
     bool fxaa = false;               // cheap fallback when TAA is off
-    bool ssao = true;
-    bool dof = true;                 // depth of field (used by cameras with an aperture)
-    bool bloom = true;
-    bool godRays = true;
-    bool ssr = true;
+    // lighting
     bool shadows = true;
     int shadowResolution = 2048;     // per cascade
     int shadowCascades = 3;          // 1..4
     bool softShadows = true;
+    float shadowDistance = 1.0f;     // multiplier on the scene's shadow distance
+    bool shadowCache = true;         // far cascades refresh every 2nd / 4th frame
+    bool ssao = true;
+    int aoQuality = 1;               // 0 low (8 samples) .. 3 ultra (24)
+    bool ssr = true;                 // water reflections
+    bool ssrSurfaces = false;        // screen-space ray-traced reflections on wet / glossy surfaces
+    bool ssgi = false;               // screen-space ray-traced global illumination (1 bounce)
+    bool contactShadows = false;     // ray-marched short shadows (grass, small details)
+    bool pathTracing = false;        // progressive GPU path tracer (photo mode / offline video)
+    int ptBounces = 3;
+    int ptSamples = 1;               // samples per pixel per frame
+    // effects
+    bool bloom = true;
+    float bloomIntensity = 1.0f;
+    bool godRays = true;
+    float godRaysIntensity = 1.0f;
+    bool dof = true;                 // depth of field (used by cameras with an aperture)
+    int dofQuality = 1;              // 0 low, 1 high, 2 ultra
+    bool motionBlur = false;
+    float motionBlurStrength = 0.5f;
+    float filmGrain = 0.0f;
+    float chromaticAberration = 0.0f;
+    float vignette = 1.0f;           // multiplier on the scene's vignette
+    float brightness = 1.0f;         // exposure multiplier
+    float contrast = 1.0f;           // multiplier on the scene's contrast
+    float saturation = 1.0f;
+    // world detail
     float grassDensity = 1.0f;       // 0 disables grass
     float grassDistance = 60.0f;
     float drawDistance = 400.0f;
     float lodBias = 1.0f;
-    bool vsync = true;
-    int fpsLimit = 0;                // 0 = unlimited
+    float particleDensity = 1.0f;
+    float foliageTranslucency = 1.0f;
+    int anisotropy = 8;              // texture filtering 1..16
     static GraphicsSettings Preset(int p);
 };
+
+// Persistence of GraphicsSettings (settings.json next to the executable).
+bool LoadUserSettings(GraphicsSettings& s, const std::string& path = "settings.json");
+bool SaveUserSettings(const GraphicsSettings& s, const std::string& path = "settings.json");
 
 struct PointLightData {
     glm::vec3 position;
@@ -128,7 +166,16 @@ struct DecalData {
     float wetness = 0.0f;            // darkens + makes glossy (puddles)
 };
 
-struct RenderStats { uint32_t culled = 0, instances = 0, batches = 0; };
+enum GpuPass { GP_Shadows, GP_Opaque, GP_Grass, GP_RayTrace, GP_AO, GP_Effects, GP_Transparent, GP_PathTrace, GP_Taa, GP_Dof,
+               GP_MotionBlur, GP_Bloom, GP_Final, GP_Count };
+struct RenderStats {
+    uint32_t culled = 0, instances = 0, batches = 0, shadowCascadesDrawn = 0;
+    float gpuMs[GP_Count] = {};      // previous frames' GPU time per pass (timer queries)
+    float gpuTotalMs = 0.0f;
+    bool gpuTimers = false;
+    uint32_t ptSamples = 0;          // accumulated path-tracing samples
+    static const char* PassName(int i);
+};
 
 struct GrassBender { glm::vec3 position; float radius; };
 

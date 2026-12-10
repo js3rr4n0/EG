@@ -1,3 +1,4 @@
+#include <set>
 #include "ember/Graphics.h"
 #include "ember/Core.h"
 
@@ -77,6 +78,9 @@ void Shader::Set(const char* n, const glm::mat4& v) { glUniformMatrix4fv(Loc(n),
 void Shader::SetArray(const char* n, const glm::mat4* v, int c) { glUniformMatrix4fv(Loc(n), c, GL_FALSE, glm::value_ptr(v[0])); }
 void Shader::SetArray(const char* n, const glm::vec4* v, int c) { glUniform4fv(Loc(n), c, glm::value_ptr(v[0])); }
 void Shader::SetArray(const char* n, const float* v, int c) { glUniform1fv(Loc(n), c, v); }
+void Shader::SetArray(const char* n, const glm::vec2* v, int c) { glUniform2fv(Loc(n), c, glm::value_ptr(v[0])); }
+void Shader::Set(const char* n, const glm::mat2& v) { glUniformMatrix2fv(Loc(n), 1, GL_FALSE, glm::value_ptr(v)); }
+void Shader::Set(const char* n, const glm::mat3& v) { glUniformMatrix3fv(Loc(n), 1, GL_FALSE, glm::value_ptr(v)); }
 
 // ------------------------------------------------------------------ Mesh ----
 static uint32_t g_instanceVbo = 0;
@@ -174,6 +178,20 @@ static void FormatInfo(TextureFormat f, GLint& internal, GLenum& format, GLenum&
     }
 }
 
+static std::set<Texture*> g_mipTextures;
+static int g_aniso = 8;
+static void ApplyAniso(uint32_t id) {
+    static float maxAniso = -1.0f;
+    if (maxAniso < 0.0f) { maxAniso = 0.0f; glGetFloatv(0x84FF, &maxAniso); if (glGetError() != GL_NO_ERROR) maxAniso = 0.0f; }
+    if (maxAniso <= 1.0f) return;
+    GLint prev = 0;
+    glGetIntegerv(GL_TEXTURE_BINDING_2D, &prev);
+    glBindTexture(GL_TEXTURE_2D, id);
+    glTexParameterf(GL_TEXTURE_2D, 0x84FE, std::min((float)g_aniso, maxAniso));
+    glBindTexture(GL_TEXTURE_2D, prev);
+    glGetError();
+}
+
 Texture::Texture(int w, int h, const uint8_t* rgba, bool pixelArt, bool) : m_w(w), m_h(h) {
     glGenTextures(1, &m_id);
     glBindTexture(GL_TEXTURE_2D, m_id);
@@ -187,11 +205,9 @@ Texture::Texture(int w, int h, const uint8_t* rgba, bool pixelArt, bool) : m_w(w
         glGenerateMipmap(GL_TEXTURE_2D);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-        // Anisotropic filtering (GL 4.6 core / EXT_texture_filter_anisotropic)
-        float maxAniso = 0.0f;
-        glGetFloatv(0x84FF, &maxAniso);
-        if (glGetError() == GL_NO_ERROR && maxAniso > 1.0f) glTexParameterf(GL_TEXTURE_2D, 0x84FE, std::min(8.0f, maxAniso));
-        glGetError();
+        // Anisotropic filtering (GL 4.6 core / EXT_texture_filter_anisotropic); changeable at runtime
+        ApplyAniso(m_id);
+        g_mipTextures.insert(this);
     }
     if (rgba) for (int i = 3; i < w * h * 4; i += 4) if (rgba[i] < 250) { hasAlpha = true; break; }
 }
@@ -208,7 +224,11 @@ Texture::Texture(int w, int h, TextureFormat f, bool linear, const void* data) :
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 }
 
-Texture::~Texture() { glDeleteTextures(1, &m_id); }
+Texture::~Texture() { g_mipTextures.erase(this); glDeleteTextures(1, &m_id); }
+void Texture::SetAnisotropy(int level) {
+    g_aniso = std::max(1, level);
+    for (Texture* t : g_mipTextures) ApplyAniso(t->m_id);
+}
 void Texture::Bind(int slot) const { glActiveTexture(GL_TEXTURE0 + slot); glBindTexture(GL_TEXTURE_2D, m_id); }
 void Texture::Update(const void* data) {
     GLint internal; GLenum format, type;
@@ -287,6 +307,25 @@ void RenderTarget::Create() {
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_color, 0);
+    m_extra.clear();
+    for (size_t i = 0; i < m_extraFormats.size(); ++i) {
+        GLint ei; GLenum ef, et;
+        FormatInfo(m_extraFormats[i], ei, ef, et);
+        uint32_t t = 0;
+        glGenTextures(1, &t);
+        glBindTexture(GL_TEXTURE_2D, t);
+        glTexImage2D(GL_TEXTURE_2D, 0, ei, m_w, m_h, 0, ef, et, nullptr);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1 + (GLenum)i, GL_TEXTURE_2D, t, 0);
+        m_extra.push_back(t);
+    }
+    {
+        GLenum bufs[1] = {GL_COLOR_ATTACHMENT0};
+        glDrawBuffers(1, bufs);
+    }
     if (m_hasDepth) {
         glGenTextures(1, &m_depth);
         glBindTexture(GL_TEXTURE_2D, m_depth);
@@ -302,6 +341,8 @@ void RenderTarget::Create() {
 void RenderTarget::Destroy() {
     glDeleteFramebuffers(1, &m_fbo);
     glDeleteTextures(1, &m_color);
+    for (uint32_t t : m_extra) glDeleteTextures(1, &t);
+    m_extra.clear();
     if (m_depth) glDeleteTextures(1, &m_depth);
     m_depth = 0;
 }
@@ -313,6 +354,17 @@ void RenderTarget::Resize(int w, int h) {
     Create();
 }
 void RenderTarget::Bind() const { glBindFramebuffer(GL_FRAMEBUFFER, m_fbo); glViewport(0, 0, m_w, m_h); }
+void RenderTarget::SetExtraColors(const std::vector<TextureFormat>& formats) {
+    if (formats == m_extraFormats) return;
+    m_extraFormats = formats;
+    Destroy();
+    Create();
+}
+void RenderTarget::DrawBuffers(int count) const {
+    GLenum bufs[4] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1, GL_COLOR_ATTACHMENT2, GL_COLOR_ATTACHMENT3};
+    count = std::max(1, std::min(count, 1 + (int)m_extra.size()));
+    glDrawBuffers(count, bufs);
+}
 
 // ------------------------------------------------------------- ShadowMap ----
 ShadowMap::ShadowMap(int size) : m_size(size) {

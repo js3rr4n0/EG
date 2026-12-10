@@ -27,12 +27,19 @@ It follows the classic Unreal-style workflow (viewport, outliner, details panel,
 - Projected decals (moss, leaf litter, wet puddles)
 - Triplanar "world-space" texturing and automatic moss on upward faces - no UV stretching on scaled blocks
 - Automatic instancing (identical meshes/materials collapse into one draw call) and frustum culling
-- Ambient occlusion (SSAO), depth of field (bokeh, auto-focus or per-camera focus distance)
+- Screen-space ray tracing: one-bounce global illumination (SSGI), glossy reflections, contact shadows
+- Ambient occlusion (SSAO), bokeh depth of field (near/far fields, smooth auto-focus), camera motion blur, film grain, chromatic aberration
 - Temporal anti-aliasing (TAA) with temporal upscaling: render at 50-75% and let TAA rebuild detail - the main way to gain FPS on integrated GPUs
 - Resolution scale 25-200% with bilinear, sharpened (FSR-style contrast-adaptive sharpening) or nearest upscaling; FXAA
 - GPU particles: fire, smoke, dust, sparks, splashes, fireflies, falling leaves, rain, mist (soft, lit or additive)
 - Quality presets: Low (1 GB / iGPU), Medium, High, Ultra, plus every setting individually
 - Batched 2D sprite renderer for pixel-art games
+
+**Options menu built into the engine** - every game made with Ember gets it for free (Esc in the demo, *Graphics* panel in the editor):
+- Display: windowed / borderless / exclusive fullscreen, resolution, refresh rate, VSync, FPS limit, field of view, brightness
+- Quality presets with a GPU-based recommendation, render scale 25-200% (supersampling above 100%), TAA / FXAA, texture filtering
+- Every lighting, ray-tracing, effect and world-detail option, with a description on hover
+- Performance tab and `F3` overlay with the GPU time of every render pass, so you can see exactly what costs FPS
 
 **Animation & import**
 - glTF 2.0 (`.gltf` / `.glb`) - the standard export from Blender

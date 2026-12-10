@@ -26,6 +26,12 @@ layout(std140) uniform Frame {
 static const char* kCommon = R"(
 const float PI = 3.14159265;
 vec3 ToLinear(vec3 c) { return pow(max(c, vec3(0.0)), vec3(2.2)); }
+// Kills NaN / Inf (bit test survives fast-math) and clamps to the fp16 range.
+vec3 SafeColor(vec3 c) {
+  bvec3 bad = equal(floatBitsToUint(c) & uvec3(0x7f800000u), uvec3(0x7f800000u));
+  return any(bad) ? vec3(0.0) : clamp(c, vec3(0.0), vec3(60000.0));
+}
+vec3 SafeNorm(vec3 v, vec3 fallback) { float l = dot(v, v); return l > 1e-20 ? v * inversesqrt(l) : fallback; }
 float Hash12(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float VNoise(vec2 p) {
   vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
@@ -44,6 +50,7 @@ vec3 SkyColor(vec3 dir) {
 
 static const char* kLighting = R"(
 uniform sampler2DShadow uShadow;
+float gSoft = 1.0;   // grass rings far away use a single shadow tap
 float ShadowFactor(vec3 world, vec3 N, float viewDepth) {
   if (uSunDir.w < 0.5) return 1.0;
   int count = int(uSunColor.w);
@@ -60,7 +67,7 @@ float ShadowFactor(vec3 world, vec3 N, float viewDepth) {
   vec2 uv = offset + s.xy * 0.5;
   float bias = 0.0004 * float(ci + 1);
   float sum = 0.0;
-  if (uShadowParams.y > 0.5) {
+  if (uShadowParams.y > 0.5 && gSoft > 0.5) {
     for (int x = -1; x <= 1; ++x) for (int y = -1; y <= 1; ++y)
       sum += texture(uShadow, vec3(clamp(uv + vec2(x, y) * texel * 1.2, lo, hi), s.z - bias));
     sum /= 9.0;
@@ -103,8 +110,11 @@ vec3 Shade(vec3 world, vec3 N, vec3 albedo, float metallic, float rough, float a
   float sh = ShadowFactor(world, N, viewDepth);
   vec3 color = Brdf(N, V, L, albedo, metallic, rough) * uSunColor.rgb * sh * PI;
   if (transl > 0.0) {
-    float back = max(dot(-N, L), 0.0) * 0.5 + pow(max(dot(V, -L), 0.0), 6.0) * 1.2;
-    color += albedo * uSunColor.rgb * back * transl * mix(0.35, 1.0, sh);
+    // light through thin leaves / blades: wrapped back-lighting + a forward lobe when looking toward the sun
+    float wrap = max(dot(-N, L) * 0.6 + 0.4, 0.0);
+    float forward = pow(clamp(dot(V, -L), 0.0, 1.0), 8.0) * 2.5;
+    vec3 tc = albedo * (1.0 + albedo * 2.0);   // light leaving a leaf is more saturated
+    color += tc * uSunColor.rgb * (wrap * 0.35 + forward) * transl * mix(0.25, 1.0, sh);
   }
   int pc = int(uShadowParams.z);
   for (int i = 0; i < 8; ++i) {
@@ -154,7 +164,7 @@ vec3 PerturbNormal(vec3 N, vec3 p, vec2 uv, vec3 mapN) {
   vec3 T = dp2perp * duv1.x + dp1perp * duv2.x;
   vec3 B = dp2perp * duv1.y + dp1perp * duv2.y;
   float invmax = inversesqrt(max(dot(T, T), dot(B, B)) + 1e-12);
-  return normalize(mat3(T * invmax, B * invmax, N) * mapN);
+  return SafeNorm(mat3(T * invmax, B * invmax, N) * mapN, N);
 }
 )";
 
@@ -201,7 +211,9 @@ void main() {
 
 static const char* kMeshFS = R"(
 in vec3 vWorld; in vec3 vNormal; in vec2 vUV; in vec4 vTint; in float vViewDepth;
-out vec4 FragColor;
+layout(location = 0) out vec4 FragColor;
+layout(location = 1) out vec4 GNormal;    // world normal * 0.5 + 0.5, a = roughness (0 = no surface)
+layout(location = 2) out vec4 GAlbedo;    // sqrt(albedo), a = metallic
 uniform sampler2D uAlbedo, uNormalMap, uORM, uMoss, uMossNormal;
 uniform vec4 uColor; uniform vec3 uEmissive;
 uniform float uMetallic, uRoughness, uNormalStrength, uAlphaCutoff, uMossAmount, uTranslucency, uTriScale;
@@ -220,15 +232,15 @@ vec3 TriNormal(sampler2D tex, vec3 p, vec3 w, vec3 N) {
   tx = vec3(tx.xy + N.zy, abs(tx.z) * N.x);
   ty = vec3(ty.xy + N.xz, abs(ty.z) * N.y);
   tz = vec3(tz.xy + N.xy, abs(tz.z) * N.z);
-  return normalize(tx.zyx * w.x + ty.xzy * w.y + tz.xyz * w.z);
+  return SafeNorm(tx.zyx * w.x + ty.xzy * w.y + tz.xyz * w.z, N);
 }
 
 void main() {
-  vec3 N = normalize(vNormal);
+  vec3 N = SafeNorm(vNormal, vec3(0, 1, 0));
   if (uDoubleSided == 1 && !gl_FrontFacing) N = -N;
   vec4 base;
   float rough = uRoughness, metal = uMetallic, ao = 1.0;
-  vec3 tw = pow(abs(N), vec3(4.0)); tw /= (tw.x + tw.y + tw.z);
+  vec3 tw = pow(abs(N), vec3(4.0)); tw /= max(tw.x + tw.y + tw.z, 1e-5);
 #ifdef TERRAIN
   // Splat by slope / height / noise: 0 grass, 1 dirt, 2 rock, 3 moss
   float slope = 1.0 - N.y;
@@ -264,7 +276,7 @@ void main() {
   #ifdef ALPHA_TEST
   if (base.a < uAlphaCutoff) discard;
   #endif
-  if (uUnlit == 1) { FragColor = vec4(base.rgb + uEmissive, 1.0); return; }
+  if (uUnlit == 1) { FragColor = vec4(SafeColor(base.rgb + uEmissive), 1.0); GNormal = vec4(0.0); GAlbedo = vec4(0.0); return; }
   if (uHasORM == 1) {
     #ifdef TRIPLANAR
     vec3 orm = Tri(uORM, tp, tw).rgb;
@@ -292,7 +304,9 @@ void main() {
 #endif
   vec3 color = Shade(vWorld, N, base.rgb, metal, rough, ao, uTranslucency, vViewDepth) + uEmissive;
   color = ApplyFog(color, vWorld);
-  FragColor = vec4(color, 1.0);
+  FragColor = vec4(SafeColor(color), 1.0);
+  GNormal = vec4(N * 0.5 + 0.5, clamp(rough, 0.02, 1.0));
+  GAlbedo = vec4(sqrt(clamp(base.rgb, 0.0, 1.0)), metal);
 }
 )";
 
@@ -355,7 +369,7 @@ void main() {
     vec3 cloudCol = mix(uSkyHorizon.rgb * 1.1, uSunColor.rgb * 0.9 + uSkyTop.rgb * 0.3, 0.5 + 0.5 * pow(sun, 4.0));
     c = mix(c, cloudCol, cl * smoothstep(0.0, 0.25, dir.y) * 0.85);
   }
-  FragColor = vec4(c, 1.0);
+  FragColor = vec4(SafeColor(c), 1.0);
 }
 )";
 
@@ -382,7 +396,9 @@ void main() {
   vec2 huv = (pos - uHeightOrigin) / uHeightSize;
   vec2 hd = texture(uHeight, huv).rg;
   float thin = smoothstep(uOuter * 0.65, uOuter, dist);
-  if (dist > uOuter || dist < uInner || huv.x < 0.0 || huv.y < 0.0 || huv.x > 1.0 || huv.y > 1.0 || h.z > hd.g || h.w < thin) {
+  vec4 rootClip = uViewProj * vec4(pos.x, hd.r + uBladeH * 0.5, pos.y, 1.0);
+  bool outside = rootClip.w < -1.0 || abs(rootClip.x) > rootClip.w + 2.0 || abs(rootClip.y) > rootClip.w + 2.5;
+  if (outside || dist > uOuter || dist < uInner || huv.x < 0.0 || huv.y < 0.0 || huv.x > 1.0 || huv.y > 1.0 || h.z > hd.g || h.w < thin) {
     gl_Position = vec4(0.0, 0.0, -2.0, 1.0); vWorld = vec3(0); vNormal = vec3(0, 1, 0); vT = 0.0; vVar = vec3(0); vViewDepth = 0.0;
     return;
   }
@@ -423,16 +439,21 @@ void main() {
 )";
 static const char* kGrassFS = R"(
 in vec3 vWorld; in vec3 vNormal; in float vT; in vec3 vVar; in float vViewDepth;
-out vec4 FragColor;
-uniform vec3 uColorBase, uColorTip;
+layout(location = 0) out vec4 FragColor;
+layout(location = 1) out vec4 GNormal;
+layout(location = 2) out vec4 GAlbedo;
+uniform vec3 uColorBase, uColorTip; uniform float uGrassTransl, uRingSoft;
 void main() {
-  vec3 N = normalize(vNormal);
+  gSoft = uRingSoft;
+  vec3 N = SafeNorm(vNormal, vec3(0, 1, 0));
   if (!gl_FrontFacing) N = vec3(-N.x, N.y, -N.z);
   vec3 col = mix(uColorBase, uColorTip, vT) * mix(0.75, 1.2, vVar.y);
   col = mix(col, col * vec3(1.15, 1.05, 0.6), smoothstep(0.6, 1.0, vVar.x) * 0.5);   // dry tips
   float ao = mix(0.3, 1.0, vT);
-  vec3 c = Shade(vWorld, N, col, 0.0, 0.7, ao, 0.45, vViewDepth);
-  FragColor = vec4(ApplyFog(c, vWorld), 1.0);
+  vec3 c = Shade(vWorld, N, col, 0.0, 0.7, ao, uGrassTransl, vViewDepth);
+  FragColor = vec4(SafeColor(ApplyFog(c, vWorld)), 1.0);
+  GNormal = vec4(N * 0.5 + 0.5, 0.7);
+  GAlbedo = vec4(sqrt(clamp(col * ao, 0.0, 1.0)), 0.0);
 }
 )";
 
@@ -502,7 +523,7 @@ void main() {
   float spec = D_GGX(max(dot(N, H), 0.0), 0.02) * 0.25 * ShadowFactor(vWorld, vec3(0,1,0), -(uView * vec4(vWorld,1)).z);
   vec3 col = mix(water, refl, fres) + uSunColor.rgb * spec;
   col = mix(col, vec3(0.75), (1.0 - smoothstep(0.0, 0.12, depth)) * 0.25);   // soft shoreline
-  FragColor = vec4(ApplyFog(col, vWorld), 1.0);
+  FragColor = vec4(SafeColor(ApplyFog(col, vWorld)), 1.0);
 }
 )";
 
@@ -529,7 +550,7 @@ void main() {
   c.rgb = ToLinear(c.rgb) * ToLinear(uColor.rgb);
   c.a *= uColor.a * smoothstep(0.5, 0.35, abs(lp.y));
   if (c.a < 0.01) discard;
-  vec3 N = normalize(cross(dFdx(wp.xyz), dFdy(wp.xyz)));
+  vec3 N = SafeNorm(cross(dFdx(wp.xyz), dFdy(wp.xyz)), vec3(0, 1, 0));
   if (dot(N, uCamPos.xyz - wp.xyz) < 0.0) N = -N;
   float viewDepth = -(uView * wp).z;
   vec3 col;
@@ -542,7 +563,7 @@ void main() {
   } else {
     col = Shade(wp.xyz, N, c.rgb, 0.0, uRough, 1.0, 0.0, viewDepth);
   }
-  FragColor = vec4(ApplyFog(col, wp.xyz), c.a);
+  FragColor = vec4(SafeColor(ApplyFog(col, wp.xyz)), clamp(c.a, 0.0, 1.0));
 }
 )";
 
@@ -620,7 +641,19 @@ void main() {
   vec3 g = texture(uSrc, vUV + uTexel * vec2(-2, -2)).rgb, h = texture(uSrc, vUV + uTexel * vec2(0, -2)).rgb, i = texture(uSrc, vUV + uTexel * vec2(2, -2)).rgb;
   vec3 j = texture(uSrc, vUV + uTexel * vec2(-1, 1)).rgb, k = texture(uSrc, vUV + uTexel * vec2(1, 1)).rgb;
   vec3 l = texture(uSrc, vUV + uTexel * vec2(-1, -1)).rgb, m = texture(uSrc, vUV + uTexel * vec2(1, -1)).rgb;
-  vec3 col = e * 0.125 + (a + c + g + i) * 0.03125 + (b + d + f + h) * 0.0625 + (j + k + l + m) * 0.125;
+  vec3 col;
+  if (uPrefilter == 1) {
+    a = SafeColor(a); b = SafeColor(b); c = SafeColor(c); d = SafeColor(d); e = SafeColor(e); f = SafeColor(f);
+    g = SafeColor(g); h = SafeColor(h); i = SafeColor(i); j = SafeColor(j); k = SafeColor(k); l = SafeColor(l); m = SafeColor(m);
+    // Karis average: each group weighted by 1/(1+luma) so single bright pixels cannot flash
+    vec3 g0 = (j + k + l + m) * 0.25, g1 = (a + b + d + e) * 0.25, g2 = (b + c + e + f) * 0.25, g3 = (d + e + g + h) * 0.25, g4 = (e + f + h + i) * 0.25;
+    float w0 = 0.5 / (1.0 + dot(g0, vec3(0.2126, 0.7152, 0.0722))), w1 = 0.125 / (1.0 + dot(g1, vec3(0.2126, 0.7152, 0.0722)));
+    float w2 = 0.125 / (1.0 + dot(g2, vec3(0.2126, 0.7152, 0.0722))), w3 = 0.125 / (1.0 + dot(g3, vec3(0.2126, 0.7152, 0.0722)));
+    float w4 = 0.125 / (1.0 + dot(g4, vec3(0.2126, 0.7152, 0.0722)));
+    col = (g0 * w0 + g1 * w1 + g2 * w2 + g3 * w3 + g4 * w4) / (w0 + w1 + w2 + w3 + w4);
+  } else {
+    col = e * 0.125 + (a + c + g + i) * 0.03125 + (b + d + f + h) * 0.0625 + (j + k + l + m) * 0.125;
+  }
   if (uPrefilter == 1) {
     float br = max(col.r, max(col.g, col.b));
     float soft = clamp(br - uThreshold + 0.5, 0.0, 1.0); soft = soft * soft * 0.5;
@@ -653,7 +686,7 @@ void main() {
   for (int i = 0; i < 48; ++i) {
     uv -= delta;
     float sky = texture(uDepth, uv).r >= 0.99999 ? 1.0 : 0.0;
-    vec3 c = texture(uColor, uv).rgb;
+    vec3 c = SafeColor(texture(uColor, uv).rgb);
     illum += sky * clamp(dot(c, vec3(0.3333)) - 0.6, 0.0, 3.0) * decay;
     decay *= 0.965;
   }
@@ -663,14 +696,19 @@ void main() {
 static const char* kCompositeFS = R"(
 in vec2 vUV; out vec4 FragColor;
 uniform sampler2D uHdr, uBloom, uRays;
-uniform float uBloomStr, uExposure, uContrast, uSaturation, uTemperature, uVignette;
+uniform float uBloomStr, uExposure, uContrast, uSaturation, uTemperature, uVignette, uGrain, uChroma, uTime;
 uniform int uTonemap, uHasBloom, uHasRays;
 vec3 ACES(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
 vec3 SoftTone(vec3 x) { x = max(x, 0.0); vec3 y = x / (1.0 + x * 0.9); return pow(y, vec3(0.95)); }
 void main() {
-  vec3 c = texture(uHdr, vUV).rgb;
-  if (uHasBloom == 1) c += texture(uBloom, vUV).rgb * uBloomStr;
-  if (uHasRays == 1) c += texture(uRays, vUV).rgb;
+  vec3 c = SafeColor(texture(uHdr, vUV).rgb);
+  if (uChroma > 0.0) {   // lens chromatic aberration, stronger toward the corners
+    vec2 d = (vUV - 0.5) * uChroma * 0.012;
+    c.r = SafeColor(texture(uHdr, vUV - d).rgb).r;
+    c.b = SafeColor(texture(uHdr, vUV + d).rgb).b;
+  }
+  if (uHasBloom == 1) c += SafeColor(texture(uBloom, vUV).rgb) * uBloomStr;
+  if (uHasRays == 1) c += SafeColor(texture(uRays, vUV).rgb);
   c *= uExposure;
   if (uTonemap == 1) c = ACES(c);
   else if (uTonemap == 2) c = SoftTone(c);
@@ -682,6 +720,11 @@ void main() {
   c = (c - 0.5) * uContrast + 0.5;
   vec2 d = vUV - 0.5;
   c *= 1.0 - uVignette * dot(d, d) * 2.2;
+  if (uGrain > 0.0) {   // film grain, strongest in the mid-tones
+    float n = Hash12(gl_FragCoord.xy + fract(uTime * 7.31) * 913.0) - 0.5;
+    float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    c += n * uGrain * 0.16 * (1.0 - abs(lum * 2.0 - 1.0) * 0.6);
+  }
   c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;   // dither
   FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
 }
@@ -731,7 +774,7 @@ namespace ember::shaders {
 // ------------------------------------------------------------------ SSAO ----
 static const char* kSsaoFS = R"(
 in vec2 vUV; out vec4 FragColor;
-uniform sampler2D uDepth; uniform mat4 uInvProj; uniform float uRadius, uIntensity; uniform vec2 uTexel;
+uniform sampler2D uDepth; uniform mat4 uInvProj; uniform float uRadius, uIntensity, uFrameRot; uniform vec2 uTexel; uniform int uSamples;
 vec3 ViewPos(vec2 uv) { float d = texture(uDepth, uv).r; vec4 p = uInvProj * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); return p.xyz / p.w; }
 void main() {
   float d = texture(uDepth, vUV).r;
@@ -740,13 +783,14 @@ void main() {
   vec3 px = ViewPos(vUV + vec2(uTexel.x, 0)) - P, nx = P - ViewPos(vUV - vec2(uTexel.x, 0));
   vec3 py = ViewPos(vUV + vec2(0, uTexel.y)) - P, ny = P - ViewPos(vUV - vec2(0, uTexel.y));
   vec3 dx = abs(px.z) < abs(nx.z) ? px : nx, dy = abs(py.z) < abs(ny.z) ? py : ny;
-  vec3 N = normalize(cross(dx, dy));
-  float rnd = Hash12(gl_FragCoord.xy) * 6.2831;
-  vec3 T = normalize(vec3(cos(rnd), sin(rnd), 0.0) - N * dot(vec3(cos(rnd), sin(rnd), 0.0), N));
+  vec3 N = SafeNorm(cross(dx, dy), vec3(0, 0, 1));
+  float rnd = (Hash12(gl_FragCoord.xy) + uFrameRot) * 6.2831;
+  vec3 T = SafeNorm(vec3(cos(rnd), sin(rnd), 0.0) - N * dot(vec3(cos(rnd), sin(rnd), 0.0), N), vec3(1, 0, 0));
   vec3 B = cross(N, T);
   float occ = 0.0;
-  const int S = 16;
-  for (int i = 0; i < S; ++i) {
+  int S = uSamples;
+  for (int i = 0; i < 32; ++i) {
+    if (i >= S) break;
     float fi = float(i) + 0.5;
     float r = sqrt(fi / float(S));
     float a = fi * 2.39996;
@@ -760,6 +804,7 @@ void main() {
     occ += (sz >= s.z + 0.03 ? 1.0 : 0.0) * range;
   }
   float ao = clamp(1.0 - occ / float(S) * uIntensity, 0.0, 1.0);
+  if (!(ao >= 0.0 && ao <= 1.0)) ao = 1.0;
   FragColor = vec4(ao, ao, ao, 1.0);
 }
 )";
@@ -778,7 +823,8 @@ void main() {
     sum += texture(uAO, vUV + o).r * w;
     wsum += w;
   }
-  float ao = sum / max(wsum, 1e-4);
+  float ao = clamp(sum / max(wsum, 1e-4), 0.0, 1.0);
+  if (!(ao >= 0.0)) ao = 1.0;
   FragColor = vec4(vec3(ao), 1.0);
 }
 )";
@@ -790,8 +836,8 @@ uniform sampler2D uCurrent, uHistory, uDepth;
 uniform mat4 uPrevViewProj; uniform vec2 uJitterUV, uInTexel; uniform int uReset; uniform float uFeedback;
 vec3 RGB2YCoCg(vec3 c) { return vec3(dot(c, vec3(0.25, 0.5, 0.25)), dot(c, vec3(0.5, 0.0, -0.5)), dot(c, vec3(-0.25, 0.5, -0.25))); }
 vec3 YCoCg2RGB(vec3 c) { return vec3(c.x + c.y - c.z, c.x + c.z, c.x - c.y - c.z); }
-vec3 Tm(vec3 c) { return c / (1.0 + max(c.r, max(c.g, c.b))); }
-vec3 ITm(vec3 c) { return c / max(1.0 - max(c.r, max(c.g, c.b)), 1e-4); }
+vec3 Tm(vec3 c) { c = SafeColor(c); return c / (1.0 + max(c.r, max(c.g, c.b))); }
+vec3 ITm(vec3 c) { c = clamp(c, vec3(0.0), vec3(0.995)); return c / (1.0 - max(c.r, max(c.g, c.b))); }
 // Catmull-Rom history sample (sharper than bilinear)
 vec3 SampleHistory(vec2 uv) {
   vec2 size = vec2(textureSize(uHistory, 0));
@@ -804,7 +850,7 @@ vec3 SampleHistory(vec2 uv) {
          + texture(uHistory, vec2(t0.x, t12.y)).rgb * w0.x * w12.y + texture(uHistory, t12).rgb * w12.x * w12.y
          + texture(uHistory, vec2(t3.x, t12.y)).rgb * w3.x * w12.y + texture(uHistory, vec2(t12.x, t3.y)).rgb * w12.x * w3.y;
   float ws = w12.x * w0.y + w0.x * w12.y + w12.x * w12.y + w3.x * w12.y + w12.x * w3.y;
-  return max(r / ws, 0.0);
+  return SafeColor(r / max(ws, 1e-4));
 }
 void main() {
   vec2 cuv = vUV + uJitterUV;
@@ -835,41 +881,249 @@ void main() {
 )";
 
 // ------------------------------------------------------------ depth of field --
-static const char* kDofFS = R"(
+// Gather-based bokeh in the style of Unity's post-processing stack: CoC + prefilter at half
+// resolution, a ring-shaped disc kernel that separates near and far fields (no halos around
+// sharp subjects), a tent post-filter, then a CoC-driven blend at full resolution.
+static const char* kDofFocusFS = R"(
 in vec2 vUV; out vec4 FragColor;
-uniform sampler2D uColor, uDepth; uniform float uFocus, uAperture, uMaxRadius; uniform vec2 uTexel;
+uniform sampler2D uDepth, uPrevFocus; uniform float uBlend, uManual;
 float Lin(float d) { return uProj[3][2] / ((d * 2.0 - 1.0) + uProj[2][2]); }
-float CoC(float z, float focus) { return clamp((z - focus) / max(z, 1e-3) * uAperture, -1.0, 1.0); }
 void main() {
-  float focus = uFocus > 0.0 ? uFocus : Lin(texture(uDepth, vec2(0.5)).r);
-  float z = Lin(texture(uDepth, vUV).r);
-  float coc = CoC(z, focus);
-  vec3 sum = texture(uColor, vUV).rgb; float wsum = 1.0;
-  const int N = 32;
-  for (int i = 0; i < N; ++i) {
-    float fi = float(i) + 0.5;
-    float r = sqrt(fi / float(N));
-    float a = fi * 2.39996;
-    vec2 o = vec2(cos(a), sin(a)) * r * uMaxRadius * uTexel;
-    float sz = Lin(texture(uDepth, vUV + o).r);
-    float scoc = CoC(sz, focus);
-    // a sample contributes if its own blur reaches this pixel (prevents sharp foreground halos)
-    float reach = abs(scoc) * uMaxRadius;
-    float w = smoothstep(r * uMaxRadius - 1.0, r * uMaxRadius + 1.0, reach);
-    if (sz > z + 0.5) w *= clamp(abs(coc) * 3.0, 0.0, 1.0);   // background behind a sharp pixel
-    sum += texture(uColor, vUV + o).rgb * w;
-    wsum += w;
+  if (uManual > 0.0) { FragColor = vec4(uManual); return; }
+  // weighted centre area: ignores single grass blades in front of the subject
+  float sum = 0.0, wsum = 0.0;
+  for (int x = -2; x <= 2; ++x) for (int y = -2; y <= 2; ++y) {
+    vec2 o = vec2(x, y) * vec2(0.035, 0.05);
+    float z = Lin(texture(uDepth, vec2(0.5) + o).r);
+    float w = exp(-dot(vec2(x, y), vec2(x, y)) * 0.25);
+    sum += log(max(z, 0.05)) * w; wsum += w;
   }
-  FragColor = vec4(sum / wsum, abs(coc));
+  float focus = exp(sum / wsum);
+  float prev = texture(uPrevFocus, vec2(0.5)).r;
+  if (!(prev > 0.0) || uBlend >= 1.0) prev = focus;
+  FragColor = vec4(mix(prev, focus, uBlend));
+}
+)";
+static const char* kDofPrefilterFS = R"(
+in vec2 vUV; out vec4 FragColor;
+uniform sampler2D uColor, uDepth, uFocusTex; uniform vec2 uSrcTexel; uniform float uAperture, uMaxCoC;
+float Lin(float d) { return uProj[3][2] / ((d * 2.0 - 1.0) + uProj[2][2]); }
+float CoC(float z, float f) { return clamp((z - f) / max(z, 1e-3) * uAperture, -1.0, 1.0) * uMaxCoC; }
+void main() {
+  float focus = texture(uFocusTex, vec2(0.5)).r;
+  vec2 o[4] = vec2[](vec2(-0.5, -0.5), vec2(0.5, -0.5), vec2(-0.5, 0.5), vec2(0.5, 0.5));
+  vec3 c[4]; float k[4];
+  for (int i = 0; i < 4; ++i) {
+    vec2 uv = vUV + o[i] * uSrcTexel;
+    c[i] = SafeColor(texture(uColor, uv).rgb);
+    k[i] = CoC(Lin(texture(uDepth, uv).r), focus);
+  }
+  float cmin = min(min(k[0], k[1]), min(k[2], k[3])), cmax = max(max(k[0], k[1]), max(k[2], k[3]));
+  float coc = (-cmin > cmax) ? cmin : cmax;   // keep the strongest blur, near wins ties
+  vec3 sum = vec3(0); float ws = 0.0;
+  for (int i = 0; i < 4; ++i) { float w = 1.0 / (1.0 + max(c[i].r, max(c[i].g, c[i].b))); sum += c[i] * w; ws += w; }
+  FragColor = vec4(sum / ws, coc);
+}
+)";
+static const char* kDofBokehFS = R"(
+in vec2 vUV; out vec4 FragColor;
+uniform sampler2D uSrc; uniform vec2 uTexel; uniform vec2 uKernel[71]; uniform int uCount; uniform float uMaxCoC; uniform mat2 uRot;
+void main() {
+  vec4 s0 = texture(uSrc, vUV);
+  vec4 bg = vec4(0), fg = vec4(0);
+  const float margin = 2.0;
+  for (int i = 0; i < 71; ++i) {
+    if (i >= uCount) break;
+    vec2 disp = uRot * uKernel[i] * uMaxCoC;      // in half-res pixels
+    float dist = length(disp);
+    vec4 s = texture(uSrc, vUV + disp * uTexel);
+    float bgCoC = max(min(s0.a, s.a), 0.0);
+    float bw = clamp((bgCoC - dist + margin) / margin, 0.0, 1.0);
+    float fw = clamp((-s.a - dist + margin) / margin, 0.0, 1.0) * step(1.0, -s.a);
+    bg += vec4(s.rgb, 1.0) * bw;
+    fg += vec4(s.rgb, 1.0) * fw;
+  }
+  bg.rgb /= bg.a + (bg.a == 0.0 ? 1.0 : 0.0);
+  fg.rgb /= fg.a + (fg.a == 0.0 ? 1.0 : 0.0);
+  bg.a = smoothstep(1.0, 2.0, s0.a);
+  fg.a *= 3.14159 / float(uCount);
+  float alpha = clamp(fg.a, 0.0, 1.0);
+  FragColor = vec4(mix(bg.rgb, fg.rgb, alpha), alpha);
+}
+)";
+static const char* kDofPostFS = R"(
+in vec2 vUV; out vec4 FragColor;
+uniform sampler2D uSrc; uniform vec2 uTexel;
+void main() {
+  vec4 o = uTexel.xyxy * vec2(-0.5, 0.5).xxyy;
+  FragColor = (texture(uSrc, vUV + o.xy) + texture(uSrc, vUV + o.zy) + texture(uSrc, vUV + o.xw) + texture(uSrc, vUV + o.zw)) * 0.25;
 }
 )";
 static const char* kDofCombineFS = R"(
 in vec2 vUV; out vec4 FragColor;
-uniform sampler2D uSharp, uBlur;
+uniform sampler2D uSharp, uBlur, uDepth, uFocusTex; uniform float uAperture, uMaxCoC;
+float Lin(float d) { return uProj[3][2] / ((d * 2.0 - 1.0) + uProj[2][2]); }
 void main() {
-  vec4 b = texture(uBlur, vUV);
-  vec3 s = texture(uSharp, vUV).rgb;
-  FragColor = vec4(mix(s, b.rgb, smoothstep(0.08, 0.45, b.a)), 1.0);
+  float focus = texture(uFocusTex, vec2(0.5)).r;
+  float z = Lin(texture(uDepth, vUV).r);
+  float coc = clamp((z - focus) / max(z, 1e-3) * uAperture, -1.0, 1.0) * uMaxCoC;
+  vec4 dof = texture(uBlur, vUV);
+  vec3 s = SafeColor(texture(uSharp, vUV).rgb);
+  float ffa = smoothstep(1.0, 2.0, coc);
+  FragColor = vec4(mix(s, dof.rgb, clamp(ffa + dof.a - ffa * dof.a, 0.0, 1.0)), 1.0);
+}
+)";
+// Camera motion blur from depth reprojection (near objects such as the player are left sharp).
+static const char* kMotionBlurFS = R"(
+in vec2 vUV; out vec4 FragColor;
+uniform sampler2D uColor, uDepth; uniform mat4 uCurInvVP, uPrevVP; uniform float uStrength;
+float Lin(float d) { return uProj[3][2] / ((d * 2.0 - 1.0) + uProj[2][2]); }
+void main() {
+  float d = texture(uDepth, vUV).r;
+  vec4 wp = uCurInvVP * vec4(vUV * 2.0 - 1.0, d * 2.0 - 1.0, 1.0);
+  wp /= wp.w;
+  vec4 pc = uPrevVP * wp;
+  vec2 prev = pc.xy / max(pc.w, 1e-4) * 0.5 + 0.5;
+  vec2 vel = (vUV - prev) * uStrength * smoothstep(2.0, 6.0, Lin(d));
+  float len = length(vel);
+  if (len > 0.04) vel *= 0.04 / len;
+  vec3 c = SafeColor(texture(uColor, vUV).rgb);
+  if (len < 0.0008) { FragColor = vec4(c, 1.0); return; }
+  float jitter = Hash12(gl_FragCoord.xy) - 0.5;
+  vec3 sum = c; float n = 1.0;
+  for (int i = 1; i <= 8; ++i) {
+    float t = (float(i) + jitter) / 8.0 - 0.5;
+    sum += SafeColor(texture(uColor, vUV + vel * t).rgb); n += 1.0;
+  }
+  FragColor = vec4(sum / n, 1.0);
+}
+)";
+// ------------------------------------------------- screen-space ray tracing --
+// Shared helpers: world position from depth, projection to screen, interleaved gradient noise.
+static const char* kSsCommon = R"(
+float LinZ(float d) { return uProj[3][2] / ((d * 2.0 - 1.0) + uProj[2][2]); }
+vec3 WorldPos(vec2 uv, float d) { vec4 w = uInvViewProj * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); return w.xyz / w.w; }
+float IGN(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+)";
+// One-bounce diffuse GI: a few cosine-distributed rays per pixel marched against the depth buffer,
+// gathering the lit colour of whatever they hit. Half resolution, then blurred and TAA-filtered.
+static const char* kSsgiFS = R"(
+in vec2 vUV; out vec4 FragColor;
+uniform sampler2D uColor, uDepth, uNormal; uniform float uFrame; uniform int uRays;
+void main() {
+  float d = texture(uDepth, vUV).r;
+  vec4 gn = texture(uNormal, vUV);
+  if (d >= 1.0 || gn.a <= 0.0) { FragColor = vec4(0.0); return; }
+  vec3 P = WorldPos(vUV, d);
+  vec3 N = normalize(gn.xyz * 2.0 - 1.0);
+  vec3 T = normalize(abs(N.y) < 0.99 ? cross(N, vec3(0, 1, 0)) : cross(N, vec3(1, 0, 0)));
+  vec3 B = cross(N, T);
+  vec3 gi = vec3(0.0);
+  for (int r = 0; r < 8; ++r) {
+    if (r >= uRays) break;
+    float u1 = IGN(gl_FragCoord.xy + vec2(float(r) * 5.588, uFrame * 7.13));
+    float u2 = Hash12(gl_FragCoord.xy * 1.37 + vec2(float(r) * 3.1, uFrame * 1.7));
+    float rr = sqrt(u1), ph = 6.2831853 * u2;
+    vec3 dir = normalize(T * rr * cos(ph) + B * rr * sin(ph) + N * sqrt(max(0.0, 1.0 - u1)));
+    float t = 0.06 + IGN(gl_FragCoord.yx + float(r)) * 0.12;
+    for (int s = 0; s < 14; ++s) {
+      vec3 q = P + N * 0.03 + dir * t;
+      vec4 c = uViewProj * vec4(q, 1.0);
+      if (c.w <= 0.0) break;
+      vec2 suv = c.xy / c.w * 0.5 + 0.5;
+      if (suv.x < 0.0 || suv.y < 0.0 || suv.x > 1.0 || suv.y > 1.0) break;
+      float sz = LinZ(texture(uDepth, suv).r);
+      float diff = c.w - sz;
+      if (diff > 0.03 && diff < max(0.5, t * 0.6)) {
+        vec3 hit = SafeColor(texture(uColor, suv).rgb);
+        float edge = smoothstep(0.0, 0.06, min(min(suv.x, suv.y), min(1.0 - suv.x, 1.0 - suv.y)));
+        gi += min(hit, vec3(8.0)) * edge;
+        break;
+      }
+      t *= 1.42;
+    }
+  }
+  FragColor = vec4(gi / float(uRays), 1.0);
+}
+)";
+// Depth / normal aware separable blur (half resolution).
+static const char* kSsBlurFS = R"(
+in vec2 vUV; out vec4 FragColor;
+uniform sampler2D uSrc, uDepth, uNormal; uniform vec2 uDir;
+void main() {
+  float z0 = LinZ(texture(uDepth, vUV).r);
+  vec3 n0 = texture(uNormal, vUV).xyz * 2.0 - 1.0;
+  vec4 sum = vec4(0.0); float ws = 0.0;
+  for (int i = -4; i <= 4; ++i) {
+    vec2 uv = vUV + uDir * float(i) * 1.5;
+    float z = LinZ(texture(uDepth, uv).r);
+    vec3 n = texture(uNormal, uv).xyz * 2.0 - 1.0;
+    float w = exp(-float(i * i) / 12.0) * exp(-abs(z - z0) / max(z0 * 0.03, 0.05)) * pow(max(dot(n, n0), 0.0), 8.0);
+    sum += texture(uSrc, uv) * w; ws += w;
+  }
+  FragColor = sum / max(ws, 1e-4);
+}
+)";
+// Combines GI, glossy reflections and contact shadows into the HDR image (reads a copy of it).
+static const char* kSsLightFS = R"(
+in vec2 vUV; out vec4 FragColor;
+uniform sampler2D uColor, uDepth, uNormal, uAlbedo, uGI;
+uniform int uUseGI, uUseSSR, uUseContact; uniform float uFrame, uGIStrength;
+void main() {
+  vec3 col = SafeColor(texture(uColor, vUV).rgb);
+  float d = texture(uDepth, vUV).r;
+  vec4 gn = texture(uNormal, vUV);
+  if (d >= 1.0 || gn.a <= 0.0) { FragColor = vec4(col, 1.0); return; }
+  vec4 ga = texture(uAlbedo, vUV);
+  vec3 albedo = ga.rgb * ga.rgb, P = WorldPos(vUV, d), N = normalize(gn.xyz * 2.0 - 1.0);
+  float rough = gn.a, metal = ga.a;
+  vec3 V = normalize(uCamPos.xyz - P);
+  float fog = 1.0 - clamp(length(P - uCamPos.xyz) / 160.0, 0.0, 1.0);   // effects fade with distance like the fog
+  if (uUseContact == 1) {
+    vec3 L = normalize(-uSunDir.xyz);
+    float NoL = dot(N, L);
+    if (NoL > 0.05) {
+      float occ = 0.0, len = 0.55, j = IGN(gl_FragCoord.xy + uFrame * 5.3);
+      for (int i = 0; i < 12; ++i) {
+        float t = (float(i) + j) / 12.0 * len;
+        vec3 q = P + N * 0.015 + L * t;
+        vec4 c = uViewProj * vec4(q, 1.0);
+        vec2 suv = c.xy / c.w * 0.5 + 0.5;
+        if (suv.x < 0.0 || suv.y < 0.0 || suv.x > 1.0 || suv.y > 1.0) break;
+        float diff = c.w - LinZ(texture(uDepth, suv).r);
+        if (diff > 0.012 && diff < 0.25) { occ = 1.0 - t / len; break; }
+      }
+      col *= 1.0 - occ * 0.42 * clamp(NoL * 2.0, 0.0, 1.0) * fog;
+    }
+  }
+  if (uUseGI == 1) col += albedo * (1.0 - metal) * SafeColor(texture(uGI, vUV).rgb) * uGIStrength * fog;
+  if (uUseSSR == 1 && rough < 0.5) {
+    vec3 R = reflect(-V, N);
+    vec3 p = P + N * 0.02;
+    float stepLen = 0.12 + IGN(gl_FragCoord.xy + uFrame) * 0.1;
+    vec3 refl = vec3(0.0); float hitW = 0.0;
+    for (int i = 0; i < 40; ++i) {
+      p += R * stepLen;
+      stepLen *= 1.1;
+      vec4 c = uViewProj * vec4(p, 1.0);
+      if (c.w <= 0.0) break;
+      vec2 suv = c.xy / c.w * 0.5 + 0.5;
+      if (suv.x < 0.0 || suv.y < 0.0 || suv.x > 1.0 || suv.y > 1.0) break;
+      float diff = c.w - LinZ(texture(uDepth, suv).r);
+      if (diff > 0.0 && diff < stepLen * 2.0) {
+        vec2 e = smoothstep(0.0, 0.1, suv) * smoothstep(1.0, 0.9, suv);
+        refl = SafeColor(texture(uColor, suv).rgb);
+        hitW = e.x * e.y;
+        break;
+      }
+    }
+    vec3 f0 = mix(vec3(0.04), albedo, metal);
+    float NoV = max(dot(N, V), 1e-3);
+    vec3 F = f0 + (1.0 - f0) * pow(1.0 - NoV, 5.0);
+    float gloss = 1.0 - rough / 0.5;
+    col = mix(col, refl, F * gloss * gloss * hitW * fog);
+  }
+  FragColor = vec4(col, 1.0);
 }
 )";
 static const char* kCopyFS = R"(
@@ -912,7 +1166,9 @@ void main() {
     c.rgb *= uAmbient.rgb * 1.2 + uSunColor.rgb * 0.45 * (0.3 + 0.7 * sh);
     c.rgb = ApplyFog(c.rgb, vWorld);
   }
-  if (uAdditive == 1) FragColor = vec4(c.rgb * c.a * 4.0, 0.0);
+  c.rgb = SafeColor(c.rgb);
+  c.a = clamp(c.a, 0.0, 1.0);
+  if (uAdditive == 1) FragColor = vec4(min(c.rgb * c.a * 4.0, vec3(40.0)), 0.0);
   else FragColor = c;
 }
 )";
