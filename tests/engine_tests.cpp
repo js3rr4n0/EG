@@ -129,6 +129,72 @@ int main() {
         CHECK(maxY > y0 + 0.25f, "characters climb steps (rose %.2f m)", maxY - y0);
         s.Stop();
     }
+    // 11. A tilted box tumbles and settles flat on the ground (oriented-box collisions).
+    {
+        Scene s;
+        Ground(s);
+        Entity box = s.CreateEntity("Tilted");
+        box.Transform().position = {0, 3, 0};
+        box.Transform().rotation = {30, 20, 25};
+        box.Add<RigidBodyComponent>().freezeRotation = false;
+        box.Add<BoxColliderComponent>();
+        s.Start();
+        for (int i = 0; i < 360; ++i) s.Update(1.0f / 60.0f);
+        float y = box.Transform().position.y;
+        CHECK(y > 0.4f && y < 0.75f, "tilted box settles on the ground (y=%.3f)", y);
+        s.Stop();
+    }
+    // 12. Buoyant crate floats, heavy one sinks.
+    {
+        Scene s;
+        Entity w = s.CreateEntity("Water");
+        w.Transform().position = {0, 0, 0};
+        w.Transform().scale = {20, 1, 20};
+        w.Add<WaterComponent>();
+        Entity bottom = s.CreateEntity("Bottom");
+        bottom.Transform().position = {0, -6, 0};
+        bottom.Transform().scale = {20, 1, 20};
+        bottom.Add<RigidBodyComponent>().type = BodyType::Static;
+        bottom.Add<BoxColliderComponent>();
+        Entity light = s.CreateEntity("Light");
+        light.Transform().position = {-2, 2, 0};
+        light.Add<RigidBodyComponent>().buoyancy = 1.6f;
+        light.Add<BoxColliderComponent>();
+        Entity heavy = s.CreateEntity("Heavy");
+        heavy.Transform().position = {2, 2, 0};
+        heavy.Add<RigidBodyComponent>().buoyancy = 0.4f;
+        heavy.Add<BoxColliderComponent>();
+        s.Start();
+        for (int i = 0; i < 600; ++i) s.Update(1.0f / 60.0f);
+        float yl = light.Transform().position.y, yh = heavy.Transform().position.y;
+        CHECK(std::abs(yl) < 0.6f, "buoyant crate floats at the surface (y=%.2f)", yl);
+        CHECK(yh < -4.5f, "heavy crate sinks (y=%.2f)", yh);
+        s.Stop();
+    }
+    // 13. Destruction replaces a wall with debris pieces.
+    {
+        Scene s;
+        Ground(s);
+        Entity wall = s.CreateEntity("Wall");
+        wall.Transform().position = {0, 1.5f, 0};
+        wall.Transform().scale = {3, 3, 0.6f};
+        wall.Add<BoxColliderComponent>();
+        wall.Add<DestructibleComponent>().pieces = 3;
+        s.Start();
+        size_t before = 0; s.Each([&](Entity) { ++before; });
+        s.Break(wall, {0, 1.5f, 1}, 6.0f);
+        for (int i = 0; i < 120; ++i) s.Update(1.0f / 60.0f);
+        size_t after = 0, debris = 0;
+        s.Each([&](Entity e) { ++after; if (e.Has<RigidBodyComponent>() && e.Get<RigidBodyComponent>().type == BodyType::Dynamic) ++debris; });
+        CHECK(!s.FindByName("Wall") && debris >= 9, "wall breaks into %zu debris pieces", debris);
+        bool fine = true;
+        s.Each([&](Entity e) {   // chips may fly off this small test floor; check those still over it
+            glm::vec3 p = e.Transform().position;
+            if (e.Has<RigidBodyComponent>() && e.Get<RigidBodyComponent>().type == BodyType::Dynamic && std::abs(p.x) < 9.0f && std::abs(p.z) < 9.0f && p.y < -0.2f) fine = false;
+        });
+        CHECK(fine, "debris stays above the ground");
+        s.Stop();
+    }
     std::printf(g_failed ? "\n%d test(s) failed\n" : "\nall tests passed\n", g_failed);
     return g_failed ? 1 : 0;
 }

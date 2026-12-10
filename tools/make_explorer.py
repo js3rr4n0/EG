@@ -179,7 +179,42 @@ def jump(ph, t):
             "LowerArm.L": quat(X, 30 * crouch), "LowerArm.R": quat(X, 30 * crouch), "Spine": quat(X, 8 * crouch)}, 0.0
 
 
-CLIPS = [clip("Idle", 3.0, 20, idle), clip("Walk", 1.0, 30, gait(28, 45, 22, 15, 4, 0.03)),
+def swim(ph, t):
+    s, c = math.sin(ph), math.cos(ph)
+    return {"UpperArm.L": qmul(quat(X, 70 + 25 * s), quat(Z, -35 - 30 * c)), "UpperArm.R": qmul(quat(X, 70 + 25 * s), quat(Z, 35 + 30 * c)),
+            "LowerArm.L": quat(X, 35 + 25 * c), "LowerArm.R": quat(X, 35 + 25 * c),
+            "UpperLeg.L": quat(X, 20 + 25 * s), "UpperLeg.R": quat(X, 20 - 25 * s),
+            "LowerLeg.L": quat(X, -35 - 20 * c), "LowerLeg.R": quat(X, -35 + 20 * c),
+            "Spine": quat(X, 12), "Head": quat(X, -18)}, 0.04 * s
+
+
+def fall(ph, t):
+    s = math.sin(ph * 2)
+    return {"UpperArm.L": quat(Z, -70 + 8 * s), "UpperArm.R": quat(Z, 70 - 8 * s), "LowerArm.L": quat(X, 20), "LowerArm.R": quat(X, 20),
+            "UpperLeg.L": quat(X, 25 + 10 * s), "UpperLeg.R": quat(X, 5 - 10 * s), "LowerLeg.L": quat(X, -40), "LowerLeg.R": quat(X, -25),
+            "Spine": quat(X, -6), "Head": quat(X, 8)}, 0.0
+
+
+def land(ph, t):
+    k = min(t / 0.45, 1.0)
+    c = math.sin(k * math.pi) * (1 - k * 0.3)
+    return {"UpperLeg.L": quat(X, 45 * c), "UpperLeg.R": quat(X, 45 * c), "LowerLeg.L": quat(X, -80 * c), "LowerLeg.R": quat(X, -80 * c),
+            "Foot.L": quat(X, 35 * c), "Foot.R": quat(X, 35 * c), "Spine": quat(X, 20 * c),
+            "UpperArm.L": quat(Z, -25 * c), "UpperArm.R": quat(Z, 25 * c)}, -0.28 * c
+
+
+def interact(ph, t):
+    k = min(t / 0.7, 1.0)
+    wind = math.sin(min(k / 0.45, 1.0) * math.pi * 0.5)
+    hit = max(0.0, (k - 0.45) / 0.55)
+    swing = wind * (1 - hit) * -60 + hit * 95 * math.sin(hit * math.pi * 0.5) * (1 - hit * 0.4)
+    return {"UpperArm.R": qmul(quat(X, 40 + swing), quat(Z, 20)), "LowerArm.R": quat(X, 60 - hit * 40),
+            "UpperArm.L": quat(X, 25), "LowerArm.L": quat(X, 45), "Chest": quat(Y, -25 * wind + 45 * hit),
+            "Spine": quat(X, 8 * hit), "UpperLeg.L": quat(X, 18), "UpperLeg.R": quat(X, -12), "LowerLeg.R": quat(X, -15)}, -0.03 * hit
+
+
+CLIPS = [clip("Idle", 3.0, 20, idle), clip("Swim", 1.4, 30, swim), clip("Fall", 0.8, 30, fall), clip("Land", 0.45, 30, land),
+         clip("Strike", 0.7, 30, interact), clip("Walk", 1.0, 30, gait(28, 45, 22, 15, 4, 0.03)),
          clip("Run", 0.66, 30, gait(48, 95, 45, 75, 12, 0.06)), clip("Jump", 0.8, 30, jump)]
 
 # ---------------------------------------------------------------- glb write ---

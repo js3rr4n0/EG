@@ -7,6 +7,7 @@
 #include <vector>
 #include <functional>
 #include <memory>
+#include <algorithm>
 #include <unordered_map>
 
 namespace ember {
@@ -64,7 +65,7 @@ public:
     void Start();                          // scripts OnCreate, audio playOnStart
     void Stop();
     void Update(float dt);                 // scripts + physics + animation
-    void AnimatePreview(float dt);         // advance animations only (editor preview)
+    void AnimatePreview(float dt);         // advance animations + particles only (editor preview)
     bool Running() const { return m_running; }
     bool paused = false;
     float timeScale = 1.0f;
@@ -77,6 +78,7 @@ public:
     RenderCamera CameraFor(Entity camera, int width, int height);
     // Ground height from a Terrain component, if any.
     bool TerrainHeight(float x, float z, float& height);
+    bool WaterLevel(float x, float z, float& level);    // surface height of a Water volume at x,z
     TerrainSystem* Terrain() { return m_terrain.get(); }
     // Animation info for the editor's animation viewer
     struct AnimInfo { float time = 0, duration = 0; int clip = -1; };
@@ -88,6 +90,19 @@ public:
     glm::vec3 gravity{0.0f, -20.0f, 0.0f};
     // Simple on-screen quest text shown by the player app (scripts can change it).
     std::string hudTitle, hudObjective;
+    std::string hudPrompt;                 // e.g. "E  Break" - cleared every frame, set by scripts
+
+    // Effects & destruction
+    void Break(Entity e, const glm::vec3& point, float force = -1.0f);   // shatter a Destructible (or any box)
+    Entity SpawnEffect(const std::string& preset, const glm::vec3& position, float scale = 1.0f);
+    void Shake(float amount) { cameraShake = std::max(cameraShake, amount); }
+    float cameraShake = 0.0f;
+
+    // Cinematics
+    void PlayCinematic(Entity e);
+    void StopCinematic();
+    Entity ActiveCinematic();
+    static RenderCamera EvaluateCinematic(const CinematicComponent& c, float time, int width, int height);
 
     entt::registry& Registry() { return m_registry; }
 
@@ -99,6 +114,18 @@ private:
     void StepPhysics(float dt);
     void FlushDestroyed();
     void UpdateAnimations(float dt);
+    void UpdateParticles(float dt);
+    void UpdateEffects(float dt);
+    void ProcessBreaks();
+    void SubmitParticles();
+
+    struct ParticleState;
+    std::unordered_map<entt::entity, std::shared_ptr<ParticleState>> m_particles;
+    struct PendingBreak { entt::entity e; glm::vec3 point; float force; };
+    std::vector<PendingBreak> m_breaks;
+    std::vector<std::pair<std::string, glm::vec4>> m_effectQueue;   // preset, position + scale
+    entt::entity m_cinematic = entt::null;
+    float m_shakeTime = 0.0f;
 
     struct AnimState;
     std::unordered_map<entt::entity, std::shared_ptr<AnimState>> m_anim;

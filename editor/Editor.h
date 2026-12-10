@@ -53,6 +53,8 @@ private:
     void DrawCreateItems();
     void DrawGraphics();
     void DrawAnimation();
+    void DrawCinematics();
+    void RecordStep();
     Entity SpawnModel(const std::string& path);
     void DrawEditorOverlays();
 
@@ -100,6 +102,16 @@ private:
     bool m_firstLayout = true;
     bool m_previewAnimation = true;
     bool m_showGraphics = true, m_showAnimation = true;
+    // cinematics
+    uint64_t m_cinematicId = 0;
+    int m_selectedKey = -1;
+    float m_cineTime = 0.0f;
+    bool m_cinePreview = false, m_cinePlaying = false;
+    // video recording
+    std::unique_ptr<FrameRecorder> m_recorder;
+    std::unique_ptr<Framebuffer> m_recordFb;
+    int m_recordW = 1920, m_recordH = 1080, m_recordFps = 30, m_recordFrame = 0, m_recordTotal = 0;
+    std::string m_lastVideo;
 
     // undo / redo
     std::deque<std::string> m_undo, m_redo;

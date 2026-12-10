@@ -14,6 +14,9 @@ struct RenderCamera {
     glm::vec3 position{0.0f};
     bool orthographic = false;
     float nearClip = 0.1f, farClip = 500.0f;
+    float aperture = 0.0f;           // depth of field strength (0 = off)
+    float focusDistance = 0.0f;      // metres, 0 = auto-focus on the screen centre
+    bool cut = false;                // camera cut this frame (resets temporal history)
 };
 
 struct Material {
@@ -62,6 +65,8 @@ struct Environment {
     float contrast = 1.0f, saturation = 1.0f, temperature = 0.0f;
     float vignette = 0.2f;
     float windStrength = 1.0f;
+    float aoIntensity = 1.0f;        // screen-space ambient occlusion
+    float aoRadius = 0.7f;
 };
 
 // Hardware-dependent settings (the player's "Graphics" menu).
@@ -70,7 +75,10 @@ struct GraphicsSettings {
     float renderScale = 1.0f;        // internal resolution 0.25..2
     int upscaler = 1;                // 0 bilinear, 1 sharpened (FSR-style), 2 nearest (pixel art)
     float sharpness = 0.5f;
-    bool fxaa = true;
+    bool taa = true;                 // temporal anti-aliasing; with renderScale < 1 it also upscales temporally
+    bool fxaa = false;               // cheap fallback when TAA is off
+    bool ssao = true;
+    bool dof = true;                 // depth of field (used by cameras with an aperture)
     bool bloom = true;
     bool godRays = true;
     bool ssr = true;
@@ -122,6 +130,14 @@ struct DecalData {
 
 struct RenderStats { uint32_t culled = 0, instances = 0, batches = 0; };
 
+struct GrassBender { glm::vec3 position; float radius; };
+
+struct ParticleInstance {
+    glm::vec4 posSize;     // xyz world position, w size
+    glm::vec4 color;
+    float rotation;        // radians
+};
+
 class Renderer {
 public:
     static void Init(int shadowMapSize = 2048);
@@ -143,7 +159,10 @@ public:
     static void SubmitPointLight(const PointLightData& light);
     static void SubmitWater(const WaterParams& water);
     static void SubmitDecal(const DecalData& decal);
+    // Camera-facing soft particles; the data must stay alive until EndScene().
+    static void SubmitParticles(Texture* texture, bool additive, bool lit, const ParticleInstance* particles, int count);
     static void SetGrass(const GrassParams* grass);   // nullptr = no grass this frame
+    static void AddGrassBender(const GrassBender& b);  // characters/objects push the grass aside (max 16)
     static void SetTerrainTextures(Texture* const layers[8]);  // albedo/normal x {grass, dirt, rock, moss}
 
     // Debug / editor helpers

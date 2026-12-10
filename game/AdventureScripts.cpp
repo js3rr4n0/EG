@@ -42,50 +42,118 @@ public:
 EMBER_SCRIPT(OrbitCamera)
 
 // --------------------------------------------------------------- character ---
-// WASD relative to the camera, Shift to run, Space to jump. Drives Animator clips Idle/Walk/Run/Jump.
+// WASD relative to the camera, Shift to run, Space to jump, E to break things. Swims in water.
+// Drives Animator clips Idle / Walk / Run / Jump / Fall / Land / Swim / Strike.
 class ThirdPersonController : public Script {
 public:
-    float walkSpeed = 2.4f, runSpeed = 5.6f, jumpSpeed = 6.5f, turnSpeed = 12.0f;
-    float facing = 0.0f, speed = 0.0f, airTime = 0.0f;
-    Entity camera;
+    float walkSpeed = 2.4f, runSpeed = 5.8f, swimSpeed = 2.0f, jumpSpeed = 6.8f, turnSpeed = 12.0f;
+    float facing = 0.0f, speed = 0.0f, airTime = 0.0f, coyote = 0.0f, jumpBuffer = 0.0f, landTimer = 0.0f, strikeTimer = 0.0f;
+    float fallSpeed = 0.0f;
+    bool swimming = false, struck = false;
+    Entity camera, strikeTarget;
     void OnCreate() override {
         camera = World().FindByName("Main Camera");
         facing = Transform().rotation.y;
     }
+    Entity FindBreakable() {
+        Entity best;
+        float bestD = 2.6f;
+        glm::vec3 p = Transform().position + glm::vec3(0, 1, 0);
+        glm::vec3 fwd = glm::quat(glm::radians(glm::vec3(0, facing, 0))) * glm::vec3(0, 0, -1);
+        for (auto [e, d, tf] : World().Registry().view<DestructibleComponent, TransformComponent>().each()) {
+            glm::vec3 to = tf.position - p;
+            // distance to the box surface, not its centre (walls are big)
+            glm::vec3 half = glm::abs(tf.scale) * 0.5f;
+            glm::vec3 closest = glm::clamp(p, tf.position - half, tf.position + half);
+            float dist = glm::length(closest - p);
+            if (dist < bestD && glm::dot(glm::normalize(glm::vec3(to.x, 0, to.z) + glm::vec3(1e-4f)), fwd) > -0.2f) { bestD = dist; best = {e, &World()}; }
+        }
+        return best;
+    }
     void OnUpdate(float dt) override {
         auto* rb = TryGet<RigidBodyComponent>();
         if (!rb) return;
+        auto& tf = Transform();
         float camYaw = camera.Valid() ? camera.Transform().rotation.y : 0.0f;
         glm::vec3 fwd = glm::quat(glm::radians(glm::vec3(0, camYaw, 0))) * glm::vec3(0, 0, -1);
         glm::vec3 right = glm::cross(fwd, glm::vec3(0, 1, 0));
         glm::vec3 move = fwd * Input::AxisVertical() + right * Input::AxisHorizontal();
         bool running = Input::KeyDown(Key::LeftShift);
+
+        // water
+        float level;
+        bool inWater = World().WaterLevel(tf.position.x, tf.position.z, level) && level - tf.position.y > 1.1f;
+        if (inWater && !swimming) { swimming = true; }
+        if (!inWater) swimming = false;
+
         float target = 0.0f;
-        if (glm::length(move) > 0.01f) {
+        if (glm::length(move) > 0.01f && strikeTimer <= 0.0f) {
             move = glm::normalize(move);
-            target = running ? runSpeed : walkSpeed;
+            target = swimming ? swimSpeed * (running ? 1.5f : 1.0f) : running ? runSpeed : walkSpeed;
             float want = glm::degrees(std::atan2(-move.x, -move.z));
-            facing += Wrap180(want - facing) * std::min(1.0f, turnSpeed * dt);
+            float turn = rb->grounded || swimming ? turnSpeed : turnSpeed * 0.4f;   // less air control
+            facing += Wrap180(want - facing) * std::min(1.0f, turn * dt);
         }
-        speed += (target - speed) * std::min(1.0f, 10.0f * dt);
+        float accel = rb->grounded || swimming ? 10.0f : 2.5f;
+        speed += (target - speed) * std::min(1.0f, accel * dt);
         glm::vec3 dir = glm::quat(glm::radians(glm::vec3(0, facing, 0))) * glm::vec3(0, 0, -1);
         rb->velocity.x = dir.x * speed;
         rb->velocity.z = dir.z * speed;
-        Transform().rotation = {0.0f, facing, 0.0f};
-        airTime = rb->grounded ? 0.0f : airTime + dt;
-        if (rb->grounded && Input::KeyPressed(Key::Space)) {
+        tf.rotation = {0.0f, facing, 0.0f};
+
+        // jumping with coyote time + input buffer
+        coyote = rb->grounded ? 0.12f : coyote - dt;
+        jumpBuffer = Input::KeyPressed(Key::Space) ? 0.15f : jumpBuffer - dt;
+        if (swimming) {
+            float targetY = level - 1.4f;   // chest at the surface
+            rb->velocity.y = (targetY - tf.position.y) * 4.0f;
+            if (Input::KeyDown(Key::Space)) rb->velocity.y = 2.0f;
+        } else if (jumpBuffer > 0.0f && coyote > 0.0f) {
             rb->velocity.y = jumpSpeed;
+            jumpBuffer = coyote = 0.0f;
             airTime = 0.01f;
+            Audio::Play("sounds/jump.wav", 0.3f);
         }
+        // landing
+        if (!rb->grounded && !swimming) { airTime += dt; fallSpeed = std::max(fallSpeed, -rb->velocity.y); }
+        else {
+            if (airTime > 0.35f && fallSpeed > 6.0f) {
+                landTimer = 0.4f;
+                World().SpawnEffect("Debris Dust", tf.position + glm::vec3(0, 0.1f, 0), 0.5f);
+                Audio::Play("sounds/land.wav", 0.6f);
+                if (fallSpeed > 12.0f) World().Shake(0.35f);
+            }
+            airTime = 0.0f; fallSpeed = 0.0f;
+        }
+        landTimer -= dt;
+
+        // interact / break
+        Entity target2 = rb->grounded ? FindBreakable() : Entity();
+        if (target2 && strikeTimer <= 0.0f) World().hudPrompt = "E   Break";
+        if (target2 && strikeTimer <= 0.0f && Input::KeyPressed(Key::E)) { strikeTimer = 0.7f; struck = false; strikeTarget = target2; speed = 0; }
+        if (strikeTimer > 0.0f) {
+            strikeTimer -= dt;
+            if (!struck && strikeTimer < 0.35f) {
+                struck = true;
+                if (strikeTarget.Valid()) World().Break(strikeTarget, tf.position + glm::vec3(0, 1.1f, 0), 7.0f);
+            }
+        }
+
         if (auto* an = TryGet<AnimatorComponent>()) {
-            if (airTime > 0.12f) an->clip = "Jump";
-            else if (speed > 3.8f) an->clip = "Run";
-            else if (speed > 0.4f) an->clip = "Walk";
-            else an->clip = "Idle";
-            an->speed = an->clip == "Walk" ? speed / walkSpeed : an->clip == "Run" ? speed / runSpeed : 1.0f;
-            an->loop = an->clip != "Jump";
+            std::string clip;
+            if (strikeTimer > 0.0f) clip = "Strike";
+            else if (swimming) clip = "Swim";
+            else if (airTime > 0.35f && rb->velocity.y < -1.0f) clip = "Fall";
+            else if (airTime > 0.1f) clip = "Jump";
+            else if (landTimer > 0.0f && speed < 1.0f) clip = "Land";
+            else if (speed > 3.8f) clip = "Run";
+            else if (speed > 0.4f) clip = "Walk";
+            else clip = "Idle";
+            an->clip = clip;
+            an->speed = clip == "Walk" ? speed / walkSpeed : clip == "Run" ? speed / runSpeed : 1.0f;
+            an->loop = clip != "Jump" && clip != "Land" && clip != "Strike";
         }
-        if (Transform().position.y < -50.0f) { Transform().position = {0, 5, 0}; rb->velocity = glm::vec3(0); }
+        if (tf.position.y < -50.0f) { tf.position = {0, 5, 0}; rb->velocity = glm::vec3(0); }
     }
 };
 EMBER_SCRIPT(ThirdPersonController)

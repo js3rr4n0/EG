@@ -5,10 +5,12 @@
 #include "ember/Assets.h"
 #include "ember/Model.h"
 #include "ember/Terrain.h"
+#include "ember/Noise.h"
 
 #include <algorithm>
 #include <cmath>
 #include <random>
+#include <glm/gtx/quaternion.hpp>
 
 namespace ember {
 
@@ -90,6 +92,9 @@ Entity Scene::Duplicate(Entity src) {
     CopyIf<TerrainComponent>(src, e);
     CopyIf<WaterComponent>(src, e);
     CopyIf<DecalComponent>(src, e);
+    CopyIf<ParticleEmitterComponent>(src, e);
+    CopyIf<DestructibleComponent>(src, e);
+    CopyIf<CinematicComponent>(src, e);
     if (auto* a = src.TryGet<AnimatorComponent>()) {
         auto& c = e.Add<AnimatorComponent>(*a);
         c.currentClip.clear(); c.time = 0; c.prevClip.clear(); c.blend = 1;
@@ -133,6 +138,9 @@ void Scene::Clear() {
     if (m_running) Stop();
     m_registry.clear();
     m_anim.clear();
+    m_particles.clear();
+    m_breaks.clear();
+    m_cinematic = entt::null;
 }
 
 void Scene::Each(const std::function<void(Entity)>& fn) {
@@ -169,6 +177,8 @@ void Scene::Start() {
     for (auto h : m_registry.view<ScriptComponent>()) scripted.push_back(h);
     for (auto h : scripted)
         if (m_registry.valid(h)) EnsureScript(this, h, m_registry.get<ScriptComponent>(h));
+    for (auto [h, c] : m_registry.view<CinematicComponent>().each())
+        if (c.playOnStart) { PlayCinematic({h, this}); break; }
 }
 
 void Scene::Stop() {
@@ -183,6 +193,7 @@ void Scene::Stop() {
 
 void Scene::Update(float dt) {
     if (!m_running || paused) return;
+    hudPrompt.clear();
     dt = std::min(dt, 0.1f) * timeScale;
 
     std::vector<entt::entity> scripted;
@@ -196,6 +207,7 @@ void Scene::Update(float dt) {
     }
 
     UpdateAnimations(dt);
+    UpdateParticles(dt);
 
     const float step = 1.0f / 60.0f;
     m_accumulator += dt;
@@ -205,44 +217,95 @@ void Scene::Update(float dt) {
         m_accumulator -= step;
         ++steps;
     }
+    UpdateEffects(dt);
+    ProcessBreaks();
     FlushDestroyed();
 }
 
 // -------------------------------------------------------------- physics ----
+// Oriented boxes (SAT) + spheres, terrain, water buoyancy, step climbing, tumbling debris.
 struct Shape {
     entt::entity e;
     bool box;
     glm::vec3 center;
-    glm::vec3 half;   // box half extents
-    float radius;     // sphere radius
+    glm::mat3 axes;           // box orientation (columns)
+    glm::vec3 half;           // box half extents
+    float radius;             // sphere radius
+    glm::vec3 aabbMin, aabbMax;
     bool trigger;
     RigidBodyComponent* rb;   // null = static
     TransformComponent* tf;
 };
 
+static void UpdateAabb(Shape& s) {
+    glm::vec3 ext;
+    if (s.box) {
+        for (int i = 0; i < 3; ++i)
+            ext[i] = std::abs(s.axes[0][i]) * s.half.x + std::abs(s.axes[1][i]) * s.half.y + std::abs(s.axes[2][i]) * s.half.z;
+    } else {
+        ext = glm::vec3(s.radius);
+    }
+    s.aabbMin = s.center - ext;
+    s.aabbMax = s.center + ext;
+}
+
+// Separating-axis test between two oriented boxes; n points from b to a.
+static bool ObbObb(const Shape& a, const Shape& b, glm::vec3& n, float& depth) {
+    glm::vec3 d = a.center - b.center;
+    glm::vec3 axes[15];
+    int count = 0;
+    for (int i = 0; i < 3; ++i) axes[count++] = a.axes[i];
+    for (int i = 0; i < 3; ++i) axes[count++] = b.axes[i];
+    for (int i = 0; i < 3; ++i)
+        for (int j = 0; j < 3; ++j) {
+            glm::vec3 c = glm::cross(a.axes[i], b.axes[j]);
+            float l = glm::length(c);
+            if (l > 1e-4f) axes[count++] = c / l;
+        }
+    depth = 1e30f;
+    for (int k = 0; k < count; ++k) {
+        const glm::vec3& L = axes[k];
+        float ra = 0, rb = 0;
+        for (int i = 0; i < 3; ++i) {
+            ra += std::abs(glm::dot(a.axes[i], L)) * a.half[i];
+            rb += std::abs(glm::dot(b.axes[i], L)) * b.half[i];
+        }
+        float dist = glm::dot(d, L);
+        float o = ra + rb - std::abs(dist);
+        if (o <= 0.0f) return false;
+        // prefer face axes slightly to avoid jittery edge normals
+        float bias = k < 6 ? 0.0f : 0.01f;
+        if (o + bias < depth) { depth = o + bias; n = dist >= 0 ? L : -L; }
+    }
+    depth = std::max(depth - 0.0f, 0.0f);
+    return true;
+}
+
+static bool SphereObb(const glm::vec3& c, float r, const Shape& b, glm::vec3& n, float& depth) {
+    glm::vec3 d = c - b.center;
+    glm::vec3 local(glm::dot(d, b.axes[0]), glm::dot(d, b.axes[1]), glm::dot(d, b.axes[2]));
+    glm::vec3 cl = glm::clamp(local, -b.half, b.half);
+    glm::vec3 diff = local - cl;
+    float dist2 = glm::dot(diff, diff);
+    if (dist2 > r * r) return false;
+    if (dist2 < 1e-10f) {   // centre inside the box: push out along the closest face
+        glm::vec3 pen = b.half - glm::abs(local);
+        int axis = pen.x < pen.y ? (pen.x < pen.z ? 0 : 2) : (pen.y < pen.z ? 1 : 2);
+        glm::vec3 ln(0);
+        ln[axis] = local[axis] >= 0 ? 1.0f : -1.0f;
+        n = b.axes * ln;
+        depth = pen[axis] + r;
+        return true;
+    }
+    float dist = std::sqrt(dist2);
+    n = b.axes * (diff / dist);
+    depth = r - dist;
+    return true;
+}
+
 static bool Overlap(const Shape& a, const Shape& b, glm::vec3& n, float& depth) {
-    auto boxBox = [&](glm::vec3 ca, glm::vec3 ha, glm::vec3 cb, glm::vec3 hb) {
-        glm::vec3 d = ca - cb;
-        glm::vec3 o = (ha + hb) - glm::abs(d);
-        if (o.x <= 0 || o.y <= 0 || o.z <= 0) return false;
-        int axis = o.x < o.y ? (o.x < o.z ? 0 : 2) : (o.y < o.z ? 1 : 2);
-        n = glm::vec3(0);
-        n[axis] = d[axis] >= 0 ? 1.0f : -1.0f;
-        depth = o[axis];
-        return true;
-    };
-    auto sphereBox = [&](glm::vec3 cs, float r, glm::vec3 cb, glm::vec3 hb, glm::vec3& outN) {
-        glm::vec3 closest = glm::clamp(cs, cb - hb, cb + hb);
-        glm::vec3 d = cs - closest;
-        float dist2 = glm::dot(d, d);
-        if (dist2 > r * r) return false;
-        if (dist2 < 1e-8f) return boxBox(cs, glm::vec3(r), cb, hb) ? (outN = n, true) : false;
-        float dist = std::sqrt(dist2);
-        outN = d / dist;
-        depth = r - dist;
-        return true;
-    };
-    if (a.box && b.box) return boxBox(a.center, a.half, b.center, b.half);
+    for (int i = 0; i < 3; ++i) if (a.aabbMax[i] < b.aabbMin[i] || b.aabbMax[i] < a.aabbMin[i]) return false;
+    if (a.box && b.box) return ObbObb(a, b, n, depth);
     if (!a.box && !b.box) {
         glm::vec3 d = a.center - b.center;
         float dist = glm::length(d), r = a.radius + b.radius;
@@ -251,23 +314,39 @@ static bool Overlap(const Shape& a, const Shape& b, glm::vec3& n, float& depth) 
         depth = r - dist;
         return true;
     }
-    if (!a.box) return sphereBox(a.center, a.radius, b.center, b.half, n);
-    glm::vec3 tmp;
-    if (!sphereBox(b.center, b.radius, a.center, a.half, tmp)) return false;
-    n = -tmp;
+    if (!a.box) return SphereObb(a.center, a.radius, b, n, depth);
+    if (!SphereObb(b.center, b.radius, a, n, depth)) return false;
+    n = -n;
     return true;
+}
+
+bool Scene::WaterLevel(float x, float z, float& level) {
+    for (auto [e, w, tf, tag] : m_registry.view<WaterComponent, TransformComponent, TagComponent>().each()) {
+        if (!tag.active) continue;
+        glm::vec3 hs = glm::abs(tf.scale) * 0.5f;
+        if (std::abs(x - tf.position.x) <= hs.x && std::abs(z - tf.position.z) <= hs.z) { level = tf.position.y; return true; }
+    }
+    return false;
 }
 
 void Scene::StepPhysics(float dt) {
     // Integrate
     for (auto [h, rb, tf, tag] : m_registry.view<RigidBodyComponent, TransformComponent, TagComponent>().each()) {
         if (!tag.active || rb.type == BodyType::Static) continue;
+        rb.speedBeforeStep = glm::length(rb.velocity);
+        if (rb.sleeping) {
+            if (glm::length(rb.velocity) > 0.05f) rb.sleeping = false; else continue;
+        }
         if (rb.type == BodyType::Dynamic) {
             rb.velocity += gravity * rb.gravityScale * dt;
             rb.velocity *= 1.0f / (1.0f + rb.linearDrag * dt);
         }
         if (rb.lockZ) rb.velocity.z = 0.0f;
         tf.position += rb.velocity * dt;
+        if (!rb.freezeRotation) {
+            tf.rotation += rb.angularVelocity * dt;
+            rb.angularVelocity *= 1.0f / (1.0f + 0.4f * dt);
+        }
         rb.grounded = false;
     }
 
@@ -278,25 +357,43 @@ void Scene::StepPhysics(float dt) {
         if (!tag.active) continue;
         auto* rb = m_registry.try_get<RigidBodyComponent>(h);
         if (rb && rb->type == BodyType::Static) rb = nullptr;
-        shapes.push_back({h, true, tf.position + c.offset * tf.scale, c.halfExtents * glm::abs(tf.scale), 0.0f, c.isTrigger, rb, &tf});
+        Shape s{};
+        s.e = h; s.box = true; s.trigger = c.isTrigger; s.rb = rb; s.tf = &tf;
+        s.axes = glm::mat3_cast(glm::quat(glm::radians(tf.rotation)));
+        s.center = tf.position + s.axes * (c.offset * tf.scale);
+        s.half = glm::max(c.halfExtents * glm::abs(tf.scale), glm::vec3(1e-3f));
+        UpdateAabb(s);
+        shapes.push_back(s);
     }
     for (auto [h, c, tf, tag] : m_registry.view<SphereColliderComponent, TransformComponent, TagComponent>().each()) {
         if (!tag.active) continue;
         auto* rb = m_registry.try_get<RigidBodyComponent>(h);
         if (rb && rb->type == BodyType::Static) rb = nullptr;
-        glm::vec3 s = glm::abs(tf.scale);
-        shapes.push_back({h, false, tf.position + c.offset * tf.scale, glm::vec3(0), c.radius * std::max(s.x, std::max(s.y, s.z)), c.isTrigger, rb, &tf});
+        glm::vec3 sc = glm::abs(tf.scale);
+        Shape s{};
+        s.e = h; s.box = false; s.trigger = c.isTrigger; s.rb = rb; s.tf = &tf;
+        s.axes = glm::mat3(1.0f);
+        s.center = tf.position + glm::mat3_cast(glm::quat(glm::radians(tf.rotation))) * (c.offset * tf.scale);
+        s.radius = c.radius * std::max(sc.x, std::max(sc.y, sc.z));
+        UpdateAabb(s);
+        shapes.push_back(s);
     }
 
-    // Narrow phase (O(n^2) - fine for small games; only pairs with a moving body)
+    // Narrow phase: sort-and-sweep on X keeps this fast with hundreds of bodies
+    std::vector<int> order(shapes.size());
+    for (size_t i = 0; i < order.size(); ++i) order[i] = (int)i;
+    std::sort(order.begin(), order.end(), [&](int a, int b) { return shapes[a].aabbMin.x < shapes[b].aabbMin.x; });
     std::swap(m_prevContacts, m_contacts);
     m_contacts.clear();
-    for (size_t i = 0; i < shapes.size(); ++i) {
-        for (size_t j = i + 1; j < shapes.size(); ++j) {
-            Shape& A = shapes[i];
-            Shape& B = shapes[j];
+    for (size_t oi = 0; oi < order.size(); ++oi) {
+        for (size_t oj = oi + 1; oj < order.size(); ++oj) {
+            Shape& A = shapes[order[oi]];
+            Shape& B = shapes[order[oj]];
+            if (B.aabbMin.x > A.aabbMax.x) break;
             if (!A.rb && !B.rb) continue;
             if (A.e == B.e) continue;
+            bool aSleep = A.rb && A.rb->sleeping, bSleep = B.rb && B.rb->sleeping;
+            if ((aSleep || !A.rb) && (bSleep || !B.rb) && !(A.trigger || B.trigger)) continue;
             glm::vec3 n; float depth;
             if (!Overlap(A, B, n, depth)) continue;
             m_contacts.push_back({std::min(A.e, B.e), std::max(A.e, B.e)});
@@ -305,57 +402,109 @@ void Scene::StepPhysics(float dt) {
             bool aDyn = A.rb && A.rb->type == BodyType::Dynamic;
             bool bDyn = B.rb && B.rb->type == BodyType::Dynamic;
             if (!aDyn && !bDyn) continue;
-            float wa = aDyn ? (bDyn ? B.rb->mass / (A.rb->mass + B.rb->mass) : 1.0f) : 0.0f;
-            float wb = bDyn ? (aDyn ? A.rb->mass / (A.rb->mass + B.rb->mass) : 1.0f) : 0.0f;
+            if (aDyn && bDyn && (A.rb->ignoreDynamic || B.rb->ignoreDynamic)) continue;
+            if (aDyn && A.rb->sleeping) A.rb->sleeping = false;
+            if (bDyn && B.rb->sleeping) B.rb->sleeping = false;
             // Step up small ledges (stairs) instead of being blocked by them
             auto tryStep = [&](Shape& self, const Shape& other, glm::vec3 nrm) {
-                if (!self.rb || self.rb->stepHeight <= 0.0f || std::abs(nrm.y) > 0.3f || !other.box) return false;
-                float selfBottom = self.box ? self.center.y - self.half.y : self.center.y - self.radius;
-                float otherTop = other.center.y + other.half.y;
-                float rise = otherTop - selfBottom;
+                if (!self.rb || self.rb->stepHeight <= 0.0f || std::abs(nrm.y) > 0.3f) return false;
+                float selfBottom = self.aabbMin.y;
+                float rise = other.aabbMax.y - selfBottom;
                 if (rise <= 0.0f || rise > self.rb->stepHeight) return false;
                 self.tf->position.y += rise + 0.01f;
                 self.center.y += rise + 0.01f;
+                UpdateAabb(self);
                 if (self.rb->velocity.y < 0.0f) self.rb->velocity.y = 0.0f;
                 self.rb->grounded = true;
                 return true;
             };
             if (aDyn && !bDyn && tryStep(A, B, n)) continue;
             if (bDyn && !aDyn && tryStep(B, A, -n)) continue;
-            glm::vec3 corr = n * depth;
-            if (aDyn) { A.tf->position += corr * wa; A.center += corr * wa; }
-            if (bDyn) { B.tf->position -= corr * wb; B.center -= corr * wb; }
+            float wa = aDyn ? (bDyn ? B.rb->mass / (A.rb->mass + B.rb->mass) : 1.0f) : 0.0f;
+            float wb = bDyn ? (aDyn ? A.rb->mass / (A.rb->mass + B.rb->mass) : 1.0f) : 0.0f;
+            // dynamic-dynamic overlaps resolve gradually so stacked debris never squeezes through the floor
+            glm::vec3 corr = n * (aDyn && bDyn ? std::min(depth, 0.08f) : depth);
+            if (aDyn) { A.tf->position += corr * wa; A.center += corr * wa; UpdateAabb(A); }
+            if (bDyn) { B.tf->position -= corr * wb; B.center -= corr * wb; UpdateAabb(B); }
 
-            auto respond = [&](RigidBodyComponent* rb, glm::vec3 normal, float otherRest) {
-                float vn = glm::dot(rb->velocity, normal);
+            auto respond = [&](RigidBodyComponent* rb, glm::vec3 normal, float otherRest, RigidBodyComponent* other) {
+                glm::vec3 rel = rb->velocity - (other ? other->velocity : glm::vec3(0));
+                float vn = glm::dot(rel, normal);
                 if (vn < 0.0f) {
                     float e = std::max(rb->restitution, otherRest);
-                    rb->velocity -= (1.0f + e) * vn * normal;
+                    float share = other && other->type == BodyType::Dynamic ? 0.5f : 1.0f;
+                    rb->velocity -= (1.0f + e) * vn * normal * share;
                     glm::vec3 vt = rb->velocity - glm::dot(rb->velocity, normal) * normal;
                     rb->velocity -= vt * glm::clamp(rb->friction * 8.0f * dt, 0.0f, 1.0f);
+                    if (!rb->freezeRotation) {   // tumbling: impacts add spin, friction removes it
+                        glm::vec3 spin = glm::cross(normal, vt) * 40.0f;
+                        rb->angularVelocity = rb->angularVelocity * 0.85f + spin * 0.15f;
+                    }
                 }
                 if (normal.y > 0.6f) rb->grounded = true;
             };
-            if (aDyn) respond(A.rb, n, B.rb ? B.rb->restitution : 0.0f);
-            if (bDyn) respond(B.rb, -n, A.rb ? A.rb->restitution : 0.0f);
+            if (aDyn) respond(A.rb, n, B.rb ? B.rb->restitution : 0.0f, B.rb);
+            if (bDyn) respond(B.rb, -n, A.rb ? A.rb->restitution : 0.0f, A.rb);
         }
     }
 
-    // Terrain ground
-    if (auto tv = m_registry.view<TerrainComponent>(); tv.begin() != tv.end()) {
-        auto& terr = m_registry.get<TerrainComponent>(*tv.begin());
-        for (auto& sh : shapes) {
-            if (!sh.rb || sh.rb->type != BodyType::Dynamic || sh.trigger) continue;
-            float bottom = sh.box ? sh.center.y - sh.half.y : sh.center.y - sh.radius;
-            float h = TerrainSystem::Height(terr, sh.center.x, sh.center.z);
+    // Terrain ground + water + resting
+    TerrainComponent* terr = nullptr;
+    if (auto tv = m_registry.view<TerrainComponent>(); tv.begin() != tv.end()) terr = &m_registry.get<TerrainComponent>(*tv.begin());
+    for (auto& sh : shapes) {
+        if (!sh.rb || sh.rb->type != BodyType::Dynamic || sh.trigger || sh.rb->sleeping) continue;
+        auto* rb = sh.rb;
+        float bottom = sh.aabbMin.y;
+        if (terr) {
+            float h = TerrainSystem::Height(*terr, sh.center.x, sh.center.z);
             if (bottom < h) {
                 float lift = h - bottom;
                 sh.tf->position.y += lift;
                 sh.center.y += lift;
-                glm::vec3 n = TerrainSystem::Normal(terr, sh.center.x, sh.center.z);
-                float vn = glm::dot(sh.rb->velocity, n);
-                if (vn < 0.0f) sh.rb->velocity -= vn * n;
-                if (n.y > 0.6f) sh.rb->grounded = true;
+                glm::vec3 nrm = TerrainSystem::Normal(*terr, sh.center.x, sh.center.z);
+                float vn = glm::dot(rb->velocity, nrm);
+                if (vn < 0.0f) rb->velocity -= (1.0f + rb->restitution * 0.5f) * vn * nrm;
+                if (nrm.y > 0.6f) rb->grounded = true;
+                glm::vec3 vt = rb->velocity - glm::dot(rb->velocity, nrm) * nrm;
+                if (!rb->freezeRotation) {
+                    rb->velocity -= vt * glm::clamp(rb->friction * 10.0f * dt, 0.0f, 1.0f);
+                    rb->angularVelocity *= 0.9f;
+                }
+            }
+        }
+        // Water buoyancy + drag
+        float wasSubmerged = rb->submerged;
+        rb->submerged = 0.0f;
+        float level;
+        if (rb->buoyancy > 0.0f && WaterLevel(sh.center.x, sh.center.z, level) && bottom < level) {
+            float height = std::max(sh.aabbMax.y - sh.aabbMin.y, 0.1f);
+            rb->submerged = glm::clamp((level - bottom) / height, 0.0f, 1.0f);
+            rb->velocity -= gravity * rb->gravityScale * rb->buoyancy * rb->submerged * dt;
+            rb->velocity *= 1.0f / (1.0f + 2.5f * rb->submerged * dt);
+            rb->angularVelocity *= 1.0f / (1.0f + 2.0f * rb->submerged * dt);
+            if (wasSubmerged <= 0.0f && rb->speedBeforeStep > 2.5f)
+                m_effectQueue.push_back({"Splash", glm::vec4(sh.center.x, level, sh.center.z, std::min(2.0f, 0.5f + rb->speedBeforeStep * 0.08f))});
+        }
+        // Debris settles flat and then sleeps
+        if (!rb->freezeRotation && rb->grounded) {
+            glm::quat q(glm::radians(sh.tf->rotation));
+            glm::mat3 m = glm::mat3_cast(q);
+            int best = 0; float bestDot = 0;
+            for (int i = 0; i < 3; ++i) if (std::abs(m[i].y) > bestDot) { bestDot = std::abs(m[i].y); best = i; }
+            glm::vec3 axis = m[best] * (m[best].y >= 0 ? 1.0f : -1.0f);
+            glm::quat fix = glm::rotation(axis, glm::vec3(0, 1, 0));
+            if (glm::length(rb->angularVelocity) < 120.0f) {
+                q = glm::slerp(q, fix * q, std::min(1.0f, 4.0f * dt));
+                sh.tf->rotation = glm::degrees(glm::eulerAngles(q));
+            }
+        }
+        if (!rb->freezeRotation || rb->stepHeight <= 0.0f) {
+            bool still = rb->grounded && glm::length(rb->velocity) < 0.15f && glm::length(rb->angularVelocity) < 15.0f;
+            rb->sleepTimer = still ? rb->sleepTimer + dt : 0.0f;
+            if (rb->sleepTimer > 1.0f && !m_registry.all_of<ScriptComponent>(sh.e)) {
+                rb->sleeping = true;
+                rb->velocity = glm::vec3(0);
+                rb->angularVelocity = glm::vec3(0);
             }
         }
     }
@@ -379,6 +528,15 @@ void Scene::StepPhysics(float dt) {
         };
         notify(c.first, c.second);
         notify(c.second, c.first);
+        if (!trigger) {   // hard impacts shatter destructibles
+            for (auto [self, other] : {std::make_pair(c.first, c.second), std::make_pair(c.second, c.first)}) {
+                auto* d = m_registry.try_get<DestructibleComponent>(self);
+                auto* rb = m_registry.try_get<RigidBodyComponent>(other);
+                if (!d || !d->breakOnImpact || !rb) continue;
+                float speed = rb->speedBeforeStep;
+                if (speed >= d->impactSpeed) Break({self, this}, m_registry.get<TransformComponent>(other).position, speed * 0.6f);
+            }
+        }
     }
 }
 
@@ -402,10 +560,27 @@ RenderCamera Scene::CameraFor(Entity e, int w, int h) {
     rc.orthographic = cam.orthographic;
     rc.nearClip = cam.nearClip;
     rc.farClip = cam.farClip;
+    rc.aperture = cam.aperture;
+    rc.focusDistance = cam.focusDistance;
+    if (cameraShake > 0.0f) {   // trauma-style shake
+        float s2 = cameraShake * cameraShake, t = m_shakeTime * 25.0f;
+        glm::vec3 off(noise::Perlin(t, 1.3f), noise::Perlin(t, 7.1f), noise::Perlin(t, 3.7f));
+        world = glm::translate(glm::mat4(1.0f), off * s2 * 0.35f) * world *
+                glm::toMat4(glm::quat(glm::radians(glm::vec3(noise::Perlin(t, 11.f), noise::Perlin(t, 17.f), noise::Perlin(t, 23.f)) * s2 * 4.0f)));
+        rc.view = glm::inverse(world);
+        rc.position = glm::vec3(world[3]);
+    }
     return rc;
 }
 
-void Scene::Render(int w, int h) { Render(CameraFor(PrimaryCamera(), w, h), w, h); }
+void Scene::Render(int w, int h) {
+    if (Entity c = ActiveCinematic()) {
+        RenderCamera rc = EvaluateCinematic(c.Get<CinematicComponent>(), c.Get<CinematicComponent>().time, w, h);
+        Render(rc, w, h);
+        return;
+    }
+    Render(CameraFor(PrimaryCamera(), w, h), w, h);
+}
 
 static bool IsPrimitive(const std::string& n) {
     static const char* prims[] = {"Cube", "Sphere", "Plane", "Quad", "Cylinder", "Arch", "Stairs"};
@@ -475,7 +650,7 @@ void Scene::UpdateAnimations(float dt) {
     }
 }
 
-void Scene::AnimatePreview(float dt) { UpdateAnimations(dt); }
+void Scene::AnimatePreview(float dt) { UpdateAnimations(dt); UpdateParticles(dt); }
 
 Scene::AnimInfo Scene::Animation(Entity e) {
     AnimInfo info;
@@ -573,6 +748,20 @@ void Scene::Render(const RenderCamera& camera, int w, int h) {
         wp.clarity = wc.clarity;
         wp.waveStrength = wc.waveStrength;
         Renderer::SubmitWater(wp);
+    }
+    SubmitParticles();
+    {   // dynamic bodies push the grass aside (nearest first)
+        std::vector<std::pair<float, GrassBender>> bend;
+        for (auto [e, rb, tf, tag] : m_registry.view<RigidBodyComponent, TransformComponent, TagComponent>().each()) {
+            if (!tag.active || rb.type == BodyType::Static || rb.sleeping) continue;
+            float d = glm::length(tf.position - camera.position);
+            if (d > 60.0f) continue;
+            float r = 0.25f + std::max(std::abs(tf.scale.x), std::abs(tf.scale.z)) * 0.5f;
+            if (auto* b = m_registry.try_get<BoxColliderComponent>(e)) r = std::max(b->halfExtents.x * std::abs(tf.scale.x), b->halfExtents.z * std::abs(tf.scale.z)) + 0.35f;
+            bend.push_back({d, {tf.position, std::min(r, 2.5f)}});
+        }
+        std::sort(bend.begin(), bend.end(), [](auto& a, auto& b) { return a.first < b.first; });
+        for (size_t i = 0; i < bend.size() && i < 16; ++i) Renderer::AddGrassBender(bend[i].second);
     }
     for (auto [e, dc, tf, tag] : m_registry.view<DecalComponent, TransformComponent, TagComponent>().each()) {
         if (!tag.active) continue;

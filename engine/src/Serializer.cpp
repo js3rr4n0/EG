@@ -59,14 +59,15 @@ std::string SceneSerializer::ToString(Scene& scene) {
                                     {"flipX", c->flipX}, {"pixelArt", c->pixelArt}, {"uvRect", c->uvRect}};
         if (auto* c = e.TryGet<CameraComponent>())
             je["camera"] = {{"primary", c->primary}, {"orthographic", c->orthographic}, {"fov", c->fov},
-                            {"orthoSize", c->orthoSize}, {"near", c->nearClip}, {"far", c->farClip}};
+                            {"orthoSize", c->orthoSize}, {"near", c->nearClip}, {"far", c->farClip},
+                            {"aperture", c->aperture}, {"focusDistance", c->focusDistance}};
         if (auto* c = e.TryGet<PointLightComponent>())
             je["pointLight"] = {{"color", c->color}, {"intensity", c->intensity}, {"range", c->range}};
         if (auto* c = e.TryGet<RigidBodyComponent>())
             je["rigidBody"] = {{"type", (int)c->type}, {"mass", c->mass}, {"gravityScale", c->gravityScale},
                                {"restitution", c->restitution}, {"friction", c->friction},
                                {"linearDrag", c->linearDrag}, {"lockZ", c->lockZ}, {"velocity", c->velocity},
-                               {"stepHeight", c->stepHeight}};
+                               {"stepHeight", c->stepHeight}, {"buoyancy", c->buoyancy}, {"freezeRotation", c->freezeRotation}};
         if (auto* c = e.TryGet<BoxColliderComponent>())
             je["boxCollider"] = {{"halfExtents", c->halfExtents}, {"offset", c->offset}, {"isTrigger", c->isTrigger}};
         if (auto* c = e.TryGet<SphereColliderComponent>())
@@ -89,6 +90,25 @@ std::string SceneSerializer::ToString(Scene& scene) {
             je["water"] = {{"shallowColor", c->shallowColor}, {"deepColor", c->deepColor}, {"clarity", c->clarity}, {"waveStrength", c->waveStrength}};
         if (auto* c = e.TryGet<DecalComponent>())
             je["decal"] = {{"texture", c->texture}, {"color", c->color}, {"roughness", c->roughness}, {"wetness", c->wetness}};
+        if (auto* c = e.TryGet<ParticleEmitterComponent>())
+            je["particles"] = {{"preset", c->preset}, {"texture", c->texture}, {"emitting", c->emitting}, {"loop", c->loop},
+                               {"rate", c->rate}, {"burst", c->burst}, {"lifetime", c->lifetime}, {"lifetimeVariance", c->lifetimeVariance},
+                               {"speed", c->speed}, {"speedVariance", c->speedVariance}, {"direction", c->direction}, {"spread", c->spread},
+                               {"spawnBox", c->spawnBox}, {"gravity", c->gravity}, {"drag", c->drag}, {"startSize", c->startSize},
+                               {"endSize", c->endSize}, {"startColor", c->startColor}, {"endColor", c->endColor}, {"spin", c->spin},
+                               {"additive", c->additive}, {"lit", c->lit}, {"maxParticles", c->maxParticles}, {"duration", c->duration},
+                               {"destroyWhenDone", c->destroyWhenDone}};
+        if (auto* c = e.TryGet<DestructibleComponent>())
+            je["destructible"] = {{"pieces", c->pieces}, {"force", c->force}, {"debrisLifetime", c->debrisLifetime}, {"dust", c->dust},
+                                  {"breakOnImpact", c->breakOnImpact}, {"impactSpeed", c->impactSpeed}, {"sound", c->sound}};
+        if (auto* c = e.TryGet<CinematicComponent>()) {
+            json keys = json::array();
+            for (auto& k : c->keys)
+                keys.push_back({{"time", k.time}, {"position", k.position}, {"rotation", k.rotation}, {"fov", k.fov},
+                                {"focusDistance", k.focusDistance}, {"aperture", k.aperture}});
+            je["cinematic"] = {{"keys", keys}, {"duration", c->duration}, {"playOnStart", c->playOnStart}, {"loop", c->loop},
+                               {"letterbox", c->letterbox}, {"skippable", c->skippable}, {"subtitle", c->subtitle}};
+        }
         entities.push_back(je);
     });
     root["entities"] = entities;
@@ -148,6 +168,7 @@ bool SceneSerializer::FromString(Scene& scene, const std::string& text) {
                 auto& j = je["camera"]; auto& c = e.Add<CameraComponent>();
                 Read(j, "primary", c.primary); Read(j, "orthographic", c.orthographic); Read(j, "fov", c.fov);
                 Read(j, "orthoSize", c.orthoSize); Read(j, "near", c.nearClip); Read(j, "far", c.farClip);
+                Read(j, "aperture", c.aperture); Read(j, "focusDistance", c.focusDistance);
             }
             if (je.contains("pointLight")) {
                 auto& j = je["pointLight"]; auto& c = e.Add<PointLightComponent>();
@@ -159,6 +180,7 @@ bool SceneSerializer::FromString(Scene& scene, const std::string& text) {
                 Read(j, "mass", c.mass); Read(j, "gravityScale", c.gravityScale); Read(j, "restitution", c.restitution);
                 Read(j, "friction", c.friction); Read(j, "linearDrag", c.linearDrag); Read(j, "lockZ", c.lockZ);
                 Read(j, "velocity", c.velocity); Read(j, "stepHeight", c.stepHeight);
+                Read(j, "buoyancy", c.buoyancy); Read(j, "freezeRotation", c.freezeRotation);
             }
             if (je.contains("boxCollider")) {
                 auto& j = je["boxCollider"]; auto& c = e.Add<BoxColliderComponent>();
@@ -193,6 +215,33 @@ bool SceneSerializer::FromString(Scene& scene, const std::string& text) {
             if (je.contains("decal")) {
                 auto& j = je["decal"]; auto& c = e.Add<DecalComponent>();
                 Read(j, "texture", c.texture); Read(j, "color", c.color); Read(j, "roughness", c.roughness); Read(j, "wetness", c.wetness);
+            }
+            if (je.contains("particles")) {
+                auto& j = je["particles"]; auto& c = e.Add<ParticleEmitterComponent>();
+                if (j.contains("preset")) ApplyParticlePreset(c, j["preset"].get<std::string>());   // preset first, fields override
+                Read(j, "texture", c.texture); Read(j, "emitting", c.emitting); Read(j, "loop", c.loop);
+                Read(j, "rate", c.rate); Read(j, "burst", c.burst); Read(j, "lifetime", c.lifetime); Read(j, "lifetimeVariance", c.lifetimeVariance);
+                Read(j, "speed", c.speed); Read(j, "speedVariance", c.speedVariance); Read(j, "direction", c.direction); Read(j, "spread", c.spread);
+                Read(j, "spawnBox", c.spawnBox); Read(j, "gravity", c.gravity); Read(j, "drag", c.drag); Read(j, "startSize", c.startSize);
+                Read(j, "endSize", c.endSize); Read(j, "startColor", c.startColor); Read(j, "endColor", c.endColor); Read(j, "spin", c.spin);
+                Read(j, "additive", c.additive); Read(j, "lit", c.lit); Read(j, "maxParticles", c.maxParticles); Read(j, "duration", c.duration);
+                Read(j, "destroyWhenDone", c.destroyWhenDone);
+            }
+            if (je.contains("destructible")) {
+                auto& j = je["destructible"]; auto& c = e.Add<DestructibleComponent>();
+                Read(j, "pieces", c.pieces); Read(j, "force", c.force); Read(j, "debrisLifetime", c.debrisLifetime); Read(j, "dust", c.dust);
+                Read(j, "breakOnImpact", c.breakOnImpact); Read(j, "impactSpeed", c.impactSpeed); Read(j, "sound", c.sound);
+            }
+            if (je.contains("cinematic")) {
+                auto& j = je["cinematic"]; auto& c = e.Add<CinematicComponent>();
+                Read(j, "duration", c.duration); Read(j, "playOnStart", c.playOnStart); Read(j, "loop", c.loop);
+                Read(j, "letterbox", c.letterbox); Read(j, "skippable", c.skippable); Read(j, "subtitle", c.subtitle);
+                for (auto& k : j.value("keys", json::array())) {
+                    CameraKey ck;
+                    Read(k, "time", ck.time); Read(k, "position", ck.position); Read(k, "rotation", ck.rotation); Read(k, "fov", ck.fov);
+                    Read(k, "focusDistance", ck.focusDistance); Read(k, "aperture", ck.aperture);
+                    c.keys.push_back(ck);
+                }
             }
             if (je.contains("audioSource")) {
                 auto& j = je["audioSource"]; auto& c = e.Add<AudioSourceComponent>();

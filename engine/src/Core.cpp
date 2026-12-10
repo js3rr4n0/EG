@@ -116,5 +116,8 @@ bool WriteTextFile(const std::string& path, const std::string& data) {
 
 static FrameStats g_stats;
 FrameStats& Stats() { return g_stats; }
+static std::string g_gpuName;
+const std::string& GpuName() { return g_gpuName; }
+void SetGpuName(const std::string& n) { g_gpuName = n; }
 
 } // namespace ember

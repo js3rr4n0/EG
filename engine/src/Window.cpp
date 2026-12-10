@@ -29,6 +29,7 @@ Window::Window(const WindowConfig& cfg) {
     if (!gladLoadGL(glfwGetProcAddress)) { EMBER_ERROR("Failed to load OpenGL"); std::exit(1); }
     SetVSync(cfg.vsync);
     SetGpuReady(true);
+    SetGpuName((const char*)glGetString(GL_RENDERER));
     EMBER_INFO("OpenGL %s | %s", (const char*)glGetString(GL_VERSION), (const char*)glGetString(GL_RENDERER));
     Input::Attach(this);
 }

@@ -2,6 +2,7 @@
 // All built-in components. Components are plain data; systems live in Scene.
 #include <cstdint>
 #include <string>
+#include <vector>
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtx/quaternion.hpp>
@@ -97,6 +98,77 @@ struct TerrainComponent {
     glm::vec3 tint{1.0f};
 };
 
+// CPU particle system (dust, smoke, fire, sparks, splashes, fireflies, leaves, rain...).
+struct ParticleEmitterComponent {
+    std::string preset = "Dust";
+    std::string texture = "textures/fx/smoke.png";
+    bool emitting = true;
+    bool loop = true;
+    float rate = 20.0f;               // particles per second
+    int burst = 0;                    // particles emitted at once when it starts
+    float lifetime = 2.0f, lifetimeVariance = 0.5f;
+    float speed = 1.0f, speedVariance = 0.5f;
+    glm::vec3 direction{0.0f, 1.0f, 0.0f};
+    float spread = 30.0f;             // cone angle in degrees
+    glm::vec3 spawnBox{0.0f};         // spawn volume (local half size)
+    float gravity = 0.0f;             // multiplier of scene gravity
+    float drag = 0.5f;
+    float startSize = 0.3f, endSize = 1.0f;
+    glm::vec4 startColor{1.0f}, endColor{1.0f, 1.0f, 1.0f, 0.0f};
+    float spin = 30.0f;               // degrees / second (random sign)
+    bool additive = false;            // glowing (fire, sparks, fireflies)
+    bool lit = true;                  // affected by sun/ambient (smoke, dust)
+    int maxParticles = 400;
+    float duration = 0.0f;            // > 0: stop emitting after this many seconds
+    bool destroyWhenDone = false;     // remove the entity when all particles died
+};
+
+// Fills an emitter with one of the built-in looks: Dust, Smoke, Fire, Sparks, Splash, Fireflies,
+// Falling Leaves, Rain, Mist, Debris Dust.
+void ApplyParticlePreset(ParticleEmitterComponent& e, const std::string& preset);
+const std::vector<std::string>& ParticlePresets();
+
+// Breaks into tumbling chunks with dust when Scene::Break() is called (or on hard impacts).
+struct DestructibleComponent {
+    int pieces = 3;                   // chunks per axis (scaled by the object's proportions)
+    float force = 6.0f;
+    float debrisLifetime = 12.0f;
+    bool dust = true;
+    bool breakOnImpact = true;
+    float impactSpeed = 9.0f;         // m/s of the hitting body
+    std::string sound = "sounds/crumble.wav";
+};
+
+// Destroys the entity after `remaining` seconds (debris, effects). Shrinks during the last second.
+struct LifetimeComponent {
+    float remaining = 5.0f;
+    bool shrink = true;
+    glm::vec3 startScale{0.0f};
+};
+
+struct CameraKey {
+    float time = 0.0f;
+    glm::vec3 position{0.0f};
+    glm::vec3 rotation{0.0f};         // pitch, yaw, roll (degrees)
+    float fov = 60.0f;
+    float focusDistance = 0.0f;       // 0 = auto
+    float aperture = 0.0f;            // depth of field strength
+};
+
+// Camera sequence for cutscenes / trailers. Record it from the editor's Cinematics panel.
+struct CinematicComponent {
+    std::vector<CameraKey> keys;
+    float duration = 10.0f;
+    bool playOnStart = false;
+    bool loop = false;
+    bool letterbox = true;
+    bool skippable = true;
+    std::string subtitle;             // shown at the bottom while playing
+    // runtime
+    bool playing = false;
+    float time = 0.0f;
+};
+
 struct WaterComponent {             // unit plane on XZ, sized by Transform scale
     glm::vec3 shallowColor{0.24f, 0.36f, 0.26f};
     glm::vec3 deepColor{0.03f, 0.09f, 0.07f};
@@ -127,6 +199,8 @@ struct CameraComponent {
     float orthoSize = 10.0f;           // vertical size, orthographic
     float nearClip = 0.1f;
     float farClip = 500.0f;
+    float aperture = 0.0f;             // depth of field strength (0 = off)
+    float focusDistance = 0.0f;        // metres, 0 = auto-focus
 
     glm::mat4 Projection(float aspect) const {
         if (orthographic) {
@@ -154,6 +228,15 @@ struct RigidBodyComponent {
     float linearDrag = 0.0f;
     bool lockZ = false;         // 2D games: keep the body on the XY plane
     float stepHeight = 0.0f;    // climb small ledges/stairs automatically (characters)
+    float buoyancy = 1.0f;      // in water: > 1 floats, < 1 sinks, 0 ignores water
+    bool freezeRotation = true; // false = tumbles (debris)
+    bool ignoreDynamic = false; // only collides with static geometry (small fx chips)
+    // runtime
+    glm::vec3 angularVelocity{0.0f};   // degrees / second
+    float submerged = 0.0f;            // 0..1 how deep in water
+    float sleepTimer = 0.0f;
+    bool sleeping = false;
+    float speedBeforeStep = 0.0f;
     // runtime state
     glm::vec3 velocity{0.0f};
     bool grounded = false;

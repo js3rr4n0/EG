@@ -11,7 +11,11 @@ It follows the classic Unreal-style workflow (viewport, outliner, details panel,
 |---|---|
 | ![Pond](docs/sanctuary-pond.jpg) | ![Grass](docs/sanctuary-grass.jpg) |
 
-![Editor](docs/editor-sanctuary.jpg)
+| Intro cinematic (letterbox + depth of field) | Gameplay |
+|---|---|
+| ![Cinematic](docs/cinematic.jpg) | ![Gameplay](docs/gameplay.jpg) |
+
+![Editor with the Cinematics panel](docs/editor-cinematics.jpg)
 
 ## Features
 
@@ -23,7 +27,10 @@ It follows the classic Unreal-style workflow (viewport, outliner, details panel,
 - Projected decals (moss, leaf litter, wet puddles)
 - Triplanar "world-space" texturing and automatic moss on upward faces - no UV stretching on scaled blocks
 - Automatic instancing (identical meshes/materials collapse into one draw call) and frustum culling
+- Ambient occlusion (SSAO), depth of field (bokeh, auto-focus or per-camera focus distance)
+- Temporal anti-aliasing (TAA) with temporal upscaling: render at 50-75% and let TAA rebuild detail - the main way to gain FPS on integrated GPUs
 - Resolution scale 25-200% with bilinear, sharpened (FSR-style contrast-adaptive sharpening) or nearest upscaling; FXAA
+- GPU particles: fire, smoke, dust, sparks, splashes, fireflies, falling leaves, rain, mist (soft, lit or additive)
 - Quality presets: Low (1 GB / iGPU), Medium, High, Ultra, plus every setting individually
 - Batched 2D sprite renderer for pixel-art games
 
@@ -44,7 +51,11 @@ It follows the classic Unreal-style workflow (viewport, outliner, details panel,
 
 **Gameplay**
 - Entity-Component-System ([EnTT](https://github.com/skypjack/entt)), JSON scenes
-- Physics: dynamic/static/kinematic bodies, box & sphere colliders, triggers, terrain collision, automatic step climbing
+- Physics: oriented boxes (SAT) and spheres, dynamic/static/kinematic bodies, triggers, terrain collision, automatic step climbing, tumbling bodies that settle and sleep
+- Water physics: buoyancy (crates float, stones sink), water drag, splashes; the player swims
+- Grass reacts to the player and to moving objects (it bends out of the way)
+- Destruction: mark any block as *Destructible*; it breaks into debris and chips with dust, sound and camera shake - by script, by pressing `E`, or by a hard impact
+- Character controller with coyote time, jump buffering, air control, landing dust, swimming and Idle/Walk/Run/Jump/Fall/Land/Swim/Strike animations
 - Native C++ scripts plus ready-made behaviours: third-person controller, orbit camera, wildlife wander, collectibles, quest triggers, flickering lights, 2D platformer controller
 - In-game HUD (quest title/objective, compass) and pause menu with graphics options saved to `settings.json`
 - Audio (WAV / MP3 / OGG / FLAC)
@@ -55,12 +66,22 @@ It follows the classic Unreal-style workflow (viewport, outliner, details panel,
 - Drag a `.glb` / `.fbx` from the Content browser into the viewport to place it (auto-scaled, animator added)
 - Create menu with Terrain, Water, Trees, Rocks, Ferns, Vines, Arches, Stairs, Decals, Lights...
 - Play/Pause/Stop inside the editor
+- **Cinematics**: build camera sequences by flying the viewport camera and pressing *Add Key*; timeline with scrubbing, per-key field of view and depth of field, letterbox, subtitles, play-on-start
+- **Record video**: render a cinematic offline to MP4 at 720p-4K, 30 or 60 fps (smooth even if your PC can't run that quality in real time). Uses ffmpeg if installed, otherwise saves a JPG sequence
 
 ## The demo: "The Lost Sanctuary"
 
 An overgrown temple courtyard: an animated explorer in third person, a pond with reflections, arcades and temple ruins covered in moss, braziers, a wandering fox, procedural jungle all around, and five relics to collect.
 
-Controls: `WASD` move · `Shift` run · `Space` jump · mouse to look · wheel to zoom · `Esc` menu & graphics settings · `F11` fullscreen · `F3` FPS counter.
+It opens with a skippable fly-through cinematic. Crumbling walls and a cracked pillar can be broken, crates float in the pond, braziers burn with fire and smoke, fireflies and leaves drift through the clearing.
+
+Controls: `WASD` move · `Shift` run · `Space` jump / swim up / skip intro · `E` break · mouse to look · wheel to zoom · `Esc` menu & graphics settings · `F11` fullscreen · `F3` FPS + GPU name · `F9` record video · `F12` screenshot.
+
+### Laptops with two GPUs
+The executables ask Windows for the dedicated NVIDIA/AMD GPU (`NvOptimusEnablement` / `AmdPowerXpressRequestHighPerformance`). Press `F3` to see which GPU is in use. If it still shows integrated graphics, go to *Windows Settings → System → Display → Graphics*, add the `.exe` and choose *High performance*.
+
+### Why no DLSS?
+DLSS needs NVIDIA's SDK, which only works with DirectX 11/12 and Vulkan on RTX cards; Ember uses OpenGL so it runs on any GPU, including integrated ones. Ember's TAA does the same kind of job on every GPU: turn on *Temporal AA* and lower *Render Scale* to 0.6-0.75.
 
 ## Requirements
 

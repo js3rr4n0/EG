@@ -365,6 +365,7 @@ uniform sampler2D uHeight;
 uniform vec2 uHeightOrigin; uniform float uHeightSize;
 uniform float uSpacing, uInner, uOuter, uBladeH;
 uniform int uGridN;
+uniform vec4 uBenders[16];
 out vec3 vWorld; out vec3 vNormal; out float vT; out vec3 vVar; out float vViewDepth;
 vec4 Hash42(vec2 p) {
   vec4 p4 = fract(vec4(p.xyxy) * vec4(.1031, .1030, .0973, .1099));
@@ -399,6 +400,18 @@ void main() {
   float gust = VNoise(pos * 0.05 + tm * 0.15);
   vec2 wind = normalize(vec2(1.0, 0.35)) * (wave * 0.6 + gust * 0.9) * uFogColor.w;
   vec2 bend = (dir * (0.25 + h.x * 0.3) + wind * 0.55) * t * t * H;
+  // pushed aside by characters / objects
+  float flatten = 0.0;
+  for (int i = 0; i < 16; ++i) {
+    vec2 d = pos - uBenders[i].xz;
+    float dist2 = length(d);
+    float r = uBenders[i].w;
+    if (r <= 0.0 || abs(uBenders[i].y - hd.r) > 2.5) continue;
+    float k = 1.0 - smoothstep(r * 0.4, r, dist2);
+    bend += normalize(d + vec2(1e-4)) * k * t * H * 1.1;
+    flatten = max(flatten, k);
+  }
+  H *= 1.0 - flatten * 0.45;
   vec3 world = vec3(pos.x + right.x * width * side + bend.x, hd.r + t * H * (1.0 - 0.15 * length(wind) * t), pos.y + right.y * width * side + bend.y);
   vNormal = normalize(vec3(dir.x, 0.0, dir.y) * 0.7 + vec3(right.x, 0.0, right.y) * side * 0.35 + vec3(0.0, 0.9, 0.0));
   vWorld = world;
@@ -711,4 +724,196 @@ void main() {
 }
 )";
 
+} // namespace ember::shaders
+
+namespace ember::shaders {
+
+// ------------------------------------------------------------------ SSAO ----
+static const char* kSsaoFS = R"(
+in vec2 vUV; out vec4 FragColor;
+uniform sampler2D uDepth; uniform mat4 uInvProj; uniform float uRadius, uIntensity; uniform vec2 uTexel;
+vec3 ViewPos(vec2 uv) { float d = texture(uDepth, uv).r; vec4 p = uInvProj * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); return p.xyz / p.w; }
+void main() {
+  float d = texture(uDepth, vUV).r;
+  if (d >= 1.0) { FragColor = vec4(1.0); return; }
+  vec3 P = ViewPos(vUV);
+  vec3 px = ViewPos(vUV + vec2(uTexel.x, 0)) - P, nx = P - ViewPos(vUV - vec2(uTexel.x, 0));
+  vec3 py = ViewPos(vUV + vec2(0, uTexel.y)) - P, ny = P - ViewPos(vUV - vec2(0, uTexel.y));
+  vec3 dx = abs(px.z) < abs(nx.z) ? px : nx, dy = abs(py.z) < abs(ny.z) ? py : ny;
+  vec3 N = normalize(cross(dx, dy));
+  float rnd = Hash12(gl_FragCoord.xy) * 6.2831;
+  vec3 T = normalize(vec3(cos(rnd), sin(rnd), 0.0) - N * dot(vec3(cos(rnd), sin(rnd), 0.0), N));
+  vec3 B = cross(N, T);
+  float occ = 0.0;
+  const int S = 16;
+  for (int i = 0; i < S; ++i) {
+    float fi = float(i) + 0.5;
+    float r = sqrt(fi / float(S));
+    float a = fi * 2.39996;
+    vec3 h = vec3(cos(a) * r, sin(a) * r, sqrt(max(0.0, 1.0 - r * r)));
+    float scale = mix(0.15, 1.0, (fi / float(S)) * (fi / float(S)));
+    vec3 s = P + (T * h.x + B * h.y + N * h.z) * uRadius * scale;
+    vec4 c = uProj * vec4(s, 1.0);
+    vec2 suv = c.xy / c.w * 0.5 + 0.5;
+    float sz = ViewPos(suv).z;
+    float range = smoothstep(0.0, 1.0, uRadius / max(abs(P.z - sz), 1e-3));
+    occ += (sz >= s.z + 0.03 ? 1.0 : 0.0) * range;
+  }
+  float ao = clamp(1.0 - occ / float(S) * uIntensity, 0.0, 1.0);
+  FragColor = vec4(ao, ao, ao, 1.0);
+}
+)";
+// depth-aware blur + multiply onto the HDR image (blend: dst * src)
+static const char* kSsaoApplyFS = R"(
+in vec2 vUV; out vec4 FragColor;
+uniform sampler2D uAO, uDepth; uniform vec2 uTexel;
+float Lin(float d) { return uProj[3][2] / ((d * 2.0 - 1.0) + uProj[2][2]); }
+void main() {
+  float z = Lin(texture(uDepth, vUV).r);
+  float sum = 0.0, wsum = 0.0;
+  for (int x = -2; x <= 2; ++x) for (int y = -2; y <= 2; ++y) {
+    vec2 o = vec2(x, y) * uTexel;
+    float zs = Lin(texture(uDepth, vUV + o * 0.5).r);
+    float w = exp(-abs(zs - z) / max(z * 0.05, 0.05));
+    sum += texture(uAO, vUV + o).r * w;
+    wsum += w;
+  }
+  float ao = sum / max(wsum, 1e-4);
+  FragColor = vec4(vec3(ao), 1.0);
+}
+)";
+
+// ------------------------------------------------------------------- TAA ----
+static const char* kTaaFS = R"(
+in vec2 vUV; out vec4 FragColor;
+uniform sampler2D uCurrent, uHistory, uDepth;
+uniform mat4 uPrevViewProj; uniform vec2 uJitterUV, uInTexel; uniform int uReset; uniform float uFeedback;
+vec3 RGB2YCoCg(vec3 c) { return vec3(dot(c, vec3(0.25, 0.5, 0.25)), dot(c, vec3(0.5, 0.0, -0.5)), dot(c, vec3(-0.25, 0.5, -0.25))); }
+vec3 YCoCg2RGB(vec3 c) { return vec3(c.x + c.y - c.z, c.x + c.z, c.x - c.y - c.z); }
+vec3 Tm(vec3 c) { return c / (1.0 + max(c.r, max(c.g, c.b))); }
+vec3 ITm(vec3 c) { return c / max(1.0 - max(c.r, max(c.g, c.b)), 1e-4); }
+// Catmull-Rom history sample (sharper than bilinear)
+vec3 SampleHistory(vec2 uv) {
+  vec2 size = vec2(textureSize(uHistory, 0));
+  vec2 pos = uv * size - 0.5, f = fract(pos), t1 = floor(pos) + 0.5;
+  vec2 w0 = f * (-0.5 + f * (1.0 - 0.5 * f)), w1 = 1.0 + f * f * (-2.5 + 1.5 * f);
+  vec2 w2 = f * (0.5 + f * (2.0 - 1.5 * f)), w3 = f * f * (-0.5 + 0.5 * f);
+  vec2 w12 = w1 + w2, o12 = w2 / w12;
+  vec2 t0 = (t1 - 1.0) / size, t3 = (t1 + 2.0) / size, t12 = (t1 + o12) / size;
+  vec3 r = texture(uHistory, vec2(t12.x, t0.y)).rgb * w12.x * w0.y
+         + texture(uHistory, vec2(t0.x, t12.y)).rgb * w0.x * w12.y + texture(uHistory, t12).rgb * w12.x * w12.y
+         + texture(uHistory, vec2(t3.x, t12.y)).rgb * w3.x * w12.y + texture(uHistory, vec2(t12.x, t3.y)).rgb * w12.x * w3.y;
+  float ws = w12.x * w0.y + w0.x * w12.y + w12.x * w12.y + w3.x * w12.y + w12.x * w3.y;
+  return max(r / ws, 0.0);
+}
+void main() {
+  vec2 cuv = vUV + uJitterUV;
+  vec3 cur = Tm(texture(uCurrent, cuv).rgb);
+  vec3 m1 = vec3(0), m2 = vec3(0);
+  float closest = 1.0; vec2 cOff = vec2(0);
+  for (int x = -1; x <= 1; ++x) for (int y = -1; y <= 1; ++y) {
+    vec2 o = vec2(x, y) * uInTexel;
+    vec3 c = RGB2YCoCg(Tm(texture(uCurrent, cuv + o).rgb));
+    m1 += c; m2 += c * c;
+    float d = texture(uDepth, cuv + o).r;
+    if (d < closest) { closest = d; cOff = o; }
+  }
+  vec3 mean = m1 / 9.0, sd = sqrt(max(m2 / 9.0 - mean * mean, 0.0));
+  vec3 lo = mean - sd * 1.0, hi = mean + sd * 1.0;
+  vec4 wp = uInvViewProj * vec4((cuv + cOff) * 2.0 - 1.0, closest * 2.0 - 1.0, 1.0);
+  wp /= wp.w;
+  vec4 pc = uPrevViewProj * wp;
+  vec2 puv = pc.xy / pc.w * 0.5 + 0.5 - cOff;
+  if (uReset == 1 || any(lessThan(puv, vec2(0.0))) || any(greaterThan(puv, vec2(1.0)))) { FragColor = vec4(ITm(cur), 1.0); return; }
+  vec3 hist = RGB2YCoCg(Tm(SampleHistory(puv)));
+  hist = clamp(hist, lo, hi);
+  vec2 motion = (vUV - puv) / uInTexel;
+  float fb = mix(uFeedback, 0.75, clamp(length(motion) / 24.0, 0.0, 1.0));
+  vec3 res = mix(RGB2YCoCg(cur), hist, fb);
+  FragColor = vec4(ITm(YCoCg2RGB(res)), 1.0);
+}
+)";
+
+// ------------------------------------------------------------ depth of field --
+static const char* kDofFS = R"(
+in vec2 vUV; out vec4 FragColor;
+uniform sampler2D uColor, uDepth; uniform float uFocus, uAperture, uMaxRadius; uniform vec2 uTexel;
+float Lin(float d) { return uProj[3][2] / ((d * 2.0 - 1.0) + uProj[2][2]); }
+float CoC(float z, float focus) { return clamp((z - focus) / max(z, 1e-3) * uAperture, -1.0, 1.0); }
+void main() {
+  float focus = uFocus > 0.0 ? uFocus : Lin(texture(uDepth, vec2(0.5)).r);
+  float z = Lin(texture(uDepth, vUV).r);
+  float coc = CoC(z, focus);
+  vec3 sum = texture(uColor, vUV).rgb; float wsum = 1.0;
+  const int N = 32;
+  for (int i = 0; i < N; ++i) {
+    float fi = float(i) + 0.5;
+    float r = sqrt(fi / float(N));
+    float a = fi * 2.39996;
+    vec2 o = vec2(cos(a), sin(a)) * r * uMaxRadius * uTexel;
+    float sz = Lin(texture(uDepth, vUV + o).r);
+    float scoc = CoC(sz, focus);
+    // a sample contributes if its own blur reaches this pixel (prevents sharp foreground halos)
+    float reach = abs(scoc) * uMaxRadius;
+    float w = smoothstep(r * uMaxRadius - 1.0, r * uMaxRadius + 1.0, reach);
+    if (sz > z + 0.5) w *= clamp(abs(coc) * 3.0, 0.0, 1.0);   // background behind a sharp pixel
+    sum += texture(uColor, vUV + o).rgb * w;
+    wsum += w;
+  }
+  FragColor = vec4(sum / wsum, abs(coc));
+}
+)";
+static const char* kDofCombineFS = R"(
+in vec2 vUV; out vec4 FragColor;
+uniform sampler2D uSharp, uBlur;
+void main() {
+  vec4 b = texture(uBlur, vUV);
+  vec3 s = texture(uSharp, vUV).rgb;
+  FragColor = vec4(mix(s, b.rgb, smoothstep(0.08, 0.45, b.a)), 1.0);
+}
+)";
+static const char* kCopyFS = R"(
+in vec2 vUV; out vec4 FragColor; uniform sampler2D uSrc;
+void main() { FragColor = texture(uSrc, vUV); }
+)";
+
+} // namespace ember::shaders
+
+namespace ember::shaders {
+static const char* kParticleVS = R"(
+layout(location=0) in vec2 aCorner;
+layout(location=1) in vec4 iPosSize;
+layout(location=2) in vec4 iColor;
+layout(location=3) in float iRot;
+out vec2 vUV; out vec4 vColor; out vec3 vWorld;
+void main() {
+  vec3 right = vec3(uView[0][0], uView[1][0], uView[2][0]);
+  vec3 up = vec3(uView[0][1], uView[1][1], uView[2][1]);
+  float c = cos(iRot), s = sin(iRot);
+  vec2 k = vec2(aCorner.x * c - aCorner.y * s, aCorner.x * s + aCorner.y * c);
+  vec3 w = iPosSize.xyz + (right * k.x + up * k.y) * iPosSize.w;
+  vUV = aCorner + 0.5; vColor = iColor; vWorld = w;
+  gl_Position = uViewProj * vec4(w, 1.0);
+}
+)";
+static const char* kParticleFS = R"(
+in vec2 vUV; in vec4 vColor; in vec3 vWorld; out vec4 FragColor;
+uniform sampler2D uTex, uSceneDepth; uniform int uAdditive, uLit;
+float Lin(float d) { return uProj[3][2] / ((d * 2.0 - 1.0) + uProj[2][2]); }
+void main() {
+  vec4 t = texture(uTex, vUV);
+  vec4 c = vec4(ToLinear(t.rgb * vColor.rgb), t.a * vColor.a);
+  vec2 suv = gl_FragCoord.xy * uScreen.zw;
+  float soft = clamp((Lin(texture(uSceneDepth, suv).r) - Lin(gl_FragCoord.z)) / 0.6, 0.0, 1.0);
+  c.a *= soft;
+  if (c.a < 0.003) discard;
+  if (uLit == 1) {
+    float sh = ShadowFactor(vWorld, vec3(0, 1, 0), -(uView * vec4(vWorld, 1.0)).z);
+    c.rgb *= uAmbient.rgb * 1.2 + uSunColor.rgb * 0.45 * (0.3 + 0.7 * sh);
+    c.rgb = ApplyFog(c.rgb, vWorld);
+  }
+  if (uAdditive == 1) FragColor = vec4(c.rgb * c.a * 4.0, 0.0);
+  else FragColor = c;
+}
+)";
 } // namespace ember::shaders

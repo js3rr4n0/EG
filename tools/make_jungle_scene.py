@@ -129,14 +129,37 @@ ent("Temple Vines", (-3.5, 13.2, -19.9), meshRenderer=mesh("Vines 2"), scale=(1.
 ent("Temple Vines", (3.2, 13.0, -19.9), meshRenderer=mesh("Vines 3"), scale=(1.4, 1.4, 1))
 for x in (-2.2, 2.2):
     block("Brazier", (x, 4.0, -18.6), (0.7, 1.0, 0.7), tint=tone())
-    ent("Brazier Fire", (x, 4.7, -18.6), scale=(0.35, 0.25, 0.35),
-        meshRenderer={"mesh": "Sphere", "color": [1, 0.55, 0.2, 1], "emissive": [6, 2.4, 0.6], "unlit": True, "castShadows": False},
-        pointLight={"color": [1.0, 0.6, 0.3], "intensity": 3.0, "range": 9}, script={"class": "Flicker"})
+    ent("Brazier Fire", (x, 4.65, -18.6), scale=(0.25, 0.12, 0.25),
+        meshRenderer={"mesh": "Sphere", "color": [1, 0.55, 0.2, 1], "emissive": [5, 2.0, 0.5], "unlit": True, "castShadows": False},
+        pointLight={"color": [1.0, 0.6, 0.3], "intensity": 3.0, "range": 9}, script={"class": "Flicker"},
+        particles={"preset": "Fire", "spawnBox": [0.25, 0.05, 0.25]})
+    ent("Brazier Smoke", (x, 5.4, -18.6), particles={"preset": "Smoke", "rate": 5})
+
+# ------------------------------------------------------------ atmosphere ----
+ent("Fireflies", (4, 1.2, 4), particles={"preset": "Fireflies", "spawnBox": [26, 1.6, 22]})
+ent("Falling Leaves", (2, 13, 2), particles={"preset": "Falling Leaves", "spawnBox": [34, 2, 34]})
+ent("Pond Mist", (5, 0.1, 6), particles={"preset": "Mist", "spawnBox": [14, 0.3, 12]})
 
 # ------------------------------------------------------ ruins (right) -------
 block("Ruin Wall", (15, 3, -4), (1.2, 6, 9), (0, 8, 0), tint=tone())
 block("Ruin Wall Top", (15.2, 6.6, -6.5), (1.3, 1.2, 4), (0, 8, 4), tint=tone())
 block("Ruin Wall 2", (12, 2, -9.5), (7, 4, 1.1), (0, 5, 0), tint=tone())
+# breakable ruins: walk up and press E
+DESTR = {"pieces": 3, "force": 6, "debrisLifetime": 25, "dust": True, "breakOnImpact": True, "impactSpeed": 9, "sound": "sounds/crumble.wav"}
+for (pos, size, rot) in [((-9.5, 1.3, 12.5), (3.2, 2.6, 0.7), (0, 70, 0)), ((-12.5, 1.1, 4.0), (2.6, 2.2, 0.7), (0, 95, 2)),
+                         ((10.5, 1.2, 12.0), (3.0, 2.4, 0.7), (0, -20, 0))]:
+    e = block("Crumbling Wall", pos, size, rot, tint=tone(), moss=0.8)
+    e["destructible"] = dict(DESTR)
+e = ent("Cracked Pillar", (-7.5, 1.6, 7.5), (0, 0, 3), (0.8, 3.2, 0.8), meshRenderer=stone("Cube", tone(), moss=0.85),
+        boxCollider={"halfExtents": [0.5, 0.5, 0.5], "offset": [0, 0, 0], "isTrigger": False})
+e["destructible"] = dict(DESTR, pieces=2)
+# floating crates in the pond (buoyancy) - push them in or drop them
+for i, (x, z) in enumerate([(3.5, 4.5), (7.0, 8.0), (6.0, 3.0)]):
+    ent("Floating Crate", (x, 1.5 + i, z), (0, random.uniform(0, 90), 8), (0.7, 0.7, 0.7),
+        meshRenderer={"mesh": "Cube", "texture": "textures/nature/bark_albedo.png", "normalMap": "textures/nature/bark_normal.png",
+                      "color": [0.85, 0.7, 0.55, 1], "roughness": 0.8},
+        rigidBody={"type": 1, "mass": 1.5, "friction": 0.5, "bounciness": 0.1, "buoyancy": 1.6},
+        boxCollider={"halfExtents": [0.5, 0.5, 0.5], "offset": [0, 0, 0], "isTrigger": False})
 ent("Ruin Arch", (18.5, 0, 2), (0, 75, 0), (4.5, 5.5, 1.3), meshRenderer=stone("Arch", tone()))
 for i in range(6):
     x, z = random.uniform(9, 16), random.uniform(-3, 9)
@@ -192,6 +215,14 @@ for i, (x, y, z) in enumerate([(0, 4.5, -19.5), (-15, 0.9, 7.5), (13.2, 1.3, 3),
         meshRenderer={"mesh": "Sphere", "color": [1, 0.8, 0.35, 1], "metallic": 1, "roughness": 0.25, "emissive": [2.5, 1.6, 0.4]},
         pointLight={"color": [1, 0.75, 0.4], "intensity": 1.2, "range": 4},
         sphereCollider={"radius": 2.2, "offset": [0, 0, 0], "isTrigger": True}, script={"class": "Relic"})
+# intro fly-through (Space skips)
+ent("Intro Cinematic", (0, 0, 0), cinematic={
+    "duration": 12, "playOnStart": True, "loop": False, "letterbox": True, "skippable": True, "subtitle": "The Lost Sanctuary",
+    "keys": [
+        {"time": 0, "position": [30, 9, 34], "rotation": [-8, 40, 0], "fov": 55, "aperture": 0.0, "focusDistance": 0},
+        {"time": 4, "position": [16, 4.5, 20], "rotation": [-6, 25, 0], "fov": 55, "aperture": 0.6, "focusDistance": 18},
+        {"time": 8, "position": [2, 3.2, 10], "rotation": [-4, 5, 0], "fov": 50, "aperture": 0.9, "focusDistance": 26},
+        {"time": 12, "position": [-5.5, 2.3, 23.6], "rotation": [-10, 8, 0], "fov": 62, "aperture": 0.0, "focusDistance": 0}]})
 ent("Courtyard Trigger", (2, 1, 4), scale=(12, 2, 12), boxCollider={"halfExtents": [0.5, 0.5, 0.5], "offset": [0, 0, 0], "isTrigger": True},
     script={"class": "ObjectiveTrigger"})
 

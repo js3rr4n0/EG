@@ -2,6 +2,7 @@
 //   ember_editor [scene.json]                  open a scene (default: the 3D demo)
 //   ember_editor scene.json --frames N --screenshot out.ppm [--play]   headless self-test
 #include "Editor.h"
+#include <ember/GpuSelect.h>
 #include <cstring>
 #include <filesystem>
 

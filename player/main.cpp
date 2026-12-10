@@ -1,7 +1,8 @@
 // Ember Player - runs a scene as a standalone game, with HUD and an in-game graphics menu.
 //   ember_player [scene.json] [--preset 0..3] [--fullscreen] [--width W --height H]
-//   headless capture: --frames N --screenshot out.ppm [--camera x y z yaw pitch]
+//   headless capture: --frames N --screenshot out.ppm [--camera x y z yaw pitch] [--dt seconds] [--record folder]
 #include <ember/Ember.h>
+#include <ember/GpuSelect.h>
 #include <glad/gl.h>
 #include <GLFW/glfw3.h>
 #include <imgui.h>
@@ -11,6 +12,8 @@
 
 #include <cfloat>
 #include <chrono>
+#include <cmath>
+#include <ctime>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -29,6 +32,13 @@ static void SaveScreenshot(const char* path, int w, int h) {
     for (int y = h - 1; y >= 0; --y) f.write((const char*)&px[y * w * 3], w * 3);
 }
 
+static std::string Stamp() {
+    std::time_t t = std::time(nullptr);
+    char buf[32];
+    std::strftime(buf, sizeof(buf), "%Y%m%d_%H%M%S", std::localtime(&t));
+    return buf;
+}
+
 static const char* kSettingsFile = "settings.json";
 
 static void LoadSettings(GraphicsSettings& s, bool& fullscreen) {
@@ -42,6 +52,9 @@ static void LoadSettings(GraphicsSettings& s, bool& fullscreen) {
     s.upscaler = j.value("upscaler", s.upscaler);
     s.sharpness = j.value("sharpness", s.sharpness);
     s.fxaa = j.value("fxaa", s.fxaa);
+    s.taa = j.value("taa", s.taa);
+    s.ssao = j.value("ssao", s.ssao);
+    s.dof = j.value("dof", s.dof);
     s.bloom = j.value("bloom", s.bloom);
     s.godRays = j.value("godRays", s.godRays);
     s.ssr = j.value("ssr", s.ssr);
@@ -60,7 +73,7 @@ static void LoadSettings(GraphicsSettings& s, bool& fullscreen) {
 
 static void SaveSettings(const GraphicsSettings& s, bool fullscreen) {
     json j = {{"preset", s.preset}, {"renderScale", s.renderScale}, {"upscaler", s.upscaler}, {"sharpness", s.sharpness},
-              {"fxaa", s.fxaa}, {"bloom", s.bloom}, {"godRays", s.godRays}, {"ssr", s.ssr}, {"shadows", s.shadows},
+              {"fxaa", s.fxaa}, {"taa", s.taa}, {"ssao", s.ssao}, {"dof", s.dof}, {"bloom", s.bloom}, {"godRays", s.godRays}, {"ssr", s.ssr}, {"shadows", s.shadows},
               {"shadowResolution", s.shadowResolution}, {"shadowCascades", s.shadowCascades}, {"softShadows", s.softShadows},
               {"grassDensity", s.grassDensity}, {"grassDistance", s.grassDistance}, {"drawDistance", s.drawDistance},
               {"lodBias", s.lodBias}, {"vsync", s.vsync}, {"fpsLimit", s.fpsLimit}, {"fullscreen", fullscreen}};
@@ -97,8 +110,40 @@ static void DrawCompass(ImDrawList* dl, Hud& hud, float heading, ImVec2 center, 
     dl->AddTriangleFilled({center.x - 6, center.y + 22}, {center.x + 6, center.y + 22}, {center.x, center.y + 14}, IM_COL32(255, 190, 90, 230));
 }
 
+static void DrawCinematicOverlay(Hud& hud, Scene& scene, int w, int h) {
+    Entity e = scene.ActiveCinematic();
+    if (!e) return;
+    auto& c = e.Get<CinematicComponent>();
+    ImDrawList* dl = ImGui::GetForegroundDrawList();
+    float t = c.time, fadeIn = std::min(1.0f, t / 0.8f), fadeOut = std::min(1.0f, std::max(0.0f, (c.duration - t) / 0.8f));
+    if (c.letterbox) {
+        float bar = h * 0.11f * std::min(fadeIn, fadeOut);
+        dl->AddRectFilled({0, 0}, {(float)w, bar}, IM_COL32(0, 0, 0, 255));
+        dl->AddRectFilled({0, h - bar}, {(float)w, (float)h}, IM_COL32(0, 0, 0, 255));
+    }
+    if (t < 0.6f) dl->AddRectFilled({0, 0}, {(float)w, (float)h}, IM_COL32(0, 0, 0, (int)(255 * (1.0f - t / 0.6f))));
+    if (!c.subtitle.empty() && t > 1.0f) {
+        int a = (int)(240 * std::min(1.0f, (t - 1.0f) / 0.8f) * fadeOut);
+        ImVec2 ts = hud.title->CalcTextSizeA(34.0f, FLT_MAX, 0.0f, c.subtitle.c_str());
+        dl->AddText(hud.title, 34.0f, {(w - ts.x) * 0.5f, h * 0.89f - ts.y - 10}, IM_COL32(240, 215, 160, a), c.subtitle.c_str());
+    }
+    if (c.skippable) {
+        const char* skip = "Space  Skip";
+        ImVec2 ts = hud.text->CalcTextSizeA(17.0f, FLT_MAX, 0.0f, skip);
+        dl->AddText(hud.text, 17.0f, {w - ts.x - 30, h - 34.0f}, IM_COL32(255, 255, 255, 150), skip);
+    }
+}
+
 static void DrawHud(Hud& hud, Scene& scene, int w, int h, float fps, float elapsed) {
     ImDrawList* dl = ImGui::GetForegroundDrawList();
+    if (scene.ActiveCinematic()) { DrawCinematicOverlay(hud, scene, w, h); return; }
+    if (!scene.hudPrompt.empty()) {
+        const char* txt = scene.hudPrompt.c_str();
+        ImVec2 ts = hud.text->CalcTextSizeA(22.0f, FLT_MAX, 0.0f, txt);
+        ImVec2 c(w * 0.5f, h * 0.68f);
+        dl->AddRectFilled({c.x - ts.x * 0.5f - 18, c.y - 8}, {c.x + ts.x * 0.5f + 18, c.y + ts.y + 8}, IM_COL32(0, 0, 0, 140), 6.0f);
+        dl->AddText(hud.text, 22.0f, {c.x - ts.x * 0.5f, c.y}, IM_COL32(245, 225, 175, 255), txt);
+    }
     if (!scene.hudTitle.empty()) {
         ImVec2 p(40, 70);
         dl->AddRectFilledMultiColor({0, p.y - 18}, {560, p.y + 66}, IM_COL32(0, 0, 0, 150), IM_COL32(0, 0, 0, 0), IM_COL32(0, 0, 0, 0), IM_COL32(0, 0, 0, 150));
@@ -121,13 +166,16 @@ static void DrawHud(Hud& hud, Scene& scene, int w, int h, float fps, float elaps
         DrawCompass(dl, hud, heading, {w * 0.5f, 36.0f}, std::min(700.0f, w * 0.45f));
     }
     if (hud.showFps) {
-        char buf[96];
+        char buf[256];
         std::snprintf(buf, sizeof(buf), "%.0f FPS  |  %.0f MB", fps, ProcessMemoryMB());
         dl->AddText(hud.text, 18.0f, {(float)w - 190, 14}, IM_COL32(255, 255, 255, 170), buf);
+        std::snprintf(buf, sizeof(buf), "GPU: %s", GpuName().c_str());
+        ImVec2 gs = hud.text->CalcTextSizeA(15.0f, FLT_MAX, 0.0f, buf);
+        dl->AddText(hud.text, 15.0f, {(float)w - gs.x - 14, 38}, IM_COL32(255, 255, 255, 140), buf);
     }
     if (elapsed < 12.0f) {
         int a = (int)(200 * std::min(1.0f, (12.0f - elapsed) / 2.0f));
-        const char* help = "WASD move  |  Shift run  |  Space jump  |  Mouse look  |  Esc menu  |  F11 fullscreen";
+        const char* help = "WASD move  |  Shift run  |  Space jump  |  E break  |  Esc menu  |  F9 record  |  F12 screenshot";
         ImVec2 ts = hud.text->CalcTextSizeA(18.0f, FLT_MAX, 0.0f, help);
         dl->AddText(hud.text, 18.0f, {(w - ts.x) * 0.5f, (float)h - 40}, IM_COL32(255, 255, 255, a), help);
     }
@@ -149,7 +197,12 @@ static void GraphicsMenu(Window& window, bool& fullscreen) {
     changed |= ImGui::SliderFloat("Render Scale", &gs.renderScale, 0.25f, 2.0f, "%.2fx");
     changed |= ImGui::Combo("Upscaler", &gs.upscaler, "Bilinear\0Sharpened (FSR-style)\0Nearest (retro pixels)\0");
     if (gs.upscaler == 1) changed |= ImGui::SliderFloat("Sharpness", &gs.sharpness, 0.0f, 1.0f);
-    changed |= ImGui::Checkbox("Anti-aliasing (FXAA)", &gs.fxaa);
+    changed |= ImGui::Checkbox("Temporal AA + upscaling (TAA)", &gs.taa);
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("Accumulates frames: smooth edges and rebuilds detail when Render Scale < 1.\nThe recommended way to gain FPS on integrated GPUs.");
+    if (!gs.taa) changed |= ImGui::Checkbox("Anti-aliasing (FXAA)", &gs.fxaa);
+    ImGui::SeparatorText("Effects");
+    changed |= ImGui::Checkbox("Ambient Occlusion (SSAO)", &gs.ssao);
+    changed |= ImGui::Checkbox("Depth of Field", &gs.dof);
     ImGui::SeparatorText("Lighting");
     changed |= ImGui::Checkbox("Shadows", &gs.shadows);
     int res = gs.shadowResolution <= 512 ? 0 : gs.shadowResolution <= 1024 ? 1 : gs.shadowResolution <= 2048 ? 2 : 3;
@@ -174,6 +227,8 @@ static void GraphicsMenu(Window& window, bool& fullscreen) {
 int main(int argc, char** argv) {
     std::string scenePath = "scenes/lost_sanctuary.scene.json";
     int width = 1600, height = 900, maxFrames = -1, preset = -1;
+    float fixedDt = 1.0f / 60.0f;
+    const char* recordTo = nullptr;   // offline capture: every frame is recorded at 1/dt fps
     const char* screenshot = nullptr;
     bool useCam = false, fullscreen = false, forceFull = false, noHud = false;
     float camArgs[5] = {0, 0, 0, 0, 0};
@@ -181,6 +236,8 @@ int main(int argc, char** argv) {
         if (!std::strcmp(argv[i], "--width") && i + 1 < argc) width = std::atoi(argv[++i]);
         else if (!std::strcmp(argv[i], "--height") && i + 1 < argc) height = std::atoi(argv[++i]);
         else if (!std::strcmp(argv[i], "--frames") && i + 1 < argc) maxFrames = std::atoi(argv[++i]);
+        else if (!std::strcmp(argv[i], "--dt") && i + 1 < argc) fixedDt = (float)std::atof(argv[++i]);
+        else if (!std::strcmp(argv[i], "--record") && i + 1 < argc) recordTo = argv[++i];
         else if (!std::strcmp(argv[i], "--screenshot") && i + 1 < argc) screenshot = argv[++i];
         else if (!std::strcmp(argv[i], "--preset") && i + 1 < argc) preset = std::atoi(argv[++i]);
         else if (!std::strcmp(argv[i], "--fullscreen")) forceFull = true;
@@ -232,6 +289,11 @@ int main(int argc, char** argv) {
     scene.Start();
 
     bool paused = false;
+    FrameRecorder recorder;
+    float recordAccum = 0.0f, toastTime = 0.0f;
+    bool wantScreenshot = false;
+    std::string toast;
+    if (recordTo) recorder.Start(recordTo, std::max(1, (int)std::lround(1.0f / fixedDt)));
     if (!headless) Input::SetCursorLocked(true);
     auto last = std::chrono::steady_clock::now();
     float fpsTimer = 0.0f, fps = 0.0f, elapsed = 0.0f;
@@ -240,7 +302,8 @@ int main(int argc, char** argv) {
         auto frameStart = std::chrono::steady_clock::now();
         window.PollEvents();
         Input::NewFrame();
-        float dt = headless ? 1.0f / 60.0f : std::min(std::chrono::duration<float>(frameStart - last).count(), 0.1f);
+        Input::SetEnabled(true);   // system keys always work; gameplay input is gated below
+        float dt = headless ? fixedDt : std::min(std::chrono::duration<float>(frameStart - last).count(), 0.1f);
         last = frameStart;
         elapsed += dt;
         Stats() = {};
@@ -254,9 +317,25 @@ int main(int argc, char** argv) {
         }
         if (Input::KeyPressed(Key::F11)) { fullscreen = !fullscreen; window.SetFullscreen(fullscreen); }
         if (Input::KeyPressed(Key::F3)) hud.showFps = !hud.showFps;
+        bool inCinematic = (bool)scene.ActiveCinematic();
+        if (inCinematic && !paused && (Input::KeyPressed(Key::Space) || Input::KeyPressed(Key::Enter))) {
+            if (scene.ActiveCinematic().Get<CinematicComponent>().skippable) scene.StopCinematic();
+        }
+        if (Input::KeyPressed(Key::F12)) wantScreenshot = true;
+        if (Input::KeyPressed(Key::F9)) {
+            if (recorder.Recording()) {
+                std::string video = recorder.Stop();
+                toast = "Saved " + (video.empty() ? recorder.Folder() : video);
+                toastTime = 4.0f;
+            } else {
+                recorder.Start((std::filesystem::current_path() / "recordings" / ("gameplay_" + Stamp())).string(), 30);
+                toast = "Recording... (F9 to stop)";
+                toastTime = 2.0f;
+            }
+        }
         if (!paused && !headless && !Input::CursorLocked() && Input::MousePressed(Mouse::Left)) Input::SetCursorLocked(true);
 
-        Input::SetEnabled(!paused);
+        Input::SetEnabled(!paused && !inCinematic && !scene.ActiveCinematic());
         scene.paused = paused;
         scene.Update(dt);
         int w = window.Width(), h = window.Height();
@@ -273,11 +352,32 @@ int main(int argc, char** argv) {
             scene.Render(w, h);
         }
         Renderer::EndScene();
+        // capture before the HUD is drawn: videos and screenshots are clean
+        if (recorder.Recording() && recordTo) recorder.Capture(w, h);
+        else if (recorder.Recording()) {
+            recordAccum += dt;
+            while (recordAccum >= 1.0f / 30.0f) { recorder.Capture(w, h); recordAccum -= 1.0f / 30.0f; }
+        }
+        if (wantScreenshot) {
+            wantScreenshot = false;
+            std::string path = (std::filesystem::current_path() / "screenshots" / ("shot_" + Stamp() + ".png")).string();
+            if (FrameRecorder::SaveScreenshot(path, w, h)) { toast = "Screenshot saved: " + path; toastTime = 3.0f; }
+        }
 
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
         if (!noHud) DrawHud(hud, scene, w, h, fps, elapsed);
+        else DrawCinematicOverlay(hud, scene, w, h);
+        if (recorder.Recording()) {
+            auto* dl = ImGui::GetForegroundDrawList();
+            if (std::fmod(elapsed, 1.0f) < 0.6f) dl->AddCircleFilled({30, (float)h - 30}, 8, IM_COL32(230, 40, 40, 255));
+            dl->AddText(hud.text, 17.0f, {46, (float)h - 40}, IM_COL32(255, 255, 255, 200), "REC");
+        }
+        if (toastTime > 0.0f) {
+            toastTime -= dt;
+            ImGui::GetForegroundDrawList()->AddText(hud.text, 17.0f, {20, 120}, IM_COL32(255, 255, 255, (int)(230 * std::min(1.0f, toastTime))), toast.c_str());
+        }
         if (paused) {
             ImGui::GetBackgroundDrawList()->AddRectFilled({0, 0}, {(float)w, (float)h}, IM_COL32(0, 0, 0, 120));
             ImGui::SetNextWindowPos({w * 0.5f, h * 0.5f}, ImGuiCond_Always, {0.5f, 0.5f});
@@ -312,6 +412,7 @@ int main(int argc, char** argv) {
         int limit = Renderer::Settings().fpsLimit;
         if (limit > 0 && !headless) std::this_thread::sleep_until(frameStart + std::chrono::microseconds(1000000 / limit));
     }
+    if (recorder.Recording()) recorder.Stop();
     if (!headless) SaveSettings(Renderer::Settings(), fullscreen);
     scene.Stop();
     ImGui_ImplOpenGL3_Shutdown();

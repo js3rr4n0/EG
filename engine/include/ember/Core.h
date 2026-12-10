@@ -53,4 +53,8 @@ struct FrameStats {
 
 FrameStats& Stats();
 
+// Name of the GPU actually used for rendering (e.g. "NVIDIA GeForce RTX 3060/PCIe/SSE2").
+const std::string& GpuName();
+void SetGpuName(const std::string& name);
+
 } // namespace ember

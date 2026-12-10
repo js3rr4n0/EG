@@ -8,6 +8,7 @@
 #include "ember/Noise.h"
 #include "ember/Procedural.h"
 #include "ember/Terrain.h"
+#include "ember/Recorder.h"
 #include "ember/Renderer.h"
 #include "ember/Components.h"
 #include "ember/Scene.h"
@@ -16,5 +17,5 @@
 #include "ember/Serializer.h"
 
 namespace ember {
-constexpr const char* kVersion = "2.0.0";
+constexpr const char* kVersion = "2.1.0";
 }
