@@ -1,0 +1,2072 @@
+{
+  "engine": "Ember",
+  "version": 1,
+  "name": "Demo 3D - Coin Hunt",
+  "gravity": [
+    0,
+    -22,
+    0
+  ],
+  "environment": {
+    "sunDirection": [
+      -0.45,
+      -1.0,
+      -0.35
+    ],
+    "sunIntensity": 1.0,
+    "shadows": true,
+    "shadowDistance": 25,
+    "fogDensity": 0.018,
+    "drawSky": true,
+    "ambient": [
+      0.32,
+      0.34,
+      0.4
+    ]
+  },
+  "entities": [
+    {
+      "id": "1001",
+      "name": "Main Camera",
+      "transform": {
+        "position": [
+          0,
+          7,
+          11
+        ],
+        "rotation": [
+          -30,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "camera": {
+        "primary": true,
+        "fov": 60
+      },
+      "script": {
+        "class": "CameraFollow"
+      }
+    },
+    {
+      "id": "1002",
+      "name": "Ground",
+      "transform": {
+        "position": [
+          0,
+          -0.5,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          40,
+          1,
+          40
+        ]
+      },
+      "meshRenderer": {
+        "mesh": "Cube",
+        "color": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "texture": "textures/grass.png",
+        "tiling": [
+          12,
+          12
+        ],
+        "specular": 0.05
+      },
+      "rigidBody": {
+        "type": 0
+      },
+      "boxCollider": {
+        "halfExtents": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": false
+      }
+    },
+    {
+      "id": "1003",
+      "name": "Player",
+      "transform": {
+        "position": [
+          0,
+          1.5,
+          4
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          0.8,
+          1.6,
+          0.8
+        ]
+      },
+      "tag": "Player",
+      "meshRenderer": {
+        "mesh": "Cube",
+        "color": [
+          1.0,
+          0.45,
+          0.15,
+          1
+        ],
+        "texture": "",
+        "tiling": [
+          1,
+          1
+        ],
+        "specular": 0.6,
+        "shininess": 48
+      },
+      "rigidBody": {
+        "type": 1,
+        "mass": 1,
+        "friction": 0.2
+      },
+      "boxCollider": {
+        "halfExtents": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": false
+      },
+      "script": {
+        "class": "PlayerController3D"
+      }
+    },
+    {
+      "id": "1004",
+      "name": "Platform 1",
+      "transform": {
+        "position": [
+          -4,
+          0.5,
+          -2
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          3,
+          0.6,
+          3
+        ]
+      },
+      "meshRenderer": {
+        "mesh": "Cube",
+        "color": [
+          0.75,
+          0.8,
+          1.0,
+          1
+        ],
+        "texture": "textures/grid.png",
+        "tiling": [
+          1.5,
+          1.5
+        ]
+      },
+      "rigidBody": {
+        "type": 0
+      },
+      "boxCollider": {
+        "halfExtents": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": false
+      }
+    },
+    {
+      "id": "1005",
+      "name": "Platform 2",
+      "transform": {
+        "position": [
+          -7,
+          1.5,
+          -5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          3,
+          0.6,
+          3
+        ]
+      },
+      "meshRenderer": {
+        "mesh": "Cube",
+        "color": [
+          0.75,
+          0.8,
+          1.0,
+          1
+        ],
+        "texture": "textures/grid.png",
+        "tiling": [
+          1.5,
+          1.5
+        ]
+      },
+      "rigidBody": {
+        "type": 0
+      },
+      "boxCollider": {
+        "halfExtents": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": false
+      }
+    },
+    {
+      "id": "1006",
+      "name": "Platform 3",
+      "transform": {
+        "position": [
+          -4,
+          2.5,
+          -8
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          3,
+          0.6,
+          3
+        ]
+      },
+      "meshRenderer": {
+        "mesh": "Cube",
+        "color": [
+          0.75,
+          0.8,
+          1.0,
+          1
+        ],
+        "texture": "textures/grid.png",
+        "tiling": [
+          1.5,
+          1.5
+        ]
+      },
+      "rigidBody": {
+        "type": 0
+      },
+      "boxCollider": {
+        "halfExtents": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": false
+      }
+    },
+    {
+      "id": "1007",
+      "name": "Platform 4",
+      "transform": {
+        "position": [
+          0,
+          3.5,
+          -10
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          3,
+          0.6,
+          3
+        ]
+      },
+      "meshRenderer": {
+        "mesh": "Cube",
+        "color": [
+          0.75,
+          0.8,
+          1.0,
+          1
+        ],
+        "texture": "textures/grid.png",
+        "tiling": [
+          1.5,
+          1.5
+        ]
+      },
+      "rigidBody": {
+        "type": 0
+      },
+      "boxCollider": {
+        "halfExtents": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": false
+      }
+    },
+    {
+      "id": "1008",
+      "name": "Platform 5",
+      "transform": {
+        "position": [
+          4,
+          4.5,
+          -8
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          3,
+          0.6,
+          3
+        ]
+      },
+      "meshRenderer": {
+        "mesh": "Cube",
+        "color": [
+          0.75,
+          0.8,
+          1.0,
+          1
+        ],
+        "texture": "textures/grid.png",
+        "tiling": [
+          1.5,
+          1.5
+        ]
+      },
+      "rigidBody": {
+        "type": 0
+      },
+      "boxCollider": {
+        "halfExtents": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": false
+      }
+    },
+    {
+      "id": "1009",
+      "name": "Moving Platform",
+      "transform": {
+        "position": [
+          8,
+          4.5,
+          -4
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          3,
+          0.6,
+          3
+        ]
+      },
+      "meshRenderer": {
+        "mesh": "Cube",
+        "color": [
+          0.55,
+          1.0,
+          0.65,
+          1
+        ],
+        "texture": "textures/grid.png",
+        "tiling": [
+          1.5,
+          1.5
+        ]
+      },
+      "rigidBody": {
+        "type": 2,
+        "gravityScale": 0
+      },
+      "boxCollider": {
+        "halfExtents": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": false
+      },
+      "script": {
+        "class": "MovingPlatform"
+      }
+    },
+    {
+      "id": "1010",
+      "name": "Wall",
+      "transform": {
+        "position": [
+          8,
+          1.5,
+          4
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          0.8,
+          3,
+          8
+        ]
+      },
+      "meshRenderer": {
+        "mesh": "Cube",
+        "color": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "texture": "textures/brick.png",
+        "tiling": [
+          4,
+          1.5
+        ]
+      },
+      "rigidBody": {
+        "type": 0
+      },
+      "boxCollider": {
+        "halfExtents": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": false
+      }
+    },
+    {
+      "id": "1011",
+      "name": "Crate 1",
+      "transform": {
+        "position": [
+          3.0,
+          0.5,
+          2.0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "meshRenderer": {
+        "mesh": "Cube",
+        "color": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "texture": "textures/crate.png",
+        "tiling": [
+          1,
+          1
+        ],
+        "specular": 0.1
+      },
+      "rigidBody": {
+        "type": 1,
+        "mass": 2,
+        "friction": 0.8
+      },
+      "boxCollider": {
+        "halfExtents": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": false
+      }
+    },
+    {
+      "id": "1012",
+      "name": "Crate 2",
+      "transform": {
+        "position": [
+          4.1,
+          0.5,
+          2.0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "meshRenderer": {
+        "mesh": "Cube",
+        "color": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "texture": "textures/crate.png",
+        "tiling": [
+          1,
+          1
+        ],
+        "specular": 0.1
+      },
+      "rigidBody": {
+        "type": 1,
+        "mass": 2,
+        "friction": 0.8
+      },
+      "boxCollider": {
+        "halfExtents": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": false
+      }
+    },
+    {
+      "id": "1013",
+      "name": "Crate 3",
+      "transform": {
+        "position": [
+          5.2,
+          0.5,
+          2.0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "meshRenderer": {
+        "mesh": "Cube",
+        "color": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "texture": "textures/crate.png",
+        "tiling": [
+          1,
+          1
+        ],
+        "specular": 0.1
+      },
+      "rigidBody": {
+        "type": 1,
+        "mass": 2,
+        "friction": 0.8
+      },
+      "boxCollider": {
+        "halfExtents": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": false
+      }
+    },
+    {
+      "id": "1014",
+      "name": "Crate 4",
+      "transform": {
+        "position": [
+          3.0,
+          0.5,
+          0.8999999999999999
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "meshRenderer": {
+        "mesh": "Cube",
+        "color": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "texture": "textures/crate.png",
+        "tiling": [
+          1,
+          1
+        ],
+        "specular": 0.1
+      },
+      "rigidBody": {
+        "type": 1,
+        "mass": 2,
+        "friction": 0.8
+      },
+      "boxCollider": {
+        "halfExtents": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": false
+      }
+    },
+    {
+      "id": "1015",
+      "name": "Crate 5",
+      "transform": {
+        "position": [
+          4.1,
+          0.5,
+          0.8999999999999999
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "meshRenderer": {
+        "mesh": "Cube",
+        "color": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "texture": "textures/crate.png",
+        "tiling": [
+          1,
+          1
+        ],
+        "specular": 0.1
+      },
+      "rigidBody": {
+        "type": 1,
+        "mass": 2,
+        "friction": 0.8
+      },
+      "boxCollider": {
+        "halfExtents": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": false
+      }
+    },
+    {
+      "id": "1016",
+      "name": "Tree Trunk 1",
+      "transform": {
+        "position": [
+          15.0,
+          1.25,
+          0.0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          0.5,
+          2.5,
+          0.5
+        ]
+      },
+      "meshRenderer": {
+        "mesh": "Cylinder",
+        "color": [
+          0.45,
+          0.3,
+          0.18,
+          1
+        ],
+        "texture": "",
+        "tiling": [
+          1,
+          1
+        ]
+      },
+      "rigidBody": {
+        "type": 0
+      },
+      "boxCollider": {
+        "halfExtents": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": false
+      }
+    },
+    {
+      "id": "1017",
+      "name": "Tree Leaves 1",
+      "transform": {
+        "position": [
+          15.0,
+          3.3,
+          0.0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          2.4,
+          2.4,
+          2.4
+        ]
+      },
+      "meshRenderer": {
+        "mesh": "Sphere",
+        "color": [
+          0.2,
+          0.5856946940637837,
+          0.25,
+          1
+        ],
+        "texture": "",
+        "tiling": [
+          1,
+          1
+        ],
+        "specular": 0.05
+      }
+    },
+    {
+      "id": "1018",
+      "name": "Tree Trunk 2",
+      "transform": {
+        "position": [
+          10.606847399883907,
+          1.25,
+          10.606356030021622
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          0.5,
+          2.5,
+          0.5
+        ]
+      },
+      "meshRenderer": {
+        "mesh": "Cylinder",
+        "color": [
+          0.45,
+          0.3,
+          0.18,
+          1
+        ],
+        "texture": "",
+        "tiling": [
+          1,
+          1
+        ]
+      },
+      "rigidBody": {
+        "type": 0
+      },
+      "boxCollider": {
+        "halfExtents": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": false
+      }
+    },
+    {
+      "id": "1019",
+      "name": "Tree Leaves 2",
+      "transform": {
+        "position": [
+          10.606847399883907,
+          3.3,
+          10.606356030021622
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          2.4,
+          2.4,
+          2.4
+        ]
+      },
+      "meshRenderer": {
+        "mesh": "Sphere",
+        "color": [
+          0.2,
+          0.6316343837943929,
+          0.25,
+          1
+        ],
+        "texture": "",
+        "tiling": [
+          1,
+          1
+        ],
+        "specular": 0.05
+      }
+    },
+    {
+      "id": "1020",
+      "name": "Tree Trunk 3",
+      "transform": {
+        "position": [
+          0.0006949019231993664,
+          1.25,
+          14.999999983903711
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          0.5,
+          2.5,
+          0.5
+        ]
+      },
+      "meshRenderer": {
+        "mesh": "Cylinder",
+        "color": [
+          0.45,
+          0.3,
+          0.18,
+          1
+        ],
+        "texture": "",
+        "tiling": [
+          1,
+          1
+        ]
+      },
+      "rigidBody": {
+        "type": 0
+      },
+      "boxCollider": {
+        "halfExtents": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": false
+      }
+    },
+    {
+      "id": "1021",
+      "name": "Tree Leaves 3",
+      "transform": {
+        "position": [
+          0.0006949019231993664,
+          3.3,
+          14.999999983903711
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          2.4,
+          2.4,
+          2.4
+        ]
+      },
+      "meshRenderer": {
+        "mesh": "Sphere",
+        "color": [
+          0.2,
+          0.605493274982212,
+          0.25,
+          1
+        ],
+        "texture": "",
+        "tiling": [
+          1,
+          1
+        ],
+        "specular": 0.05
+      }
+    },
+    {
+      "id": "1022",
+      "name": "Tree Trunk 4",
+      "transform": {
+        "position": [
+          -10.60586463739627,
+          1.25,
+          10.607338746982077
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          0.5,
+          2.5,
+          0.5
+        ]
+      },
+      "meshRenderer": {
+        "mesh": "Cylinder",
+        "color": [
+          0.45,
+          0.3,
+          0.18,
+          1
+        ],
+        "texture": "",
+        "tiling": [
+          1,
+          1
+        ]
+      },
+      "rigidBody": {
+        "type": 0
+      },
+      "boxCollider": {
+        "halfExtents": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": false
+      }
+    },
+    {
+      "id": "1023",
+      "name": "Tree Leaves 4",
+      "transform": {
+        "position": [
+          -10.60586463739627,
+          3.3,
+          10.607338746982077
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          2.4,
+          2.4,
+          2.4
+        ]
+      },
+      "meshRenderer": {
+        "mesh": "Sphere",
+        "color": [
+          0.2,
+          0.6405880057894292,
+          0.25,
+          1
+        ],
+        "texture": "",
+        "tiling": [
+          1,
+          1
+        ],
+        "specular": 0.05
+      }
+    },
+    {
+      "id": "1024",
+      "name": "Tree Trunk 5",
+      "transform": {
+        "position": [
+          -14.999999935614843,
+          1.25,
+          0.001389803844907354
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          0.5,
+          2.5,
+          0.5
+        ]
+      },
+      "meshRenderer": {
+        "mesh": "Cylinder",
+        "color": [
+          0.45,
+          0.3,
+          0.18,
+          1
+        ],
+        "texture": "",
+        "tiling": [
+          1,
+          1
+        ]
+      },
+      "rigidBody": {
+        "type": 0
+      },
+      "boxCollider": {
+        "halfExtents": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": false
+      }
+    },
+    {
+      "id": "1025",
+      "name": "Tree Leaves 5",
+      "transform": {
+        "position": [
+          -14.999999935614843,
+          3.3,
+          0.001389803844907354
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          2.4,
+          2.4,
+          2.4
+        ]
+      },
+      "meshRenderer": {
+        "mesh": "Sphere",
+        "color": [
+          0.2,
+          0.6438580456162082,
+          0.25,
+          1
+        ],
+        "texture": "",
+        "tiling": [
+          1,
+          1
+        ],
+        "specular": 0.05
+      }
+    },
+    {
+      "id": "1026",
+      "name": "Tree Trunk 6",
+      "transform": {
+        "position": [
+          -10.607830071315067,
+          1.25,
+          -10.605373222008916
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          0.5,
+          2.5,
+          0.5
+        ]
+      },
+      "meshRenderer": {
+        "mesh": "Cylinder",
+        "color": [
+          0.45,
+          0.3,
+          0.18,
+          1
+        ],
+        "texture": "",
+        "tiling": [
+          1,
+          1
+        ]
+      },
+      "rigidBody": {
+        "type": 0
+      },
+      "boxCollider": {
+        "halfExtents": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": false
+      }
+    },
+    {
+      "id": "1027",
+      "name": "Tree Leaves 6",
+      "transform": {
+        "position": [
+          -10.607830071315067,
+          3.3,
+          -10.605373222008916
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          2.4,
+          2.4,
+          2.4
+        ]
+      },
+      "meshRenderer": {
+        "mesh": "Sphere",
+        "color": [
+          0.2,
+          0.559829328885972,
+          0.25,
+          1
+        ],
+        "texture": "",
+        "tiling": [
+          1,
+          1
+        ],
+        "specular": 0.05
+      }
+    },
+    {
+      "id": "1028",
+      "name": "Tree Trunk 7",
+      "transform": {
+        "position": [
+          -0.0020847057636359137,
+          1.25,
+          -14.999999855133394
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          0.5,
+          2.5,
+          0.5
+        ]
+      },
+      "meshRenderer": {
+        "mesh": "Cylinder",
+        "color": [
+          0.45,
+          0.3,
+          0.18,
+          1
+        ],
+        "texture": "",
+        "tiling": [
+          1,
+          1
+        ]
+      },
+      "rigidBody": {
+        "type": 0
+      },
+      "boxCollider": {
+        "halfExtents": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": false
+      }
+    },
+    {
+      "id": "1029",
+      "name": "Tree Leaves 7",
+      "transform": {
+        "position": [
+          -0.0020847057636359137,
+          3.3,
+          -14.999999855133394
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          2.4,
+          2.4,
+          2.4
+        ]
+      },
+      "meshRenderer": {
+        "mesh": "Sphere",
+        "color": [
+          0.2,
+          0.5519751987332312,
+          0.25,
+          1
+        ],
+        "texture": "",
+        "tiling": [
+          1,
+          1
+        ],
+        "specular": 0.05
+      }
+    },
+    {
+      "id": "1030",
+      "name": "Tree Trunk 8",
+      "transform": {
+        "position": [
+          10.6048817838606,
+          1.25,
+          -10.60832137288184
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          0.5,
+          2.5,
+          0.5
+        ]
+      },
+      "meshRenderer": {
+        "mesh": "Cylinder",
+        "color": [
+          0.45,
+          0.3,
+          0.18,
+          1
+        ],
+        "texture": "",
+        "tiling": [
+          1,
+          1
+        ]
+      },
+      "rigidBody": {
+        "type": 0
+      },
+      "boxCollider": {
+        "halfExtents": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": false
+      }
+    },
+    {
+      "id": "1031",
+      "name": "Tree Leaves 8",
+      "transform": {
+        "position": [
+          10.6048817838606,
+          3.3,
+          -10.60832137288184
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          2.4,
+          2.4,
+          2.4
+        ]
+      },
+      "meshRenderer": {
+        "mesh": "Sphere",
+        "color": [
+          0.2,
+          0.675620362314469,
+          0.25,
+          1
+        ],
+        "texture": "",
+        "tiling": [
+          1,
+          1
+        ],
+        "specular": 0.05
+      }
+    },
+    {
+      "id": "1032",
+      "name": "Coin 1",
+      "transform": {
+        "position": [
+          -4,
+          1.7,
+          -2
+        ],
+        "rotation": [
+          90,
+          0,
+          0
+        ],
+        "scale": [
+          0.7,
+          0.12,
+          0.7
+        ]
+      },
+      "tag": "Coin",
+      "meshRenderer": {
+        "mesh": "Cylinder",
+        "color": [
+          1.0,
+          0.8,
+          0.15,
+          1
+        ],
+        "texture": "",
+        "tiling": [
+          1,
+          1
+        ],
+        "specular": 1.0,
+        "shininess": 64,
+        "emissive": [
+          0.25,
+          0.18,
+          0.0
+        ],
+        "castShadows": true
+      },
+      "sphereCollider": {
+        "radius": 0.9,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": true
+      },
+      "script": {
+        "class": "Coin"
+      }
+    },
+    {
+      "id": "1033",
+      "name": "Coin 2",
+      "transform": {
+        "position": [
+          -7,
+          2.7,
+          -5
+        ],
+        "rotation": [
+          90,
+          0,
+          0
+        ],
+        "scale": [
+          0.7,
+          0.12,
+          0.7
+        ]
+      },
+      "tag": "Coin",
+      "meshRenderer": {
+        "mesh": "Cylinder",
+        "color": [
+          1.0,
+          0.8,
+          0.15,
+          1
+        ],
+        "texture": "",
+        "tiling": [
+          1,
+          1
+        ],
+        "specular": 1.0,
+        "shininess": 64,
+        "emissive": [
+          0.25,
+          0.18,
+          0.0
+        ],
+        "castShadows": true
+      },
+      "sphereCollider": {
+        "radius": 0.9,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": true
+      },
+      "script": {
+        "class": "Coin"
+      }
+    },
+    {
+      "id": "1034",
+      "name": "Coin 3",
+      "transform": {
+        "position": [
+          -4,
+          3.7,
+          -8
+        ],
+        "rotation": [
+          90,
+          0,
+          0
+        ],
+        "scale": [
+          0.7,
+          0.12,
+          0.7
+        ]
+      },
+      "tag": "Coin",
+      "meshRenderer": {
+        "mesh": "Cylinder",
+        "color": [
+          1.0,
+          0.8,
+          0.15,
+          1
+        ],
+        "texture": "",
+        "tiling": [
+          1,
+          1
+        ],
+        "specular": 1.0,
+        "shininess": 64,
+        "emissive": [
+          0.25,
+          0.18,
+          0.0
+        ],
+        "castShadows": true
+      },
+      "sphereCollider": {
+        "radius": 0.9,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": true
+      },
+      "script": {
+        "class": "Coin"
+      }
+    },
+    {
+      "id": "1035",
+      "name": "Coin 4",
+      "transform": {
+        "position": [
+          0,
+          4.7,
+          -10
+        ],
+        "rotation": [
+          90,
+          0,
+          0
+        ],
+        "scale": [
+          0.7,
+          0.12,
+          0.7
+        ]
+      },
+      "tag": "Coin",
+      "meshRenderer": {
+        "mesh": "Cylinder",
+        "color": [
+          1.0,
+          0.8,
+          0.15,
+          1
+        ],
+        "texture": "",
+        "tiling": [
+          1,
+          1
+        ],
+        "specular": 1.0,
+        "shininess": 64,
+        "emissive": [
+          0.25,
+          0.18,
+          0.0
+        ],
+        "castShadows": true
+      },
+      "sphereCollider": {
+        "radius": 0.9,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": true
+      },
+      "script": {
+        "class": "Coin"
+      }
+    },
+    {
+      "id": "1036",
+      "name": "Coin 5",
+      "transform": {
+        "position": [
+          4,
+          5.7,
+          -8
+        ],
+        "rotation": [
+          90,
+          0,
+          0
+        ],
+        "scale": [
+          0.7,
+          0.12,
+          0.7
+        ]
+      },
+      "tag": "Coin",
+      "meshRenderer": {
+        "mesh": "Cylinder",
+        "color": [
+          1.0,
+          0.8,
+          0.15,
+          1
+        ],
+        "texture": "",
+        "tiling": [
+          1,
+          1
+        ],
+        "specular": 1.0,
+        "shininess": 64,
+        "emissive": [
+          0.25,
+          0.18,
+          0.0
+        ],
+        "castShadows": true
+      },
+      "sphereCollider": {
+        "radius": 0.9,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": true
+      },
+      "script": {
+        "class": "Coin"
+      }
+    },
+    {
+      "id": "1037",
+      "name": "Coin 6",
+      "transform": {
+        "position": [
+          -2,
+          0.9,
+          6
+        ],
+        "rotation": [
+          90,
+          0,
+          0
+        ],
+        "scale": [
+          0.7,
+          0.12,
+          0.7
+        ]
+      },
+      "tag": "Coin",
+      "meshRenderer": {
+        "mesh": "Cylinder",
+        "color": [
+          1.0,
+          0.8,
+          0.15,
+          1
+        ],
+        "texture": "",
+        "tiling": [
+          1,
+          1
+        ],
+        "specular": 1.0,
+        "shininess": 64,
+        "emissive": [
+          0.25,
+          0.18,
+          0.0
+        ],
+        "castShadows": true
+      },
+      "sphereCollider": {
+        "radius": 0.9,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": true
+      },
+      "script": {
+        "class": "Coin"
+      }
+    },
+    {
+      "id": "1038",
+      "name": "Coin 7",
+      "transform": {
+        "position": [
+          2,
+          0.9,
+          7
+        ],
+        "rotation": [
+          90,
+          0,
+          0
+        ],
+        "scale": [
+          0.7,
+          0.12,
+          0.7
+        ]
+      },
+      "tag": "Coin",
+      "meshRenderer": {
+        "mesh": "Cylinder",
+        "color": [
+          1.0,
+          0.8,
+          0.15,
+          1
+        ],
+        "texture": "",
+        "tiling": [
+          1,
+          1
+        ],
+        "specular": 1.0,
+        "shininess": 64,
+        "emissive": [
+          0.25,
+          0.18,
+          0.0
+        ],
+        "castShadows": true
+      },
+      "sphereCollider": {
+        "radius": 0.9,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": true
+      },
+      "script": {
+        "class": "Coin"
+      }
+    },
+    {
+      "id": "1039",
+      "name": "Coin 8",
+      "transform": {
+        "position": [
+          6,
+          0.9,
+          0
+        ],
+        "rotation": [
+          90,
+          0,
+          0
+        ],
+        "scale": [
+          0.7,
+          0.12,
+          0.7
+        ]
+      },
+      "tag": "Coin",
+      "meshRenderer": {
+        "mesh": "Cylinder",
+        "color": [
+          1.0,
+          0.8,
+          0.15,
+          1
+        ],
+        "texture": "",
+        "tiling": [
+          1,
+          1
+        ],
+        "specular": 1.0,
+        "shininess": 64,
+        "emissive": [
+          0.25,
+          0.18,
+          0.0
+        ],
+        "castShadows": true
+      },
+      "sphereCollider": {
+        "radius": 0.9,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": true
+      },
+      "script": {
+        "class": "Coin"
+      }
+    },
+    {
+      "id": "1040",
+      "name": "Coin 9",
+      "transform": {
+        "position": [
+          8,
+          5.7,
+          -4
+        ],
+        "rotation": [
+          90,
+          0,
+          0
+        ],
+        "scale": [
+          0.7,
+          0.12,
+          0.7
+        ]
+      },
+      "tag": "Coin",
+      "meshRenderer": {
+        "mesh": "Cylinder",
+        "color": [
+          1.0,
+          0.8,
+          0.15,
+          1
+        ],
+        "texture": "",
+        "tiling": [
+          1,
+          1
+        ],
+        "specular": 1.0,
+        "shininess": 64,
+        "emissive": [
+          0.25,
+          0.18,
+          0.0
+        ],
+        "castShadows": true
+      },
+      "sphereCollider": {
+        "radius": 0.9,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": true
+      },
+      "script": {
+        "class": "Coin"
+      }
+    },
+    {
+      "id": "1041",
+      "name": "Lamp",
+      "transform": {
+        "position": [
+          0,
+          6.5,
+          -10
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          0.3,
+          0.3,
+          0.3
+        ]
+      },
+      "meshRenderer": {
+        "mesh": "Sphere",
+        "color": [
+          1,
+          0.85,
+          0.5,
+          1
+        ],
+        "texture": "",
+        "tiling": [
+          1,
+          1
+        ],
+        "unlit": true,
+        "castShadows": false
+      },
+      "pointLight": {
+        "color": [
+          1,
+          0.75,
+          0.4
+        ],
+        "intensity": 2.0,
+        "range": 9
+      }
+    },
+    {
+      "id": "1042",
+      "name": "Music",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "audioSource": {
+        "clip": "",
+        "volume": 0.5,
+        "loop": true,
+        "playOnStart": false
+      }
+    }
+  ]
+}

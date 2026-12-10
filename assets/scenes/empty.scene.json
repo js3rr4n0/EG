@@ -1,0 +1,117 @@
+{
+  "engine": "Ember",
+  "version": 1,
+  "name": "Empty",
+  "entities": [
+    {
+      "id": "1071",
+      "name": "Main Camera",
+      "transform": {
+        "position": [
+          0,
+          4,
+          10
+        ],
+        "rotation": [
+          -15,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "camera": {
+        "primary": true
+      }
+    },
+    {
+      "id": "1072",
+      "name": "Ground",
+      "transform": {
+        "position": [
+          0,
+          -0.5,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          20,
+          1,
+          20
+        ]
+      },
+      "meshRenderer": {
+        "mesh": "Cube",
+        "color": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "texture": "textures/grid.png",
+        "tiling": [
+          5,
+          5
+        ]
+      },
+      "rigidBody": {
+        "type": 0
+      },
+      "boxCollider": {
+        "halfExtents": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": false
+      }
+    },
+    {
+      "id": "1073",
+      "name": "Cube",
+      "transform": {
+        "position": [
+          0,
+          0.5,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "meshRenderer": {
+        "mesh": "Cube",
+        "color": [
+          0.9,
+          0.9,
+          0.95,
+          1
+        ],
+        "texture": "",
+        "tiling": [
+          1,
+          1
+        ]
+      }
+    }
+  ]
+}

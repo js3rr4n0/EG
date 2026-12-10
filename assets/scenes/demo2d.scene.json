@@ -1,0 +1,1154 @@
+{
+  "engine": "Ember",
+  "version": 1,
+  "name": "Demo 2D - Pixel Platformer",
+  "gravity": [
+    0,
+    -38,
+    0
+  ],
+  "environment": {
+    "drawSky": true,
+    "skyHorizon": [
+      0.53,
+      0.78,
+      0.98
+    ],
+    "shadows": false
+  },
+  "entities": [
+    {
+      "id": "1043",
+      "name": "Main Camera",
+      "transform": {
+        "position": [
+          0,
+          3,
+          10
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "camera": {
+        "primary": true,
+        "orthographic": true,
+        "orthoSize": 14
+      },
+      "script": {
+        "class": "CameraFollow2D"
+      }
+    },
+    {
+      "id": "1044",
+      "name": "Cloud 1",
+      "transform": {
+        "position": [
+          -14,
+          7.778062042984023,
+          -5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          6,
+          2,
+          1
+        ]
+      },
+      "spriteRenderer": {
+        "texture": "textures/cloud.png",
+        "order": -10,
+        "color": [
+          1,
+          1,
+          1,
+          0.9
+        ]
+      }
+    },
+    {
+      "id": "1045",
+      "name": "Cloud 2",
+      "transform": {
+        "position": [
+          -5,
+          7.702992883140089,
+          -5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          6,
+          2,
+          1
+        ]
+      },
+      "spriteRenderer": {
+        "texture": "textures/cloud.png",
+        "order": -10,
+        "color": [
+          1,
+          1,
+          1,
+          0.9
+        ]
+      }
+    },
+    {
+      "id": "1046",
+      "name": "Cloud 3",
+      "transform": {
+        "position": [
+          4,
+          9.986934506531387,
+          -5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          6,
+          2,
+          1
+        ]
+      },
+      "spriteRenderer": {
+        "texture": "textures/cloud.png",
+        "order": -10,
+        "color": [
+          1,
+          1,
+          1,
+          0.9
+        ]
+      }
+    },
+    {
+      "id": "1047",
+      "name": "Cloud 4",
+      "transform": {
+        "position": [
+          13,
+          8.410790522567344,
+          -5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          6,
+          2,
+          1
+        ]
+      },
+      "spriteRenderer": {
+        "texture": "textures/cloud.png",
+        "order": -10,
+        "color": [
+          1,
+          1,
+          1,
+          0.9
+        ]
+      }
+    },
+    {
+      "id": "1048",
+      "name": "Cloud 5",
+      "transform": {
+        "position": [
+          22,
+          9.509384353823165,
+          -5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          6,
+          2,
+          1
+        ]
+      },
+      "spriteRenderer": {
+        "texture": "textures/cloud.png",
+        "order": -10,
+        "color": [
+          1,
+          1,
+          1,
+          0.9
+        ]
+      }
+    },
+    {
+      "id": "1049",
+      "name": "Cloud 6",
+      "transform": {
+        "position": [
+          31,
+          8.429059626098004,
+          -5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          6,
+          2,
+          1
+        ]
+      },
+      "spriteRenderer": {
+        "texture": "textures/cloud.png",
+        "order": -10,
+        "color": [
+          1,
+          1,
+          1,
+          0.9
+        ]
+      }
+    },
+    {
+      "id": "1050",
+      "name": "Hills",
+      "transform": {
+        "position": [
+          10,
+          -3,
+          -6
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          120,
+          14,
+          1
+        ]
+      },
+      "spriteRenderer": {
+        "texture": "",
+        "order": -20,
+        "color": [
+          0.55,
+          0.78,
+          0.5,
+          1
+        ]
+      }
+    },
+    {
+      "id": "1051",
+      "name": "Ground A",
+      "transform": {
+        "position": [
+          -4,
+          -0.5,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          24,
+          1,
+          1
+        ]
+      },
+      "spriteRenderer": {
+        "texture": "textures/tile.png",
+        "order": 0,
+        "uvRect": [
+          0,
+          0,
+          24,
+          1
+        ]
+      },
+      "rigidBody": {
+        "type": 0
+      },
+      "boxCollider": {
+        "halfExtents": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": false
+      }
+    },
+    {
+      "id": "1052",
+      "name": "Ground B",
+      "transform": {
+        "position": [
+          22,
+          -0.5,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          18,
+          1,
+          1
+        ]
+      },
+      "spriteRenderer": {
+        "texture": "textures/tile.png",
+        "order": 0,
+        "uvRect": [
+          0,
+          0,
+          18,
+          1
+        ]
+      },
+      "rigidBody": {
+        "type": 0
+      },
+      "boxCollider": {
+        "halfExtents": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": false
+      }
+    },
+    {
+      "id": "1053",
+      "name": "Ledge 1",
+      "transform": {
+        "position": [
+          4,
+          2.5,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          4,
+          1,
+          1
+        ]
+      },
+      "spriteRenderer": {
+        "texture": "textures/tile.png",
+        "order": 0,
+        "uvRect": [
+          0,
+          0,
+          4,
+          1
+        ]
+      },
+      "rigidBody": {
+        "type": 0
+      },
+      "boxCollider": {
+        "halfExtents": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": false
+      }
+    },
+    {
+      "id": "1054",
+      "name": "Ledge 2",
+      "transform": {
+        "position": [
+          10,
+          5,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          4,
+          1,
+          1
+        ]
+      },
+      "spriteRenderer": {
+        "texture": "textures/tile.png",
+        "order": 0,
+        "uvRect": [
+          0,
+          0,
+          4,
+          1
+        ]
+      },
+      "rigidBody": {
+        "type": 0
+      },
+      "boxCollider": {
+        "halfExtents": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": false
+      }
+    },
+    {
+      "id": "1055",
+      "name": "Ledge 3",
+      "transform": {
+        "position": [
+          17,
+          3,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          3,
+          1,
+          1
+        ]
+      },
+      "spriteRenderer": {
+        "texture": "textures/tile.png",
+        "order": 0,
+        "uvRect": [
+          0,
+          0,
+          3,
+          1
+        ]
+      },
+      "rigidBody": {
+        "type": 0
+      },
+      "boxCollider": {
+        "halfExtents": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": false
+      }
+    },
+    {
+      "id": "1056",
+      "name": "Ledge 4",
+      "transform": {
+        "position": [
+          28,
+          4,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          5,
+          1,
+          1
+        ]
+      },
+      "spriteRenderer": {
+        "texture": "textures/tile.png",
+        "order": 0,
+        "uvRect": [
+          0,
+          0,
+          5,
+          1
+        ]
+      },
+      "rigidBody": {
+        "type": 0
+      },
+      "boxCollider": {
+        "halfExtents": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": false
+      }
+    },
+    {
+      "id": "1057",
+      "name": "Player",
+      "transform": {
+        "position": [
+          -6,
+          2,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1.4,
+          1.4,
+          1
+        ]
+      },
+      "tag": "Player",
+      "spriteRenderer": {
+        "texture": "textures/player.png",
+        "order": 5
+      },
+      "rigidBody": {
+        "type": 1,
+        "lockZ": true,
+        "friction": 0.0
+      },
+      "boxCollider": {
+        "halfExtents": [
+          0.35,
+          0.5,
+          0.5
+        ],
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": false
+      },
+      "script": {
+        "class": "PlayerController2D"
+      }
+    },
+    {
+      "id": "1058",
+      "name": "Coin 1",
+      "transform": {
+        "position": [
+          -2,
+          1.2,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "tag": "Coin",
+      "spriteRenderer": {
+        "texture": "textures/coin.png",
+        "order": 3
+      },
+      "boxCollider": {
+        "halfExtents": [
+          0.4,
+          0.4,
+          0.5
+        ],
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": true
+      },
+      "script": {
+        "class": "Coin"
+      }
+    },
+    {
+      "id": "1059",
+      "name": "Coin 2",
+      "transform": {
+        "position": [
+          0,
+          1.2,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "tag": "Coin",
+      "spriteRenderer": {
+        "texture": "textures/coin.png",
+        "order": 3
+      },
+      "boxCollider": {
+        "halfExtents": [
+          0.4,
+          0.4,
+          0.5
+        ],
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": true
+      },
+      "script": {
+        "class": "Coin"
+      }
+    },
+    {
+      "id": "1060",
+      "name": "Coin 3",
+      "transform": {
+        "position": [
+          4,
+          4,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "tag": "Coin",
+      "spriteRenderer": {
+        "texture": "textures/coin.png",
+        "order": 3
+      },
+      "boxCollider": {
+        "halfExtents": [
+          0.4,
+          0.4,
+          0.5
+        ],
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": true
+      },
+      "script": {
+        "class": "Coin"
+      }
+    },
+    {
+      "id": "1061",
+      "name": "Coin 4",
+      "transform": {
+        "position": [
+          10,
+          6.5,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "tag": "Coin",
+      "spriteRenderer": {
+        "texture": "textures/coin.png",
+        "order": 3
+      },
+      "boxCollider": {
+        "halfExtents": [
+          0.4,
+          0.4,
+          0.5
+        ],
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": true
+      },
+      "script": {
+        "class": "Coin"
+      }
+    },
+    {
+      "id": "1062",
+      "name": "Coin 5",
+      "transform": {
+        "position": [
+          13.5,
+          7,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "tag": "Coin",
+      "spriteRenderer": {
+        "texture": "textures/coin.png",
+        "order": 3
+      },
+      "boxCollider": {
+        "halfExtents": [
+          0.4,
+          0.4,
+          0.5
+        ],
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": true
+      },
+      "script": {
+        "class": "Coin"
+      }
+    },
+    {
+      "id": "1063",
+      "name": "Coin 6",
+      "transform": {
+        "position": [
+          17,
+          4.5,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "tag": "Coin",
+      "spriteRenderer": {
+        "texture": "textures/coin.png",
+        "order": 3
+      },
+      "boxCollider": {
+        "halfExtents": [
+          0.4,
+          0.4,
+          0.5
+        ],
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": true
+      },
+      "script": {
+        "class": "Coin"
+      }
+    },
+    {
+      "id": "1064",
+      "name": "Coin 7",
+      "transform": {
+        "position": [
+          22,
+          1.2,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "tag": "Coin",
+      "spriteRenderer": {
+        "texture": "textures/coin.png",
+        "order": 3
+      },
+      "boxCollider": {
+        "halfExtents": [
+          0.4,
+          0.4,
+          0.5
+        ],
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": true
+      },
+      "script": {
+        "class": "Coin"
+      }
+    },
+    {
+      "id": "1065",
+      "name": "Coin 8",
+      "transform": {
+        "position": [
+          25,
+          1.2,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "tag": "Coin",
+      "spriteRenderer": {
+        "texture": "textures/coin.png",
+        "order": 3
+      },
+      "boxCollider": {
+        "halfExtents": [
+          0.4,
+          0.4,
+          0.5
+        ],
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": true
+      },
+      "script": {
+        "class": "Coin"
+      }
+    },
+    {
+      "id": "1066",
+      "name": "Coin 9",
+      "transform": {
+        "position": [
+          28,
+          5.5,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "tag": "Coin",
+      "spriteRenderer": {
+        "texture": "textures/coin.png",
+        "order": 3
+      },
+      "boxCollider": {
+        "halfExtents": [
+          0.4,
+          0.4,
+          0.5
+        ],
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": true
+      },
+      "script": {
+        "class": "Coin"
+      }
+    },
+    {
+      "id": "1067",
+      "name": "Crate 1",
+      "transform": {
+        "position": [
+          20.0,
+          1.0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "spriteRenderer": {
+        "texture": "textures/crate.png",
+        "pixelArt": false,
+        "order": 1
+      },
+      "rigidBody": {
+        "type": 1,
+        "lockZ": true,
+        "mass": 1.5,
+        "friction": 0.6
+      },
+      "boxCollider": {
+        "halfExtents": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": false
+      }
+    },
+    {
+      "id": "1068",
+      "name": "Crate 2",
+      "transform": {
+        "position": [
+          20.0,
+          2.0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "spriteRenderer": {
+        "texture": "textures/crate.png",
+        "pixelArt": false,
+        "order": 1
+      },
+      "rigidBody": {
+        "type": 1,
+        "lockZ": true,
+        "mass": 1.5,
+        "friction": 0.6
+      },
+      "boxCollider": {
+        "halfExtents": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": false
+      }
+    },
+    {
+      "id": "1069",
+      "name": "Crate 3",
+      "transform": {
+        "position": [
+          20.0,
+          3.0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "spriteRenderer": {
+        "texture": "textures/crate.png",
+        "pixelArt": false,
+        "order": 1
+      },
+      "rigidBody": {
+        "type": 1,
+        "lockZ": true,
+        "mass": 1.5,
+        "friction": 0.6
+      },
+      "boxCollider": {
+        "halfExtents": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": false
+      }
+    },
+    {
+      "id": "1070",
+      "name": "Crate 4",
+      "transform": {
+        "position": [
+          20.0,
+          4.0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "spriteRenderer": {
+        "texture": "textures/crate.png",
+        "pixelArt": false,
+        "order": 1
+      },
+      "rigidBody": {
+        "type": 1,
+        "lockZ": true,
+        "mass": 1.5,
+        "friction": 0.6
+      },
+      "boxCollider": {
+        "halfExtents": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "isTrigger": false
+      }
+    }
+  ]
+}

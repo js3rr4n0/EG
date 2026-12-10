@@ -1,0 +1,1120 @@
+#include "Editor.h"
+
+#include <imgui.h>
+#include <imgui_internal.h>
+#include <imgui_impl_glfw.h>
+#include <imgui_impl_opengl3.h>
+#include <ImGuizmo.h>
+
+#include <glad/gl.h>
+#include <GLFW/glfw3.h>
+#include <glm/gtc/type_ptr.hpp>
+#include <glm/gtx/matrix_decompose.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+
+namespace fs = std::filesystem;
+
+namespace editor {
+
+// ======================================================== helpers ===========
+static const ImVec4 kAccent{1.0f, 0.55f, 0.18f, 1.0f};
+
+static void ApplyTheme() {
+    ImGuiStyle& s = ImGui::GetStyle();
+    ImGui::StyleColorsDark();
+    s.WindowRounding = 4.0f;
+    s.FrameRounding = 3.0f;
+    s.GrabRounding = 3.0f;
+    s.TabRounding = 3.0f;
+    s.FramePadding = {6, 4};
+    s.ItemSpacing = {8, 5};
+    s.WindowBorderSize = 0.0f;
+    ImVec4* c = s.Colors;
+    c[ImGuiCol_WindowBg] = {0.11f, 0.11f, 0.12f, 1.0f};
+    c[ImGuiCol_ChildBg] = {0.11f, 0.11f, 0.12f, 1.0f};
+    c[ImGuiCol_PopupBg] = {0.13f, 0.13f, 0.14f, 0.98f};
+    c[ImGuiCol_Header] = {0.22f, 0.22f, 0.24f, 1.0f};
+    c[ImGuiCol_HeaderHovered] = {0.30f, 0.30f, 0.33f, 1.0f};
+    c[ImGuiCol_HeaderActive] = {0.85f, 0.45f, 0.15f, 0.8f};
+    c[ImGuiCol_Button] = {0.20f, 0.20f, 0.22f, 1.0f};
+    c[ImGuiCol_ButtonHovered] = {0.30f, 0.30f, 0.33f, 1.0f};
+    c[ImGuiCol_ButtonActive] = {0.85f, 0.45f, 0.15f, 1.0f};
+    c[ImGuiCol_FrameBg] = {0.17f, 0.17f, 0.19f, 1.0f};
+    c[ImGuiCol_FrameBgHovered] = {0.23f, 0.23f, 0.26f, 1.0f};
+    c[ImGuiCol_FrameBgActive] = {0.28f, 0.28f, 0.31f, 1.0f};
+    c[ImGuiCol_Tab] = {0.14f, 0.14f, 0.15f, 1.0f};
+    c[ImGuiCol_TabHovered] = {0.85f, 0.45f, 0.15f, 0.8f};
+    c[ImGuiCol_TabSelected] = {0.22f, 0.22f, 0.24f, 1.0f};
+    c[ImGuiCol_TabSelectedOverline] = kAccent;
+    c[ImGuiCol_TabDimmed] = {0.12f, 0.12f, 0.13f, 1.0f};
+    c[ImGuiCol_TabDimmedSelected] = {0.18f, 0.18f, 0.2f, 1.0f};
+    c[ImGuiCol_TitleBg] = {0.09f, 0.09f, 0.1f, 1.0f};
+    c[ImGuiCol_TitleBgActive] = {0.09f, 0.09f, 0.1f, 1.0f};
+    c[ImGuiCol_MenuBarBg] = {0.09f, 0.09f, 0.1f, 1.0f};
+    c[ImGuiCol_CheckMark] = kAccent;
+    c[ImGuiCol_SliderGrab] = kAccent;
+    c[ImGuiCol_SliderGrabActive] = {1.0f, 0.65f, 0.3f, 1.0f};
+    c[ImGuiCol_DockingPreview] = {1.0f, 0.55f, 0.18f, 0.5f};
+    c[ImGuiCol_SeparatorHovered] = kAccent;
+    c[ImGuiCol_SeparatorActive] = kAccent;
+    c[ImGuiCol_ResizeGrip] = {0, 0, 0, 0};
+}
+
+// Coloured X/Y/Z vector control, Unity/Unreal style.
+static bool Vec3Control(const char* label, glm::vec3& v, float reset = 0.0f, float speed = 0.05f) {
+    bool changed = false;
+    ImGui::PushID(label);
+    ImGui::Columns(2, nullptr, false);
+    ImGui::SetColumnWidth(0, 90.0f);
+    ImGui::TextUnformatted(label);
+    ImGui::NextColumn();
+    float w = (ImGui::GetContentRegionAvail().x - 3 * 22.0f) / 3.0f;
+    const char* axes[3] = {"X", "Y", "Z"};
+    const ImVec4 cols[3] = {{0.75f, 0.2f, 0.2f, 1}, {0.25f, 0.65f, 0.25f, 1}, {0.2f, 0.4f, 0.85f, 1}};
+    for (int i = 0; i < 3; ++i) {
+        ImGui::PushStyleColor(ImGuiCol_Button, cols[i]);
+        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(cols[i].x + 0.1f, cols[i].y + 0.1f, cols[i].z + 0.1f, 1));
+        if (ImGui::Button(axes[i], {20, 0})) { v[i] = reset; changed = true; }
+        ImGui::PopStyleColor(2);
+        ImGui::SameLine(0, 2);
+        ImGui::SetNextItemWidth(w);
+        changed |= ImGui::DragFloat((std::string("##") + axes[i]).c_str(), &v[i], speed, 0, 0, "%.2f");
+        if (i < 2) ImGui::SameLine(0, 4);
+    }
+    ImGui::Columns(1);
+    ImGui::PopID();
+    return changed;
+}
+
+static std::vector<std::string> ListAssets(const std::string& sub, std::initializer_list<const char*> exts) {
+    std::vector<std::string> out;
+    fs::path dir = fs::path(AssetRoot()) / sub;
+    if (!fs::exists(dir)) return out;
+    for (auto& e : fs::recursive_directory_iterator(dir)) {
+        if (!e.is_regular_file()) continue;
+        std::string name = e.path().filename().string();
+        for (auto* ext : exts)
+            if (name.size() >= std::strlen(ext) && name.compare(name.size() - std::strlen(ext), std::strlen(ext), ext) == 0)
+                out.push_back(fs::relative(e.path(), AssetRoot()).generic_string());
+    }
+    std::sort(out.begin(), out.end());
+    return out;
+}
+
+// Combo listing asset files, also accepts drag & drop from the Content Browser.
+static bool AssetCombo(const char* label, std::string& value, const std::vector<std::string>& options) {
+    bool changed = false;
+    if (ImGui::BeginCombo(label, value.empty() ? "(none)" : value.c_str())) {
+        if (ImGui::Selectable("(none)", value.empty())) { value.clear(); changed = true; }
+        for (auto& o : options)
+            if (ImGui::Selectable(o.c_str(), o == value)) { value = o; changed = true; }
+        ImGui::EndCombo();
+    }
+    if (ImGui::BeginDragDropTarget()) {
+        if (auto* p = ImGui::AcceptDragDropPayload("EMBER_ASSET")) { value = (const char*)p->Data; changed = true; }
+        ImGui::EndDragDropTarget();
+    }
+    return changed;
+}
+
+// ===================================================== EditorCamera =========
+glm::vec3 EditorCamera::Forward() const {
+    float y = glm::radians(yaw), p = glm::radians(pitch);
+    return glm::normalize(glm::vec3(std::sin(y) * std::cos(p), std::sin(p), -std::cos(y) * std::cos(p)));
+}
+
+RenderCamera EditorCamera::Build(float aspect) const {
+    RenderCamera rc;
+    if (mode2D) {
+        float h = orthoSize * 0.5f, w = h * aspect;
+        rc.position = glm::vec3(center2D, 50.0f);
+        rc.view = glm::lookAt(rc.position, glm::vec3(center2D, 0.0f), glm::vec3(0, 1, 0));
+        rc.projection = glm::ortho(-w, w, -h, h, 0.1f, 500.0f);
+        rc.orthographic = true;
+    } else {
+        rc.position = position;
+        rc.view = glm::lookAt(position, position + Forward(), glm::vec3(0, 1, 0));
+        rc.projection = glm::perspective(glm::radians(fov), aspect, 0.05f, 1000.0f);
+    }
+    return rc;
+}
+
+// =========================================================== Editor =========
+Editor::Editor(Window& window, std::string startScene) : m_window(window) {
+    IMGUI_CHECKVERSION();
+    ImGui::CreateContext();
+    ImGuiIO& io = ImGui::GetIO();
+    io.ConfigFlags |= ImGuiConfigFlags_DockingEnable | ImGuiConfigFlags_NavEnableKeyboard;
+    io.IniFilename = "ember_editor.ini";
+    float xs = 1.0f, ys = 1.0f;
+    glfwGetWindowContentScale(window.Native(), &xs, &ys);
+    ApplyTheme();
+    ImGui::GetStyle().FontSizeBase = 15.0f;
+    ImGui::GetStyle().FontScaleDpi = xs;
+    ImGui::GetStyle().ScaleAllSizes(xs);
+    m_firstLayout = !fs::exists(io.IniFilename);
+    ImGui_ImplGlfw_InitForOpenGL(window.Native(), true);
+    ImGui_ImplOpenGL3_Init("#version 330");
+
+    m_viewportFb = std::make_unique<Framebuffer>(1280, 720);
+    m_scene = std::make_unique<Scene>();
+    if (startScene.empty() || !SceneSerializer::Load(*m_scene, startScene)) NewScene();
+    else m_scenePath = startScene;
+    if (m_scene->FindByName("Player")) Select(m_scene->FindByName("Player"));
+    bool is2D = false;
+    if (Entity cam = m_scene->PrimaryCamera()) is2D = cam.Get<CameraComponent>().orthographic;
+    m_camera.mode2D = is2D;
+    Snapshot();
+    SetTitle();
+}
+
+Editor::~Editor() {
+    if (m_state == State::Play) Stop();
+    m_scene.reset();
+    ImGui_ImplOpenGL3_Shutdown();
+    ImGui_ImplGlfw_Shutdown();
+    ImGui::DestroyContext();
+}
+
+void Editor::Run() {
+    float last = m_window.Time();
+    int frame = 0;
+    while (!m_window.ShouldClose()) {
+        m_window.PollEvents();
+        Input::NewFrame();
+        float now = m_window.Time();
+        float dt = autoFrames > 0 ? 1.0f / 60.0f : now - last;
+        last = now;
+        if (autoPlay && frame == 2) Play();
+        Frame(dt);
+        ++frame;
+        if (autoFrames > 0 && frame >= autoFrames) {
+            if (!screenshotPath.empty()) {
+                int w = m_window.Width(), h = m_window.Height();
+                std::vector<unsigned char> px(w * h * 3);
+                glPixelStorei(GL_PACK_ALIGNMENT, 1);
+                glReadPixels(0, 0, w, h, GL_RGB, GL_UNSIGNED_BYTE, px.data());
+                std::ofstream f(screenshotPath, std::ios::binary);
+                f << "P6\n" << w << " " << h << "\n255\n";
+                for (int y = h - 1; y >= 0; --y) f.write((const char*)&px[y * w * 3], w * 3);
+            }
+            EMBER_INFO("Editor self-test: %d frames, %.1f MB", frame, ProcessMemoryMB());
+            break;
+        }
+        m_window.SwapBuffers();
+    }
+}
+
+void Editor::Frame(float dt) {
+    m_lastStats = Stats();
+    Stats() = {};
+    m_fpsAccum += dt; ++m_fpsFrames;
+    if (m_fpsAccum >= 0.5f) { m_fps = m_fpsFrames / m_fpsAccum; m_frameMs = 1000.0f * m_fpsAccum / m_fpsFrames; m_fpsAccum = 0; m_fpsFrames = 0; }
+
+    ImGui_ImplOpenGL3_NewFrame();
+    ImGui_ImplGlfw_NewFrame();
+    ImGui::NewFrame();
+    ImGuizmo::BeginFrame();
+
+    HandleShortcuts();
+    DrawDockspace();
+    DrawViewport(dt);
+    DrawHierarchy();
+    DrawInspector();
+    DrawEnvironment();
+    DrawContentBrowser();
+    DrawConsole();
+    DrawStats();
+    DrawPopups();
+    TrackEdits();
+
+    ImGui::Render();
+    Framebuffer::BindDefault(m_window.Width(), m_window.Height());
+    glClearColor(0.08f, 0.08f, 0.09f, 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT);
+    ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+}
+
+void Editor::SetTitle() {
+    std::string name = m_scenePath.empty() ? "Untitled" : fs::path(m_scenePath).filename().string();
+    m_window.SetTitle("Ember Editor - " + name + (m_dirty ? " *" : "") + (m_state == State::Play ? "  [PLAYING]" : ""));
+}
+
+Entity Editor::Selected() { return m_selectedId ? m_scene->FindByID(m_selectedId) : Entity(); }
+void Editor::Select(Entity e) { m_selectedId = e ? e.ID() : 0; }
+
+// ------------------------------------------------------------ shortcuts ----
+void Editor::HandleShortcuts() {
+    ImGuiIO& io = ImGui::GetIO();
+    bool ctrl = io.KeyCtrl || io.KeySuper;
+    if (ctrl && ImGui::IsKeyPressed(ImGuiKey_S, false)) SaveScene();
+    if (ctrl && ImGui::IsKeyPressed(ImGuiKey_N, false)) NewScene();
+    if (ctrl && ImGui::IsKeyPressed(ImGuiKey_O, false)) m_openScenePopup = true;
+    if (ctrl && ImGui::IsKeyPressed(ImGuiKey_P, false)) { if (m_state == State::Edit) Play(); else Stop(); }
+    if (m_state == State::Play) {
+        if (ImGui::IsKeyPressed(ImGuiKey_Escape, false) && !m_viewportFocused) Stop();
+        return;
+    }
+    if (io.WantTextInput) return;
+    if (ctrl && ImGui::IsKeyPressed(ImGuiKey_Z, false)) { if (io.KeyShift) Redo(); else Undo(); }
+    if (ctrl && ImGui::IsKeyPressed(ImGuiKey_Y, false)) Redo();
+    if (ctrl && ImGui::IsKeyPressed(ImGuiKey_D, false)) DuplicateSelected();
+    if (ImGui::IsKeyPressed(ImGuiKey_Delete, false)) DeleteSelected();
+    if (!ImGui::IsMouseDown(ImGuiMouseButton_Right) && !ctrl) {
+        if (ImGui::IsKeyPressed(ImGuiKey_W, false)) m_gizmoOp = 0;
+        if (ImGui::IsKeyPressed(ImGuiKey_E, false)) m_gizmoOp = 1;
+        if (ImGui::IsKeyPressed(ImGuiKey_R, false)) m_gizmoOp = 2;
+        if (ImGui::IsKeyPressed(ImGuiKey_F, false)) FocusSelected();
+        if (ImGui::IsKeyPressed(ImGuiKey_F1, false)) m_helpPopup = true;
+    }
+}
+
+// ------------------------------------------------------------- dockspace ----
+void Editor::DrawDockspace() {
+    ImGuiViewport* vp = ImGui::GetMainViewport();
+    DrawMenuBar();
+    float toolbarH = ImGui::GetFrameHeight() + 10.0f;
+    // Toolbar strip under the menu bar
+    ImGui::SetNextWindowPos({vp->WorkPos.x, vp->WorkPos.y});
+    ImGui::SetNextWindowSize({vp->WorkSize.x, toolbarH});
+    ImGuiWindowFlags tf = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoDocking |
+                          ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollWithMouse;
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {8, 5});
+    ImGui::Begin("##Toolbar", nullptr, tf);
+    ImGui::PopStyleVar();
+    DrawToolbar();
+    ImGui::End();
+
+    ImGui::SetNextWindowPos({vp->WorkPos.x, vp->WorkPos.y + toolbarH});
+    ImGui::SetNextWindowSize({vp->WorkSize.x, vp->WorkSize.y - toolbarH});
+    ImGui::SetNextWindowViewport(vp->ID);
+    ImGuiWindowFlags hf = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoDocking |
+                          ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoNavFocus | ImGuiWindowFlags_NoSavedSettings;
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0, 0});
+    ImGui::Begin("##DockHost", nullptr, hf);
+    ImGui::PopStyleVar();
+    ImGuiID id = ImGui::GetID("EmberDock");
+    if (m_firstLayout) {
+        m_firstLayout = false;
+        ImGui::DockBuilderRemoveNode(id);
+        ImGui::DockBuilderAddNode(id, ImGuiDockNodeFlags_DockSpace);
+        ImGui::DockBuilderSetNodeSize(id, {vp->WorkSize.x, vp->WorkSize.y - toolbarH});
+        ImGuiID center = id;
+        ImGuiID left = ImGui::DockBuilderSplitNode(center, ImGuiDir_Left, 0.18f, nullptr, &center);
+        ImGuiID right = ImGui::DockBuilderSplitNode(center, ImGuiDir_Right, 0.27f, nullptr, &center);
+        ImGuiID bottom = ImGui::DockBuilderSplitNode(center, ImGuiDir_Down, 0.28f, nullptr, &center);
+        ImGuiID leftBottom = ImGui::DockBuilderSplitNode(left, ImGuiDir_Down, 0.35f, nullptr, &left);
+        ImGui::DockBuilderDockWindow("Viewport", center);
+        ImGui::DockBuilderDockWindow("Hierarchy", left);
+        ImGui::DockBuilderDockWindow("Stats", leftBottom);
+        ImGui::DockBuilderDockWindow("Inspector", right);
+        ImGui::DockBuilderDockWindow("World", right);
+        ImGui::DockBuilderDockWindow("Content", bottom);
+        ImGui::DockBuilderDockWindow("Console", bottom);
+        ImGui::DockBuilderFinish(id);
+    }
+    ImGui::DockSpace(id, {0, 0}, ImGuiDockNodeFlags_None);
+    ImGui::End();
+}
+
+void Editor::DrawMenuBar() {
+    if (!ImGui::BeginMainMenuBar()) return;
+    ImGui::TextColored(kAccent, "EMBER");
+    if (ImGui::BeginMenu("File")) {
+        if (ImGui::MenuItem("New Scene", "Ctrl+N")) NewScene();
+        if (ImGui::MenuItem("Open Scene...", "Ctrl+O")) m_openScenePopup = true;
+        if (ImGui::MenuItem("Save", "Ctrl+S")) SaveScene();
+        if (ImGui::MenuItem("Save As...")) m_saveAsPopup = true;
+        ImGui::Separator();
+        if (ImGui::MenuItem("Exit")) m_window.Close();
+        ImGui::EndMenu();
+    }
+    if (ImGui::BeginMenu("Edit")) {
+        if (ImGui::MenuItem("Undo", "Ctrl+Z", false, m_undo.size() > 1)) Undo();
+        if (ImGui::MenuItem("Redo", "Ctrl+Y", false, !m_redo.empty())) Redo();
+        ImGui::Separator();
+        if (ImGui::MenuItem("Duplicate", "Ctrl+D", false, (bool)Selected())) DuplicateSelected();
+        if (ImGui::MenuItem("Delete", "Del", false, (bool)Selected())) DeleteSelected();
+        if (ImGui::MenuItem("Focus Selection", "F", false, (bool)Selected())) FocusSelected();
+        ImGui::EndMenu();
+    }
+    if (ImGui::BeginMenu("Create")) {
+        for (auto* k : {"Empty", "Cube", "Sphere", "Cylinder", "Plane", "Sprite", "Camera", "Point Light"})
+            if (ImGui::MenuItem(k)) CreatePrimitive(k);
+        ImGui::EndMenu();
+    }
+    if (ImGui::BeginMenu("View")) {
+        ImGui::MenuItem("Show Colliders", nullptr, &m_showColliders);
+        ImGui::MenuItem("Show Grid", nullptr, &m_showGrid);
+        ImGui::MenuItem("2D Mode", nullptr, &m_camera.mode2D);
+        if (ImGui::MenuItem("Reset Layout")) m_firstLayout = true;
+        ImGui::EndMenu();
+    }
+    if (ImGui::BeginMenu("Help")) {
+        if (ImGui::MenuItem("Controls", "F1")) m_helpPopup = true;
+        ImGui::EndMenu();
+    }
+    ImGui::EndMainMenuBar();
+}
+
+void Editor::DrawToolbar() {
+    auto toggle = [](const char* label, bool on, const char* tip) {
+        if (on) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.85f, 0.45f, 0.15f, 1.0f));
+        bool pressed = ImGui::Button(label);
+        if (on) ImGui::PopStyleColor();
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tip);
+        ImGui::SameLine();
+        return pressed;
+    };
+    if (toggle("Move", m_gizmoOp == 0, "Move tool (W)")) m_gizmoOp = 0;
+    if (toggle("Rotate", m_gizmoOp == 1, "Rotate tool (E)")) m_gizmoOp = 1;
+    if (toggle("Scale", m_gizmoOp == 2, "Scale tool (R)")) m_gizmoOp = 2;
+    if (toggle(m_gizmoLocal ? "Local" : "World", false, "Gizmo space")) m_gizmoLocal = !m_gizmoLocal;
+    ImGui::SameLine(0, 16);
+    if (toggle(m_camera.mode2D ? "2D" : "3D", m_camera.mode2D, "Switch the editor camera between 2D and 3D")) m_camera.mode2D = !m_camera.mode2D;
+
+    // Centered play controls
+    float w = 190.0f;
+    ImGui::SetCursorPosX((ImGui::GetWindowWidth() - w) * 0.5f);
+    bool playing = m_state == State::Play;
+    ImGui::PushStyleColor(ImGuiCol_Button, playing ? ImVec4(0.75f, 0.2f, 0.2f, 1) : ImVec4(0.2f, 0.6f, 0.3f, 1));
+    if (ImGui::Button(playing ? "  Stop  " : "  Play  ")) { if (playing) Stop(); else Play(); }
+    ImGui::PopStyleColor();
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("Play / Stop (Ctrl+P)");
+    ImGui::SameLine();
+    ImGui::BeginDisabled(!playing);
+    if (toggle(m_scene->paused ? "Resume" : "Pause", m_scene->paused, "Pause the game")) m_scene->paused = !m_scene->paused;
+    ImGui::EndDisabled();
+
+    ImGui::SameLine(ImGui::GetWindowWidth() - 230.0f);
+    ImGui::TextDisabled("%.0f FPS  |  %.0f MB RAM", m_fps, ProcessMemoryMB());
+}
+
+// --------------------------------------------------------------- viewport ---
+void Editor::DrawViewport(float dt) {
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0, 0});
+    ImGui::Begin("Viewport");
+    ImGui::PopStyleVar();
+    ImVec2 avail = ImGui::GetContentRegionAvail();
+    ImVec2 pos = ImGui::GetCursorScreenPos();
+    m_viewportPos = {pos.x, pos.y};
+    m_viewportSize = {std::max(avail.x, 8.0f), std::max(avail.y, 8.0f)};
+    m_viewportHovered = ImGui::IsWindowHovered();
+    m_viewportFocused = ImGui::IsWindowFocused();
+    int fbw = (int)(m_viewportSize.x * ImGui::GetIO().DisplayFramebufferScale.x);
+    int fbh = (int)(m_viewportSize.y * ImGui::GetIO().DisplayFramebufferScale.y);
+    m_viewportFb->Resize(fbw, fbh);
+    float aspect = m_viewportSize.x / m_viewportSize.y;
+    ImGuiIO& io = ImGui::GetIO();
+
+    // --- camera controls (edit mode) ---
+    if (m_state == State::Edit && m_viewportHovered) {
+        if (m_camera.mode2D) {
+            float unitsPerPixel = m_camera.orthoSize / m_viewportSize.y;
+            if (ImGui::IsMouseDown(ImGuiMouseButton_Right) || ImGui::IsMouseDown(ImGuiMouseButton_Middle))
+                m_camera.center2D += glm::vec2(-io.MouseDelta.x, io.MouseDelta.y) * unitsPerPixel;
+            if (io.MouseWheel != 0.0f) m_camera.orthoSize = glm::clamp(m_camera.orthoSize * (1.0f - io.MouseWheel * 0.1f), 1.0f, 500.0f);
+        } else {
+            if (ImGui::IsMouseDown(ImGuiMouseButton_Right)) {
+                m_camera.yaw += io.MouseDelta.x * 0.15f;
+                m_camera.pitch = glm::clamp(m_camera.pitch - io.MouseDelta.y * 0.15f, -89.0f, 89.0f);
+                glm::vec3 f = m_camera.Forward();
+                glm::vec3 r = glm::normalize(glm::cross(f, glm::vec3(0, 1, 0)));
+                float sp = m_camera.speed * (io.KeyShift ? 3.0f : 1.0f) * dt;
+                if (ImGui::IsKeyDown(ImGuiKey_W)) m_camera.position += f * sp;
+                if (ImGui::IsKeyDown(ImGuiKey_S)) m_camera.position -= f * sp;
+                if (ImGui::IsKeyDown(ImGuiKey_D)) m_camera.position += r * sp;
+                if (ImGui::IsKeyDown(ImGuiKey_A)) m_camera.position -= r * sp;
+                if (ImGui::IsKeyDown(ImGuiKey_E)) m_camera.position.y += sp;
+                if (ImGui::IsKeyDown(ImGuiKey_Q)) m_camera.position.y -= sp;
+                if (io.MouseWheel != 0.0f) m_camera.speed = glm::clamp(m_camera.speed * (1.0f + io.MouseWheel * 0.15f), 1.0f, 100.0f);
+            } else if (io.MouseWheel != 0.0f) {
+                m_camera.position += m_camera.Forward() * io.MouseWheel * 1.5f;
+            }
+            if (ImGui::IsMouseDown(ImGuiMouseButton_Middle)) {
+                glm::vec3 f = m_camera.Forward();
+                glm::vec3 r = glm::normalize(glm::cross(f, glm::vec3(0, 1, 0)));
+                glm::vec3 u = glm::cross(r, f);
+                m_camera.position += (-r * io.MouseDelta.x + u * io.MouseDelta.y) * 0.02f;
+            }
+        }
+    }
+
+    // --- update + render ---
+    Input::SetEnabled(m_state == State::Play && m_viewportFocused);
+    if (m_state == State::Play) m_scene->Update(dt);
+
+    RenderCamera cam;
+    if (m_state == State::Play) cam = m_scene->CameraFor(m_scene->PrimaryCamera(), fbw, fbh);
+    else cam = m_camera.Build(aspect);
+
+    m_viewportFb->Bind();
+    m_scene->Render(cam, fbw, fbh);
+    if (m_state == State::Edit) {
+        Renderer::SetGrid(m_showGrid, m_camera.mode2D);
+        DrawEditorOverlays();
+    } else {
+        Renderer::SetGrid(false);
+    }
+    Renderer::EndScene();
+    Framebuffer::BindDefault(m_window.Width(), m_window.Height());
+
+    ImGui::Image((ImTextureID)(intptr_t)m_viewportFb->ColorTexture(), avail, {0, 1}, {1, 0});
+
+    // Drop a scene file from the content browser to open it
+    if (ImGui::BeginDragDropTarget()) {
+        if (auto* p = ImGui::AcceptDragDropPayload("EMBER_ASSET")) {
+            std::string path = (const char*)p->Data;
+            if (path.find(".scene.json") != std::string::npos && m_state == State::Edit) OpenScene(path);
+        }
+        ImGui::EndDragDropTarget();
+    }
+
+    // --- gizmo ---
+    Entity sel = Selected();
+    bool gizmoActive = false;
+    if (m_state == State::Edit && sel) {
+        ImGuizmo::SetOrthographic(cam.orthographic);
+        ImGuizmo::SetDrawlist();
+        ImGuizmo::SetRect(m_viewportPos.x, m_viewportPos.y, m_viewportSize.x, m_viewportSize.y);
+        auto& tf = sel.Transform();
+        glm::mat4 model = tf.Matrix();
+        ImGuizmo::OPERATION op = m_gizmoOp == 0 ? ImGuizmo::TRANSLATE : m_gizmoOp == 1 ? ImGuizmo::ROTATE : ImGuizmo::SCALE;
+        if (m_camera.mode2D && m_gizmoOp == 0) op = (ImGuizmo::OPERATION)(ImGuizmo::TRANSLATE_X | ImGuizmo::TRANSLATE_Y);
+        if (m_camera.mode2D && m_gizmoOp == 1) op = ImGuizmo::ROTATE_Z;
+        bool snap = io.KeyCtrl;
+        float snapVal = m_gizmoOp == 1 ? 15.0f : 0.5f;
+        float snaps[3] = {snapVal, snapVal, snapVal};
+        if (ImGuizmo::Manipulate(glm::value_ptr(cam.view), glm::value_ptr(cam.projection), op,
+                                 m_gizmoLocal ? ImGuizmo::LOCAL : ImGuizmo::WORLD, glm::value_ptr(model),
+                                 nullptr, snap ? snaps : nullptr)) {
+            glm::vec3 scale, translation, skew;
+            glm::vec4 persp;
+            glm::quat rot;
+            glm::decompose(model, scale, rot, translation, skew, persp);
+            tf.position = translation;
+            if (m_gizmoOp == 1) tf.rotation = glm::degrees(glm::eulerAngles(rot));
+            if (m_gizmoOp == 2) tf.scale = scale;
+        }
+        gizmoActive = ImGuizmo::IsOver() || ImGuizmo::IsUsing();
+    }
+
+    // --- click to select ---
+    if (m_state == State::Edit && m_viewportHovered && !gizmoActive && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+        glm::vec2 local(io.MousePos.x - m_viewportPos.x, io.MousePos.y - m_viewportPos.y);
+        Select(Pick(local));
+    }
+
+    // --- overlay text ---
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    ImVec2 tp(m_viewportPos.x + 10, m_viewportPos.y + 8);
+    if (m_state == State::Play) {
+        dl->AddRectFilled({m_viewportPos.x, m_viewportPos.y}, {m_viewportPos.x + m_viewportSize.x, m_viewportPos.y + 3}, IM_COL32(60, 200, 90, 255));
+        dl->AddText(tp, IM_COL32(255, 255, 255, 200), m_viewportFocused ? "PLAYING - click Stop or Ctrl+P to return to editing"
+                                                                       : "PLAYING - click the viewport to give the game keyboard focus");
+    } else {
+        dl->AddText(tp, IM_COL32(255, 255, 255, 140),
+                    m_camera.mode2D ? "2D  |  RMB drag: pan   Wheel: zoom   W/E/R: move/rotate/scale"
+                                    : "3D  |  RMB + WASD/QE: fly   MMB: pan   Wheel: zoom   F: focus   W/E/R: tools");
+    }
+    ImGui::End();
+}
+
+void Editor::DrawEditorOverlays() {
+    if (m_showColliders) m_scene->DrawColliders();
+    // Gizmo-like markers for cameras and lights
+    auto& reg = m_scene->Registry();
+    for (auto [h, cam, tf] : reg.view<CameraComponent, TransformComponent>().each()) {
+        glm::mat4 m = glm::translate(glm::mat4(1.0f), tf.position) * glm::toMat4(glm::quat(glm::radians(tf.rotation)));
+        glm::vec3 o = tf.position;
+        glm::vec3 c[4] = {{-0.5f, -0.3f, -1}, {0.5f, -0.3f, -1}, {0.5f, 0.3f, -1}, {-0.5f, 0.3f, -1}};
+        glm::vec4 col{0.8f, 0.8f, 0.9f, 1};
+        for (int i = 0; i < 4; ++i) {
+            glm::vec3 a = glm::vec3(m * glm::vec4(c[i], 1)), b = glm::vec3(m * glm::vec4(c[(i + 1) % 4], 1));
+            Renderer::DrawLine(o, a, col);
+            Renderer::DrawLine(a, b, col);
+        }
+    }
+    for (auto [h, pl, tf] : reg.view<PointLightComponent, TransformComponent>().each())
+        Renderer::DrawWireSphere(tf.position, 0.25f, glm::vec4(pl.color, 1.0f));
+    if (Entity sel = Selected()) {
+        glm::vec3 mn, mx;
+        if (LocalBounds(sel, mn, mx)) {
+            glm::mat4 m = sel.Transform().Matrix() * glm::translate(glm::mat4(1.0f), (mn + mx) * 0.5f);
+            Renderer::DrawWireBox(m, (mx - mn) * 0.5f + 0.01f, {1.0f, 0.55f, 0.15f, 1.0f});
+        }
+    }
+}
+
+bool Editor::LocalBounds(Entity e, glm::vec3& mn, glm::vec3& mx) {
+    if (auto* mr = e.TryGet<MeshRendererComponent>()) {
+        Mesh* m = Assets::GetMesh(mr->mesh);
+        if (!m) return false;
+        mn = m->boundsMin; mx = m->boundsMax;
+        if (mx.y - mn.y < 0.02f) { mn.y -= 0.01f; mx.y += 0.01f; }
+        return true;
+    }
+    if (e.Has<SpriteRendererComponent>()) { mn = {-0.5f, -0.5f, -0.02f}; mx = {0.5f, 0.5f, 0.02f}; return true; }
+    // Non-visual entities get a small clickable box
+    glm::vec3 s = glm::max(glm::abs(e.Transform().scale), glm::vec3(1e-3f));
+    mn = -0.3f / s; mx = 0.3f / s;
+    return true;
+}
+
+Entity Editor::Pick(const glm::vec2& mouse) {
+    RenderCamera cam = m_camera.Build(m_viewportSize.x / m_viewportSize.y);
+    glm::vec2 ndc(mouse.x / m_viewportSize.x * 2.0f - 1.0f, 1.0f - mouse.y / m_viewportSize.y * 2.0f);
+    glm::mat4 inv = glm::inverse(cam.projection * cam.view);
+    glm::vec4 a = inv * glm::vec4(ndc, -1, 1), b = inv * glm::vec4(ndc, 1, 1);
+    glm::vec3 ro = glm::vec3(a) / a.w, rd = glm::vec3(b) / b.w - ro;
+    Entity best;
+    float bestT = 1e30f;
+    int bestOrder = -1000000;
+    m_scene->Each([&](Entity e) {
+        glm::vec3 mn, mx;
+        if (!LocalBounds(e, mn, mx)) return;
+        glm::mat4 invModel = glm::inverse(e.Transform().Matrix());
+        glm::vec3 o = glm::vec3(invModel * glm::vec4(ro, 1)), d = glm::vec3(invModel * glm::vec4(rd, 0));
+        float t0 = 0.0f, t1 = 1.0f;
+        for (int i = 0; i < 3; ++i) {
+            if (std::abs(d[i]) < 1e-9f) { if (o[i] < mn[i] || o[i] > mx[i]) return; continue; }
+            float ta = (mn[i] - o[i]) / d[i], tb = (mx[i] - o[i]) / d[i];
+            if (ta > tb) std::swap(ta, tb);
+            t0 = std::max(t0, ta); t1 = std::min(t1, tb);
+            if (t0 > t1) return;
+        }
+        // In 2D, prefer the sprite drawn on top; otherwise the nearest hit.
+        int order = 0;
+        if (auto* sr = e.TryGet<SpriteRendererComponent>(); sr && cam.orthographic) order = sr->order;
+        if (order > bestOrder || (order == bestOrder && t0 < bestT)) { best = e; bestT = t0; bestOrder = order; }
+    });
+    return best;
+}
+
+// -------------------------------------------------------------- hierarchy ---
+void Editor::DrawHierarchy() {
+    ImGui::Begin("Hierarchy");
+    ImGui::SetNextItemWidth(-1);
+    ImGui::InputTextWithHint("##filter", "Search...", m_filter, sizeof(m_filter));
+    ImGui::Separator();
+    ImGui::BeginChild("##list");
+    Entity toDelete, toDuplicate;
+    std::string filter = m_filter;
+    std::transform(filter.begin(), filter.end(), filter.begin(), ::tolower);
+    m_scene->Each([&](Entity e) {
+        auto& tag = e.Get<TagComponent>();
+        std::string lower = tag.name;
+        std::transform(lower.begin(), lower.end(), lower.begin(), ::tolower);
+        if (!filter.empty() && lower.find(filter) == std::string::npos) return;
+        const char* icon = e.Has<CameraComponent>() ? "[C] " : e.Has<PointLightComponent>() ? "[L] " :
+                           e.Has<SpriteRendererComponent>() ? "[2D] " : e.Has<MeshRendererComponent>() ? "[M] " : "[ ] ";
+        ImGui::PushID((int)(e.ID() & 0x7fffffff));
+        if (!tag.active) ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+        if (ImGui::Selectable((std::string(icon) + tag.name).c_str(), e.ID() == m_selectedId)) Select(e);
+        if (!tag.active) ImGui::PopStyleColor();
+        if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) { Select(e); FocusSelected(); }
+        if (ImGui::BeginPopupContextItem()) {
+            Select(e);
+            if (ImGui::MenuItem("Duplicate", "Ctrl+D")) toDuplicate = e;
+            if (ImGui::MenuItem("Delete", "Del")) toDelete = e;
+            ImGui::EndPopup();
+        }
+        ImGui::PopID();
+    });
+    if (ImGui::IsWindowHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGui::IsAnyItemHovered()) Select({});
+    if (ImGui::BeginPopupContextWindow("##create", ImGuiPopupFlags_MouseButtonRight | ImGuiPopupFlags_NoOpenOverItems)) {
+        ImGui::TextDisabled("Create");
+        for (auto* k : {"Empty", "Cube", "Sphere", "Cylinder", "Plane", "Sprite", "Camera", "Point Light"})
+            if (ImGui::MenuItem(k)) CreatePrimitive(k);
+        ImGui::EndPopup();
+    }
+    ImGui::EndChild();
+    ImGui::End();
+    if (toDuplicate) DuplicateSelected();
+    if (toDelete) DeleteSelected();
+}
+
+// -------------------------------------------------------------- inspector ---
+template <typename T, typename Fn>
+static void ComponentSection(Entity e, const char* name, Fn&& body, bool removable = true) {
+    T* c = e.TryGet<T>();
+    if (!c) return;
+    ImGui::PushID(name);
+    ImGui::Spacing();
+    bool open = ImGui::CollapsingHeader(name, ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_AllowOverlap);
+    bool remove = false;
+    if (removable) {
+        ImGui::SameLine(ImGui::GetContentRegionAvail().x - 14.0f);
+        if (ImGui::SmallButton("x")) remove = true;
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Remove component");
+    }
+    if (open) {
+        ImGui::Indent(4.0f);
+        body(*c);
+        ImGui::Unindent(4.0f);
+    }
+    ImGui::PopID();
+    if (remove) e.Remove<T>();
+}
+
+void Editor::DrawInspector() {
+    ImGui::Begin("Inspector");
+    Entity e = Selected();
+    if (!e) {
+        ImGui::TextDisabled("Select an entity in the Hierarchy or click it in the Viewport.");
+        ImGui::End();
+        return;
+    }
+    ImGui::PushItemWidth(-115.0f);   // leave room for labels
+    auto& tag = e.Get<TagComponent>();
+    char buf[128];
+    std::snprintf(buf, sizeof(buf), "%s", tag.name.c_str());
+    ImGui::Checkbox("##active", &tag.active);
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("Active");
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(-1);
+    if (ImGui::InputText("##name", buf, sizeof(buf))) tag.name = buf;
+    std::snprintf(buf, sizeof(buf), "%s", tag.tag.c_str());
+    ImGui::SetNextItemWidth(-1);
+    if (ImGui::InputTextWithHint("##tag", "Tag (e.g. Player, Coin, Enemy)", buf, sizeof(buf))) tag.tag = buf;
+
+    ComponentSection<TransformComponent>(e, "Transform", [](TransformComponent& t) {
+        Vec3Control("Position", t.position);
+        Vec3Control("Rotation", t.rotation, 0.0f, 0.5f);
+        Vec3Control("Scale", t.scale, 1.0f);
+    }, false);
+
+    static std::vector<std::string> textures, sounds, meshes;
+    static float refresh = 0.0f;
+    if ((refresh -= ImGui::GetIO().DeltaTime) <= 0.0f) {
+        textures = ListAssets("textures", {".png", ".jpg", ".jpeg", ".tga", ".bmp"});
+        sounds = ListAssets("sounds", {".wav", ".mp3", ".ogg", ".flac"});
+        meshes = Assets::MeshNames();
+        for (auto& m : ListAssets("models", {".obj"})) if (std::find(meshes.begin(), meshes.end(), m) == meshes.end()) meshes.push_back(m);
+        refresh = 2.0f;
+    }
+
+    ComponentSection<MeshRendererComponent>(e, "Mesh Renderer", [&](MeshRendererComponent& c) {
+        if (ImGui::BeginCombo("Mesh", c.mesh.c_str())) {
+            for (auto& m : meshes) if (ImGui::Selectable(m.c_str(), m == c.mesh)) c.mesh = m;
+            ImGui::EndCombo();
+        }
+        ImGui::ColorEdit4("Color", glm::value_ptr(c.color));
+        AssetCombo("Texture", c.texture, textures);
+        ImGui::DragFloat2("Tiling", glm::value_ptr(c.tiling), 0.05f, 0.01f, 1000.0f);
+        ImGui::SliderFloat("Specular", &c.specular, 0.0f, 2.0f);
+        ImGui::SliderFloat("Shininess", &c.shininess, 1.0f, 256.0f);
+        ImGui::ColorEdit3("Emissive", glm::value_ptr(c.emissive));
+        ImGui::Checkbox("Unlit", &c.unlit);
+        ImGui::SameLine();
+        ImGui::Checkbox("Cast Shadows", &c.castShadows);
+    });
+    ComponentSection<SpriteRendererComponent>(e, "Sprite Renderer", [&](SpriteRendererComponent& c) {
+        ImGui::ColorEdit4("Color", glm::value_ptr(c.color));
+        AssetCombo("Texture", c.texture, textures);
+        ImGui::DragInt("Order", &c.order, 0.1f);
+        ImGui::Checkbox("Flip X", &c.flipX);
+        ImGui::SameLine();
+        ImGui::Checkbox("Pixel Art", &c.pixelArt);
+        ImGui::DragFloat4("UV Rect", glm::value_ptr(c.uvRect), 0.01f);
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("u0, v0, u1, v1 - use >1 to tile, or a sub-rect for sprite sheets");
+    });
+    ComponentSection<CameraComponent>(e, "Camera", [](CameraComponent& c) {
+        ImGui::Checkbox("Primary", &c.primary);
+        ImGui::SameLine();
+        ImGui::Checkbox("Orthographic (2D)", &c.orthographic);
+        if (c.orthographic) ImGui::DragFloat("Size", &c.orthoSize, 0.1f, 0.1f, 1000.0f);
+        else ImGui::SliderFloat("Field of View", &c.fov, 10.0f, 120.0f);
+        ImGui::DragFloat("Near", &c.nearClip, 0.01f, 0.001f, 10.0f);
+        ImGui::DragFloat("Far", &c.farClip, 1.0f, 1.0f, 10000.0f);
+    });
+    ComponentSection<PointLightComponent>(e, "Point Light", [](PointLightComponent& c) {
+        ImGui::ColorEdit3("Color", glm::value_ptr(c.color));
+        ImGui::DragFloat("Intensity", &c.intensity, 0.05f, 0.0f, 50.0f);
+        ImGui::DragFloat("Range", &c.range, 0.1f, 0.1f, 200.0f);
+    });
+    ComponentSection<RigidBodyComponent>(e, "Rigid Body", [](RigidBodyComponent& c) {
+        int type = (int)c.type;
+        if (ImGui::Combo("Type", &type, "Static\0Dynamic\0Kinematic\0")) c.type = (BodyType)type;
+        ImGui::DragFloat("Mass", &c.mass, 0.05f, 0.01f, 1000.0f);
+        ImGui::DragFloat("Gravity Scale", &c.gravityScale, 0.05f);
+        ImGui::SliderFloat("Bounciness", &c.restitution, 0.0f, 1.0f);
+        ImGui::SliderFloat("Friction", &c.friction, 0.0f, 1.0f);
+        ImGui::DragFloat("Drag", &c.linearDrag, 0.01f, 0.0f, 50.0f);
+        ImGui::Checkbox("Lock Z (2D)", &c.lockZ);
+    });
+    ComponentSection<BoxColliderComponent>(e, "Box Collider", [](BoxColliderComponent& c) {
+        ImGui::DragFloat3("Half Size", glm::value_ptr(c.halfExtents), 0.01f, 0.0f, 1000.0f);
+        ImGui::DragFloat3("Offset", glm::value_ptr(c.offset), 0.01f);
+        ImGui::Checkbox("Is Trigger", &c.isTrigger);
+    });
+    ComponentSection<SphereColliderComponent>(e, "Sphere Collider", [](SphereColliderComponent& c) {
+        ImGui::DragFloat("Radius", &c.radius, 0.01f, 0.0f, 1000.0f);
+        ImGui::DragFloat3("Offset", glm::value_ptr(c.offset), 0.01f);
+        ImGui::Checkbox("Is Trigger", &c.isTrigger);
+    });
+    ComponentSection<ScriptComponent>(e, "Script", [](ScriptComponent& c) {
+        if (ImGui::BeginCombo("Class", c.className.empty() ? "(none)" : c.className.c_str())) {
+            for (auto& [name, f] : ScriptRegistry::All())
+                if (ImGui::Selectable(name.c_str(), name == c.className)) c.className = name;
+            ImGui::EndCombo();
+        }
+        ImGui::TextDisabled("Scripts are C++ classes in game/ (EMBER_SCRIPT).");
+    });
+    ComponentSection<AudioSourceComponent>(e, "Audio Source", [&](AudioSourceComponent& c) {
+        AssetCombo("Clip", c.clip, sounds);
+        ImGui::SliderFloat("Volume", &c.volume, 0.0f, 1.0f);
+        ImGui::Checkbox("Loop", &c.loop);
+        ImGui::SameLine();
+        ImGui::Checkbox("Play On Start", &c.playOnStart);
+        if (ImGui::Button("Preview")) Audio::Play(c.clip, c.volume);
+    });
+
+    ImGui::Spacing();
+    ImGui::Separator();
+    float bw = 200.0f;
+    ImGui::SetCursorPosX((ImGui::GetContentRegionAvail().x - bw) * 0.5f);
+    if (ImGui::Button("Add Component", {bw, 0})) ImGui::OpenPopup("AddComponent");
+    if (ImGui::BeginPopup("AddComponent")) {
+        auto item = [&](const char* label, bool has, auto add) { if (!has && ImGui::MenuItem(label)) add(); };
+        item("Mesh Renderer", e.Has<MeshRendererComponent>(), [&] { e.Add<MeshRendererComponent>(); });
+        item("Sprite Renderer", e.Has<SpriteRendererComponent>(), [&] { e.Add<SpriteRendererComponent>(); });
+        item("Camera", e.Has<CameraComponent>(), [&] { e.Add<CameraComponent>(); });
+        item("Point Light", e.Has<PointLightComponent>(), [&] { e.Add<PointLightComponent>(); });
+        item("Rigid Body", e.Has<RigidBodyComponent>(), [&] {
+            auto& rb = e.Add<RigidBodyComponent>();
+            rb.lockZ = m_camera.mode2D;
+        });
+        item("Box Collider", e.Has<BoxColliderComponent>(), [&] { e.Add<BoxColliderComponent>(); });
+        item("Sphere Collider", e.Has<SphereColliderComponent>(), [&] { e.Add<SphereColliderComponent>(); });
+        item("Script", e.Has<ScriptComponent>(), [&] { e.Add<ScriptComponent>(); });
+        item("Audio Source", e.Has<AudioSourceComponent>(), [&] { e.Add<AudioSourceComponent>(); });
+        ImGui::EndPopup();
+    }
+    ImGui::PopItemWidth();
+    ImGui::End();
+}
+
+void Editor::DrawEnvironment() {
+    ImGui::Begin("World");
+    ImGui::PushItemWidth(-120.0f);
+    auto& env = m_scene->environment;
+    char buf[128];
+    std::snprintf(buf, sizeof(buf), "%s", m_scene->name.c_str());
+    if (ImGui::InputText("Scene Name", buf, sizeof(buf))) m_scene->name = buf;
+    ImGui::DragFloat3("Gravity", glm::value_ptr(m_scene->gravity), 0.1f);
+    ImGui::SeparatorText("Sky");
+    ImGui::Checkbox("Draw Sky", &env.drawSky);
+    ImGui::ColorEdit3("Sky Top", glm::value_ptr(env.skyTop));
+    ImGui::ColorEdit3("Horizon", glm::value_ptr(env.skyHorizon));
+    ImGui::ColorEdit3("Background", glm::value_ptr(env.clearColor));
+    ImGui::SeparatorText("Sun");
+    ImGui::DragFloat3("Direction", glm::value_ptr(env.sunDirection), 0.01f, -1.0f, 1.0f);
+    ImGui::ColorEdit3("Sun Color", glm::value_ptr(env.sunColor));
+    ImGui::SliderFloat("Intensity", &env.sunIntensity, 0.0f, 3.0f);
+    ImGui::ColorEdit3("Ambient", glm::value_ptr(env.ambient));
+    ImGui::Checkbox("Shadows", &env.shadows);
+    ImGui::DragFloat("Shadow Distance", &env.shadowDistance, 0.5f, 5.0f, 200.0f);
+    ImGui::SeparatorText("Fog");
+    ImGui::SliderFloat("Density", &env.fogDensity, 0.0f, 0.1f, "%.3f");
+    ImGui::PopItemWidth();
+    ImGui::End();
+}
+
+// ------------------------------------------------------- content browser ---
+void Editor::DrawContentBrowser() {
+    ImGui::Begin("Content");
+    static float refresh = 0.0f;
+    static std::vector<std::string> files;
+    if ((refresh -= ImGui::GetIO().DeltaTime) <= 0.0f) {
+        files = ListAssets("", {".scene.json", ".png", ".jpg", ".wav", ".mp3", ".ogg", ".obj"});
+        refresh = 2.0f;
+    }
+    ImGui::TextDisabled("%s", fs::absolute(AssetRoot()).string().c_str());
+    ImGui::SameLine();
+    ImGui::TextDisabled("  (double-click a scene to open it, drag textures/sounds onto Inspector fields)");
+    ImGui::Separator();
+    float cell = 92.0f;
+    int cols = std::max(1, (int)(ImGui::GetContentRegionAvail().x / cell));
+    if (ImGui::BeginTable("##assets", cols)) {
+        for (auto& f : files) {
+            ImGui::TableNextColumn();
+            ImGui::PushID(f.c_str());
+            bool isTex = f.find(".png") != std::string::npos || f.find(".jpg") != std::string::npos;
+            bool isScene = f.find(".scene.json") != std::string::npos;
+            ImVec2 size(cell - 16, cell - 16);
+            if (isTex) {
+                auto tex = Assets::GetTexture(f, true);
+                if (tex) ImGui::ImageButton("##b", (ImTextureID)(intptr_t)tex->Id(), size, {0, 1}, {1, 0});
+                else ImGui::Button("IMG", size);
+            } else {
+                ImGui::PushStyleColor(ImGuiCol_Button, isScene ? ImVec4(0.45f, 0.25f, 0.1f, 1) : ImVec4(0.18f, 0.25f, 0.35f, 1));
+                ImGui::Button(isScene ? "SCENE" : f.find(".obj") != std::string::npos ? "MESH" : "AUDIO", {size.x + 8, size.y + 6});
+                ImGui::PopStyleColor();
+            }
+            if (ImGui::BeginDragDropSource()) {
+                ImGui::SetDragDropPayload("EMBER_ASSET", f.c_str(), f.size() + 1);
+                ImGui::TextUnformatted(f.c_str());
+                ImGui::EndDragDropSource();
+            }
+            if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
+                if (isScene && m_state == State::Edit) OpenScene(f);
+                else if (!isTex && !isScene) Audio::Play(f);
+            }
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", f.c_str());
+            std::string label = fs::path(f).filename().string();
+            if (label.size() > 13) label = label.substr(0, 12) + "~";
+            ImGui::TextUnformatted(label.c_str());
+            ImGui::PopID();
+        }
+        ImGui::EndTable();
+    }
+    ImGui::End();
+}
+
+void Editor::DrawConsole() {
+    ImGui::Begin("Console");
+    if (ImGui::SmallButton("Clear")) Log::Clear();
+    ImGui::Separator();
+    ImGui::BeginChild("##log");
+    for (auto& entry : Log::Entries()) {
+        ImVec4 col = entry.level == LogLevel::Error ? ImVec4(1, 0.4f, 0.4f, 1) :
+                     entry.level == LogLevel::Warn ? ImVec4(1, 0.8f, 0.3f, 1) : ImVec4(0.8f, 0.8f, 0.85f, 1);
+        ImGui::TextColored(col, "%s", entry.text.c_str());
+    }
+    if (ImGui::GetScrollY() >= ImGui::GetScrollMaxY() - 5.0f) ImGui::SetScrollHereY(1.0f);
+    ImGui::EndChild();
+    ImGui::End();
+}
+
+void Editor::DrawStats() {
+    ImGui::Begin("Stats");
+    double mem = ProcessMemoryMB();
+    ImGui::Text("FPS          %.0f", m_fps);
+    ImGui::Text("Frame        %.2f ms", m_frameMs);
+    ImGui::Text("Draw calls   %u", m_lastStats.drawCalls);
+    ImGui::Text("Triangles    %u", m_lastStats.triangles);
+    ImGui::Text("Sprites      %u", m_lastStats.sprites);
+    ImGui::Text("Entities     %zu", m_scene->EntityCount());
+    ImGui::Spacing();
+    ImGui::Text("RAM %.0f MB of 1024 MB budget", mem);
+    ImGui::PushStyleColor(ImGuiCol_PlotHistogram, mem < 700 ? ImVec4(0.3f, 0.75f, 0.4f, 1) : ImVec4(0.9f, 0.4f, 0.2f, 1));
+    ImGui::ProgressBar((float)(mem / 1024.0), {-1, 0}, "");
+    ImGui::PopStyleColor();
+    ImGui::Text("Audio        %s", Audio::Available() ? "on" : "no device");
+    ImGui::End();
+}
+
+void Editor::DrawPopups() {
+    if (m_openScenePopup) { ImGui::OpenPopup("Open Scene"); m_openScenePopup = false; }
+    if (m_saveAsPopup) { ImGui::OpenPopup("Save Scene As"); m_saveAsPopup = false; }
+    if (m_helpPopup) { ImGui::OpenPopup("Controls"); m_helpPopup = false; }
+    ImVec2 center = ImGui::GetMainViewport()->GetCenter();
+
+    ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, {0.5f, 0.5f});
+    if (ImGui::BeginPopupModal("Open Scene", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        for (auto& s : ListAssets("scenes", {".scene.json"}))
+            if (ImGui::Selectable(s.c_str(), false, 0, {360, 0})) { OpenScene(s); ImGui::CloseCurrentPopup(); }
+        ImGui::Separator();
+        if (ImGui::Button("Cancel")) ImGui::CloseCurrentPopup();
+        ImGui::EndPopup();
+    }
+    ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, {0.5f, 0.5f});
+    if (ImGui::BeginPopupModal("Save Scene As", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        ImGui::Text("Path inside the assets folder:");
+        ImGui::SetNextItemWidth(360);
+        ImGui::InputText("##path", m_pathBuf, sizeof(m_pathBuf));
+        if (ImGui::Button("Save", {120, 0})) { SaveSceneAs(m_pathBuf); ImGui::CloseCurrentPopup(); }
+        ImGui::SameLine();
+        if (ImGui::Button("Cancel", {120, 0})) ImGui::CloseCurrentPopup();
+        ImGui::EndPopup();
+    }
+    ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, {0.5f, 0.5f});
+    if (ImGui::BeginPopupModal("Controls", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        ImGui::SeparatorText("Viewport (3D)");
+        ImGui::BulletText("Right mouse + WASD / Q E: fly   (Shift = faster, wheel while flying = speed)");
+        ImGui::BulletText("Middle mouse: pan    Wheel: move forward/back");
+        ImGui::BulletText("Left click: select    F: focus selection");
+        ImGui::SeparatorText("Viewport (2D)");
+        ImGui::BulletText("Right/middle mouse drag: pan    Wheel: zoom");
+        ImGui::SeparatorText("Tools");
+        ImGui::BulletText("W / E / R: move / rotate / scale    Hold Ctrl: snap");
+        ImGui::BulletText("Ctrl+D duplicate   Del delete   Ctrl+Z / Ctrl+Y undo / redo");
+        ImGui::BulletText("Ctrl+S save   Ctrl+O open   Ctrl+P play / stop");
+        if (ImGui::Button("Close", {120, 0})) ImGui::CloseCurrentPopup();
+        ImGui::EndPopup();
+    }
+}
+
+// ---------------------------------------------------------------- actions ---
+void Editor::NewScene() {
+    if (m_state == State::Play) Stop();
+    m_scene = std::make_unique<Scene>();
+    m_scene->name = "New Scene";
+    Entity cam = m_scene->CreateEntity("Main Camera");
+    cam.Add<CameraComponent>();
+    cam.Transform().position = {0, 4, 10};
+    cam.Transform().rotation = {-15, 0, 0};
+    Entity ground = m_scene->CreateEntity("Ground");
+    ground.Transform().position = {0, -0.5f, 0};
+    ground.Transform().scale = {20, 1, 20};
+    auto& mr = ground.Add<MeshRendererComponent>();
+    mr.texture = "textures/grid.png";
+    mr.tiling = {5, 5};
+    ground.Add<RigidBodyComponent>().type = BodyType::Static;
+    ground.Add<BoxColliderComponent>();
+    m_scenePath.clear();
+    m_selectedId = 0;
+    m_undo.clear(); m_redo.clear();
+    Snapshot();
+    m_dirty = false;
+    SetTitle();
+}
+
+void Editor::OpenScene(const std::string& path) {
+    if (m_state == State::Play) Stop();
+    auto s = std::make_unique<Scene>();
+    if (!SceneSerializer::Load(*s, path)) return;
+    m_scene = std::move(s);
+    m_scenePath = path;
+    m_selectedId = 0;
+    if (Entity cam = m_scene->PrimaryCamera()) m_camera.mode2D = cam.Get<CameraComponent>().orthographic;
+    m_undo.clear(); m_redo.clear();
+    Snapshot();
+    m_dirty = false;
+    SetTitle();
+}
+
+void Editor::SaveScene() {
+    if (m_state == State::Play) { EMBER_WARN("Stop the game before saving"); return; }
+    if (m_scenePath.empty()) { m_saveAsPopup = true; return; }
+    if (SceneSerializer::Save(*m_scene, (fs::path(AssetRoot()) / m_scenePath).string())) { m_dirty = false; SetTitle(); }
+}
+
+void Editor::SaveSceneAs(const std::string& path) {
+    m_scenePath = path;
+    if (m_scenePath.find(".scene.json") == std::string::npos) m_scenePath += ".scene.json";
+    SaveScene();
+}
+
+void Editor::Play() {
+    if (m_state == State::Play) return;
+    m_playSnapshot = SceneSerializer::ToString(*m_scene);
+    m_state = State::Play;
+    m_scene->paused = false;
+    m_scene->Start();
+    ImGui::SetWindowFocus("Viewport");
+    EMBER_INFO("Play mode");
+    SetTitle();
+}
+
+void Editor::Stop() {
+    if (m_state != State::Play) return;
+    m_scene->Stop();
+    auto restored = std::make_unique<Scene>();
+    SceneSerializer::FromString(*restored, m_playSnapshot);
+    m_scene = std::move(restored);
+    m_state = State::Edit;
+    Input::SetEnabled(true);
+    EMBER_INFO("Back to editing (changes made while playing were discarded)");
+    SetTitle();
+}
+
+Entity Editor::CreatePrimitive(const std::string& kind) {
+    if (m_state == State::Play) return {};
+    Entity e = m_scene->CreateEntity(kind);
+    // Place new objects in front of the camera
+    if (m_camera.mode2D) e.Transform().position = glm::vec3(glm::round(m_camera.center2D), 0.0f);
+    else e.Transform().position = glm::round(m_camera.position + m_camera.Forward() * 8.0f);
+    if (kind == "Cube" || kind == "Sphere" || kind == "Cylinder" || kind == "Plane") {
+        e.Add<MeshRendererComponent>().mesh = kind;
+        if (kind == "Sphere") e.Add<SphereColliderComponent>();
+        else if (kind == "Plane") { e.Add<BoxColliderComponent>().halfExtents = {0.5f, 0.01f, 0.5f}; e.Transform().scale = {10, 1, 10}; }
+        else e.Add<BoxColliderComponent>();
+    } else if (kind == "Sprite") {
+        e.Add<SpriteRendererComponent>();
+    } else if (kind == "Camera") {
+        auto& c = e.Add<CameraComponent>();
+        c.primary = false;
+        c.orthographic = m_camera.mode2D;
+    } else if (kind == "Point Light") {
+        e.Add<PointLightComponent>();
+    }
+    Select(e);
+    Snapshot();
+    return e;
+}
+
+void Editor::DuplicateSelected() {
+    Entity e = Selected();
+    if (!e || m_state == State::Play) return;
+    Entity d = m_scene->Duplicate(e);
+    d.Get<TagComponent>().name = e.Name() + " (copy)";
+    d.Transform().position += m_camera.mode2D ? glm::vec3(1, 0, 0) : glm::vec3(1, 0, 1);
+    Select(d);
+    Snapshot();
+}
+
+void Editor::DeleteSelected() {
+    Entity e = Selected();
+    if (!e || m_state == State::Play) return;
+    m_scene->DestroyEntity(e);
+    m_selectedId = 0;
+    Snapshot();
+}
+
+void Editor::FocusSelected() {
+    Entity e = Selected();
+    if (!e) return;
+    glm::vec3 p = e.Transform().position;
+    if (m_camera.mode2D) { m_camera.center2D = glm::vec2(p); return; }
+    float dist = 4.0f + glm::length(e.Transform().scale) * 1.5f;
+    m_camera.position = p - m_camera.Forward() * dist;
+}
+
+// ------------------------------------------------------------------- undo ---
+void Editor::Snapshot() {
+    std::string s = SceneSerializer::ToString(*m_scene);
+    if (!m_undo.empty() && m_undo.back() == s) return;
+    m_undo.push_back(std::move(s));
+    if (m_undo.size() > 100) m_undo.pop_front();
+    m_redo.clear();
+    if (m_undo.size() > 1) { m_dirty = true; SetTitle(); }
+}
+
+void Editor::TrackEdits() {
+    if (m_state != State::Edit) { m_wasEditing = false; return; }
+    bool editing = ImGui::IsAnyItemActive() || ImGuizmo::IsUsing();
+    if (m_wasEditing && !editing) Snapshot();   // an edit just finished
+    m_wasEditing = editing;
+}
+
+void Editor::Undo() {
+    if (m_state != State::Edit || m_undo.size() < 2) return;
+    m_redo.push_back(m_undo.back());
+    m_undo.pop_back();
+    uint64_t sel = m_selectedId;
+    SceneSerializer::FromString(*m_scene, m_undo.back());
+    m_selectedId = m_scene->FindByID(sel) ? sel : 0;
+    m_dirty = true;
+    SetTitle();
+}
+
+void Editor::Redo() {
+    if (m_state != State::Edit || m_redo.empty()) return;
+    m_undo.push_back(m_redo.back());
+    m_redo.pop_back();
+    uint64_t sel = m_selectedId;
+    SceneSerializer::FromString(*m_scene, m_undo.back());
+    m_selectedId = m_scene->FindByID(sel) ? sel : 0;
+    m_dirty = true;
+    SetTitle();
+}
+
+} // namespace editor

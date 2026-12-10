@@ -1,0 +1,88 @@
+cmake_minimum_required(VERSION 3.20)
+project(EmberEngine VERSION 0.1.0 LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Release CACHE STRING "" FORCE)
+endif()
+
+option(EMBER_BUILD_EDITOR "Build the Ember editor" ON)
+
+include(FetchContent)
+set(FETCHCONTENT_QUIET ON)
+
+# ---- Third-party dependencies (pinned) -------------------------------------
+set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
+set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(GLFW_BUILD_WAYLAND OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(glfw GIT_REPOSITORY https://github.com/glfw/glfw.git GIT_TAG 3.4 GIT_SHALLOW TRUE)
+FetchContent_Declare(glm GIT_REPOSITORY https://github.com/g-truc/glm.git GIT_TAG 1.0.1 GIT_SHALLOW TRUE)
+FetchContent_Declare(entt GIT_REPOSITORY https://github.com/skypjack/entt.git GIT_TAG v3.13.2 GIT_SHALLOW TRUE)
+FetchContent_Declare(json GIT_REPOSITORY https://github.com/nlohmann/json.git GIT_TAG v3.11.3 GIT_SHALLOW TRUE)
+FetchContent_Declare(imgui GIT_REPOSITORY https://github.com/ocornut/imgui.git GIT_TAG v1.93.1-docking GIT_SHALLOW TRUE SOURCE_SUBDIR _no_cmake_)
+FetchContent_Declare(imguizmo GIT_REPOSITORY https://github.com/CedricGuillemet/ImGuizmo.git GIT_TAG 5b473bc30438dc128520b90b688745bca85c4a91 SOURCE_SUBDIR _no_cmake_)
+FetchContent_Declare(miniaudio GIT_REPOSITORY https://github.com/mackron/miniaudio.git GIT_TAG 0.11.21 GIT_SHALLOW TRUE SOURCE_SUBDIR _no_cmake_)
+FetchContent_Declare(stb GIT_REPOSITORY https://github.com/nothings/stb.git GIT_TAG master GIT_SHALLOW TRUE SOURCE_SUBDIR _no_cmake_)
+
+set(JSON_BuildTests OFF CACHE INTERNAL "")
+FetchContent_MakeAvailable(glfw glm entt json imgui imguizmo miniaudio stb)
+
+# glad (generated for OpenGL 3.3 core, vendored)
+add_library(glad STATIC third_party/glad/src/gl.c)
+target_include_directories(glad PUBLIC third_party/glad/include)
+
+# ---- Engine library ---------------------------------------------------------
+file(GLOB_RECURSE EMBER_SOURCES CONFIGURE_DEPENDS engine/src/*.cpp)
+add_library(ember STATIC ${EMBER_SOURCES})
+target_include_directories(ember PUBLIC engine/include
+  ${miniaudio_SOURCE_DIR} ${stb_SOURCE_DIR})
+target_link_libraries(ember PUBLIC glfw glad glm::glm EnTT::EnTT nlohmann_json::nlohmann_json)
+if(UNIX AND NOT APPLE)
+  target_link_libraries(ember PUBLIC pthread dl m)
+endif()
+target_compile_definitions(ember PUBLIC GLM_ENABLE_EXPERIMENTAL GLFW_INCLUDE_NONE
+  EMBER_ASSET_DIR="${CMAKE_SOURCE_DIR}/assets")
+
+# ---- Game code (native scripts shared by player and editor) ----------------
+file(GLOB_RECURSE GAME_SOURCES CONFIGURE_DEPENDS game/*.cpp)
+add_library(ember_game OBJECT ${GAME_SOURCES})  # OBJECT so script registration is never stripped
+target_link_libraries(ember_game PUBLIC ember)
+
+# ---- Player (standalone runtime) --------------------------------------------
+add_executable(ember_player player/main.cpp)
+target_link_libraries(ember_player PRIVATE ember_game)
+
+# ---- Editor ----------------------------------------------------------------
+if(EMBER_BUILD_EDITOR)
+  add_library(imgui STATIC
+    ${imgui_SOURCE_DIR}/imgui.cpp ${imgui_SOURCE_DIR}/imgui_draw.cpp
+    ${imgui_SOURCE_DIR}/imgui_tables.cpp ${imgui_SOURCE_DIR}/imgui_widgets.cpp
+    ${imgui_SOURCE_DIR}/imgui_demo.cpp
+    ${imgui_SOURCE_DIR}/backends/imgui_impl_glfw.cpp
+    ${imgui_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp
+    ${imguizmo_SOURCE_DIR}/src/ImGuizmo.cpp)
+  target_include_directories(imgui PUBLIC ${imgui_SOURCE_DIR} ${imgui_SOURCE_DIR}/backends ${imguizmo_SOURCE_DIR}/src)
+  target_link_libraries(imgui PUBLIC glfw)
+
+  file(GLOB_RECURSE EDITOR_SOURCES CONFIGURE_DEPENDS editor/*.cpp)
+  add_executable(ember_editor ${EDITOR_SOURCES})
+  target_link_libraries(ember_editor PRIVATE ember_game imgui)
+endif()
+
+# Ship the assets folder next to the binaries
+add_custom_target(copy_assets ALL
+  COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/assets $<TARGET_FILE_DIR:ember_player>/assets)
+
+if(WIN32)
+  target_link_libraries(ember PUBLIC psapi)
+endif()
+
+# ---- Tests (headless) --------------------------------------------------------
+enable_testing()
+add_executable(ember_tests tests/engine_tests.cpp)
+target_link_libraries(ember_tests PRIVATE ember_game)
+add_test(NAME engine_tests COMMAND ember_tests WORKING_DIRECTORY $<TARGET_FILE_DIR:ember_tests>)

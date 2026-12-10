@@ -1,0 +1,105 @@
+#include "ember/Core.h"
+
+#include <cstdarg>
+#include <fstream>
+#include <sstream>
+#include <filesystem>
+
+#if defined(_WIN32)
+  #define WIN32_LEAN_AND_MEAN
+  #include <windows.h>
+  #include <psapi.h>
+#elif defined(__APPLE__)
+  #include <mach/mach.h>
+#endif
+
+namespace ember {
+
+static std::vector<LogEntry> g_log;
+
+void Log::Write(LogLevel level, const char* fmt, ...) {
+    char buf[1024];
+    va_list args;
+    va_start(args, fmt);
+    vsnprintf(buf, sizeof(buf), fmt, args);
+    va_end(args);
+    const char* tag = level == LogLevel::Info ? "info" : level == LogLevel::Warn ? "warn" : "error";
+    std::fprintf(level == LogLevel::Error ? stderr : stdout, "[ember:%s] %s\n", tag, buf);
+    if (g_log.size() > 2000) g_log.erase(g_log.begin(), g_log.begin() + 500);
+    g_log.push_back({level, buf});
+}
+
+const std::vector<LogEntry>& Log::Entries() { return g_log; }
+void Log::Clear() { g_log.clear(); }
+
+double ProcessMemoryMB() {
+#if defined(_WIN32)
+    PROCESS_MEMORY_COUNTERS pmc;
+    if (GetProcessMemoryInfo(GetCurrentProcess(), &pmc, sizeof(pmc)))
+        return pmc.WorkingSetSize / (1024.0 * 1024.0);
+    return 0.0;
+#elif defined(__APPLE__)
+    mach_task_basic_info info;
+    mach_msg_type_number_t count = MACH_TASK_BASIC_INFO_COUNT;
+    if (task_info(mach_task_self(), MACH_TASK_BASIC_INFO, (task_info_t)&info, &count) == KERN_SUCCESS)
+        return info.resident_size / (1024.0 * 1024.0);
+    return 0.0;
+#else
+    std::ifstream f("/proc/self/statm");
+    long pages = 0, resident = 0;
+    if (f >> pages >> resident) return resident * 4096.0 / (1024.0 * 1024.0);
+    return 0.0;
+#endif
+}
+
+static std::string g_assetRoot;
+void SetAssetRoot(const std::string& root) { g_assetRoot = root; }
+const std::string& AssetRoot() {
+    if (g_assetRoot.empty()) {
+        namespace fs = std::filesystem;
+        if (fs::exists("assets")) g_assetRoot = "assets";
+#ifdef EMBER_ASSET_DIR
+        else g_assetRoot = EMBER_ASSET_DIR;
+#endif
+    }
+    return g_assetRoot;
+}
+
+std::string AssetPath(const std::string& relative) {
+    namespace fs = std::filesystem;
+    if (!g_assetRoot.empty()) {
+        fs::path p = fs::path(g_assetRoot) / relative;
+        if (fs::exists(p) || !fs::exists(relative)) return p.string();
+    }
+    if (fs::exists(relative)) return relative;
+    fs::path local = fs::path("assets") / relative;
+    if (fs::exists(local)) return local.string();
+#ifdef EMBER_ASSET_DIR
+    fs::path src = fs::path(EMBER_ASSET_DIR) / relative;
+    if (fs::exists(src)) return src.string();
+#endif
+    return local.string();
+}
+
+bool ReadTextFile(const std::string& path, std::string& out) {
+    std::ifstream f(path, std::ios::binary);
+    if (!f) return false;
+    std::stringstream ss;
+    ss << f.rdbuf();
+    out = ss.str();
+    return true;
+}
+
+bool WriteTextFile(const std::string& path, const std::string& data) {
+    std::filesystem::path p(path);
+    if (p.has_parent_path()) std::filesystem::create_directories(p.parent_path());
+    std::ofstream f(path, std::ios::binary);
+    if (!f) return false;
+    f << data;
+    return true;
+}
+
+static FrameStats g_stats;
+FrameStats& Stats() { return g_stats; }
+
+} // namespace ember
