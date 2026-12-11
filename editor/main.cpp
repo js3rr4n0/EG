@@ -1,44 +1,87 @@
 // Ember Editor entry point.
-//   ember_editor [scene.json]                  open a scene (default: the 3D demo)
-//   ember_editor scene.json --frames N --screenshot out.ppm [--play]   headless self-test
+//   ember_editor                          start screen (pick a template or a saved game)
+//   ember_editor scene.json               open a level
+//   ember_editor --library-thumbnails     render the Library pictures into assets/library/thumbs, then exit
+//   headless self-test: --frames N --screenshot out.ppm [--play] [--hub] [--lang es|en] [--focus Window] [--select Name]
 #include "Editor.h"
+#include "Lang.h"
 #include <ember/GpuSelect.h>
+#include <nlohmann/json.hpp>
 #include <cstring>
 #include <filesystem>
+#include <fstream>
+
+static void DumpStrings(const char* path) {   // every behaviour / shape text, for the translation table
+    using namespace ember;
+    nlohmann::json out = nlohmann::json::array();
+    auto add = [&](const BehaviourInfo& info) {
+        out.push_back(info.name); out.push_back(info.description); out.push_back(info.category);
+        for (auto& p : info.params) {
+            out.push_back(p.label);
+            if (!p.tip.empty()) out.push_back(p.tip);
+            size_t a = 0;
+            while (!p.choices.empty() && a <= p.choices.size()) {
+                size_t b = p.choices.find('|', a);
+                out.push_back(p.choices.substr(a, b == std::string::npos ? std::string::npos : b - a));
+                if (b == std::string::npos) break;
+                a = b + 1;
+            }
+        }
+    };
+    for (auto& [id, e] : ScriptRegistry::All()) if (!e.info.hidden) add(e.info);
+    for (auto& [id, e] : ShapeRegistry::All()) add(e.info);
+    std::ofstream(path) << out.dump(1);
+}
 
 int main(int argc, char** argv) {
     using namespace ember;
-    std::string scene = "scenes/lost_sanctuary.scene.json";
+    std::string scene, shot, focus, select, lang, dump;
     int frames = -1;
-    std::string shot;
-    bool play = false;
+    bool play = false, hub = false, thumbs = false;
     for (int i = 1; i < argc; ++i) {
         if (!std::strcmp(argv[i], "--frames") && i + 1 < argc) frames = std::atoi(argv[++i]);
         else if (!std::strcmp(argv[i], "--screenshot") && i + 1 < argc) shot = argv[++i];
         else if (!std::strcmp(argv[i], "--play")) play = true;
+        else if (!std::strcmp(argv[i], "--hub")) hub = true;
+        else if (!std::strcmp(argv[i], "--lang") && i + 1 < argc) lang = argv[++i];
+        else if (!std::strcmp(argv[i], "--focus") && i + 1 < argc) focus = argv[++i];
+        else if (!std::strcmp(argv[i], "--select") && i + 1 < argc) select = argv[++i];
+        else if (!std::strcmp(argv[i], "--library-thumbnails")) thumbs = true;
+        else if (!std::strcmp(argv[i], "--dump-strings") && i + 1 < argc) dump = argv[++i];
         else scene = argv[i];
     }
+    if (!dump.empty()) { DumpStrings(dump.c_str()); return 0; }
+    if (scene.empty() && !thumbs) hub = true;   // nothing to open: show the start screen
 
-    if (std::filesystem::exists(scene)) scene = std::filesystem::absolute(scene).string();
+    if (!scene.empty() && std::filesystem::exists(scene)) scene = std::filesystem::absolute(scene).string();
     UseExecutableDirectory();
     // Edit the project's real assets folder (not the copy next to the binary).
 #ifdef EMBER_ASSET_DIR
     if (std::filesystem::exists(EMBER_ASSET_DIR)) SetAssetRoot(EMBER_ASSET_DIR);
 #endif
 
-    Window window({"Ember Editor", 1600, 900, true, frames < 0});
+    Window window({"Ember Editor", 1600, 900, true, frames < 0 && !thumbs});
     Assets::Init();
     Renderer::Init(2048);
     Audio::Init();
+    int result = 0;
     {
         editor::Editor ed(window, scene);
-        ed.autoFrames = frames;
-        ed.screenshotPath = shot;
-        ed.autoPlay = play;
-        ed.Run();
+        if (lang == "es") editor::CurrentLanguage() = editor::Language::Spanish;
+        else if (lang == "en") editor::CurrentLanguage() = editor::Language::English;
+        if (thumbs) result = ed.MakeLibraryThumbnails() > 0 ? 0 : 1;
+        else {
+            ed.autoFrames = frames;
+            ed.screenshotPath = shot;
+            ed.autoPlay = play;
+            ed.showHubAtStart = hub;
+            ed.autoFocus = focus;
+            ed.autoSelect = select;
+            ed.Run();
+        }
     }
     Audio::Shutdown();
     Renderer::Shutdown();
     Assets::Shutdown();
-    return 0;
+    return result;
 }

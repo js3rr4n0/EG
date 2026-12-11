@@ -43,7 +43,7 @@ void ScriptRegistry::ApplyDefaults(BehaviourSlot& slot) {
     auto& p = slot.params;
     for (auto& pi : info->params) {
         switch (pi.type) {
-            case ParamType::Float: case ParamType::Int: case ParamType::Bool: case ParamType::Choice:
+            case ParamType::Float: case ParamType::Int: case ParamType::Bool: case ParamType::Choice: case ParamType::ClassRef:
                 if (!p.num.count(pi.key)) p.num[pi.key] = pi.def;
                 break;
             case ParamType::Vec3:

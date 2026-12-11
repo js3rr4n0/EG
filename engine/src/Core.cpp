@@ -81,7 +81,7 @@ std::string AssetPath(const std::string& relative) {
     return local.string();
 }
 
-void UseExecutableDirectory() {
+std::string GetExecutableDir() {
     namespace fs = std::filesystem;
     fs::path exe;
 #if defined(_WIN32)
@@ -91,9 +91,15 @@ void UseExecutableDirectory() {
     std::error_code e1;
     exe = fs::read_symlink("/proc/self/exe", e1);
 #endif
-    if (exe.empty()) return;
+    if (exe.empty()) return fs::current_path().string();
+    return exe.parent_path().string();
+}
+
+void UseExecutableDirectory() {
+    namespace fs = std::filesystem;
+    fs::path dir = GetExecutableDir();
     std::error_code ec;
-    if (fs::exists(exe.parent_path() / "assets", ec)) fs::current_path(exe.parent_path(), ec);
+    if (fs::exists(dir / "assets", ec)) fs::current_path(dir, ec);
 }
 
 bool ReadTextFile(const std::string& path, std::string& out) {

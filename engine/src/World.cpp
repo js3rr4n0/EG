@@ -447,81 +447,123 @@ void Scene::UpdateCloth(float dt) {
 
 // =================================================================== hair ====
 struct Scene::HairState {
-    struct Strand { glm::vec3 rootLocal, dirLocal; std::vector<glm::vec3> p, prev; float seg = 0.04f; };
+    struct Strand { std::vector<glm::vec3> rest, p, prev; std::vector<float> pull; float seg = 0.04f; };
     std::vector<Strand> strands;
     std::unique_ptr<Mesh> mesh;
     std::vector<Vertex> verts;
     std::vector<uint32_t> idx;
     int style = -1, count = 0;
-    float length = 0.0f;
+    float length = 0.0f, radius = 0.0f, stiffness = -1.0f;
     bool placed = false;
 };
 
+// Hair is laid out in a head frame where +Y is up, -Z is the face and +Z the back of the head. Each
+// strand has a styled rest shape (combed along the scalp, then hanging); the simulation keeps the roots
+// on that shape and lets the rest swing with gravity, wind and motion, colliding with head and shoulders.
 static void BuildHair(Scene::HairState& s, const HairComponent& hc) {
     s.strands.clear();
-    s.style = hc.style; s.count = hc.strands; s.length = hc.length; s.placed = false;
+    s.style = hc.style; s.count = hc.strands; s.length = hc.length; s.radius = hc.radius; s.stiffness = hc.stiffness;
+    s.placed = false;
     uint32_t rng = 977u;
     auto rnd = [&]() { rng = noise::Hash(rng + 1u); return noise::Rand01(rng); };
-    const int segs = 6;
-    for (int i = 0; i < std::max(4, hc.strands); ++i) {
+    const float r = hc.radius;
+    const int segs = hc.style == 1 || hc.style == 2 ? 8 : 5;
+    float stiff = glm::clamp(hc.stiffness, 0.0f, 1.0f);
+    glm::vec3 tie(0.0f, 0.15f * r, 1.08f * r);                    // ponytail knot at the back of the head
+    for (int k = 0; k < std::max(4, hc.strands); ++k) {
         glm::vec3 n;
-        float len = hc.length * (0.8f + rnd() * 0.4f);
-        if (hc.style == 2) {        // ponytail: roots on the crown/back, long strands gathered behind
-            float a = rnd() * 6.2831f, r = std::sqrt(rnd()) * 0.45f;
-            n = glm::normalize(glm::vec3(std::cos(a) * r, 0.55f, 0.75f + std::sin(a) * r * 0.5f));
-            len *= 2.4f;
-        } else if (hc.style == 3) { // mohawk: a strip over the top
-            float t = rnd() * 2.0f - 1.0f;
-            n = glm::normalize(glm::vec3((rnd() - 0.5f) * 0.15f, std::cos(t * 1.2f), std::sin(t * 1.2f)));
-        } else {                    // short / long: whole top of the head
-            float z = 0.05f + rnd() * 0.95f, a = rnd() * 6.2831f;
-            float r = std::sqrt(1.0f - z * z);
-            n = glm::normalize(glm::vec3(std::cos(a) * r, z, std::sin(a) * r));
-            if (n.z < -0.5f && n.y < 0.5f) n.y += 0.4f;   // keep the face clear
+        int tries = 0;
+        do {   // root on the scalp: upper sphere, face and ears left clear
+            float z = rnd() * 2.0f - 1.0f, a = rnd() * 6.2831f, q = std::sqrt(std::max(0.0f, 1.0f - z * z));
+            n = glm::vec3(std::cos(a) * q, std::abs(z) * 0.95f + 0.05f, std::sin(a) * q);
             n = glm::normalize(n);
-            if (hc.style == 1) len *= 2.6f;
-        }
+        } while (++tries < 20 && ((n.z < -0.25f && n.y < 0.72f) || n.y < 0.12f || (hc.style == 3 && std::abs(n.x) > 0.16f)));
+        float len = hc.length * (0.8f + rnd() * 0.4f);
+        if (hc.style == 1) len *= 2.4f;
         Scene::HairState::Strand st;
-        st.rootLocal = n * hc.radius;
-        st.dirLocal = glm::normalize(n + glm::vec3(0, hc.style == 3 ? 0.6f : -0.2f, hc.style == 2 ? 0.4f : 0.15f));
+        glm::vec3 root = n * r;
+        float toTie = glm::length(tie - root);
+        if (hc.style == 2) len = toTie + hc.length * 1.8f;   // reach the knot, then the tail
         st.seg = len / segs;
-        st.p.assign(segs + 1, glm::vec3(0));
-        st.prev = st.p;
+        st.rest.resize(segs + 1);
+        st.pull.resize(segs + 1);
+        st.rest[0] = root;
+        glm::vec3 pos = root;
+        int tied = 0;   // ponytail: segments up to the knot
+        bool hanging = false;
+        for (int i = 1; i <= segs; ++i) {
+            glm::vec3 nn = glm::normalize(pos);
+            glm::vec3 dir;
+            if (hc.style == 3) dir = glm::normalize(nn + glm::vec3(0, 0.35f, 0.2f));          // mohawk: stands up
+            else if (hc.style == 2 && glm::length(tie - pos) > st.seg * 0.6f) {               // ponytail: combed to the knot
+                dir = glm::normalize(tie - pos);
+                tied = i;
+            } else {
+                // comb back over the top (front roots) or down the back / sides, then hang once behind
+                glm::vec3 want = nn.z < -0.05f ? glm::vec3(0.0f, -0.4f, 1.0f) : glm::vec3(0.0f, -1.0f, 0.35f);
+                glm::vec3 comb = want - nn * glm::dot(want, nn);
+                if (glm::length(comb) < 1e-3f) comb = glm::vec3(0, 0, 1);
+                comb = glm::normalize(comb);
+                if (hc.style == 2 || (hc.style == 1 && (nn.z > -0.05f || std::abs(nn.x) > 0.55f) && nn.y < 0.75f)) hanging = true;
+                dir = hanging ? glm::normalize(glm::mix(comb, glm::vec3(0, -1, 0.1f), 0.75f)) : comb;
+            }
+            pos += dir * st.seg;
+            if (hc.style != 3 && !hanging) {   // stay on (just above) the scalp
+                float l = glm::length(pos);
+                if (l < r * 1.04f) pos = pos / std::max(l, 1e-5f) * r * 1.04f;
+            }
+            st.rest[i] = pos;
+        }
+        for (int i = 0; i <= segs; ++i) {
+            float t = (float)i / segs;
+            switch (hc.style) {
+                case 0: st.pull[i] = 0.25f + 0.45f * stiff; break;                                  // short: keeps its shape
+                case 3: st.pull[i] = 0.35f + 0.5f * stiff; break;                                   // mohawk: stiff
+                case 2: st.pull[i] = i <= tied ? 0.8f : 0.015f * stiff; break;                     // ponytail swings freely
+                default: st.pull[i] = (0.05f + 0.55f * stiff) * std::pow(1.0f - t, 3.0f); break;    // long: only the roots hold
+            }
+        }
+        st.p = st.rest;
+        st.prev = st.rest;
         s.strands.push_back(st);
     }
     s.mesh.reset();
 }
 
-static void SimulateHair(Scene& scene, Scene::HairState& s, const HairComponent& hc, const glm::mat4& head, float dt, const Environment& env) {
-    glm::vec3 center = glm::vec3(head * glm::vec4(hc.offset, 1.0f));
-    glm::mat3 R = glm::mat3(head);
-    for (int c = 0; c < 3; ++c) R[c] = glm::normalize(R[c]);
+static void SimulateHair(Scene& scene, Scene::HairState& s, const HairComponent& hc, const glm::vec3& center, const glm::mat3& R, float dt,
+                         const Environment& env) {
     glm::vec2 wd = glm::length(env.windDirection) > 1e-4f ? glm::normalize(env.windDirection) : glm::vec2(1, 0);
     static float time = 0.0f;
     time += dt;
-    glm::vec3 wind = glm::vec3(wd.x, 0, wd.y) * env.windStrength * (0.6f + 0.4f * std::sin(time * 2.3f)) * 1.5f;
-    float stiff = glm::clamp(hc.stiffness, 0.0f, 1.0f);
+    glm::vec3 wind = glm::vec3(wd.x, 0, wd.y) * env.windStrength * (0.6f + 0.4f * std::sin(time * 2.3f)) * 1.2f;
+    float k = std::min(1.0f, dt * 60.0f);   // frame-rate independent pull
+    const float r = hc.radius;
+    // collision spheres in the head frame: head, neck / upper back, torso
+    const glm::vec3 sc[3] = {glm::vec3(0.0f), glm::vec3(0.0f, -0.24f, 0.03f), glm::vec3(0.0f, -0.52f, 0.02f)};
+    const float sr[3] = {r * 1.03f, 0.1f, 0.24f};
+    glm::vec3 wsc[3];
+    for (int c = 0; c < 3; ++c) wsc[c] = center + R * sc[c];
     for (auto& st : s.strands) {
-        glm::vec3 root = center + R * st.rootLocal;
-        glm::vec3 dir = glm::normalize(R * st.dirLocal);
-        if (!s.placed) for (size_t i = 0; i < st.p.size(); ++i) st.p[i] = st.prev[i] = root + dir * st.seg * (float)i;
-        st.p[0] = st.prev[0] = root;
-        for (size_t i = 1; i < st.p.size(); ++i) {
-            glm::vec3 v = (st.p[i] - st.prev[i]) * 0.92f;
+        size_t n = st.p.size();
+        if (!s.placed) for (size_t i = 0; i < n; ++i) st.p[i] = st.prev[i] = center + R * st.rest[i];
+        st.p[0] = st.prev[0] = center + R * st.rest[0];
+        for (size_t i = 1; i < n; ++i) {
+            glm::vec3 v = (st.p[i] - st.prev[i]) * 0.9f;
             st.prev[i] = st.p[i];
             st.p[i] += v + (glm::vec3(0, -9.81f, 0) + wind) * dt * dt;
-            // keep the styled shape
-            glm::vec3 rest = root + dir * st.seg * (float)i;
-            st.p[i] += (rest - st.p[i]) * stiff * 0.12f * (1.0f - (float)i / st.p.size() * 0.5f);
+            glm::vec3 rest = center + R * st.rest[i];
+            st.p[i] += (rest - st.p[i]) * std::min(1.0f, st.pull[i] * k);
         }
         for (int it = 0; it < 3; ++it)
-            for (size_t i = 1; i < st.p.size(); ++i) {
+            for (size_t i = 1; i < n; ++i) {
                 glm::vec3 d = st.p[i] - st.p[i - 1];
                 float l = glm::length(d);
                 if (l > 1e-6f) st.p[i] = st.p[i - 1] + d / l * st.seg;
-                glm::vec3 fromC = st.p[i] - center;
-                float dc = glm::length(fromC);
-                if (dc < hc.radius * 1.02f && dc > 1e-5f) st.p[i] = center + fromC / dc * hc.radius * 1.02f;
+                for (int c = 0; c < 3; ++c) {
+                    glm::vec3 fc = st.p[i] - wsc[c];
+                    float dc = glm::length(fc);
+                    if (dc < sr[c] && dc > 1e-5f) st.p[i] = wsc[c] + fc / dc * sr[c];
+                }
             }
     }
     s.placed = true;
@@ -569,10 +611,14 @@ void Scene::SubmitWorld(const RenderCamera& camera) {
         auto& sp = m_hair[h];
         if (!sp) sp = std::make_shared<HairState>();
         auto& s = *sp;
-        if (s.style != hc.style || s.count != hc.strands || s.length != hc.length) BuildHair(s, hc);
+        if (s.style != hc.style || s.count != hc.strands || s.length != hc.length || s.radius != hc.radius || s.stiffness != hc.stiffness)
+            BuildHair(s, hc);
+        // head position from the animated bone, orientation from the character (+Y up, -Z face)
         glm::mat4 head;
         if (!BoneWorld({h, this}, hc.bone, head)) head = tf.Matrix() * glm::translate(glm::mat4(1.0f), glm::vec3(0, 1.6f, 0));
-        SimulateHair(*this, s, hc, head, std::max(dt, 1e-4f), env);
+        glm::mat3 R = glm::mat3(glm::rotate(glm::mat4(1.0f), glm::radians(tf.rotation.y), glm::vec3(0, 1, 0)));
+        glm::vec3 center = glm::vec3(head[3]) + glm::vec3(0.0f, hc.offset.y, 0.0f) + R * glm::vec3(hc.offset.x, 0.0f, hc.offset.z);
+        SimulateHair(*this, s, hc, center, R, std::max(dt, 1e-4f), env);
         size_t per = s.strands.empty() ? 0 : s.strands[0].p.size();
         size_t nv = s.strands.size() * per * 2;
         s.verts.resize(nv);
@@ -608,8 +654,8 @@ void Scene::SubmitWorld(const RenderCamera& camera) {
         Material m;
         m.color = glm::vec4(hc.color, 1.0f);
         m.doubleSided = true;
-        m.roughness = 0.42f;
-        m.translucency = 0.25f;
+        m.roughness = 0.72f;
+        m.translucency = 0.08f;
         Renderer::SubmitMesh(s.mesh.get(), glm::mat4(1.0f), m, true);
     }
     for (auto it = m_hair.begin(); it != m_hair.end();)

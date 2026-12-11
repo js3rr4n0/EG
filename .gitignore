@@ -8,3 +8,4 @@ out/
 *.ppm
 compile_commands.json
 .DS_Store
+tools/__pycache__/

@@ -73,7 +73,8 @@ static void DrawCinematicOverlay(Hud& hud, Scene& scene, int w, int h) {
 }
 
 int main(int argc, char** argv) {
-    std::string scenePath = "scenes/lost_sanctuary.scene.json";
+    std::string scenePath = "scenes/lost_sanctuary.scene.json", gameName;
+    bool sceneGiven = false;
     int width = 1600, height = 900, maxFrames = -1, preset = -1;
     std::vector<std::string> overrides;
     float fixedDt = 1.0f / 60.0f;
@@ -100,14 +101,23 @@ int main(int argc, char** argv) {
             useCam = true;
             for (int k = 0; k < 5; ++k) camArgs[k] = (float)std::atof(argv[++i]);
         }
-        else scenePath = argv[i];
+        else { scenePath = argv[i]; sceneGiven = true; }
     }
     bool headless = maxFrames > 0;
     // resolve a scene passed as an absolute/relative path before changing directory
     if (std::filesystem::exists(scenePath)) scenePath = std::filesystem::absolute(scenePath).string();
     UseExecutableDirectory();
+    if (!sceneGiven) {   // an exported game: game.json next to the program names the first level
+        std::ifstream gf("game.json");
+        json gj = gf ? json::parse(gf, nullptr, false) : json();
+        if (gj.is_object()) {
+            scenePath = gj.value("scene", scenePath);
+            gameName = gj.value("name", "");
+            if (startOverlay < 0) startOverlay = 0;   // players don't need the FPS counter
+        }
+    }
 
-    Window window({"Ember", width, height, true, false});
+    Window window({gameName.empty() ? "Ember" : gameName, width, height, true, false});
     Assets::Init();
     Renderer::Init(2048);
     Audio::Init();
@@ -155,13 +165,13 @@ int main(int argc, char** argv) {
         scene.Stop();
         if (!SceneSerializer::Load(scene, path)) { EMBER_ERROR("Could not load %s", path.c_str()); return; }
         currentScene = path;
-        window.SetTitle(scene.name + " - Ember");
+        window.SetTitle(gameName.empty() ? scene.name + " - Ember" : gameName);
         gameHud.mapOpen = false;
         gameHud.elapsed = 0.0f;
         gameHud.map.Invalidate();
         scene.Start();
     };
-    window.SetTitle(scene.name + " - Ember");
+    window.SetTitle(gameName.empty() ? scene.name + " - Ember" : gameName);
     scene.Start();
 
     bool paused = startPaused;

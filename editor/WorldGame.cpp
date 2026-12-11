@@ -1,0 +1,194 @@
+// World panel (time of day, weather, sky, fog, look) and Game panel (title, HUD, classes).
+#include "Editor.h"
+#include "Icons.h"
+#include "Lang.h"
+
+#include <imgui.h>
+#include <glm/gtc/type_ptr.hpp>
+
+#include <algorithm>
+#include <cstring>
+
+namespace editor {
+
+static bool Text(const char* label, std::string& value, const char* hint = nullptr) {
+    char buf[512];
+    std::snprintf(buf, sizeof(buf), "%s", value.c_str());
+    bool changed = hint ? ImGui::InputTextWithHint(label, hint, buf, sizeof(buf)) : ImGui::InputText(label, buf, sizeof(buf));
+    if (changed) value = buf;
+    return changed;
+}
+
+// ----------------------------------------------------------------------- world ---
+void Editor::DrawWorld() {
+    ImGui::Begin(WinName("World").c_str());
+    auto& env = m_scene->environment;
+    ImGui::PushItemWidth(-140.0f);
+
+    ImGui::SeparatorText(T("Quick looks"));
+    struct Preset { const char* icon; const char* name; float time; int weather; float clouds; float fog; };
+    static const Preset presets[] = {
+        {ICON_SUN, "Sunny morning", 8.5f, 0, 0.3f, 0.0008f}, {ICON_SUN, "Midday", 12.5f, 0, 0.2f, 0.0006f},
+        {ICON_CLOUD_SUN, "Golden hour", 18.2f, 0, 0.35f, 0.0012f}, {ICON_MOON, "Night", 22.5f, 0, 0.3f, 0.001f},
+        {ICON_CLOUD, "Cloudy", 14.0f, 1, 0.8f, 0.0015f}, {ICON_CLOUD_RAIN, "Rain", 15.0f, 2, 0.9f, 0.002f},
+        {ICON_CLOUD_BOLT, "Storm", 17.0f, 3, 1.0f, 0.0025f}, {ICON_SMOG, "Fog", 9.0f, 4, 0.7f, 0.01f},
+        {ICON_SNOWFLAKE, "Snow", 11.0f, 5, 0.85f, 0.003f}};
+    float bw = (ImGui::GetContentRegionAvail().x - 16) / 3.0f;
+    for (int i = 0; i < 9; ++i) {
+        if (i % 3) ImGui::SameLine();
+        if (ImGui::Button((std::string(presets[i].icon) + "  " + T(presets[i].name)).c_str(), {bw, 30})) {
+            env.dayNight = true;
+            env.timeOfDay = presets[i].time;
+            env.weather = presets[i].weather;
+            env.cloudCover = presets[i].clouds;
+            env.clouds = true;
+            env.drawSky = true;
+            env.fogDensity = presets[i].fog;
+            Snapshot();
+        }
+    }
+
+    ImGui::SeparatorText(T("Time and weather"));
+    ImGui::Checkbox(T("Day and night"), &env.dayNight);
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("The sun and moon move with the time of day; street lamps and windows light up at night."));
+    if (env.dayNight) {
+        ImGui::SliderFloat(T("Time of day"), &env.timeOfDay, 0.0f, 24.0f, "%.1f h");
+        float minutes = env.dayLength / 60.0f;
+        if (ImGui::SliderFloat(T("A day lasts"), &minutes, 1.0f, 120.0f, "%.0f min")) env.dayLength = minutes * 60.0f;
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Real minutes for a full day while playing (120 = almost frozen)."));
+    }
+    static const char* weathers[] = {"Clear", "Cloudy", "Rain", "Storm", "Fog", "Snow"};
+    int w = glm::clamp(env.weather, 0, 5);
+    if (ImGui::BeginCombo(T("Weather"), T(weathers[w]))) {
+        for (int i = 0; i < 6; ++i) if (ImGui::Selectable(T(weathers[i]), i == w)) env.weather = i;
+        ImGui::EndCombo();
+    }
+    ImGui::SliderFloat(T("Clouds"), &env.cloudCover, 0.0f, 1.0f);
+    ImGui::SliderFloat(T("Wind"), &env.windStrength, 0.0f, 3.0f);
+    float windAngle = glm::degrees(std::atan2(env.windDirection.y, env.windDirection.x));
+    if (ImGui::SliderFloat(T("Wind direction"), &windAngle, -180.0f, 180.0f, "%.0f deg"))
+        env.windDirection = {std::cos(glm::radians(windAngle)), std::sin(glm::radians(windAngle))};
+    ImGui::SliderFloat(T("Fog"), &env.fogDensity, 0.0f, 0.03f, "%.4f", ImGuiSliderFlags_Logarithmic);
+    ImGui::SliderFloat(T("Fog near the ground"), &env.fogHeightFalloff, 0.0f, 0.3f);
+    ImGui::SliderFloat(T("Light rays through fog"), &env.volumetric, 0.0f, 1.0f);
+    ImGui::Checkbox(T("Shadows"), &env.shadows);
+
+    ImGui::SeparatorText(T("Camera look"));
+    ImGui::SliderFloat(T("Brightness"), &env.exposure, 0.1f, 4.0f);
+    ImGui::SliderFloat(T("Contrast"), &env.contrast, 0.5f, 1.5f);
+    ImGui::SliderFloat(T("Colour"), &env.saturation, 0.0f, 2.0f);
+    ImGui::SliderFloat(T("Warmth"), &env.temperature, -1.0f, 1.0f);
+    ImGui::SliderFloat(T("Glow (bloom)"), &env.bloom, 0.0f, 0.3f);
+    ImGui::SliderFloat(T("Sun rays"), &env.godRays, 0.0f, 2.0f);
+    ImGui::SliderFloat(T("Dark corners"), &env.vignette, 0.0f, 1.0f);
+
+    if (ImGui::CollapsingHeader(T("Advanced"))) {
+        char buf[128];
+        std::snprintf(buf, sizeof(buf), "%s", m_scene->name.c_str());
+        if (ImGui::InputText(T("Level name"), buf, sizeof(buf))) m_scene->name = buf;
+        ImGui::DragFloat3(T("Gravity"), glm::value_ptr(m_scene->gravity), 0.1f);
+        ImGui::Checkbox(T("Draw sky"), &env.drawSky);
+        ImGui::SameLine();
+        ImGui::Checkbox(T("Cloud layer"), &env.clouds);
+        ImGui::ColorEdit3(T("Sky top"), glm::value_ptr(env.skyTop));
+        ImGui::ColorEdit3(T("Horizon"), glm::value_ptr(env.skyHorizon));
+        ImGui::ColorEdit3(T("Background"), glm::value_ptr(env.clearColor));
+        if (!env.dayNight) ImGui::DragFloat3(T("Sun direction"), glm::value_ptr(env.sunDirection), 0.01f, -1.0f, 1.0f);
+        ImGui::ColorEdit3(T("Sun colour"), glm::value_ptr(env.sunColor));
+        ImGui::SliderFloat(T("Sun strength"), &env.sunIntensity, 0.0f, 3.0f);
+        ImGui::ColorEdit3(T("Ambient light"), glm::value_ptr(env.ambient));
+        ImGui::SliderFloat(T("Ambient strength"), &env.ambientIntensity, 0.0f, 3.0f);
+        ImGui::DragFloat(T("Shadow distance"), &env.shadowDistance, 0.5f, 5.0f, 300.0f);
+        ImGui::ColorEdit3(T("Fog colour"), glm::value_ptr(env.fogColor));
+        ComboT(T("Tonemapper"), &env.tonemap, {"None (2D / flat colours)", "ACES Filmic", "Soft"});
+    }
+    ImGui::PopItemWidth();
+    ImGui::End();
+}
+
+// ------------------------------------------------------------------------ game ---
+void Editor::DrawGame() {
+    ImGui::Begin(WinName("Game").c_str());
+    ImGui::PushItemWidth(-160.0f);
+    ImGui::SeparatorText(T("On screen"));
+    Text(T("Game title"), m_scene->hudTitle, "MY GAME");
+    Text(T("Objective"), m_scene->hudObjective, T("What the player has to do"));
+    auto& h = m_scene->hud;
+    ImGui::Checkbox(T("Health bar"), &h.health); ImGui::SameLine(200);
+    ImGui::Checkbox(T("Compass"), &h.compass);
+    ImGui::Checkbox(T("Minimap + map (M)"), &h.minimap); ImGui::SameLine(200);
+    ImGui::Checkbox(T("Crosshair"), &h.crosshair);
+    ImGui::Checkbox(T("Score"), &h.score); ImGui::SameLine(200);
+    ImGui::Checkbox(T("Timer"), &h.timer);
+    if (h.score) Text(T("Score name"), h.scoreLabel, "Coins, Relics, Kills...");
+
+    ImGui::SeparatorText(T("Character classes"));
+    ImGui::Checkbox(T("'Choose your class' screen at the start"), &h.classSelect);
+    ImGui::TextWrapped("%s", T("Classes give the hero its health, stamina, mana, speed, attack and weapons. Change them or make your own."));
+    if (m_scene->classes.empty()) {
+        if (ImGui::Button((std::string(ICON_PEN_TO_SQUARE "  ") + T("Customise the classes")).c_str(), {-1, 28})) m_scene->classes = Scene::DefaultClasses();
+        ImGui::TextDisabled("%s", T("Using the built-in five: Adventurer, Warrior, Archer, Mage, Rogue."));
+    } else {
+        int remove = -1, dup = -1;
+        for (size_t i = 0; i < m_scene->classes.size(); ++i) {
+            auto& c = m_scene->classes[i];
+            ImGui::PushID((int)i);
+            ImGui::ColorButton("##col", ImVec4(c.color.r, c.color.g, c.color.b, 1.0f), ImGuiColorEditFlags_NoTooltip, {14, 14});
+            ImGui::SameLine();
+            bool open = ImGui::TreeNodeEx("##cls", ImGuiTreeNodeFlags_SpanAvailWidth, "%d. %s", (int)i + 1, c.name.c_str());
+            if (open) {
+                Text(T("Name"), c.name);
+                Text(T("Description"), c.description);
+                ImGui::ColorEdit3(T("Card colour"), glm::value_ptr(c.color));
+                ImGui::DragFloat(T("Health"), &c.hp, 1.0f, 1.0f, 2000.0f, "%.0f");
+                ImGui::DragFloat(T("Stamina"), &c.stamina, 1.0f, 0.0f, 1000.0f, "%.0f");
+                ImGui::DragFloat(T("Mana"), &c.mana, 1.0f, 0.0f, 1000.0f, "%.0f");
+                ImGui::SliderFloat(T("Speed"), &c.speed, 0.3f, 2.5f, "x%.2f");
+                ImGui::SliderInt(T("Jumps in the air"), &c.jumps, 1, 4);
+                ComboT(T("Attack"), &c.attack, {"Melee (sword / fists)", "Bow (right click aims)", "Magic (fireballs)"});
+                if (c.attack == 0) {
+                    ImGui::DragFloat(T("Hit damage"), &c.damage, 0.5f, 0.0f, 500.0f, "%.0f");
+                    ImGui::Checkbox(T("Can block (right click)"), &c.canBlock);
+                } else {
+                    ImGui::DragFloat(T(c.attack == 1 ? "Arrow damage" : "Fireball damage"), &c.spellDamage, 0.5f, 0.0f, 1000.0f, "%.0f");
+                    if (c.attack == 2) ImGui::DragFloat(T("Mana per fireball"), &c.spellCost, 0.5f, 0.0f, 500.0f, "%.0f");
+                }
+                ImGui::SliderFloat(T("Attack speed"), &c.attackSpeed, 0.3f, 3.0f, "x%.2f");
+                ImGui::Checkbox(T("Healing spell (Q, uses mana)"), &c.healSpell);
+                if (c.healSpell) ImGui::DragFloat(T("Heal amount / mana"), &c.healCost, 0.5f, 1.0f, 500.0f, "%.0f");
+                ImGui::DragFloat(T("Dodge stamina cost"), &c.dodgeCost, 0.5f, 0.0f, 200.0f, "%.0f");
+                static const std::vector<std::string> gear = {"Sword", "Shield", "Bow", "Staff", "Glider"};
+                auto gearCombo = [&](const char* label, std::string& v) {
+                    if (ImGui::BeginCombo(label, v.empty() ? T("(empty hand)") : v.c_str())) {
+                        if (ImGui::Selectable(T("(empty hand)"), v.empty())) v.clear();
+                        for (auto& g : gear) if (ImGui::Selectable(g.c_str(), g == v)) v = g;
+                        for (auto& m : ListAssets("models", {".glb", ".gltf", ".fbx", ".obj"})) if (ImGui::Selectable(m.c_str(), m == v)) v = m;
+                        ImGui::EndCombo();
+                    }
+                };
+                gearCombo(T("Right hand"), c.weaponRight);
+                gearCombo(T("Left hand"), c.weaponLeft);
+                if (ImGui::SmallButton((std::string(ICON_CLONE " ") + T("Duplicate")).c_str())) dup = (int)i;
+                ImGui::SameLine();
+                if (ImGui::SmallButton((std::string(ICON_TRASH " ") + T("Delete")).c_str())) remove = (int)i;
+                ImGui::TreePop();
+            }
+            ImGui::PopID();
+        }
+        if (dup >= 0) { auto c = m_scene->classes[dup]; c.name += " 2"; m_scene->classes.insert(m_scene->classes.begin() + dup + 1, c); Snapshot(); }
+        if (remove >= 0 && m_scene->classes.size() > 1) { m_scene->classes.erase(m_scene->classes.begin() + remove); Snapshot(); }
+        if (ImGui::Button((std::string(ICON_PLUS "  ") + T("New class")).c_str())) {
+            Scene::CharacterClass c;
+            c.name = T("New class");
+            c.description = T("Describe it here.");
+            m_scene->classes.push_back(c);
+            Snapshot();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button(T("Back to the built-in five"))) { m_scene->classes.clear(); Snapshot(); }
+    }
+    ImGui::PopItemWidth();
+    ImGui::End();
+}
+
+} // namespace editor

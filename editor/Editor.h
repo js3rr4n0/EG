@@ -1,8 +1,15 @@
 #pragma once
+#include <initializer_list>
 #include <ember/Ember.h>
+#include <ember/ui/GameHud.h>
 #include <deque>
+#include <functional>
 #include <memory>
 #include <string>
+#include <unordered_map>
+#include <vector>
+
+struct ImFont;
 
 namespace editor {
 
@@ -22,6 +29,29 @@ struct EditorCamera {
     RenderCamera Build(float aspect) const;
 };
 
+// A ready-made object from the Library (assets/library/*.json): plain entity JSON, fully editable once placed.
+struct LibraryItem {
+    std::string id, name, nameEs, category, icon, tip, tipEs, entityJson;
+    bool ground = true;
+    bool mode2D = false;
+    bool user = false;          // saved by the user ("My objects")
+};
+
+// A starter game offered by the hub (assets/templates/templates.json).
+struct TemplateInfo {
+    std::string id, name, nameEs, description, descriptionEs, scene, thumbnail;
+    std::vector<std::string> tags;
+};
+
+// A problem found by the "Checks" in the Test panel, with an optional one-click fix.
+struct Issue {
+    int severity = 1;           // 0 info, 1 warning, 2 error
+    std::string text;
+    uint64_t entity = 0;        // object to select
+    std::function<void()> fix;
+    std::string fixLabel;
+};
+
 class Editor {
 public:
     Editor(Window& window, std::string startScene);
@@ -32,9 +62,15 @@ public:
     int autoFrames = -1;
     std::string screenshotPath;
     bool autoPlay = false;
+    bool showHubAtStart = false;
+    std::string autoFocus;    // self-test: bring this panel to the front
+    std::string autoSelect;   // self-test: select this object
+    // Renders a thumbnail for every library item into assets/library/thumbs (tool mode).
+    int MakeLibraryThumbnails();
 
 private:
     enum class State { Edit, Play };
+    enum Tool { ToolMove = 0, ToolRotate = 1, ToolScale = 2, ToolSculpt = 3 };
 
     // frame
     void Frame(float dt);
@@ -44,19 +80,44 @@ private:
     void DrawToolbar();
     void DrawViewport(float dt);
     void DrawHierarchy();
-    void DrawInspector();
-    void DrawEnvironment();
     void DrawContentBrowser();
     void DrawConsole();
     void DrawStats();
     void DrawPopups();
-    void DrawCreateItems();
     void DrawGraphics();
     void DrawAnimation();
     void DrawCinematics();
     void RecordStep();
     Entity SpawnModel(const std::string& path);
     void DrawEditorOverlays();
+
+    // new panels (v3)
+    void DrawHub();
+    void DrawLibrary();
+    void DrawDetails();
+    void DrawWorld();
+    void DrawGame();
+    void DrawTest();
+    void DrawExport();
+    void LoadLibrary();
+    void LoadTemplates();
+    void OpenTemplate(const TemplateInfo& t);
+    Entity PlaceLibraryItem(const LibraryItem& item, const glm::vec3& pos, bool atCamera);
+    void SaveToLibrary(Entity e);
+    bool ExportGame(const std::string& name, const std::string& folder, std::string& message);
+    std::vector<Issue> Validate();
+    bool MouseToWorld(const glm::vec2& mouseInViewport, glm::vec3& out, Entity ignore = {});
+    void SculptStep(float dt);
+    // details helpers
+    void DetailsBehaviours(Entity e);
+    void DetailsRules(Entity e);
+    void DetailsShape(Entity e);
+    void DetailsComponents(Entity e);
+    void BehaviourPicker(Entity e);
+    void ShapePicker(Entity e);
+    bool ParamEditor(const ParamInfo& p, BehaviourParams& params);
+    bool TargetEditor(const char* id, std::string& target);
+    const std::vector<std::string>& EntityNames();
 
     // actions
     void NewScene();
@@ -65,6 +126,7 @@ private:
     void SaveSceneAs(const std::string& path);
     void Play();
     void Stop();
+    void Restart();
     Entity CreatePrimitive(const std::string& kind);
     void DuplicateSelected();
     void DeleteSelected();
@@ -93,15 +155,29 @@ private:
     uint64_t m_selectedId = 0;
     bool m_dirty = false;
 
+    // fonts
+    ImFont* m_fontUI = nullptr;
+    ImFont* m_fontBig = nullptr;
+    ImFont* m_fontHudText = nullptr;
+    ImFont* m_fontHudTitle = nullptr;
+
     // viewport
     glm::vec2 m_viewportPos{0}, m_viewportSize{1};
     bool m_viewportHovered = false, m_viewportFocused = false;
-    int m_gizmoOp = 0;   // 0 translate, 1 rotate, 2 scale
-    bool m_gizmoLocal = false;
+    int m_gizmoOp = 0;   // Tool
+    bool m_gizmoLocal = false, m_snap = false;
     bool m_showColliders = false, m_showGrid = true;
     bool m_firstLayout = true;
     bool m_previewAnimation = true;
     bool m_showGraphics = true, m_showAnimation = true;
+    // terrain brush
+    int m_brushMode = 0;
+    float m_brushRadius = 12.0f, m_brushStrength = 0.6f, m_brushTarget = 0.0f;
+    bool m_brushActive = false, m_brushHit = false;
+    glm::vec3 m_brushPoint{0.0f};
+    // library drag & drop preview
+    bool m_dropPreview = false;
+    glm::vec3 m_dropPoint{0.0f};
     // cinematics
     uint64_t m_cinematicId = 0;
     int m_selectedKey = -1;
@@ -113,19 +189,55 @@ private:
     int m_recordW = 1920, m_recordH = 1080, m_recordFps = 30, m_recordFrame = 0, m_recordTotal = 0;
     std::string m_lastVideo;
 
+    // hub / templates / library
+    bool m_showHub = false;
+    std::string m_pendingFocus;
+    std::vector<std::string> m_focusQueue;
+    std::vector<TemplateInfo> m_templates;
+    std::vector<LibraryItem> m_library;
+    std::string m_libraryCategory = "Characters";
+    char m_librarySearch[64] = "";
+    std::unordered_map<std::string, std::shared_ptr<Texture>> m_thumbs;
+
+    // test mode
+    bool m_godMode = false, m_weakPc = false, m_playFromCamera = false, m_testHud = true;
+    float m_timeScale = 1.0f;
+    GraphicsSettings m_savedSettings;
+    ui::HudContext m_hud;
+    std::vector<Issue> m_issues;
+    float m_checkTimer = 0.0f;
+
     // undo / redo
     std::deque<std::string> m_undo, m_redo;
     bool m_wasEditing = false;
 
     // popups
-    bool m_openScenePopup = false, m_saveAsPopup = false, m_helpPopup = false;
-    char m_pathBuf[256] = "scenes/my_scene.scene.json";
+    bool m_openScenePopup = false, m_saveAsPopup = false, m_helpPopup = false, m_exportPopup = false, m_aboutPopup = false;
+    char m_pathBuf[256] = "scenes/my_game.scene.json";
     char m_filter[64] = "";
+    char m_exportName[64] = "My Game";
+    char m_exportFolder[256] = "";
+    std::string m_exportMessage;
+
+    // caches
+    std::vector<std::string> m_entityNames;
+    float m_namesTimer = 0.0f;
 
     // stats
     float m_fpsAccum = 0.0f, m_fps = 0.0f, m_frameMs = 0.0f;
     int m_fpsFrames = 0;
     FrameStats m_lastStats;
 };
+
+// ------------------------------------------------------------- shared UI helpers ---
+bool Vec3Control(const char* label, glm::vec3& v, float reset = 0.0f, float speed = 0.05f);
+std::vector<std::string> ListAssets(const std::string& sub, std::initializer_list<const char*> exts);
+bool AssetCombo(const char* label, std::string& value, const std::vector<std::string>& options);
+std::string WinName(const char* english);            // "Translated###English" (stable docking ids)
+bool IconButton(const char* icon, const char* tip, bool active = false, const ImVec2& size = ImVec2(0, 0));
+// A drop-down whose entries are translated (English text in, current language shown).
+bool ComboT(const char* label, int* value, std::initializer_list<const char*> items);
+const char* BehaviourIcon(const std::string& name);
+extern const ImVec4 kAccent;
 
 } // namespace editor

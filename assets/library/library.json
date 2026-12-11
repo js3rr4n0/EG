@@ -1,0 +1,5024 @@
+[
+ {
+  "id": "hero",
+  "name": {
+   "en": "Hero (third person)",
+   "es": "Héroe (tercera persona)"
+  },
+  "category": "Characters",
+  "icon": "person",
+  "entity": {
+   "name": "Hero",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb"
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2
+   },
+   "behaviours": [
+    {
+     "type": "ThirdPersonCharacter",
+     "setup": true
+    }
+   ],
+   "hair": {
+    "style": 1,
+    "strands": 160,
+    "length": 0.3,
+    "color": [
+     0.1,
+     0.06,
+     0.035
+    ]
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Walks, runs, climbs, glides, swims, fights, drives and rides.",
+   "es": "Camina, corre, escala, planea, nada, pelea, maneja y monta."
+  }
+ },
+ {
+  "id": "fps_player",
+  "name": {
+   "en": "First-person player",
+   "es": "Jugador en primera persona"
+  },
+  "category": "Characters",
+  "icon": "crosshairs",
+  "entity": {
+   "name": "Player",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "Player",
+   "behaviours": [
+    {
+     "type": "FirstPersonCharacter",
+     "setup": true
+    },
+    {
+     "type": "Weapon"
+    }
+   ],
+   "health": {
+    "hp": 100,
+    "maxHp": 100
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Mouse to look, shoots with the left button.",
+   "es": "El ratón mira, dispara con el botón izquierdo."
+  }
+ },
+ {
+  "id": "topdown_player",
+  "name": {
+   "en": "Top-down player",
+   "es": "Jugador visto desde arriba"
+  },
+  "category": "Characters",
+  "icon": "arrows-up-down-left-right",
+  "entity": {
+   "name": "Player",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb"
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2
+   },
+   "behaviours": [
+    {
+     "type": "TopDownCharacter",
+     "setup": true
+    },
+    {
+     "type": "Weapon"
+    }
+   ]
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "villager",
+  "name": {
+   "en": "Villager (talks)",
+   "es": "Aldeano (habla)"
+  },
+  "category": "Characters",
+  "icon": "comments",
+  "entity": {
+   "name": "Villager",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.7,
+     0.8,
+     1.0,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2
+   },
+   "behaviours": [
+    {
+     "type": "NPC",
+     "setup": true,
+     "params": {
+      "name": "Villager",
+      "lines": "Hello!|Nice weather today."
+     }
+    }
+   ],
+   "hair": {
+    "style": 2,
+    "strands": 120,
+    "length": 0.2,
+    "color": [
+     0.55,
+     0.36,
+     0.18
+    ]
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Press E nearby to talk. Write the lines in its behaviour.",
+   "es": "Pulsa E cerca para hablar. Escribe sus frases en su comportamiento."
+  }
+ },
+ {
+  "id": "pedestrian",
+  "name": {
+   "en": "Pedestrian",
+   "es": "Peatón"
+  },
+  "category": "Characters",
+  "icon": "person-walking",
+  "entity": {
+   "name": "Pedestrian",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.9,
+     0.8,
+     0.7,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2
+   },
+   "behaviours": [
+    {
+     "type": "Pedestrian",
+     "setup": true
+    }
+   ],
+   "hair": {
+    "style": 0,
+    "strands": 100,
+    "length": 0.14,
+    "color": [
+     0.05,
+     0.04,
+     0.035
+    ]
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "horse",
+  "name": {
+   "en": "Horse (ride it)",
+   "es": "Caballo (para montar)"
+  },
+  "category": "Characters",
+  "icon": "horse",
+  "entity": {
+   "name": "Horse",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/horse.glb"
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2
+   },
+   "behaviours": [
+    {
+     "type": "Mount",
+     "setup": true
+    }
+   ]
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Walk up and press F to ride.",
+   "es": "Acércate y pulsa F para montar."
+  }
+ },
+ {
+  "id": "fox",
+  "name": {
+   "en": "Wild animal",
+   "es": "Animal salvaje"
+  },
+  "category": "Characters",
+  "icon": "paw",
+  "entity": {
+   "name": "Fox",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.011,
+     0.011,
+     0.011
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/Fox.glb"
+   },
+   "animator": {
+    "clip": "Survey"
+   },
+   "behaviours": [
+    {
+     "type": "Wanderer"
+    }
+   ]
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "enemy",
+  "name": {
+   "en": "Enemy",
+   "es": "Enemigo"
+  },
+  "category": "Enemies",
+  "icon": "skull",
+  "entity": {
+   "name": "Enemy",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.55,
+     0.32,
+     0.28,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2
+   },
+   "behaviours": [
+    {
+     "type": "Enemy",
+     "setup": true
+    }
+   ],
+   "health": {
+    "hp": 60,
+    "maxHp": 60,
+    "destroyOnDeath": true,
+    "deathEffect": "Dust"
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Patrols, chases and attacks the player.",
+   "es": "Patrulla, persigue y ataca al jugador."
+  }
+ },
+ {
+  "id": "zombie",
+  "name": {
+   "en": "Zombie",
+   "es": "Zombi"
+  },
+  "category": "Enemies",
+  "icon": "ghost",
+  "entity": {
+   "name": "Zombie",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.45,
+     0.6,
+     0.4,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2
+   },
+   "behaviours": [
+    {
+     "type": "Enemy",
+     "setup": true,
+     "params": {
+      "walkSpeed": 0.8,
+      "chaseSpeed": 2.6,
+      "sightRange": 25,
+      "damage": 12
+     }
+    }
+   ],
+   "health": {
+    "hp": 40,
+    "maxHp": 40,
+    "destroyOnDeath": true,
+    "scoreOnDeath": 1,
+    "deathEffect": "Dust"
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "turret",
+  "name": {
+   "en": "Turret",
+   "es": "Torreta"
+  },
+  "category": "Enemies",
+  "icon": "tower-observation",
+  "entity": {
+   "name": "Turret",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1.6,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cylinder",
+    "color": [
+     0.3,
+     0.32,
+     0.35,
+     1
+    ],
+    "metallic": 0.8,
+    "roughness": 0.35
+   },
+   "behaviours": [
+    {
+     "type": "Turret",
+     "setup": true
+    }
+   ],
+   "health": {
+    "hp": 80,
+    "maxHp": 80,
+    "destroyOnDeath": true,
+    "deathEffect": "Smoke"
+   },
+   "snap": {
+    "offset": 0.8,
+    "align": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "spikes",
+  "name": {
+   "en": "Damage zone",
+   "es": "Zona de daño"
+  },
+  "category": "Enemies",
+  "icon": "triangle-exclamation",
+  "entity": {
+   "name": "Spikes",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     3,
+     0.4,
+     3
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "color": [
+     0.6,
+     0.15,
+     0.1,
+     1
+    ],
+    "emissive": [
+     0.6,
+     0.05,
+     0.0
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "DamageZone",
+     "setup": true
+    }
+   ]
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Lava, spikes, poison: hurts whoever stands in it.",
+   "es": "Lava, púas, veneno: daña a quien la pise."
+  }
+ },
+ {
+  "id": "car",
+  "name": {
+   "en": "Car (drivable)",
+   "es": "Carro (manejable)"
+  },
+  "category": "Vehicles",
+  "icon": "car",
+  "entity": {
+   "name": "Car",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "Vehicle",
+     "setup": true
+    }
+   ],
+   "shape": {
+    "type": "Car",
+    "params": {
+     "body": 0,
+     "paint": [
+      0.75,
+      0.08,
+      0.06,
+      1
+     ]
+    }
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Walk up and press F to drive.",
+   "es": "Acércate y pulsa F para manejar."
+  }
+ },
+ {
+  "id": "sports_car",
+  "name": {
+   "en": "Sports car",
+   "es": "Carro deportivo"
+  },
+  "category": "Vehicles",
+  "icon": "car",
+  "entity": {
+   "name": "Sports car",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "Vehicle",
+     "setup": true
+    }
+   ],
+   "shape": {
+    "type": "Car",
+    "params": {
+     "body": 2,
+     "paint": [
+      0.95,
+      0.65,
+      0.08,
+      1
+     ]
+    }
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Walk up and press F to drive.",
+   "es": "Acércate y pulsa F para manejar."
+  }
+ },
+ {
+  "id": "pickup",
+  "name": {
+   "en": "Pickup truck",
+   "es": "Camioneta"
+  },
+  "category": "Vehicles",
+  "icon": "car",
+  "entity": {
+   "name": "Pickup truck",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "Vehicle",
+     "setup": true
+    }
+   ],
+   "shape": {
+    "type": "Car",
+    "params": {
+     "body": 3,
+     "paint": [
+      0.2,
+      0.3,
+      0.5,
+      1
+     ]
+    }
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Walk up and press F to drive.",
+   "es": "Acércate y pulsa F para manejar."
+  }
+ },
+ {
+  "id": "van",
+  "name": {
+   "en": "Van",
+   "es": "Furgoneta"
+  },
+  "category": "Vehicles",
+  "icon": "car",
+  "entity": {
+   "name": "Van",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "Vehicle",
+     "setup": true
+    }
+   ],
+   "shape": {
+    "type": "Car",
+    "params": {
+     "body": 4,
+     "paint": [
+      0.9,
+      0.9,
+      0.88,
+      1
+     ]
+    }
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Walk up and press F to drive.",
+   "es": "Acércate y pulsa F para manejar."
+  }
+ },
+ {
+  "id": "traffic_car",
+  "name": {
+   "en": "Traffic car (follows a route)",
+   "es": "Carro de tráfico (sigue una ruta)"
+  },
+  "category": "Vehicles",
+  "icon": "route",
+  "entity": {
+   "name": "Traffic Car",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "rigidBody": {
+    "type": 2
+   },
+   "behaviours": [
+    {
+     "type": "FollowRoute",
+     "params": {
+      "route": "Route A",
+      "speed": 8
+     }
+    }
+   ],
+   "shape": {
+    "type": "Car",
+    "params": {
+     "body": 1,
+     "paint": [
+      0.1,
+      0.45,
+      0.3,
+      1
+     ]
+    }
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Add 'Route point' objects named Route A 1, Route A 2...",
+   "es": "Agrega objetos 'Punto de ruta' llamados Route A 1, Route A 2..."
+  }
+ },
+ {
+  "id": "parked_car",
+  "name": {
+   "en": "Parked car",
+   "es": "Carro estacionado"
+  },
+  "category": "Vehicles",
+  "icon": "car",
+  "entity": {
+   "name": "Parked Car",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Car",
+    "params": {
+     "body": 0,
+     "paint": [
+      0.15,
+      0.15,
+      0.16,
+      1
+     ]
+    }
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "house",
+  "name": {
+   "en": "House",
+   "es": "Casa"
+  },
+  "category": "Buildings",
+  "icon": "house",
+  "entity": {
+   "name": "House",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 1,
+     "width": 9,
+     "depth": 8,
+     "roof": 1,
+     "wallColor": [
+      0.96,
+      0.9,
+      0.72,
+      1
+     ]
+    }
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Change floors, size, walls, roof and windows in Details.",
+   "es": "Cambia pisos, tamaño, paredes, techo y ventanas en Detalles."
+  }
+ },
+ {
+  "id": "shop",
+  "name": {
+   "en": "Shop",
+   "es": "Tienda"
+  },
+  "category": "Buildings",
+  "icon": "store",
+  "entity": {
+   "name": "Shop",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 2,
+     "width": 11,
+     "depth": 10,
+     "roof": 3,
+     "shopFront": true,
+     "wallMaterial": 1,
+     "wallColor": [
+      0.75,
+      0.4,
+      0.3,
+      1
+     ]
+    }
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "apartments",
+  "name": {
+   "en": "Apartment block",
+   "es": "Edificio de apartamentos"
+  },
+  "category": "Buildings",
+  "icon": "building",
+  "entity": {
+   "name": "Apartments",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 6,
+     "width": 14,
+     "depth": 12,
+     "roof": 0,
+     "wallMaterial": 2,
+     "balconies": true,
+     "wallColor": [
+      0.85,
+      0.85,
+      0.82,
+      1
+     ]
+    }
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "tower",
+  "name": {
+   "en": "Tower",
+   "es": "Torre"
+  },
+  "category": "Buildings",
+  "icon": "city",
+  "entity": {
+   "name": "Tower",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 14,
+     "width": 16,
+     "depth": 16,
+     "roof": 0,
+     "wallMaterial": 2,
+     "windows": 1,
+     "wallColor": [
+      0.55,
+      0.6,
+      0.66,
+      1
+     ],
+     "glassColor": [
+      0.2,
+      0.3,
+      0.4,
+      1
+     ]
+    }
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "barn",
+  "name": {
+   "en": "Barn",
+   "es": "Granero"
+  },
+  "category": "Buildings",
+  "icon": "warehouse",
+  "entity": {
+   "name": "Barn",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 2,
+     "width": 12,
+     "depth": 9,
+     "roof": 1,
+     "wallMaterial": 3,
+     "windows": 2,
+     "wallColor": [
+      0.62,
+      0.2,
+      0.15,
+      1
+     ],
+     "roofColor": [
+      0.3,
+      0.3,
+      0.32,
+      1
+     ]
+    }
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "wall",
+  "name": {
+   "en": "Wall",
+   "es": "Muro"
+  },
+  "category": "Buildings",
+  "icon": "border-all",
+  "entity": {
+   "name": "Wall",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Wall",
+    "params": {}
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "wall_door",
+  "name": {
+   "en": "Wall with door",
+   "es": "Muro con puerta"
+  },
+  "category": "Buildings",
+  "icon": "door-open",
+  "entity": {
+   "name": "Wall",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Wall",
+    "params": {
+     "opening": 1
+    }
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "wall_window",
+  "name": {
+   "en": "Wall with window",
+   "es": "Muro con ventana"
+  },
+  "category": "Buildings",
+  "icon": "table-cells-large",
+  "entity": {
+   "name": "Wall",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Wall",
+    "params": {
+     "opening": 2,
+     "openingWidth": 1.4,
+     "openingHeight": 1.3,
+     "material": 0,
+     "color": [
+      0.9,
+      0.88,
+      0.82,
+      1
+     ]
+    }
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "stairs",
+  "name": {
+   "en": "Stairs",
+   "es": "Escaleras"
+  },
+  "category": "Buildings",
+  "icon": "arrow-up",
+  "entity": {
+   "name": "Stairs",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Stairs",
+    "params": {
+     "railings": true
+    }
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "ramp",
+  "name": {
+   "en": "Ramp",
+   "es": "Rampa"
+  },
+  "category": "Buildings",
+  "icon": "mound",
+  "entity": {
+   "name": "Ramp",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Ramp",
+    "params": {}
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "fence",
+  "name": {
+   "en": "Fence",
+   "es": "Cerca"
+  },
+  "category": "Buildings",
+  "icon": "grip-lines-vertical",
+  "entity": {
+   "name": "Fence",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Fence",
+    "params": {}
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "stone_wall",
+  "name": {
+   "en": "Stone wall",
+   "es": "Muro de piedra"
+  },
+  "category": "Buildings",
+  "icon": "dungeon",
+  "entity": {
+   "name": "Stone Wall",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Fence",
+    "params": {
+     "style": 3,
+     "length": 6
+    }
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "door",
+  "name": {
+   "en": "Door (opens)",
+   "es": "Puerta (se abre)"
+  },
+  "category": "Buildings",
+  "icon": "door-closed",
+  "entity": {
+   "name": "Door",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1.4,
+     2.4,
+     0.15
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "color": [
+     0.5,
+     0.32,
+     0.18,
+     1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "Door",
+     "setup": true
+    }
+   ],
+   "snap": {
+    "offset": 1.2,
+    "align": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Opens when the player comes close (or needs a key).",
+   "es": "Se abre cuando el jugador se acerca (o necesita llave)."
+  }
+ },
+ {
+  "id": "road",
+  "name": {
+   "en": "Road",
+   "es": "Calle"
+  },
+  "category": "Street",
+  "icon": "road",
+  "entity": {
+   "name": "Road",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Road",
+    "params": {}
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Snap pieces end to end.",
+   "es": "Une las piezas por los extremos."
+  }
+ },
+ {
+  "id": "crossroads",
+  "name": {
+   "en": "Crossroads",
+   "es": "Cruce"
+  },
+  "category": "Street",
+  "icon": "signs-post",
+  "entity": {
+   "name": "Crossroads",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Crossing",
+    "params": {}
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "street_lamp",
+  "name": {
+   "en": "Street lamp",
+   "es": "Farola"
+  },
+  "category": "Street",
+  "icon": "lightbulb",
+  "entity": {
+   "name": "Street Lamp",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1,
+     0.82,
+     0.58
+    ],
+    "intensity": 3.5,
+    "range": 16,
+    "nightOnly": true
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {}
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "bench",
+  "name": {
+   "en": "Bench",
+   "es": "Banca"
+  },
+  "category": "Street",
+  "icon": "chair",
+  "entity": {
+   "name": "Bench",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Bench",
+    "params": {}
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "stall",
+  "name": {
+   "en": "Market stall",
+   "es": "Puesto de mercado"
+  },
+  "category": "Street",
+  "icon": "store",
+  "entity": {
+   "name": "Market Stall",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "MarketStall",
+    "params": {}
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "route_point",
+  "name": {
+   "en": "Route point",
+   "es": "Punto de ruta"
+  },
+  "category": "Street",
+  "icon": "location-dot",
+  "entity": {
+   "name": "Route A 1",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Name them Route A 1, Route A 2... for cars and patrols.",
+   "es": "Nómbralos Route A 1, Route A 2... para carros y patrullas."
+  }
+ },
+ {
+  "id": "traffic_light",
+  "name": {
+   "en": "Flag pole",
+   "es": "Asta con bandera"
+  },
+  "category": "Street",
+  "icon": "flag",
+  "entity": {
+   "name": "Flag Pole",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Flag Pole"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.1,
+     3.5,
+     0.1
+    ],
+    "offset": [
+     0,
+     3.5,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "flag",
+  "name": {
+   "en": "Waving flag (cloth)",
+   "es": "Bandera (tela)"
+  },
+  "category": "Street",
+  "icon": "flag-checkered",
+  "entity": {
+   "name": "Flag",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "cloth": {
+    "width": 2.0,
+    "height": 1.3,
+    "columns": 14,
+    "rows": 10,
+    "pin": 2,
+    "stiffness": 0.9,
+    "wind": 1.3,
+    "color": [
+     0.8,
+     0.12,
+     0.1,
+     1
+    ],
+    "collidePlayer": false
+   },
+   "snap": {
+    "offset": 6.9,
+    "align": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Real cloth that moves with the wind.",
+   "es": "Tela real que se mueve con el viento."
+  }
+ },
+ {
+  "id": "tree_1",
+  "name": {
+   "en": "Tree 1",
+   "es": "Árbol 1"
+  },
+  "category": "Nature",
+  "icon": "tree",
+  "entity": {
+   "name": "Tree",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.6,
+     0.6,
+     0.6
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 1"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.6,
+     4,
+     0.6
+    ],
+    "offset": [
+     0,
+     4,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "tree_2",
+  "name": {
+   "en": "Tree 2",
+   "es": "Árbol 2"
+  },
+  "category": "Nature",
+  "icon": "tree",
+  "entity": {
+   "name": "Tree",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.6,
+     0.6,
+     0.6
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 2"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.6,
+     4,
+     0.6
+    ],
+    "offset": [
+     0,
+     4,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "tree_3",
+  "name": {
+   "en": "Tree 3",
+   "es": "Árbol 3"
+  },
+  "category": "Nature",
+  "icon": "tree",
+  "entity": {
+   "name": "Tree",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.6,
+     0.6,
+     0.6
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 3"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.6,
+     4,
+     0.6
+    ],
+    "offset": [
+     0,
+     4,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "tree_4",
+  "name": {
+   "en": "Tree 4",
+   "es": "Árbol 4"
+  },
+  "category": "Nature",
+  "icon": "tree",
+  "entity": {
+   "name": "Tree",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.6,
+     0.6,
+     0.6
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 4"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.6,
+     4,
+     0.6
+    ],
+    "offset": [
+     0,
+     4,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "tree_5",
+  "name": {
+   "en": "Tree 5",
+   "es": "Árbol 5"
+  },
+  "category": "Nature",
+  "icon": "tree",
+  "entity": {
+   "name": "Tree",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.6,
+     0.6,
+     0.6
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 5"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.6,
+     4,
+     0.6
+    ],
+    "offset": [
+     0,
+     4,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "tree_6",
+  "name": {
+   "en": "Tree 6",
+   "es": "Árbol 6"
+  },
+  "category": "Nature",
+  "icon": "tree",
+  "entity": {
+   "name": "Tree",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.6,
+     0.6,
+     0.6
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 6"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.6,
+     4,
+     0.6
+    ],
+    "offset": [
+     0,
+     4,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "bush_1",
+  "name": {
+   "en": "Bush 1",
+   "es": "Arbusto 1"
+  },
+  "category": "Nature",
+  "icon": "seedling",
+  "entity": {
+   "name": "Bush",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 1"
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "bush_2",
+  "name": {
+   "en": "Bush 2",
+   "es": "Arbusto 2"
+  },
+  "category": "Nature",
+  "icon": "seedling",
+  "entity": {
+   "name": "Bush",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 2"
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "bush_3",
+  "name": {
+   "en": "Bush 3",
+   "es": "Arbusto 3"
+  },
+  "category": "Nature",
+  "icon": "seedling",
+  "entity": {
+   "name": "Bush",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 3"
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "rock_1",
+  "name": {
+   "en": "Rock 1",
+   "es": "Roca 1"
+  },
+  "category": "Nature",
+  "icon": "mountain",
+  "entity": {
+   "name": "Rock",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1.5,
+     1.5,
+     1.5
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Rock 1"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.45,
+     0.3,
+     0.45
+    ],
+    "offset": [
+     0,
+     0.1,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "rock_2",
+  "name": {
+   "en": "Rock 2",
+   "es": "Roca 2"
+  },
+  "category": "Nature",
+  "icon": "mountain",
+  "entity": {
+   "name": "Rock",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1.5,
+     1.5,
+     1.5
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Rock 2"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.45,
+     0.3,
+     0.45
+    ],
+    "offset": [
+     0,
+     0.1,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "rock_3",
+  "name": {
+   "en": "Rock 3",
+   "es": "Roca 3"
+  },
+  "category": "Nature",
+  "icon": "mountain",
+  "entity": {
+   "name": "Rock",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1.5,
+     1.5,
+     1.5
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Rock 3"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.45,
+     0.3,
+     0.45
+    ],
+    "offset": [
+     0,
+     0.1,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "fern",
+  "name": {
+   "en": "Fern",
+   "es": "Helecho"
+  },
+  "category": "Nature",
+  "icon": "leaf",
+  "entity": {
+   "name": "Fern",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Fern 1"
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "terrain",
+  "name": {
+   "en": "Endless terrain",
+   "es": "Terreno infinito"
+  },
+  "category": "Nature",
+  "icon": "mountain-sun",
+  "entity": {
+   "name": "Terrain",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "terrain": {
+    "seed": 7,
+    "heightScale": 30,
+    "frequency": 0.005,
+    "flatRadius": 30,
+    "treeDensity": 0.6
+   }
+  },
+  "ground": false,
+  "mode": "3d",
+  "tip": {
+   "en": "Hills, forests and grass to the horizon. Sculpt it with the brush tool.",
+   "es": "Colinas, bosques y pasto hasta el horizonte. Esculpe con la herramienta de pincel."
+  }
+ },
+ {
+  "id": "island",
+  "name": {
+   "en": "Island + ocean",
+   "es": "Isla + océano"
+  },
+  "category": "Nature",
+  "icon": "earth-americas",
+  "entity": {
+   "name": "Island",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "terrain": {
+    "seed": 21,
+    "heightScale": 120,
+    "frequency": 0.0021,
+    "flatRadius": 60,
+    "flatHeight": 4,
+    "islandRadius": 700,
+    "seaLevel": 0,
+    "snowHeight": 80,
+    "treeDensity": 0.7
+   }
+  },
+  "ground": false,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "ocean",
+  "name": {
+   "en": "Ocean",
+   "es": "Océano"
+  },
+  "category": "Nature",
+  "icon": "water",
+  "entity": {
+   "name": "Ocean",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "water": {
+    "ocean": true,
+    "waveHeight": 0.55,
+    "waveLength": 18
+   }
+  },
+  "ground": false,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "lake",
+  "name": {
+   "en": "Lake / pool",
+   "es": "Lago / piscina"
+  },
+  "category": "Nature",
+  "icon": "droplet",
+  "entity": {
+   "name": "Water",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     20,
+     1,
+     20
+    ]
+   },
+   "water": {}
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "coin",
+  "name": {
+   "en": "Collectible",
+   "es": "Coleccionable"
+  },
+  "category": "Items",
+  "icon": "coins",
+  "entity": {
+   "name": "Coin",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     90,
+     0,
+     0
+    ],
+    "scale": [
+     0.5,
+     0.5,
+     0.08
+    ]
+   },
+   "tag": "Collectible",
+   "meshRenderer": {
+    "mesh": "Cylinder",
+    "color": [
+     1,
+     0.8,
+     0.2,
+     1
+    ],
+    "metallic": 1,
+    "roughness": 0.25,
+    "emissive": [
+     0.6,
+     0.4,
+     0.05
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "Collectible",
+     "setup": true
+    }
+   ],
+   "snap": {
+    "offset": 1.0,
+    "align": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Adds points. Rules can react to 'All collected'.",
+   "es": "Suma puntos. Las reglas pueden reaccionar a 'Todo recogido'."
+  }
+ },
+ {
+  "id": "relic",
+  "name": {
+   "en": "Glowing relic",
+   "es": "Reliquia brillante"
+  },
+  "category": "Items",
+  "icon": "gem",
+  "entity": {
+   "name": "Relic",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.4,
+     0.4,
+     0.4
+    ]
+   },
+   "tag": "Collectible",
+   "meshRenderer": {
+    "mesh": "Sphere",
+    "color": [
+     1,
+     0.82,
+     0.35,
+     1
+    ],
+    "metallic": 1,
+    "roughness": 0.2,
+    "emissive": [
+     2.6,
+     1.7,
+     0.45
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1,
+     0.78,
+     0.4
+    ],
+    "intensity": 2,
+    "range": 6
+   },
+   "sphereCollider": {
+    "radius": 2.6,
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": true
+   },
+   "behaviours": [
+    {
+     "type": "Collectible",
+     "params": {
+      "message": "You found a relic!"
+     }
+    }
+   ],
+   "snap": {
+    "offset": 1.0,
+    "align": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "health",
+  "name": {
+   "en": "Health pickup",
+   "es": "Botiquín"
+  },
+  "category": "Items",
+  "icon": "heart",
+  "entity": {
+   "name": "Health",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.5,
+     0.5,
+     0.5
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "color": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "emissive": [
+     0.8,
+     0.1,
+     0.1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "HealthPickup",
+     "setup": true
+    }
+   ],
+   "snap": {
+    "offset": 0.6,
+    "align": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "key",
+  "name": {
+   "en": "Key",
+   "es": "Llave"
+  },
+  "category": "Items",
+  "icon": "key",
+  "entity": {
+   "name": "Key",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.3,
+     0.6,
+     0.1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "color": [
+     1,
+     0.8,
+     0.2,
+     1
+    ],
+    "metallic": 1,
+    "emissive": [
+     0.5,
+     0.35,
+     0.05
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "KeyItem",
+     "setup": true
+    }
+   ],
+   "snap": {
+    "offset": 1.0,
+    "align": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "checkpoint",
+  "name": {
+   "en": "Checkpoint",
+   "es": "Punto de control"
+  },
+  "category": "Items",
+  "icon": "flag",
+  "entity": {
+   "name": "Checkpoint",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.3,
+     2,
+     0.3
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cylinder",
+    "color": [
+     0.3,
+     0.8,
+     1.0,
+     1
+    ],
+    "emissive": [
+     0.1,
+     0.4,
+     0.6
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "Checkpoint",
+     "setup": true
+    }
+   ],
+   "snap": {
+    "offset": 1.0,
+    "align": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "goal",
+  "name": {
+   "en": "Goal / finish",
+   "es": "Meta / final"
+  },
+  "category": "Items",
+  "icon": "trophy",
+  "entity": {
+   "name": "Goal",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     0.2,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cylinder",
+    "color": [
+     1,
+     0.85,
+     0.2,
+     1
+    ],
+    "emissive": [
+     1.2,
+     0.9,
+     0.2
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "Goal",
+     "setup": true
+    }
+   ],
+   "snap": {
+    "offset": 0.1,
+    "align": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Reaching it wins (or loads the next level).",
+   "es": "Al llegar ganas (o carga el siguiente nivel)."
+  }
+ },
+ {
+  "id": "jump_pad",
+  "name": {
+   "en": "Jump pad",
+   "es": "Trampolín"
+  },
+  "category": "Items",
+  "icon": "arrow-up",
+  "entity": {
+   "name": "Jump Pad",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     2,
+     0.2,
+     2
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "color": [
+     0.2,
+     0.9,
+     0.5,
+     1
+    ],
+    "emissive": [
+     0.2,
+     1.2,
+     0.5
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "JumpPad",
+     "setup": true
+    }
+   ],
+   "snap": {
+    "offset": 0.1,
+    "align": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "teleporter",
+  "name": {
+   "en": "Teleporter",
+   "es": "Teletransportador"
+  },
+  "category": "Items",
+  "icon": "atom",
+  "entity": {
+   "name": "Teleporter",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1.5,
+     0.1,
+     1.5
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cylinder",
+    "color": [
+     0.6,
+     0.3,
+     1.0,
+     1
+    ],
+    "emissive": [
+     1.2,
+     0.5,
+     2.5
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "Teleporter",
+     "setup": true
+    }
+   ],
+   "particles": {
+    "preset": "Sparks",
+    "rate": 20
+   },
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "platform",
+  "name": {
+   "en": "Moving platform",
+   "es": "Plataforma móvil"
+  },
+  "category": "Items",
+  "icon": "arrows-rotate",
+  "entity": {
+   "name": "Platform",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     3,
+     0.4,
+     3
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "color": [
+     0.7,
+     0.7,
+     0.75,
+     1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "MovingPlatform",
+     "setup": true
+    }
+   ],
+   "snap": {
+    "offset": 1.0,
+    "align": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "spinner",
+  "name": {
+   "en": "Spinning object",
+   "es": "Objeto giratorio"
+  },
+  "category": "Items",
+  "icon": "rotate-right",
+  "entity": {
+   "name": "Spinner",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     6,
+     0.4,
+     0.5
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "color": [
+     0.9,
+     0.2,
+     0.2,
+     1
+    ]
+   },
+   "rigidBody": {
+    "type": 2
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   },
+   "behaviours": [
+    {
+     "type": "Spinner"
+    }
+   ],
+   "snap": {
+    "offset": 0.6,
+    "align": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "crate",
+  "name": {
+   "en": "Crate",
+   "es": "Caja"
+  },
+  "category": "Items",
+  "icon": "box",
+  "entity": {
+   "name": "Crate",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "rigidBody": {
+    "type": 1,
+    "mass": 2,
+    "friction": 0.6,
+    "freezeRotation": false
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0.5,
+     0
+    ],
+    "isTrigger": false
+   },
+   "shape": {
+    "type": "Crate",
+    "params": {}
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "breakable",
+  "name": {
+   "en": "Breakable wall",
+   "es": "Muro rompible"
+  },
+  "category": "Items",
+  "icon": "burst",
+  "entity": {
+   "name": "Breakable Wall",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     4,
+     3,
+     0.6
+    ]
+   },
+   "meshRenderer": {
+    "texture": "textures/nature/stone_albedo.png",
+    "normalMap": "textures/nature/stone_normal.png",
+    "triplanar": true,
+    "triplanarScale": 0.35,
+    "mesh": "Cube",
+    "moss": 0.4
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   },
+   "destructible": {
+    "pieces": 3,
+    "force": 6,
+    "debrisLifetime": 20,
+    "dust": true,
+    "breakOnImpact": true,
+    "impactSpeed": 8,
+    "sound": "sounds/crumble.wav"
+   },
+   "snap": {
+    "offset": 1.5,
+    "align": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Breaks into pieces (E, explosions, fast cars).",
+   "es": "Se rompe en pedazos (E, explosiones, carros rápidos)."
+  }
+ },
+ {
+  "id": "barrel",
+  "name": {
+   "en": "Explosive barrel",
+   "es": "Barril explosivo"
+  },
+  "category": "Items",
+  "icon": "bomb",
+  "entity": {
+   "name": "Explosive Barrel",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "Explosive",
+     "setup": true
+    }
+   ],
+   "shape": {
+    "type": "Barrel",
+    "params": {
+     "hazard": true
+    }
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "campfire",
+  "name": {
+   "en": "Campfire",
+   "es": "Fogata"
+  },
+  "category": "Items",
+  "icon": "fire",
+  "entity": {
+   "name": "Campfire",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Campfire"
+   },
+   "particles": {
+    "preset": "Fire",
+    "spawnBox": [
+     0.4,
+     0.1,
+     0.4
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1,
+     0.6,
+     0.3
+    ],
+    "intensity": 4,
+    "range": 12
+   },
+   "behaviours": [
+    {
+     "type": "Flicker"
+    }
+   ]
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "tent",
+  "name": {
+   "en": "Tent",
+   "es": "Tienda de campaña"
+  },
+  "category": "Items",
+  "icon": "tent",
+  "entity": {
+   "name": "Tent",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Tent",
+    "params": {}
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "fx_fire",
+  "name": {
+   "en": "Fire",
+   "es": "Fuego"
+  },
+  "category": "Effects",
+  "icon": "fire",
+  "entity": {
+   "name": "Fire",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "particles": {
+    "preset": "Fire"
+   },
+   "pointLight": {
+    "color": [
+     1,
+     0.6,
+     0.3
+    ],
+    "intensity": 3,
+    "range": 8
+   },
+   "snap": {
+    "offset": 0.5,
+    "align": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "fx_bigfire",
+  "name": {
+   "en": "Big fire",
+   "es": "Incendio"
+  },
+  "category": "Effects",
+  "icon": "fire-flame-curved",
+  "entity": {
+   "name": "Big fire",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "particles": {
+    "preset": "Big Fire"
+   },
+   "pointLight": {
+    "color": [
+     1,
+     0.55,
+     0.2
+    ],
+    "intensity": 6,
+    "range": 14
+   },
+   "snap": {
+    "offset": 0.5,
+    "align": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "fx_smoke",
+  "name": {
+   "en": "Smoke",
+   "es": "Humo"
+  },
+  "category": "Effects",
+  "icon": "smog",
+  "entity": {
+   "name": "Smoke",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "particles": {
+    "preset": "Smoke"
+   },
+   "snap": {
+    "offset": 0.5,
+    "align": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "fx_sparks",
+  "name": {
+   "en": "Sparks",
+   "es": "Chispas"
+  },
+  "category": "Effects",
+  "icon": "wand-magic-sparkles",
+  "entity": {
+   "name": "Sparks",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "particles": {
+    "preset": "Sparks"
+   },
+   "snap": {
+    "offset": 0.5,
+    "align": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "fx_embers",
+  "name": {
+   "en": "Embers",
+   "es": "Brasas"
+  },
+  "category": "Effects",
+  "icon": "fire",
+  "entity": {
+   "name": "Embers",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "particles": {
+    "preset": "Embers"
+   },
+   "snap": {
+    "offset": 0.5,
+    "align": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "fx_fireflies",
+  "name": {
+   "en": "Fireflies",
+   "es": "Luciérnagas"
+  },
+  "category": "Effects",
+  "icon": "lightbulb",
+  "entity": {
+   "name": "Fireflies",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "particles": {
+    "preset": "Fireflies"
+   },
+   "snap": {
+    "offset": 0.5,
+    "align": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "fx_leaves",
+  "name": {
+   "en": "Falling leaves",
+   "es": "Hojas cayendo"
+  },
+  "category": "Effects",
+  "icon": "leaf",
+  "entity": {
+   "name": "Falling leaves",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "particles": {
+    "preset": "Falling Leaves"
+   },
+   "snap": {
+    "offset": 0.5,
+    "align": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "fx_mist",
+  "name": {
+   "en": "Mist",
+   "es": "Neblina"
+  },
+  "category": "Effects",
+  "icon": "smog",
+  "entity": {
+   "name": "Mist",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "particles": {
+    "preset": "Mist"
+   },
+   "snap": {
+    "offset": 0.5,
+    "align": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "fx_rain",
+  "name": {
+   "en": "Rain (local)",
+   "es": "Lluvia (local)"
+  },
+  "category": "Effects",
+  "icon": "cloud-rain",
+  "entity": {
+   "name": "Rain (local)",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "particles": {
+    "preset": "Rain"
+   },
+   "snap": {
+    "offset": 0.5,
+    "align": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "fx_snow",
+  "name": {
+   "en": "Snow (local)",
+   "es": "Nieve (local)"
+  },
+  "category": "Effects",
+  "icon": "snowflake",
+  "entity": {
+   "name": "Snow (local)",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "particles": {
+    "preset": "Snow"
+   },
+   "snap": {
+    "offset": 0.5,
+    "align": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "fx_dust",
+  "name": {
+   "en": "Sun dust",
+   "es": "Polvo en el sol"
+  },
+  "category": "Effects",
+  "icon": "sun",
+  "entity": {
+   "name": "Sun dust",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "particles": {
+    "preset": "Sun Dust"
+   },
+   "snap": {
+    "offset": 0.5,
+    "align": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "fx_waterfall",
+  "name": {
+   "en": "Waterfall / fountain",
+   "es": "Cascada / fuente"
+  },
+  "category": "Effects",
+  "icon": "water",
+  "entity": {
+   "name": "Waterfall / fountain",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "particles": {
+    "preset": "Waterfall"
+   },
+   "snap": {
+    "offset": 0.5,
+    "align": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "light",
+  "name": {
+   "en": "Point light",
+   "es": "Luz"
+  },
+  "category": "Lights & sound",
+  "icon": "lightbulb",
+  "entity": {
+   "name": "Light",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1,
+     0.85,
+     0.6
+    ],
+    "intensity": 2,
+    "range": 10
+   },
+   "snap": {
+    "offset": 2.5,
+    "align": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "night_light",
+  "name": {
+   "en": "Night light",
+   "es": "Luz nocturna"
+  },
+  "category": "Lights & sound",
+  "icon": "moon",
+  "entity": {
+   "name": "Night Light",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1,
+     0.8,
+     0.55
+    ],
+    "intensity": 3,
+    "range": 14,
+    "nightOnly": true
+   },
+   "snap": {
+    "offset": 3,
+    "align": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Switches on after sunset.",
+   "es": "Se enciende al anochecer."
+  }
+ },
+ {
+  "id": "sound",
+  "name": {
+   "en": "Sound",
+   "es": "Sonido"
+  },
+  "category": "Lights & sound",
+  "icon": "volume-high",
+  "entity": {
+   "name": "Sound",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "audioSource": {
+    "clip": "sounds/fire.wav",
+    "volume": 0.6,
+    "loop": true,
+    "playOnStart": true
+   },
+   "snap": {
+    "offset": 1,
+    "align": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "camera",
+  "name": {
+   "en": "Camera",
+   "es": "Cámara"
+  },
+  "category": "Lights & sound",
+  "icon": "camera",
+  "entity": {
+   "name": "Camera",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "camera": {
+    "primary": false,
+    "fov": 60
+   }
+  },
+  "ground": false,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "trigger",
+  "name": {
+   "en": "Trigger zone (rules)",
+   "es": "Zona de activación (reglas)"
+  },
+  "category": "Logic",
+  "icon": "hand-pointer",
+  "entity": {
+   "name": "Trigger Zone",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     4,
+     3,
+     4
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0.5,
+     0
+    ],
+    "isTrigger": true
+   },
+   "rules": [
+    {
+     "when": 1,
+     "once": true,
+     "value": 1.0,
+     "do": [
+      {
+       "action": 0,
+       "value": 1.0,
+       "text": "You found a secret place!"
+      }
+     ]
+    }
+   ]
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "When the player enters: do anything (edit its rules).",
+   "es": "Cuando el jugador entra: haz lo que quieras (edita sus reglas)."
+  }
+ },
+ {
+  "id": "timer",
+  "name": {
+   "en": "Timer (rules)",
+   "es": "Temporizador (reglas)"
+  },
+  "category": "Logic",
+  "icon": "stopwatch",
+  "entity": {
+   "name": "Timer",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "rules": [
+    {
+     "when": 4,
+     "once": false,
+     "value": 60,
+     "do": [
+      {
+       "action": 0,
+       "value": 1.0,
+       "text": "Another minute passed..."
+      }
+     ]
+    }
+   ]
+  },
+  "ground": false,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "spawner",
+  "name": {
+   "en": "Spawner",
+   "es": "Generador"
+  },
+  "category": "Logic",
+  "icon": "layer-group",
+  "entity": {
+   "name": "Spawner",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "Spawner"
+    }
+   ],
+   "snap": {
+    "offset": 0.5,
+    "align": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Copies an object every few seconds (waves, traffic).",
+   "es": "Copia un objeto cada pocos segundos (oleadas, tráfico)."
+  }
+ },
+ {
+  "id": "cinematic",
+  "name": {
+   "en": "Cinematic",
+   "es": "Cinemática"
+  },
+  "category": "Logic",
+  "icon": "clapperboard",
+  "entity": {
+   "name": "Cinematic",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "cinematic": {
+    "duration": 6,
+    "keys": []
+   }
+  },
+  "ground": false,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "empty",
+  "name": {
+   "en": "Empty object",
+   "es": "Objeto vacío"
+  },
+  "category": "Logic",
+  "icon": "circle",
+  "entity": {
+   "name": "Object",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  "ground": false,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "sprite_player",
+  "name": {
+   "en": "2D player",
+   "es": "Jugador 2D"
+  },
+  "category": "2D",
+  "icon": "gamepad",
+  "entity": {
+   "name": "Player",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1.4,
+     1.4,
+     1
+    ]
+   },
+   "tag": "Player",
+   "spriteRenderer": {
+    "texture": "textures/player.png",
+    "order": 5
+   },
+   "rigidBody": {
+    "type": 1,
+    "lockZ": true,
+    "friction": 0.0
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.35,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   },
+   "behaviours": [
+    {
+     "type": "PlatformerCharacter"
+    }
+   ],
+   "health": {
+    "hp": 100,
+    "maxHp": 100
+   }
+  },
+  "ground": false,
+  "mode": "2d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "tile_ground",
+  "name": {
+   "en": "Ground (2D)",
+   "es": "Suelo (2D)"
+  },
+  "category": "2D",
+  "icon": "grip-lines",
+  "entity": {
+   "name": "Ground",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     8,
+     1,
+     1
+    ]
+   },
+   "spriteRenderer": {
+    "texture": "textures/tile.png",
+    "uvRect": [
+     0,
+     0,
+     8,
+     1
+    ],
+    "pixelArt": true
+   },
+   "rigidBody": {
+    "type": 0
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ]
+   }
+  },
+  "ground": false,
+  "mode": "2d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "brick_platform",
+  "name": {
+   "en": "Platform (2D)",
+   "es": "Plataforma (2D)"
+  },
+  "category": "2D",
+  "icon": "grip-lines",
+  "entity": {
+   "name": "Platform",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     4,
+     0.6,
+     1
+    ]
+   },
+   "spriteRenderer": {
+    "texture": "textures/brick.png",
+    "uvRect": [
+     0,
+     0,
+     4,
+     0.6
+    ],
+    "pixelArt": true
+   },
+   "rigidBody": {
+    "type": 0
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ]
+   }
+  },
+  "ground": false,
+  "mode": "2d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "coin_2d",
+  "name": {
+   "en": "Coin (2D)",
+   "es": "Moneda (2D)"
+  },
+  "category": "2D",
+  "icon": "coins",
+  "entity": {
+   "name": "Coin",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.9,
+     0.9,
+     1
+    ]
+   },
+   "tag": "Collectible",
+   "spriteRenderer": {
+    "texture": "textures/coin.png",
+    "order": 3
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.45,
+     0.45,
+     0.5
+    ],
+    "isTrigger": true
+   },
+   "behaviours": [
+    {
+     "type": "Collectible",
+     "params": {
+      "spin": 0
+     }
+    }
+   ]
+  },
+  "ground": false,
+  "mode": "2d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "cloud_2d",
+  "name": {
+   "en": "Cloud (2D)",
+   "es": "Nube (2D)"
+  },
+  "category": "2D",
+  "icon": "cloud",
+  "entity": {
+   "name": "Cloud",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     6,
+     2.2,
+     1
+    ]
+   },
+   "spriteRenderer": {
+    "texture": "textures/cloud.png",
+    "order": -10
+   }
+  },
+  "ground": false,
+  "mode": "2d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "cube",
+  "name": {
+   "en": "Cube",
+   "es": "Cubo"
+  },
+  "category": "Shapes",
+  "icon": "cube",
+  "entity": {
+   "name": "Cube",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ]
+   },
+   "snap": {
+    "offset": 0.5,
+    "align": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "sphere",
+  "name": {
+   "en": "Sphere",
+   "es": "Esfera"
+  },
+  "category": "Shapes",
+  "icon": "circle",
+  "entity": {
+   "name": "Sphere",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Sphere"
+   },
+   "sphereCollider": {
+    "radius": 0.5
+   },
+   "snap": {
+    "offset": 0.5,
+    "align": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "cylinder",
+  "name": {
+   "en": "Cylinder",
+   "es": "Cilindro"
+  },
+  "category": "Shapes",
+  "icon": "circle",
+  "entity": {
+   "name": "Cylinder",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cylinder"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ]
+   },
+   "snap": {
+    "offset": 0.5,
+    "align": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "plane",
+  "name": {
+   "en": "Floor",
+   "es": "Piso"
+  },
+  "category": "Shapes",
+  "icon": "square",
+  "entity": {
+   "name": "Floor",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     10,
+     1,
+     10
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Plane"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.01,
+     0.5
+    ]
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "arch",
+  "name": {
+   "en": "Arch",
+   "es": "Arco"
+  },
+  "category": "Shapes",
+  "icon": "archway",
+  "entity": {
+   "name": "Arch",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     4,
+     4,
+     1.2
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Arch",
+    "texture": "textures/nature/stone_albedo.png",
+    "normalMap": "textures/nature/stone_normal.png",
+    "triplanar": true,
+    "triplanarScale": 0.35
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ]
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ }
+]
