@@ -36,7 +36,7 @@ GraphicsSettings GraphicsSettings::Preset(int p) {
     X(preset) X(displayMode) X(resolutionW) X(resolutionH) X(refreshRate) X(vsync) X(fpsLimit) X(fov) \
     X(renderScale) X(upscaler) X(sharpness) X(taa) X(fxaa) X(shadows) X(shadowResolution) X(shadowCascades) \
     X(softShadows) X(shadowDistance) X(shadowCache) X(ssao) X(aoQuality) X(ssr) X(ssrSurfaces) X(ssgi) \
-    X(contactShadows) X(pathTracing) X(ptBounces) X(ptSamples) X(bloom) X(bloomIntensity) X(godRays) \
+    X(contactShadows) X(ptBounces) X(ptMaxSamples) X(bloom) X(bloomIntensity) X(godRays) \
     X(godRaysIntensity) X(dof) X(dofQuality) X(motionBlur) X(motionBlurStrength) X(filmGrain) \
     X(chromaticAberration) X(vignette) X(brightness) X(contrast) X(saturation) X(grassDensity) X(grassDistance) \
     X(drawDistance) X(viewDistance) X(lodBias) X(particleDensity) X(foliageTranslucency) X(anisotropy) X(volumetricFog) X(textureQuality)

@@ -970,4 +970,18 @@ ES = {
     "Left / right from the centre": "Izquierda / derecha desde el centro",
     "Glass in windows": "Vidrio en las ventanas",
     "Top cap": "Remate superior",
+    # ---------------------------------------------------------------- photo mode
+    "Photo mode (path tracing)": "Modo foto (path tracing)",
+    "Photo mode: a path traced picture of this view (real light bounces and soft shadows)":
+        "Modo foto: una imagen con path tracing de esta vista (rebotes de luz reales y sombras suaves)",
+    "Recording with path tracing: frame %d / %d, sample %d / %d": "Grabando con path tracing: cuadro %d / %d, muestra %d / %d",
+    "PHOTO MODE  |  finished: %d samples": "MODO FOTO  |  terminada: %d muestras",
+    "PHOTO MODE  |  %d / %d samples (hold the camera still)": "MODO FOTO  |  %d / %d muestras (no muevas la cámara)",
+    "Save picture": "Guardar imagen",
+    "Leave photo mode": "Salir del modo foto",
+    "Path traced (best light, slow)": "Con path tracing (mejor luz, lento)",
+    "Every frame is path traced like the photo mode. Minutes per second of video, but cinema-like light.":
+        "Cada cuadro se calcula con path tracing como el modo foto. Minutos por segundo de video, pero luz de cine.",
+    "%d samples per frame": "%d muestras por cuadro",
+    "Picture saved:": "Imagen guardada:",
 }

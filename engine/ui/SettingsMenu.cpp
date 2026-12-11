@@ -287,7 +287,8 @@ static bool TabLighting(GraphicsSettings& s) {
 static bool TabRayTracing(GraphicsSettings& s) {
     bool changed = false;
     ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("These effects trace rays through the depth buffer on any GPU (screen-space ray tracing). "
+    ImGui::TextDisabled("The real-time effects trace rays through the depth buffer on any GPU (screen-space ray tracing). Photo mode "
+                        "traces real rays through the whole scene (slow, for still pictures and offline videos). "
                         "Hardware RT cores and DLSS need DirectX 12 / Vulkan, which Ember does not use.");
     ImGui::PopTextWrapPos();
     if (!Begin("rt")) return false;
@@ -297,6 +298,12 @@ static bool TabRayTracing(GraphicsSettings& s) {
     if (Choice("Reflections", ri, refl, 3, "Screen-space ray-traced reflections.")) { s.ssr = ri > 0; s.ssrSurfaces = ri == 2; changed = true; }
     changed |= Check("Global illumination (SSGI)", s.ssgi, "Light bounces once off nearby surfaces: sunlit grass tints the stones green. Costs ~1-3 ms.");
     changed |= Check("Contact shadows", s.contactShadows, "Short ray-marched shadows for small details the shadow map misses.");
+    Section("Photo mode (path tracing)");
+    changed |= SliderI("Light bounces", s.ptBounces, 1, 8, "%d",
+                       "Photo mode (P in games, camera button in the editor) traces real rays through the whole scene: "
+                       "exact soft shadows, light bouncing between surfaces, sky light. More bounces = brighter interiors, slower.");
+    changed |= SliderI("Picture quality (samples)", s.ptMaxSamples, 16, 4096, "%d",
+                       "The picture keeps getting cleaner until this many samples per pixel. 256 is fine for previews, 1024+ for wallpapers.");
     ImGui::EndTable();
     return changed;
 }
@@ -333,6 +340,8 @@ static bool TabWorld(GraphicsSettings& s) {
     changed |= Slider("Horizon distance", s.viewDistance, 0.0f, 12000.0f, s.viewDistance < 1.0f ? "Off" : "%.0f m",
                       "Low-detail landscape out to the horizon (mountains far away). Very cheap.");
     changed |= Slider("Level of detail", s.lodBias, 0.3f, 3.0f, "%.2f", "Higher = detailed models stay longer as they move away.");
+    static const char* tq[] = {"Full", "Half (saves video memory)", "Quarter (2 GB GPUs)"};
+    changed |= Choice("Texture quality", s.textureQuality, tq, 3, "Smaller textures for GPUs with little video memory. Applies to the next level you load.");
     changed |= Slider("Particles", s.particleDensity, 0.0f, 2.0f, "%.2f", "Amount of smoke, fire, dust, leaves, fireflies...");
     ImGui::EndTable();
     return changed;

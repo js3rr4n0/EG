@@ -102,7 +102,35 @@ void Mesh::UploadInstances(const InstanceData* data, int count) {
     glBufferSubData(GL_ARRAY_BUFFER, 0, (size_t)count * sizeof(InstanceData), data);
 }
 
+static uint64_t g_meshUid = 0;
+
+bool Mesh::ReadBack(std::vector<Vertex>& v, std::vector<uint32_t>& idx, std::vector<glm::u16vec4>* joints,
+                    std::vector<glm::vec4>* weights) const {
+    if (!m_vbo || !m_ibo || m_count == 0) return false;
+    GLint size = 0;
+    glBindBuffer(GL_COPY_READ_BUFFER, m_vbo);
+    glGetBufferParameteriv(GL_COPY_READ_BUFFER, GL_BUFFER_SIZE, &size);
+    v.resize((size_t)size / sizeof(Vertex));
+    if (!v.empty()) glGetBufferSubData(GL_COPY_READ_BUFFER, 0, v.size() * sizeof(Vertex), v.data());
+    glBindBuffer(GL_COPY_READ_BUFFER, m_ibo);
+    idx.resize(m_count);
+    glGetBufferSubData(GL_COPY_READ_BUFFER, 0, idx.size() * sizeof(uint32_t), idx.data());
+    if (m_skinned && m_skinVbo && joints && weights) {
+        struct SkinV { glm::u16vec4 j; glm::vec4 w; };
+        std::vector<SkinV> sv(v.size());
+        glBindBuffer(GL_COPY_READ_BUFFER, m_skinVbo);
+        if (!sv.empty()) glGetBufferSubData(GL_COPY_READ_BUFFER, 0, sv.size() * sizeof(SkinV), sv.data());
+        joints->resize(sv.size());
+        weights->resize(sv.size());
+        for (size_t i = 0; i < sv.size(); ++i) { (*joints)[i] = sv[i].j; (*weights)[i] = sv[i].w; }
+    }
+    glBindBuffer(GL_COPY_READ_BUFFER, 0);
+    for (auto& i : idx) if (i >= v.size()) i = 0;   // never index outside
+    return !v.empty();
+}
+
 void Mesh::UpdateVertices(const std::vector<Vertex>& v) {
+    ++m_version;
     glBindBuffer(GL_ARRAY_BUFFER, m_vbo);
     glBufferData(GL_ARRAY_BUFFER, v.size() * sizeof(Vertex), v.data(), GL_DYNAMIC_DRAW);   // orphan + refill
     if (!v.empty()) {
@@ -114,7 +142,7 @@ void Mesh::UpdateVertices(const std::vector<Vertex>& v) {
 
 Mesh::Mesh(const std::vector<Vertex>& v, const std::vector<uint32_t>& idx,
            const std::vector<glm::u16vec4>* joints, const std::vector<glm::vec4>* weights)
-    : m_count((uint32_t)idx.size()) {
+    : m_count((uint32_t)idx.size()), m_uid(++g_meshUid) {
     if (!v.empty()) {
         boundsMin = boundsMax = v[0].position;
         for (auto& p : v) { boundsMin = glm::min(boundsMin, p.position); boundsMax = glm::max(boundsMax, p.position); }
@@ -185,6 +213,7 @@ static void FormatInfo(TextureFormat f, GLint& internal, GLenum& format, GLenum&
         case TextureFormat::R32F:    internal = GL_R32F;    format = GL_RED;  type = GL_FLOAT; break;
         case TextureFormat::RG32F:   internal = GL_RG32F;   format = GL_RG;   type = GL_FLOAT; break;
         case TextureFormat::Depth:   internal = GL_DEPTH_COMPONENT24; format = GL_DEPTH_COMPONENT; type = GL_FLOAT; break;
+        case TextureFormat::RGBA32F: internal = GL_RGBA32F; format = GL_RGBA; type = GL_FLOAT; break;
     }
 }
 
@@ -240,6 +269,37 @@ void Texture::SetAnisotropy(int level) {
     for (Texture* t : g_mipTextures) ApplyAniso(t->m_id);
 }
 void Texture::Bind(int slot) const { glActiveTexture(GL_TEXTURE0 + slot); glBindTexture(GL_TEXTURE_2D, m_id); }
+glm::vec4 Texture::Average() const {
+    if (m_average.x >= 0.0f) return m_average;
+    m_average = glm::vec4(1.0f);
+    if (m_format != TextureFormat::RGBA8 || m_w <= 0 || m_h <= 0) return m_average;
+    GLint prev = 0;
+    glGetIntegerv(GL_TEXTURE_BINDING_2D, &prev);
+    glBindTexture(GL_TEXTURE_2D, m_id);
+    int level = 0;
+    for (int l = 1; l < 16; ++l) {   // smallest mip level that exists
+        GLint w = 0;
+        glGetTexLevelParameteriv(GL_TEXTURE_2D, l, GL_TEXTURE_WIDTH, &w);
+        if (w <= 0) break;
+        level = l;
+    }
+    GLint w = 0, h = 0;
+    glGetTexLevelParameteriv(GL_TEXTURE_2D, level, GL_TEXTURE_WIDTH, &w);
+    glGetTexLevelParameteriv(GL_TEXTURE_2D, level, GL_TEXTURE_HEIGHT, &h);
+    if (w > 0 && h > 0 && (size_t)w * h <= 4096u * 4096u) {
+        std::vector<uint8_t> px((size_t)w * h * 4);
+        glPixelStorei(GL_PACK_ALIGNMENT, 1);
+        glGetTexImage(GL_TEXTURE_2D, level, GL_RGBA, GL_UNSIGNED_BYTE, px.data());
+        glm::dvec4 sum(0.0);
+        for (size_t i = 0; i < (size_t)w * h; ++i)
+            sum += glm::dvec4(px[i * 4], px[i * 4 + 1], px[i * 4 + 2], px[i * 4 + 3]);
+        m_average = glm::vec4(sum / (255.0 * w * h));
+    }
+    glBindTexture(GL_TEXTURE_2D, prev);
+    glGetError();
+    return m_average;
+}
+
 void Texture::Update(const void* data) {
     GLint internal; GLenum format, type;
     FormatInfo(m_format, internal, format, type);
@@ -247,12 +307,35 @@ void Texture::Update(const void* data) {
     glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, m_w, m_h, format, type, data);
 }
 
+// Texture quality setting: big textures are halved (box filter) once or twice when loaded, saving video
+// memory on small GPUs. Pixel art and small pictures always keep their size.
+static int g_texQuality = 0;
+void Texture::SetQuality(int q) { g_texQuality = std::clamp(q, 0, 2); }
+static std::shared_ptr<Texture> MakeScaled(int w, int h, uint8_t* data, bool pixelArt) {
+    std::vector<uint8_t> scaled;
+    const uint8_t* px = data;
+    for (int q = 0; q < g_texQuality && !pixelArt && w >= 512 && h >= 512; ++q) {
+        int nw = w / 2, nh = h / 2;
+        std::vector<uint8_t> out((size_t)nw * nh * 4);
+        for (int y = 0; y < nh; ++y)
+            for (int x = 0; x < nw; ++x)
+                for (int c = 0; c < 4; ++c) {
+                    auto at = [&](int xx, int yy) { return (int)px[((size_t)yy * w + xx) * 4 + c]; };
+                    out[((size_t)y * nw + x) * 4 + c] = (uint8_t)((at(x * 2, y * 2) + at(x * 2 + 1, y * 2) + at(x * 2, y * 2 + 1) + at(x * 2 + 1, y * 2 + 1) + 2) / 4);
+                }
+        scaled.swap(out);
+        px = scaled.data();
+        w = nw; h = nh;
+    }
+    return std::make_shared<Texture>(w, h, px, pixelArt);
+}
+
 std::shared_ptr<Texture> Texture::Load(const std::string& path, bool pixelArt) {
     int w, h, c;
     stbi_set_flip_vertically_on_load(1);
     uint8_t* data = stbi_load(AssetPath(path).c_str(), &w, &h, &c, 4);
     if (!data) { EMBER_WARN("Could not load texture '%s'", path.c_str()); return nullptr; }
-    auto tex = std::make_shared<Texture>(w, h, data, pixelArt);
+    auto tex = MakeScaled(w, h, data, pixelArt);
     stbi_image_free(data);
     return tex;
 }
@@ -262,7 +345,7 @@ std::shared_ptr<Texture> Texture::LoadFromMemory(const uint8_t* bytes, size_t si
     stbi_set_flip_vertically_on_load(0);   // glTF/FBX already use top-left UVs (we flip v at import)
     uint8_t* data = stbi_load_from_memory(bytes, (int)size, &w, &h, &c, 4);
     if (!data) { EMBER_WARN("Could not decode texture '%s'", name.c_str()); return nullptr; }
-    auto tex = std::make_shared<Texture>(w, h, data, false);
+    auto tex = MakeScaled(w, h, data, false);
     stbi_image_free(data);
     return tex;
 }

@@ -242,6 +242,7 @@ void Editor::Run() {
         last = now;
         if (autoPlay && frame == 2) Play();
         if (frame == 3 && !autoFocus.empty()) m_pendingFocus = autoFocus;
+        if (frame == 2 && autoPhoto) m_photoMode = true;
         Frame(dt);
         ++frame;
         if (autoFrames > 0 && frame >= autoFrames) {
@@ -444,6 +445,7 @@ void Editor::DrawMenuBar() {
             FrameRecorder::SaveScreenshot((fs::current_path() / "screenshots" / ("viewport_" + stamp + ".png")).string(), m_viewportFb->Width(), m_viewportFb->Height());
             Framebuffer::BindDefault(m_window.Width(), m_window.Height());
         }
+        if (ImGui::MenuItem(T("Photo mode (path tracing)"), nullptr, m_photoMode)) { m_photoMode = !m_photoMode; Renderer::ResetPathTrace(); }
         if (ImGui::MenuItem(T("Reset layout"))) m_firstLayout = true;
         ImGui::Separator();
         if (ImGui::MenuItem("English", nullptr, CurrentLanguage() == Language::English)) { CurrentLanguage() = Language::English; WriteTextFile("editor_language.txt", "en"); }
@@ -513,6 +515,11 @@ void Editor::DrawToolbar() {
     ImGui::SameLine(0, 2);
     if (IconButton(ICON_ROTATE_LEFT, T("Restart"), false, bs)) Restart();
     ImGui::EndDisabled();
+    ImGui::SameLine(0, 10);
+    if (IconButton(ICON_CAMERA_RETRO, T("Photo mode: a path traced picture of this view (real light bounces and soft shadows)"), m_photoMode, bs)) {
+        m_photoMode = !m_photoMode;
+        Renderer::ResetPathTrace();
+    }
 
     ImGui::SameLine(ImGui::GetWindowWidth() - 300.0f);
     bool es = CurrentLanguage() == Language::Spanish;
@@ -585,11 +592,13 @@ void Editor::DrawViewport(float dt) {
     if (m_state == State::Edit && m_gizmoOp == ToolSculpt && !m_camera.mode2D) SculptStep(dt);
 
     // --- update + render ---
-    Input::SetEnabled(m_state == State::Play && m_viewportFocused);
+    Input::SetEnabled(m_state == State::Play && m_viewportFocused && !m_photoMode);
+    bool ptRecording = m_recorder && m_recordPT;
     if (m_state == State::Play) {
-        m_scene->Update(dt);
+        if (m_photoMode) m_scene->paused = true;   // photo mode: the game holds still
+        if (!ptRecording) m_scene->Update(dt);
         if (m_hud.mapOpen) m_scene->paused = true;
-    } else if (m_previewAnimation) m_scene->AnimatePreview(dt);
+    } else if (m_previewAnimation && !m_photoMode && !ptRecording) m_scene->AnimatePreview(dt);
 
     RenderCamera cam;
     Entity cineEnt = m_cinematicId ? m_scene->FindByID(m_cinematicId) : Entity();
@@ -601,18 +610,22 @@ void Editor::DrawViewport(float dt) {
     else if (m_state == State::Play) cam = m_scene->CameraFor(m_scene->PrimaryCamera(), fbw, fbh);
     else cam = m_camera.Build(aspect);
 
-    m_viewportFb->Bind();
-    m_scene->Render(cam, fbw, fbh);
-    if (m_state == State::Edit && !cineView) {
-        Renderer::SetGrid(m_showGrid && !m_scene->Terrain(), m_camera.mode2D);
-        DrawEditorOverlays();
-    } else {
-        Renderer::SetGrid(false);
+    if (!ptRecording) {   // a path traced recording shows its own frames instead
+        Renderer::PathTracing().enabled = m_photoMode;
+        m_viewportFb->Bind();
+        m_scene->Render(cam, fbw, fbh);
+        if (m_state == State::Edit && !cineView && !m_photoMode) {
+            Renderer::SetGrid(m_showGrid && !m_scene->Terrain(), m_camera.mode2D);
+            DrawEditorOverlays();
+        } else {
+            Renderer::SetGrid(false);
+        }
+        Renderer::EndScene();
+        Renderer::PathTracing().enabled = false;
+        Framebuffer::BindDefault(m_window.Width(), m_window.Height());
     }
-    Renderer::EndScene();
-    Framebuffer::BindDefault(m_window.Width(), m_window.Height());
 
-    ImGui::Image((ImTextureID)(intptr_t)m_viewportFb->ColorTexture(), avail, {0, 1}, {1, 0});
+    ImGui::Image((ImTextureID)(intptr_t)(ptRecording && m_recordFb ? m_recordFb->ColorTexture() : m_viewportFb->ColorTexture()), avail, {0, 1}, {1, 0});
     if (cineView || (m_state == State::Play && m_scene->ActiveCinematic())) {   // letterbox preview
         float bar = m_viewportSize.y * 0.1f;
         ImDrawList* dlb = ImGui::GetWindowDrawList();
@@ -653,7 +666,7 @@ void Editor::DrawViewport(float dt) {
     // --- gizmo ---
     Entity sel = Selected();
     bool gizmoActive = false;
-    if (m_state == State::Edit && sel && m_gizmoOp != ToolSculpt) {
+    if (m_state == State::Edit && sel && m_gizmoOp != ToolSculpt && !m_photoMode) {
         ImGuizmo::SetOrthographic(cam.orthographic);
         ImGuizmo::SetDrawlist();
         ImGuizmo::SetRect(m_viewportPos.x, m_viewportPos.y, m_viewportSize.x, m_viewportSize.y);
@@ -684,7 +697,7 @@ void Editor::DrawViewport(float dt) {
     }
 
     // --- click to select ---
-    if (m_state == State::Edit && m_viewportHovered && !gizmoActive && m_gizmoOp != ToolSculpt && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+    if (m_state == State::Edit && m_viewportHovered && !gizmoActive && m_gizmoOp != ToolSculpt && !m_photoMode && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
         glm::vec2 local(io.MousePos.x - m_viewportPos.x, io.MousePos.y - m_viewportPos.y);
         Select(Pick(local));
     }
@@ -703,7 +716,27 @@ void Editor::DrawViewport(float dt) {
 
     // --- overlay text ---
     ImVec2 tp(m_viewportPos.x + 10, m_viewportPos.y + 8);
-    if (m_state == State::Play) {
+    if (m_photoMode || ptRecording) {
+        int samples = Renderer::PathTraceSamples(), target = Renderer::PathTracing().maxSamples;
+        char line[160];
+        if (ptRecording) std::snprintf(line, sizeof(line), T("Recording with path tracing: frame %d / %d, sample %d / %d"), m_recordFrame + 1, m_recordTotal, m_recordSample, m_recordSpp);
+        else if (samples >= target) std::snprintf(line, sizeof(line), T("PHOTO MODE  |  finished: %d samples"), samples);
+        else std::snprintf(line, sizeof(line), T("PHOTO MODE  |  %d / %d samples (hold the camera still)"), samples, target);
+        ImVec2 ts = ImGui::CalcTextSize(line);
+        dl->AddRectFilled({tp.x - 4, tp.y - 3}, {tp.x + ts.x + 8, tp.y + ts.y + 6}, IM_COL32(0, 0, 0, 160), 5.0f);
+        dl->AddText(tp, IM_COL32(255, 220, 170, 240), line);
+        float frac = ptRecording ? (m_recordFrame + (float)m_recordSample / std::max(1, m_recordSpp)) / std::max(1, m_recordTotal)
+                                 : (float)samples / std::max(1, target);
+        dl->AddRectFilled({tp.x - 4, tp.y + ts.y + 4}, {tp.x - 4 + (ts.x + 12) * std::min(frac, 1.0f), tp.y + ts.y + 6}, IM_COL32(255, 160, 60, 255));
+        if (!ptRecording) {
+            ImGui::SetCursorScreenPos({tp.x, tp.y + ts.y + 12});
+            if (ImGui::Button((std::string(ICON_FLOPPY_DISK "  ") + T("Save picture")).c_str())) SavePhoto();
+            ImGui::SameLine();
+            if (ImGui::Button((std::string(ICON_XMARK "  ") + T("Leave photo mode")).c_str())) m_photoMode = false;
+            const std::string& st = Renderer::PathTraceStatus();
+            if (!st.empty()) dl->AddText({tp.x, tp.y + ts.y + 42}, IM_COL32(255, 255, 255, 140), st.c_str());
+        }
+    } else if (m_state == State::Play) {
         dl->AddRectFilled({m_viewportPos.x, m_viewportPos.y}, {m_viewportPos.x + m_viewportSize.x, m_viewportPos.y + 3}, IM_COL32(60, 200, 90, 255));
         if (!m_viewportFocused) {
             const char* msg = T("Click here to control the game");
@@ -1169,6 +1202,14 @@ void Editor::DrawCinematics() {
     ImGui::Combo("##res", &resIdx, res, 4);
     ImGui::SetNextItemWidth(-1);
     ImGui::Combo("##fps", &fpsIdx, "30 fps\00060 fps\0");
+    ImGui::BeginDisabled((bool)m_recorder);
+    ImGui::Checkbox(T("Path traced (best light, slow)"), &m_recordPT);
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Every frame is path traced like the photo mode. Minutes per second of video, but cinema-like light."));
+    if (m_recordPT) {
+        ImGui::SetNextItemWidth(-1);
+        ImGui::SliderInt("##spp", &m_recordSpp, 8, 1024, T("%d samples per frame"));
+    }
+    ImGui::EndDisabled();
     if (!m_recorder) {
         if (ImGui::Button((std::string(ICON_VIDEO "  ") + T("Record the cinematic")).c_str(), {-1, 30})) {
             const int sizes[4][2] = {{1280, 720}, {1920, 1080}, {2560, 1440}, {3840, 2160}};
@@ -1180,6 +1221,7 @@ void Editor::DrawCinematics() {
             m_recorder = std::make_unique<FrameRecorder>();
             m_recorder->Start((fs::current_path() / "recordings" / (cur.Name() + "_" + stamp)).string(), m_recordFps);
             m_recordFb = std::make_unique<Framebuffer>(m_recordW, m_recordH);
+            m_recordSample = 0;
             m_cineTime = 0.0f;
             m_cinePreview = true;
         }
@@ -1208,9 +1250,40 @@ void Editor::RecordStep() {
         EMBER_INFO("Cinematic saved to %s", m_lastVideo.c_str());
         m_recorder.reset();
         m_recordFb.reset();
+        m_recordSample = 0;
         return;
     }
     float dt = 1.0f / m_recordFps;
+    if (m_recordPT) {
+        // Path traced: several samples per editor frame (the editor stays responsive), one video frame when done.
+        auto start = std::chrono::steady_clock::now();
+        if (m_recordSample == 0) {
+            m_cineTime = m_recordFrame * dt;
+            if (m_state == State::Play) m_scene->Update(dt); else m_scene->AnimatePreview(dt);
+            Renderer::ResetPathTrace();   // things moved since the last frame
+        }
+        RenderCamera cam = Scene::EvaluateCinematic(cur.Get<CinematicComponent>(), m_cineTime, m_recordW, m_recordH);
+        auto& pt = Renderer::PathTracing();
+        int keepMax = pt.maxSamples;
+        pt.enabled = true;
+        pt.maxSamples = m_recordSpp;
+        do {
+            m_recordFb->Bind();
+            m_scene->Render(cam, m_recordW, m_recordH);
+            Renderer::EndScene();
+            ++m_recordSample;
+        } while (m_recordSample < m_recordSpp && std::chrono::steady_clock::now() - start < std::chrono::milliseconds(150));
+        pt.enabled = false;
+        pt.maxSamples = keepMax;
+        if (m_recordSample >= m_recordSpp) {
+            m_recordFb->Bind();
+            m_recorder->Capture(m_recordW, m_recordH);
+            m_recordSample = 0;
+            ++m_recordFrame;
+        }
+        Framebuffer::BindDefault(m_window.Width(), m_window.Height());
+        return;
+    }
     m_cineTime = m_recordFrame * dt;
     if (m_state == State::Play) m_scene->Update(dt); else m_scene->AnimatePreview(dt);
     RenderCamera cam = Scene::EvaluateCinematic(cur.Get<CinematicComponent>(), m_cineTime, m_recordW, m_recordH);
@@ -1450,6 +1523,7 @@ void Editor::Snapshot() {
     m_undo.push_back(std::move(s));
     if (m_undo.size() > 100) m_undo.pop_front();
     m_redo.clear();
+    Renderer::ResetPathTrace();
     if (m_undo.size() > 1) { m_dirty = true; SetTitle(); }
 }
 
@@ -1468,6 +1542,7 @@ void Editor::Undo() {
     SceneSerializer::FromString(*m_scene, m_undo.back());
     m_selectedId = m_scene->FindByID(sel) ? sel : 0;
     m_dirty = true;
+    Renderer::ResetPathTrace();
     SetTitle();
 }
 
@@ -1479,9 +1554,17 @@ void Editor::Redo() {
     SceneSerializer::FromString(*m_scene, m_undo.back());
     m_selectedId = m_scene->FindByID(sel) ? sel : 0;
     m_dirty = true;
+    Renderer::ResetPathTrace();
     SetTitle();
 }
 
+void Editor::SavePhoto() {
+    auto stamp = std::to_string((long long)std::chrono::system_clock::now().time_since_epoch().count() / 1000000);
+    std::string path = (fs::current_path() / "screenshots" / ("photo_" + stamp + ".png")).string();
+    m_viewportFb->Bind();
+    if (FrameRecorder::SaveScreenshot(path, m_viewportFb->Width(), m_viewportFb->Height())) EMBER_INFO("%s %s", T("Picture saved:"), path.c_str());
+    Framebuffer::BindDefault(m_window.Width(), m_window.Height());
+}
 
 // ------------------------------------------------------------- world picking ---
 // Point in the world under the mouse: objects, shapes and terrain (or the ground plane).

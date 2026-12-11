@@ -2,90 +2,111 @@
 
 # Ember Engine
 
-A lightweight 2D + 3D game engine with a visual editor, written in C++17 and OpenGL 3.3.
-It follows the classic Unreal-style workflow (viewport, outliner, details panel, content browser, play-in-editor) and adds a modern HDR renderer, skeletal animation, glTF/FBX import and an infinite procedural world - while still scaling down to machines with **1 GB of RAM** and integrated graphics through quality presets.
+A lightweight 2D + 3D game engine with a **visual, no-code editor**, written in C++17 and OpenGL 3.3.
+Pick a starting template, drag objects in from the Library, give them behaviours and "when this happens, do that" rules, press Play to test, and export a finished game folder - all without writing code. Programmers can still add their own behaviours in C++. It scales down to machines with **1 GB of RAM** and integrated graphics through quality presets.
+
+![Start screen with templates](docs/v3-hub-en.jpg)
+
+## What's new in 3.0
+
+- **Start screen with 9 templates** - open-world island, 3D adventure, first-person shooter, 2D platformer, top-down shooter, racing, physics sandbox, empty 3D and empty 2D. Templates are ordinary levels made of normal objects: everything in them can be changed, moved or deleted.
+- **Library** - 100+ ready objects with pictures: characters, enemies, horses, cars, buildings, street pieces, nature, items, effects, lights, logic, 2D pieces. Drag them into the world (they land on the ground and face the camera) or double-click. Right-click any object in your level → *Save to my library* to reuse it in any game.
+- **Behaviour cards** - what an object does (hero, car, horse, enemy, door, spawner, route follower, turret...) is shown as a card with sliders, colours and drop-downs, each with an explanation.
+- **Rules** - "When the player touches it → show a message, open the door, change the weather, win the game...": 12 triggers and 28 actions, no code.
+- **Test panel** - play inside the editor, restart, god mode, slow motion, start where the editor camera is, *simulate a weak PC*, and automatic checks with one-click fixes (no player, no camera, doors without keys, objects under the ground...).
+- **Export game** - *File → Export game* makes a folder with your game's `.exe`, its levels and assets, ready to share.
+- **English / Spanish editor** with icons everywhere (switch with the language button).
+- **Everything is editable, nothing is canned** - buildings, roads, crossroads, stairs, ramps, walls, fences, street lamps, cars and market stalls are *parametric shapes* (floors, width, roof type, windows, materials, lanes, sidewalks, paint...), not fixed models. Character classes (health, stamina, mana, speed, melee / bow / magic, weapons) are edited per game. The terrain can be sculpted with brushes (raise, lower, flatten, smooth, roughen).
+- **Open-world systems** - islands with beaches, lakes and snowy peaks; terrain out to the horizon (up to 8 km); towns with traffic and pedestrians who run from danger; routes for cars, boats and patrols; minimap and full map (`M`); day and night with lit windows and street lamps; weather; streaming with a loading screen.
+- **Open-world hero** - walk, run, swim, climb walls, glide, ride horses, drive cars, melee combos, block, dodge, bow or magic depending on the class.
+- **Path traced photo mode** - `P` in games, the camera button in the editor. It traces real rays through the scene: exact soft shadows, light bouncing between surfaces, sky light, lamps at night. Cinematics can be recorded path traced too.
+- Brighter, more visible sparks, embers and fireflies; *Texture quality* option for GPUs with little video memory.
+
+| Photo mode (path traced) | Same view, real-time |
+|---|---|
+| ![Path traced](docs/v3-photo-mode.jpg) | ![Real-time](docs/v3-realtime.jpg) |
+
+![Editor](docs/v3-editor-en.jpg)
+
+| Rules: when... do... | Particles at night |
+|---|---|
+| ![Rules](docs/v3-rules-en.png) | ![Particles](docs/v3-particles.jpg) |
+
+### Honest notes
+
+Ember is a small engine. You can make open-world games *in the style of* GTA or Crimson Desert with it - a town with traffic, a hero who rides and fights, a big island - but not at their scale or level of detail: those games are made by hundreds of artists over many years with their own engines. Hardware ray tracing (RT cores) and DLSS need DirectX 12 / Vulkan and NVIDIA's SDK; Ember uses OpenGL 3.3 so it runs on almost any GPU. Its path tracer runs on the normal GPU cores, so it is meant for still pictures and offline videos, not for playing in real time.
+
+## Making a game (no code)
+
+1. Open **Ember Editor** and pick a template on the start screen.
+2. Drag objects from the **Library** into the world. Select one and change everything in **Details**: its shape, behaviours, rules, looks, physics.
+3. **World** sets the time of day, weather, fog and the camera look; **Game** sets the on-screen HUD and the character classes.
+4. Press **Play** (or `Ctrl+P`). Everything you do while playing is undone when you stop. The **Test** panel lists problems and fixes them.
+5. **File → Export game** gives you a folder to share; players double-click the `.exe`.
+
+Editor controls: right mouse + `WASD`/`QE` to fly, middle mouse to pan, wheel to zoom, `W`/`E`/`R` move / rotate / size, `B` sculpt the terrain, `Ctrl+D` duplicate, `Del` delete, `Ctrl+Z`/`Ctrl+Y` undo / redo, `F` show the selection.
+
+## Features
+
+**Rendering**
+- HDR forward renderer with PBR materials (metal/roughness, normal maps, ORM maps, emissive), lit windows and lamps that switch on at night
+- Cascaded shadow maps (1-4 cascades, soft PCF), point lights, procedural sky with clouds, stars and moon
+- Height fog with sun scattering, volumetric light shafts, bloom, ACES tonemapping, colour grading, vignette
+- Water with screen-space reflections, refraction, depth absorption and waves; an endless ocean
+- Terrain out to the horizon (low-detail far field up to 8 km) with beaches and snow
+- Screen-space ray tracing: one-bounce global illumination (SSGI), glossy reflections, contact shadows
+- **Path traced photo mode**: progressive, two-level BVH on the GPU, sun and lamp shadow rays, up to 8 light bounces, sky light, anti-aliasing; also for offline cinematic recording
+- Ambient occlusion (SSAO), bokeh depth of field, camera motion blur, film grain, chromatic aberration
+- Temporal anti-aliasing (TAA) with temporal upscaling: render at 50-75% and let TAA rebuild detail - the main way to gain FPS on integrated GPUs
+- Resolution scale 25-200% with bilinear, sharpened (FSR-style) or nearest upscaling; FXAA
+- Particles: fire, smoke, dust, sparks, embers, splashes, fireflies, falling leaves, rain, snow, mist
+- Cloth (flags, curtains, awnings) and hair strands that react to the head, wind and gravity
+- Quality presets: Low (1 GB / iGPU), Medium, High, Ultra, plus every setting individually; texture quality for small GPUs
+- Batched 2D sprite renderer for pixel-art games
+
+**Options menu built into the engine** - every game made with Ember gets it for free (`Esc` in games, *Graphics* panel in the editor): display mode, resolution, VSync, FPS limit, field of view, quality presets with a GPU-based recommendation, every lighting / ray-tracing / effect / world option with a description, and a performance tab with the GPU time of every render pass (`F3` in games).
+
+**Animation & import**
+- glTF 2.0 (`.gltf` / `.glb`), FBX (Mixamo, Maya, 3ds Max, Blender) and OBJ
+- Skeletal animation with cross-fades, speed, looping and root-motion removal ("in place")
+- Animation viewer in the editor
+
+**Worlds**
+- Endless or island terrain streamed in chunks on a background thread, with LODs; sculpting brushes saved with the level
+- Texture splatting by slope / height (grass, dirt, rock, moss, sand, snow); GPU grass with millions of wind-animated blades
+- Procedural trees, bushes, ferns, vines and rocks; vegetation stays off roads, plazas and buildings automatically
+- Parametric shapes: buildings, roads, crossroads, stairs, ramps, walls with doors / windows, fences, street lamps, cars, crates, barrels, benches, market stalls, tents
+
+**Gameplay**
+- Entity-Component-System ([EnTT](https://github.com/skypjack/entt)), JSON levels
+- Physics: boxes and spheres, dynamic / static / kinematic bodies, triggers, terrain and shape collision, step climbing, buoyancy
+- Destruction (breakable walls and crates), fire that spreads, explosions
+- 25+ behaviours with editable settings: hero, first-person, top-down and platformer characters, vehicles, horses, enemies, turrets, pedestrians, route followers, doors, keys, collectibles, checkpoints, goals, spawners, teleporters, moving platforms, dialogue...
+- Rules (when → do), character classes, HUD (objective, health, compass, minimap and map, crosshair, timer), cinematics with letterbox and subtitles
+- Audio (WAV / MP3 / OGG / FLAC)
+
+**Editor**
+- Start screen with templates, Library with pictures and drag & drop, Details with behaviour cards and rules, World and Game panels, Test panel, Export
+- Dockable panels, gizmos with snapping, undo / redo, terrain sculpting, English / Spanish
+- **Cinematics**: fly the camera and add keys; timeline, per-key field of view and depth of field, letterbox, subtitles
+- **Record video**: render a cinematic offline to MP4 at 720p-4K, 30 or 60 fps - optionally path traced. Uses ffmpeg if installed, otherwise saves a JPG sequence
+
+## The demo: "The Lost Sanctuary"
+
+An overgrown temple courtyard: an animated explorer in third person, a pond with reflections, mossy ruins, braziers, a wandering fox, jungle all around, and five relics to collect. It opens with a skippable fly-through cinematic.
+
+Controls: `WASD` move · `Shift` run · `Space` jump / swim up / skip intro · `E` break · mouse to look · wheel to zoom · `P` photo mode · `Esc` menu & graphics settings · `F11` fullscreen · `F3` FPS + GPU · `F9` record video · `F12` screenshot.
 
 ![The Lost Sanctuary demo](docs/sanctuary-hud.jpg)
 
 | Water reflections | Millions of grass blades |
 |---|---|
 | ![Pond](docs/sanctuary-pond.jpg) | ![Grass](docs/sanctuary-grass.jpg) |
-
-| Intro cinematic (letterbox + depth of field) | Gameplay |
-|---|---|
+| **Intro cinematic** | **Gameplay** |
 | ![Cinematic](docs/cinematic.jpg) | ![Gameplay](docs/gameplay.jpg) |
 
-![Editor with the Cinematics panel](docs/editor-cinematics.jpg)
-
-## Features
-
-**Rendering**
-- HDR forward renderer with PBR materials (metal/roughness, normal maps, ORM maps, emissive)
-- Cascaded shadow maps (1-4 cascades, soft PCF), point lights, procedural sky with clouds
-- Height fog with sun scattering, light shafts (god rays), bloom, ACES tonemapping, colour grading, vignette
-- Water with screen-space reflections, refraction, depth absorption and animated waves
-- Projected decals (moss, leaf litter, wet puddles)
-- Triplanar "world-space" texturing and automatic moss on upward faces - no UV stretching on scaled blocks
-- Automatic instancing (identical meshes/materials collapse into one draw call) and frustum culling
-- Screen-space ray tracing: one-bounce global illumination (SSGI), glossy reflections, contact shadows
-- Ambient occlusion (SSAO), bokeh depth of field (near/far fields, smooth auto-focus), camera motion blur, film grain, chromatic aberration
-- Temporal anti-aliasing (TAA) with temporal upscaling: render at 50-75% and let TAA rebuild detail - the main way to gain FPS on integrated GPUs
-- Resolution scale 25-200% with bilinear, sharpened (FSR-style contrast-adaptive sharpening) or nearest upscaling; FXAA
-- GPU particles: fire, smoke, dust, sparks, splashes, fireflies, falling leaves, rain, mist (soft, lit or additive)
-- Quality presets: Low (1 GB / iGPU), Medium, High, Ultra, plus every setting individually
-- Batched 2D sprite renderer for pixel-art games
-
-**Options menu built into the engine** - every game made with Ember gets it for free (Esc in the demo, *Graphics* panel in the editor):
-- Display: windowed / borderless / exclusive fullscreen, resolution, refresh rate, VSync, FPS limit, field of view, brightness
-- Quality presets with a GPU-based recommendation, render scale 25-200% (supersampling above 100%), TAA / FXAA, texture filtering
-- Every lighting, ray-tracing, effect and world-detail option, with a description on hover
-- Performance tab and `F3` overlay with the GPU time of every render pass, so you can see exactly what costs FPS
-
-**Animation & import**
-- glTF 2.0 (`.gltf` / `.glb`) - the standard export from Blender
-- FBX (`.fbx`) - Mixamo characters and animations, Maya, 3ds Max, Blender
-- OBJ static meshes
-- Skeletal animation with smooth cross-fades, speed, looping and root-motion removal ("in place")
-- Animation viewer in the editor: clip list, play/pause, scrub timeline, speed, preview while editing
-
-**Procedural world**
-- Infinite terrain streamed in chunks on a background thread, 3 LODs with skirts
-- Texture splatting by slope/height/noise (grass, dirt, rock, moss)
-- GPU grass: hundreds of thousands to millions of wind-animated blades, LOD rings, shadowed
-- Procedural jungle trees (buttress roots, branches, leaf canopies, 3 LODs), bushes, ferns, hanging vines, boulders
-- Automatic scattering of vegetation and rocks, flattened areas for buildings and ponds
-- Procedural architecture: arches and stairs
-
-**Gameplay**
-- Entity-Component-System ([EnTT](https://github.com/skypjack/entt)), JSON scenes
-- Physics: oriented boxes (SAT) and spheres, dynamic/static/kinematic bodies, triggers, terrain collision, automatic step climbing, tumbling bodies that settle and sleep
-- Water physics: buoyancy (crates float, stones sink), water drag, splashes; the player swims
-- Grass reacts to the player and to moving objects (it bends out of the way)
-- Destruction: mark any block as *Destructible*; it breaks into debris and chips with dust, sound and camera shake - by script, by pressing `E`, or by a hard impact
-- Character controller with coyote time, jump buffering, air control, landing dust, swimming and Idle/Walk/Run/Jump/Fall/Land/Swim/Strike animations
-- Native C++ scripts plus ready-made behaviours: third-person controller, orbit camera, wildlife wander, collectibles, quest triggers, flickering lights, 2D platformer controller
-- In-game HUD (quest title/objective, compass) and pause menu with graphics options saved to `settings.json`
-- Audio (WAV / MP3 / OGG / FLAC)
-
-**Editor**
-- Dockable panels: Viewport, Hierarchy, Inspector, World, Graphics, Content, Console, Animation, Stats
-- Gizmos (move/rotate/scale + snapping), click-select, focus, undo/redo, duplicate
-- Drag a `.glb` / `.fbx` from the Content browser into the viewport to place it (auto-scaled, animator added)
-- Create menu with Terrain, Water, Trees, Rocks, Ferns, Vines, Arches, Stairs, Decals, Lights...
-- Play/Pause/Stop inside the editor
-- **Cinematics**: build camera sequences by flying the viewport camera and pressing *Add Key*; timeline with scrubbing, per-key field of view and depth of field, letterbox, subtitles, play-on-start
-- **Record video**: render a cinematic offline to MP4 at 720p-4K, 30 or 60 fps (smooth even if your PC can't run that quality in real time). Uses ffmpeg if installed, otherwise saves a JPG sequence
-
-## The demo: "The Lost Sanctuary"
-
-An overgrown temple courtyard: an animated explorer in third person, a pond with reflections, arcades and temple ruins covered in moss, braziers, a wandering fox, procedural jungle all around, and five relics to collect.
-
-It opens with a skippable fly-through cinematic. Crumbling walls and a cracked pillar can be broken, crates float in the pond, braziers burn with fire and smoke, fireflies and leaves drift through the clearing.
-
-Controls: `WASD` move · `Shift` run · `Space` jump / swim up / skip intro · `E` break · mouse to look · wheel to zoom · `Esc` menu & graphics settings · `F11` fullscreen · `F3` FPS + GPU name · `F9` record video · `F12` screenshot.
-
 ### Laptops with two GPUs
-The executables ask Windows for the dedicated NVIDIA/AMD GPU (`NvOptimusEnablement` / `AmdPowerXpressRequestHighPerformance`). Press `F3` to see which GPU is in use. If it still shows integrated graphics, go to *Windows Settings → System → Display → Graphics*, add the `.exe` and choose *High performance*.
+The executables ask Windows for the dedicated NVIDIA/AMD GPU. Press `F3` to see which GPU is in use. If it still shows integrated graphics, go to *Windows Settings → System → Display → Graphics*, add the `.exe` and choose *High performance*.
 
 ### Why no DLSS?
 DLSS needs NVIDIA's SDK, which only works with DirectX 11/12 and Vulkan on RTX cards; Ember uses OpenGL so it runs on any GPU, including integrated ones. Ember's TAA does the same kind of job on every GPU: turn on *Temporal AA* and lower *Render Scale* to 0.6-0.75.
@@ -98,11 +119,11 @@ DLSS needs NVIDIA's SDK, which only works with DirectX 11/12 and Vulkan on RTX c
 | GPU | OpenGL 3.3 (Intel HD 4000 or newer) | Any dedicated GPU from the last ~8 years |
 | OS | Windows 10/11, Linux, macOS 10.13+ | |
 
-The engine core itself uses a few MB; most memory is textures, the procedural world and the graphics driver.
+The open-world template wants a dedicated GPU for High/Ultra; photo mode on a mid-range GPU takes from a few seconds to a couple of minutes per picture.
 
 ## Download (Windows)
 
-Grab the latest release, unzip it and run **Lost Sanctuary.exe** (the demo) or **Ember Editor.exe**. Windows may show "Windows protected your PC" for unsigned programs: click *More info → Run anyway*.
+Grab the latest release, unzip it and run **Ember Editor.exe** (the editor) or **Lost Sanctuary.exe** (the demo). Keep `ember_player.exe` next to the editor: *Export game* copies it as your game's program. Windows may show "Windows protected your PC" for unsigned programs: click *More info → Run anyway*.
 
 ## Building from source
 
@@ -116,54 +137,52 @@ cmake --build build --config Release -j
 Linux needs `libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl-dev`. On Windows you can open the folder in Visual Studio. Windows binaries can also be cross-compiled from Linux with `-DCMAKE_TOOLCHAIN_FILE=cmake/mingw-w64.cmake`.
 
 ```bash
-./build/ember_player                                   # The Lost Sanctuary
-./build/ember_player scenes/demo2d.scene.json          # 2D platformer demo
-./build/ember_editor                                   # editor
-ctest --test-dir build                                 # headless engine tests
+./build/ember_editor                                         # editor (start screen)
+./build/ember_player                                         # The Lost Sanctuary
+./build/ember_player templates/open_world/scene.json         # any level or template
+ctest --test-dir build                                       # headless engine tests
 ```
+
+The tools in `tools/` regenerate the textures, models, templates, Library and the editor's Spanish texts (`python3 tools/make_lang.py`).
 
 ## Importing from Blender and Mixamo
 
-- **Blender**: *File → Export → glTF 2.0 (.glb)*. Put the file in `assets/models/` and drag it into the viewport.
-- **Mixamo**: download characters/animations as *FBX Binary*; drop them in `assets/models/`. Ember converts units (cm → m) and axes automatically. Tick *In Place* on the Animator to keep the character on the spot.
-- Clip names are matched case-insensitively and partially, so a script asking for `"Walk"` finds `"mixamo.com|Walking"`.
+- **Blender**: *File → Export → glTF 2.0 (.glb)*. Put the file in `assets/models/`: it appears in Library → Models.
+- **Mixamo**: download characters / animations as *FBX Binary* into `assets/models/`. Ember converts units and axes automatically. Tick *In place* on the Animator to keep the character on the spot.
+- Clip names are matched case-insensitively and partially, so a behaviour asking for `"Walk"` finds `"mixamo.com|Walking"`.
 
-## Writing gameplay code
+## Writing behaviours in C++
 
-Any `.cpp` in `game/` is compiled in; each `EMBER_SCRIPT` appears in the Inspector's *Script* dropdown.
+Any `.cpp` in `game/` is compiled in; each behaviour appears in the editor's *Add behaviour* list with its settings as sliders:
 
 ```cpp
 #include <ember/Ember.h>
 using namespace ember;
 
-class Torch : public Script {
+class Spinner : public Script {
 public:
-    void OnTrigger(Entity other) override {
-        if (other.Get<TagComponent>().tag == "Player") {
-            Get<PointLightComponent>().intensity = 4.0f;
-            World().hudObjective = "The path is lit";
-        }
-    }
+    void OnUpdate(float dt) override { Transform().rotation.y += P("speed") * dt; }
 };
-EMBER_SCRIPT(Torch)
+EMBER_BEHAVIOUR(Spinner, BehaviourInfo("Spinner", "Movement", "Rotates forever.")
+                             .Float("speed", "Speed", 90, 0, 720, "Degrees per second"))
 ```
 
 ## Project layout
 
 ```
-engine/   renderer, shaders, ECS scene, physics, terrain, procedural meshes, model import, animation, audio
-editor/   visual editor (Dear ImGui + ImGuizmo)
-player/   standalone game runtime with HUD and settings menu
-game/     gameplay scripts (adventure + platformer behaviours)
-assets/   scenes, textures, models, sounds, fonts
-tools/    generators for every procedural texture, model and demo scene
+engine/   renderer, shaders, path tracer, ECS scene, physics, terrain, shapes, model import, animation, audio, options menu, HUD
+editor/   visual editor (Dear ImGui + ImGuizmo): start screen, Library, Details, rules, Test, Export, English / Spanish
+player/   game runtime with loading screen, HUD, photo mode and settings menu
+game/     behaviours (hero, vehicles, AI, items, platformer...)
+assets/   levels, templates, Library, textures, models, sounds, fonts
+tools/    generators for textures, models, templates, the Library and the Spanish texts
 tests/    headless engine tests
 ```
 
 ## Credits
 
 Built with [GLFW](https://www.glfw.org), [glad](https://github.com/Dav1dde/glad), [GLM](https://github.com/g-truc/glm), [EnTT](https://github.com/skypjack/entt), [Dear ImGui](https://github.com/ocornut/imgui), [ImGuizmo](https://github.com/CedricGuillemet/ImGuizmo), [cgltf](https://github.com/jkuhlmann/cgltf), [ufbx](https://github.com/ufbx/ufbx), [miniaudio](https://miniaud.io), [stb](https://github.com/nothings/stb), [nlohmann/json](https://github.com/nlohmann/json).
-Fonts: Roboto and Montserrat (SIL Open Font License). Fox model: see `assets/models/CREDITS.txt`.
+Fonts: Roboto and Montserrat (SIL Open Font License), Font Awesome Free icons (SIL OFL 1.1 / CC BY 4.0, see `assets/fonts/FontAwesome-LICENSE.txt`). Fox model: see `assets/models/CREDITS.txt`.
 
 ## License
 

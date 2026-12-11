@@ -178,7 +178,7 @@ void Editor::DrawLibrary() {
     ImGui::InputTextWithHint("##libsearch", T("Search the library..."), m_librarySearch, sizeof(m_librarySearch));
     std::string search = m_librarySearch;
     // category column
-    float catW = glm::clamp(ImGui::GetContentRegionAvail().x * 0.34f, 100.0f, 150.0f);
+    float catW = glm::clamp(ImGui::GetContentRegionAvail().x * 0.4f, 100.0f, 150.0f);
     ImGui::BeginChild("##cats", {catW, 0}, ImGuiChildFlags_Borders);
     for (int c = 0; c < (int)(sizeof(kCategories) / sizeof(kCategories[0])); ++c) {
         bool any = false;

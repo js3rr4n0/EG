@@ -32,16 +32,16 @@ void ApplyParticlePreset(ParticleEmitterComponent& e, const std::string& name) {
         d.spawnBox = {0.6f, 0.1f, 0.6f}; d.startSize = 1.1f; d.endSize = 0.2f; d.startColor = {1.0f, 0.62f, 0.22f, 1.0f};
         d.endColor = {1.0f, 0.18f, 0.04f, 0.0f}; d.additive = true; d.lit = false; d.spin = 90; d.wind = 0.35f; d.maxParticles = 300;
     } else if (name == "Embers") {
-        d.texture = "textures/fx/glow.png"; d.rate = 14; d.lifetime = 2.5f; d.lifetimeVariance = 1.0f; d.speed = 2.5f; d.spread = 25;
-        d.spawnBox = {0.4f, 0.1f, 0.4f}; d.startSize = 0.05f; d.endSize = 0.02f; d.startColor = {1.0f, 0.6f, 0.2f, 1.0f};
+        d.texture = "textures/fx/glow.png"; d.rate = 26; d.lifetime = 2.8f; d.lifetimeVariance = 1.0f; d.speed = 2.5f; d.spread = 25;
+        d.spawnBox = {0.4f, 0.1f, 0.4f}; d.startSize = 0.08f; d.endSize = 0.03f; d.startColor = {1.0f, 0.6f, 0.2f, 1.0f};
         d.endColor = {1.0f, 0.25f, 0.05f, 0.0f}; d.additive = true; d.lit = false; d.drag = 0.4f; d.wind = 1.2f; d.stretch = 0.5f;
     } else if (name == "Snow") {
         d.texture = "textures/fx/glow.png"; d.rate = 350; d.lifetime = 7.0f; d.speed = 1.2f; d.spread = 8; d.direction = {0.0f, -1, 0};
         d.spawnBox = {22, 0, 22}; d.startSize = 0.07f; d.endSize = 0.07f; d.startColor = {1.0f, 1.0f, 1.0f, 0.9f};
         d.endColor = {1.0f, 1.0f, 1.0f, 0.8f}; d.drag = 0.6f; d.maxParticles = 2500; d.spin = 0; d.wind = 1.0f; d.lit = true;
     } else if (name == "Sun Dust") {
-        d.texture = "textures/fx/glow.png"; d.rate = 10; d.lifetime = 9.0f; d.speed = 0.05f; d.spread = 180; d.spawnBox = {6, 2.5f, 6};
-        d.startSize = 0.025f; d.endSize = 0.025f; d.startColor = {1.0f, 0.95f, 0.8f, 0.55f}; d.endColor = {1.0f, 0.95f, 0.8f, 0.0f};
+        d.texture = "textures/fx/glow.png"; d.rate = 18; d.lifetime = 9.0f; d.speed = 0.05f; d.spread = 180; d.spawnBox = {6, 2.5f, 6};
+        d.startSize = 0.04f; d.endSize = 0.04f; d.startColor = {1.0f, 0.95f, 0.8f, 0.7f}; d.endColor = {1.0f, 0.95f, 0.8f, 0.0f};
         d.drag = 0.0f; d.maxParticles = 160; d.lit = true; d.additive = true; d.wind = 0.15f;
     } else if (name == "Waterfall") {
         d.texture = "textures/fx/smoke.png"; d.rate = 70; d.lifetime = 1.6f; d.speed = 1.0f; d.spread = 10; d.direction = {0, -1, 0};
@@ -52,20 +52,20 @@ void ApplyParticlePreset(ParticleEmitterComponent& e, const std::string& name) {
         d.spawnBox = {0.15f, 0.0f, 0.15f}; d.startSize = 0.45f; d.endSize = 0.1f; d.startColor = {1.0f, 0.65f, 0.25f, 1.0f};
         d.endColor = {1.0f, 0.2f, 0.05f, 0.0f}; d.additive = true; d.lit = false; d.spin = 90; d.wind = 0.3f;
     } else if (name == "Sparks") {
-        d.texture = "textures/fx/glow.png"; d.rate = 25; d.lifetime = 1.2f; d.speed = 4; d.spread = 35; d.gravity = 0.5f;
-        d.startSize = 0.06f; d.endSize = 0.02f; d.startColor = {1.0f, 0.75f, 0.35f, 1.0f}; d.endColor = {1.0f, 0.3f, 0.1f, 0.0f};
+        d.texture = "textures/fx/glow.png"; d.rate = 40; d.lifetime = 1.3f; d.speed = 4; d.spread = 35; d.gravity = 0.5f;
+        d.startSize = 0.09f; d.endSize = 0.03f; d.startColor = {1.0f, 0.75f, 0.35f, 1.0f}; d.endColor = {1.0f, 0.3f, 0.1f, 0.0f};
         d.additive = true; d.lit = false; d.drag = 0.2f; d.stretch = 0.8f;
     } else if (name == "Splash") {
         d.texture = "textures/fx/droplet.png"; d.rate = 0; d.burst = 60; d.loop = false; d.duration = 0.1f; d.lifetime = 1.0f; d.speed = 4.5f;
         d.spread = 35; d.gravity = 1.0f; d.startSize = 0.18f; d.endSize = 0.05f; d.startColor = {0.85f, 0.92f, 0.95f, 0.85f};
         d.endColor = {0.8f, 0.9f, 1.0f, 0.0f}; d.drag = 0.1f; d.destroyWhenDone = true;
     } else if (name == "Fireflies") {
-        d.texture = "textures/fx/glow.png"; d.rate = 6; d.lifetime = 6; d.speed = 0.3f; d.spread = 180; d.spawnBox = {8, 1.2f, 8};
-        d.startSize = 0.08f; d.endSize = 0.08f; d.startColor = {1.0f, 0.9f, 0.4f, 1.0f}; d.endColor = {0.8f, 1.0f, 0.3f, 0.0f};
-        d.additive = true; d.lit = false; d.drag = 0.0f; d.maxParticles = 120;
+        d.texture = "textures/fx/glow.png"; d.rate = 10; d.lifetime = 6; d.speed = 0.3f; d.spread = 180; d.spawnBox = {8, 1.2f, 8};
+        d.startSize = 0.12f; d.endSize = 0.12f; d.startColor = {1.0f, 0.9f, 0.4f, 1.0f}; d.endColor = {0.8f, 1.0f, 0.3f, 0.0f};
+        d.additive = true; d.lit = false; d.drag = 0.0f; d.maxParticles = 160;
     } else if (name == "Falling Leaves") {
-        d.texture = "textures/fx/leaf.png"; d.rate = 3; d.lifetime = 9; d.speed = 0.3f; d.spread = 180; d.spawnBox = {10, 1, 10};
-        d.gravity = 0.04f; d.startSize = 0.18f; d.endSize = 0.18f; d.startColor = {1, 1, 1, 1}; d.endColor = {1, 1, 1, 0};
+        d.texture = "textures/fx/leaf.png"; d.rate = 5; d.lifetime = 9; d.speed = 0.3f; d.spread = 180; d.spawnBox = {10, 1, 10};
+        d.gravity = 0.04f; d.startSize = 0.24f; d.endSize = 0.24f; d.startColor = {1, 1, 1, 1}; d.endColor = {1, 1, 1, 0};
         d.spin = 120; d.drag = 1.0f; d.maxParticles = 80; d.wind = 1.5f;
     } else if (name == "Rain") {
         d.texture = "textures/fx/droplet.png"; d.rate = 600; d.lifetime = 1.2f; d.speed = 14; d.spread = 3; d.direction = {0.1f, -1, 0};
@@ -73,7 +73,7 @@ void ApplyParticlePreset(ParticleEmitterComponent& e, const std::string& name) {
         d.endColor = {0.8f, 0.85f, 0.9f, 0.4f}; d.drag = 0; d.maxParticles = 3000; d.spin = 0; d.wind = 0.6f; d.stretch = 1.0f;
         d.lit = true;
     } else if (name == "Mist") {
-        d.texture = "textures/fx/smoke.png"; d.rate = 2; d.lifetime = 14; d.speed = 0.15f; d.spread = 90; d.spawnBox = {12, 0.3f, 12};
+        d.texture = "textures/fx/smoke.png"; d.rate = 3; d.lifetime = 14; d.speed = 0.15f; d.spread = 90; d.spawnBox = {12, 0.3f, 12};
         d.startSize = 4; d.endSize = 7; d.startColor = {0.9f, 0.95f, 0.85f, 0.0f}; d.endColor = {0.9f, 0.95f, 0.85f, 0.0f};
         d.maxParticles = 40; d.spin = 5; d.wind = 0.4f;
     } else if (name == "Debris Dust") {

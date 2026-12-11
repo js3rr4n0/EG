@@ -1,6 +1,8 @@
 // Ember Player - runs a scene as a standalone game, with HUD and an in-game graphics menu.
 //   ember_player [scene.json] [--preset 0..3] [--fullscreen] [--width W --height H]
 //   headless capture: --frames N --screenshot out.ppm [--camera x y z yaw pitch] [--dt seconds] [--record folder]
+//   --photo: after 30 frames switch to the path traced photo mode (each later frame adds one sample)
+//   In game: P = photo mode (path traced still picture), F12 = screenshot, F9 = record video
 #include <ember/Ember.h>
 #include <ember/GpuSelect.h>
 #include <ember/ui/SettingsMenu.h>
@@ -82,7 +84,8 @@ int main(int argc, char** argv) {
     bool startPaused = false;
     int startOverlay = -1;   // offline capture: every frame is recorded at 1/dt fps
     const char* screenshot = nullptr;
-    bool useCam = false, fullscreen = false, forceFull = false, noHud = false;
+    bool useCam = false, fullscreen = false, forceFull = false, noHud = false, photo = false;
+    int photoAt = -1;
     float camArgs[5] = {0, 0, 0, 0, 0};
     for (int i = 1; i < argc; ++i) {
         if (!std::strcmp(argv[i], "--width") && i + 1 < argc) width = std::atoi(argv[++i]);
@@ -97,6 +100,7 @@ int main(int argc, char** argv) {
         else if (!std::strcmp(argv[i], "--set") && i + 1 < argc) overrides.push_back(argv[++i]);
         else if (!std::strcmp(argv[i], "--fullscreen")) forceFull = true;
         else if (!std::strcmp(argv[i], "--nohud")) noHud = true;
+        else if (!std::strcmp(argv[i], "--photo")) photoAt = 30;
         else if (!std::strcmp(argv[i], "--camera") && i + 5 < argc) {
             useCam = true;
             for (int k = 0; k < 5; ++k) camArgs[k] = (float)std::atof(argv[++i]);
@@ -156,23 +160,84 @@ int main(int argc, char** argv) {
     ImGui_ImplOpenGL3_Init("#version 330");
 
     Scene scene;
-    if (!SceneSerializer::Load(scene, scenePath)) return 1;
     ui::HudContext gameHud;
     gameHud.text = hud.text;
     gameHud.title = hud.title;
     std::string currentScene = scenePath;
+
+    // ---- loading screen: models, textures and the ground around the player are ready before play ----
+    auto loadingFrame = [&](float progress, const std::string& title, const char* what) {
+        window.PollEvents();
+        int w = window.Width(), h = window.Height();
+        Framebuffer::BindDefault(w, h);
+        ImGui_ImplOpenGL3_NewFrame();
+        ImGui_ImplGlfw_NewFrame();
+        ImGui::NewFrame();
+        auto* dl = ImGui::GetForegroundDrawList();
+        dl->AddRectFilledMultiColor({0, 0}, {(float)w, (float)h}, IM_COL32(18, 14, 12, 255), IM_COL32(18, 14, 12, 255),
+                                    IM_COL32(40, 26, 16, 255), IM_COL32(40, 26, 16, 255));
+        ImVec2 ts = hud.title->CalcTextSizeA(44.0f, FLT_MAX, 0.0f, title.c_str());
+        dl->AddText(hud.title, 44.0f, {(w - ts.x) * 0.5f, h * 0.38f}, IM_COL32(245, 215, 160, 255), title.c_str());
+        float bw = std::min(560.0f, w * 0.6f), bx = (w - bw) * 0.5f, by = h * 0.38f + 84.0f;
+        dl->AddRectFilled({bx, by}, {bx + bw, by + 6}, IM_COL32(255, 255, 255, 40), 3.0f);
+        dl->AddRectFilled({bx, by}, {bx + bw * glm::clamp(progress, 0.02f, 1.0f), by + 6}, IM_COL32(255, 150, 50, 255), 3.0f);
+        ImVec2 ws = hud.text->CalcTextSizeA(17.0f, FLT_MAX, 0.0f, what);
+        dl->AddText(hud.text, 17.0f, {(w - ws.x) * 0.5f, by + 18}, IM_COL32(255, 255, 255, 150), what);
+        ImGui::Render();
+        ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+        window.SwapBuffers();
+    };
     auto loadScene = [&](const std::string& path) {
         scene.Stop();
-        if (!SceneSerializer::Load(scene, path)) { EMBER_ERROR("Could not load %s", path.c_str()); return; }
+        std::string title = gameName.empty() ? "Ember" : gameName;
+        loadingFrame(0.03f, title, "Loading the level...");
+        if (!SceneSerializer::Load(scene, path)) { EMBER_ERROR("Could not load %s", path.c_str()); return false; }
+        if (gameName.empty() && !scene.name.empty()) title = scene.name;
+        // every model and picture the level uses
+        std::vector<std::string> models, textures;
+        for (auto [e, mr] : scene.Registry().view<MeshRendererComponent>().each())
+            if (std::find(models.begin(), models.end(), mr.mesh) == models.end()) models.push_back(mr.mesh);
+        for (auto [e, sr] : scene.Registry().view<SpriteRendererComponent>().each())
+            if (!sr.texture.empty() && std::find(textures.begin(), textures.end(), sr.texture) == textures.end()) textures.push_back(sr.texture);
+        size_t total = std::max<size_t>(1, models.size() + textures.size()), done = 0;
+        auto tick = std::chrono::steady_clock::now();
+        auto progress = [&](const char* what) {
+            ++done;
+            if (std::chrono::steady_clock::now() - tick > std::chrono::milliseconds(30)) {
+                loadingFrame(0.05f + 0.6f * done / total, title, what);
+                tick = std::chrono::steady_clock::now();
+            }
+        };
+        for (auto& m : models) { Assets::GetModel(m); progress("Loading models..."); }
+        for (auto& t : textures) { Assets::GetTexture(t); progress("Loading textures..."); }
         currentScene = path;
         window.SetTitle(gameName.empty() ? scene.name + " - Ember" : gameName);
         gameHud.mapOpen = false;
         gameHud.elapsed = 0.0f;
         gameHud.map.Invalidate();
         scene.Start();
+        // the ground streams in around the camera: render (hidden) until it settles
+        bool terrain = false;
+        for (auto [e, tc] : scene.Registry().view<TerrainComponent>().each()) { (void)tc; terrain = true; }
+        if (terrain) {
+            auto start = std::chrono::steady_clock::now();
+            int lastChunks = -1, stable = 0;
+            for (int f = 0; f < 600; ++f) {
+                int w = window.Width(), h = window.Height();
+                Framebuffer::BindDefault(w, h);
+                scene.Render(w, h);
+                Renderer::EndScene();
+                int chunks = scene.Terrain() ? scene.Terrain()->ChunksLoaded() : 0;
+                stable = chunks == lastChunks ? stable + 1 : 0;
+                lastChunks = chunks;
+                float secs = std::chrono::duration<float>(std::chrono::steady_clock::now() - start).count();
+                loadingFrame(0.65f + 0.35f * std::min(1.0f, secs / 4.0f), title, "Building the world...");
+                if ((stable > 12 && f > 20) || secs > (headless ? 2.0f : 6.0f)) break;
+            }
+        }
+        return true;
     };
-    window.SetTitle(gameName.empty() ? scene.name + " - Ember" : gameName);
-    scene.Start();
+    if (!loadScene(scenePath)) return 1;
 
     bool paused = startPaused;
     if (startOverlay >= 0) hud.overlay = startOverlay;
@@ -230,6 +295,14 @@ int main(int argc, char** argv) {
             if (scene.ActiveCinematic().Get<CinematicComponent>().skippable) scene.StopCinematic();
         }
         if (Input::KeyPressed(Key::F12)) wantScreenshot = true;
+        if (Input::KeyPressed(Key::P) && !paused && !gameHud.mapOpen && scene.game.result == 0 && !scene.game.choosingClass) {
+            photo = !photo;   // photo mode: the game holds still and a path traced picture builds up
+            if (photo) Renderer::ResetPathTrace();
+            toast = photo ? "Photo mode: hold still... F12 saves the picture, P goes back to the game" : "";
+            toastTime = photo ? 4.0f : 0.0f;
+        }
+        if (photoAt >= 0 && frameCount == photoAt) { photo = true; Renderer::ResetPathTrace(); }   // --photo: after the world settles
+        Renderer::PathTracing().enabled = photo;
         if (Input::KeyPressed(Key::F9)) {
             if (recorder.Recording()) {
                 std::string video = recorder.Stop();
@@ -244,7 +317,7 @@ int main(int argc, char** argv) {
         if (!paused && !headless && !Input::CursorLocked() && Input::MousePressed(Mouse::Left)) Input::SetCursorLocked(true);
 
         Input::SetEnabled(!paused && !inCinematic && !scene.ActiveCinematic());
-        scene.paused = paused || gameHud.mapOpen;
+        scene.paused = paused || gameHud.mapOpen || photo;
         scene.Update(dt);
         int w = window.Width(), h = window.Height();
         Framebuffer::BindDefault(w, h);
@@ -275,13 +348,27 @@ int main(int argc, char** argv) {
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
-        if (!noHud) {
+        if (photo && !noHud) {
+            int samples = Renderer::PathTraceSamples(), target = Renderer::PathTracing().maxSamples;
+            char line[200];
+            std::snprintf(line, sizeof(line), samples >= target ? "PHOTO MODE  -  finished (%d samples)  -  F12 save picture  -  P back to the game"
+                                                               : "PHOTO MODE  -  %d / %d samples  -  F12 save picture  -  P back to the game",
+                          samples, target);
+            auto* dl = ImGui::GetForegroundDrawList();
+            ImVec2 ts = hud.text->CalcTextSizeA(17.0f, FLT_MAX, 0.0f, line);
+            dl->AddRectFilled({w * 0.5f - ts.x * 0.5f - 16, h - 52.0f}, {w * 0.5f + ts.x * 0.5f + 16, h - 20.0f}, IM_COL32(0, 0, 0, 150), 8.0f);
+            dl->AddText(hud.text, 17.0f, {w * 0.5f - ts.x * 0.5f, h - 45.0f}, IM_COL32(255, 230, 190, 235), line);
+            if (samples < target)
+                dl->AddRectFilled({w * 0.5f - ts.x * 0.5f - 16, h - 22.0f},
+                                  {w * 0.5f - ts.x * 0.5f - 16 + (ts.x + 32) * samples / (float)target, h - 20.0f}, IM_COL32(255, 160, 60, 255));
+        }
+        if (!noHud && !photo) {
             ui::HudAction act = ui::GameHud(scene, gameHud, {0, 0}, {(float)w, (float)h}, dt, !headless);
             if (act == ui::HudAction::Restart) loadScene(currentScene);
             if (act == ui::HudAction::Quit) window.Close();
         }
         DrawCinematicOverlay(hud, scene, w, h);
-        if (!noHud && !scene.ActiveCinematic()) ui::PerformanceOverlay(hud.overlay, fps, cpuMs);
+        if (!noHud && !photo && !scene.ActiveCinematic()) ui::PerformanceOverlay(hud.overlay, fps, cpuMs);
         if (recorder.Recording()) {
             auto* dl = ImGui::GetForegroundDrawList();
             if (std::fmod(elapsed, 1.0f) < 0.6f) dl->AddCircleFilled({30, (float)h - 30}, 8, IM_COL32(230, 40, 40, 255));

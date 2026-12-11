@@ -2,6 +2,7 @@
 #include "ember/Assets.h"
 #include "ember/Core.h"
 #include "Shaders.h"
+#include "PathTracer.h"
 
 #include <glad/gl.h>
 #include <glm/gtc/matrix_transform.hpp>
@@ -125,6 +126,16 @@ struct RendererData {
     bool showGrid = false, grid2D = false;
     RenderStats stats, lastStats;
     FrameUBO ubo_data;
+    // path traced photo mode
+    PathTraceSettings pt;
+    std::unique_ptr<Shader> ptShader, ptResolve;
+    std::unique_ptr<RenderTarget> ptAccum;
+    int ptSamples = 0;
+    bool ptActive = false, ptRebuild = true;
+    glm::mat4 ptView{0.0f}, ptProj{0.0f};
+    glm::vec3 ptBuildPos{0.0f};
+    float ptTime = 0.0f;
+    std::string ptStatus;
     std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
 };
 static RendererData* R = nullptr;
@@ -340,11 +351,16 @@ void Renderer::Shutdown() {
     glDeleteBuffers(1, &R->particleQuad);
     glDeleteBuffers(1, &R->particleInst);
     if (R->timersOk) glDeleteQueries(3 * GP_Count, &R->queries[0][0]);
+    pt::Shutdown();
     delete R;
     R = nullptr;
 }
 
 GraphicsSettings& Renderer::Settings() { static GraphicsSettings fallback; return R ? R->settings : fallback; }
+PathTraceSettings& Renderer::PathTracing() { static PathTraceSettings fallback; return R ? R->pt : fallback; }
+int Renderer::PathTraceSamples() { return R && R->ptActive ? R->ptSamples : 0; }
+void Renderer::ResetPathTrace() { if (R) { R->ptRebuild = true; R->ptSamples = 0; } }
+const std::string& Renderer::PathTraceStatus() { static std::string none; return R ? R->ptStatus : none; }
 
 void Renderer::ApplySettings() {
     auto& s = R->settings;
@@ -353,11 +369,14 @@ void Renderer::ApplySettings() {
     s.aoQuality = glm::clamp(s.aoQuality, 0, 3);
     s.dofQuality = glm::clamp(s.dofQuality, 0, 2);
     s.ptBounces = glm::clamp(s.ptBounces, 1, 8);
-    s.ptSamples = glm::clamp(s.ptSamples, 1, 16);
+    s.ptMaxSamples = glm::clamp(s.ptMaxSamples, 16, 16384);
+    R->pt.bounces = s.ptBounces;
+    R->pt.maxSamples = s.ptMaxSamples;
     int atlas = std::clamp(s.shadowResolution, 256, 4096) * 2;
     if (!R->shadow || R->shadow->Size() != atlas) { R->shadow = std::make_unique<ShadowMap>(atlas); R->shadowValid = false; }
     static int lastAniso = -1;
     if (s.anisotropy != lastAniso) { Texture::SetAnisotropy(s.anisotropy); lastAniso = s.anisotropy; }
+    Texture::SetQuality(s.textureQuality);
 }
 
 // ------------------------------------------------------------ GPU timers ----
@@ -689,11 +708,61 @@ static void DrawGrass() {
     glEnable(GL_CULL_FACE);
 }
 
+// Captures this frame's draw lists into the ray tracing scene (photo mode).
+static void BuildPathTraceScene() {
+    pt::FrameIn in;
+    in.materials = &R->materials;
+    in.night = R->env.night;
+    in.camPos = R->cam.position;
+    in.radius = R->pt.radius;
+    for (auto& b : R->batches) {
+        for (auto& sg : b.singles) in.instances.push_back({b.mesh, b.material, sg.inst.model, sg.inst.tint});
+        for (auto& g : b.groups)
+            for (int i = 0; i < g.count; ++i) in.instances.push_back({b.mesh, b.material, g.data[i].model, g.data[i].tint});
+    }
+    for (auto& sk : R->skinned) in.skinned.push_back({sk.mesh, sk.material, sk.model, &sk.bones});
+    for (auto& l : R->points) in.lights.push_back({l.position, l.range, Lin(l.color) * l.intensity});
+    glm::vec3 terrain[4];
+    for (int i = 0; i < 4; ++i) terrain[i] = R->terrainLayers[i] ? Lin(glm::vec3(R->terrainLayers[i]->Average())) : glm::vec3(0.2f);
+    pt::SetTerrainColors(terrain);
+    pt::BuildStats st;
+    R->ptActive = pt::Build(in, st);
+    char buf[160];
+    if (R->ptActive)
+        std::snprintf(buf, sizeof(buf), "%.2f M triangles, %zu objects, %zu lights (%.0f ms)", st.triangles / 1e6, st.instances, st.lights, st.ms);
+    else
+        std::snprintf(buf, sizeof(buf), "nothing to trace");
+    R->ptStatus = buf;
+    EMBER_INFO("Path tracer: %s", buf);
+    R->ptBuildPos = R->cam.position;
+    R->ptRebuild = false;
+}
+
 void Renderer::EndScene() {
     auto& env = R->env;
     auto& cam = R->cam;
     auto& set = R->settings;
-    float scale = cam.orthographic ? 1.0f : set.renderScale;
+    // Path traced photo mode: restart the image when the camera moves, rebuild the scene when asked
+    bool pt = R->pt.enabled && !cam.orthographic;
+    if (pt) {
+        if (!R->ptShader) {
+            R->ptShader = Make(kFullscreenVS, kPathTraceFS, "pathtrace", {}, true);
+            R->ptResolve = Make(kFullscreenVS, kPathResolveFS, "pathresolve");
+            R->ptAccum = std::make_unique<RenderTarget>(16, 16, TextureFormat::RGBA32F, false);
+            if (!R->ptShader->Valid()) { R->ptStatus = "this GPU could not compile the path tracer"; R->pt.enabled = false; pt = false; }
+        }
+    }
+    if (pt) {
+        bool moved = cam.view != R->ptView || cam.projection != R->ptProj;
+        if (R->ptRebuild || !R->ptActive || glm::distance(cam.position, R->ptBuildPos) > R->pt.radius * 0.25f) BuildPathTraceScene();
+        if (moved) { R->ptSamples = 0; R->ptView = cam.view; R->ptProj = cam.projection; R->ptTime = Time(); }
+        pt = R->ptActive;
+    } else if (R->ptActive) {
+        R->ptActive = false;
+        R->ptSamples = 0;
+        R->ptRebuild = true;
+    }
+    float scale = cam.orthographic || pt ? 1.0f : set.renderScale;
     R->inW = std::max(1, (int)(R->outW * scale));
     R->inH = std::max(1, (int)(R->outH * scale));
     for (auto* rt : {R->hdr.get(), R->depthCopy.get(), R->colorCopy.get(), R->ldr.get()}) rt->Resize(R->inW, R->inH);
@@ -703,16 +772,16 @@ void Renderer::EndScene() {
     // ---- frame uniforms ----------------------------------------------------
     CollectTimers();
     glm::mat4 prevVP = R->prevViewProj;
-    float now = Time();
-    float frameDt = glm::clamp(now - R->lastTime, 0.0f, 0.25f);
+    float now = pt ? R->ptTime : Time();   // photo mode: wind, waves and clouds hold still
+    float frameDt = pt ? 0.0f : glm::clamp(now - R->lastTime, 0.0f, 0.25f);
     R->lastTime = now;
     FrameUBO& u = R->ubo_data;
-    bool taa = set.taa && !cam.orthographic;
+    bool taa = set.taa && !cam.orthographic && !pt;
     glm::mat4 proj = cam.projection;
     glm::vec2 jitter(0.0f);
-    if (taa) {
+    if (taa || pt) {   // photo mode: every sample looks through a different point of the pixel (anti-aliasing)
         auto halton = [](uint32_t i, uint32_t b) { float f = 1.0f, r = 0.0f; while (i > 0) { f /= b; r += f * (i % b); i /= b; } return r; };
-        uint32_t k = (R->frameIndex % 8) + 1;
+        uint32_t k = pt ? (uint32_t)(R->ptSamples % 64) + 1 : (R->frameIndex % 8) + 1;
         jitter = glm::vec2(halton(k, 2) - 0.5f, halton(k, 3) - 0.5f);   // in input pixels
         proj[2][0] += jitter.x * 2.0f / R->inW;
         proj[2][1] += jitter.y * 2.0f / R->inH;
@@ -724,7 +793,7 @@ void Renderer::EndScene() {
     u.viewProj = proj * cam.view;
     u.invViewProj = glm::inverse(u.viewProj);
     glm::vec3 sunDir = glm::normalize(glm::length(env.sunDirection) > 0 ? env.sunDirection : glm::vec3(0, -1, 0));
-    bool doShadows = env.shadows && set.shadows && env.sunIntensity > 0.0f && !cam.orthographic &&
+    bool doShadows = env.shadows && set.shadows && env.sunIntensity > 0.0f && !cam.orthographic && !pt &&
                      (!R->batches.empty() || !R->skinned.empty());
     glm::mat4 lightVP[4];
     int cascades = 0;
@@ -856,8 +925,10 @@ void Renderer::EndScene() {
 
     // ---- 2. HDR scene: clear + sky ---------------------------------------------
     PassBegin(GP_Opaque);
-    bool gbuf = (set.ssgi || set.ssrSurfaces || set.contactShadows) && !cam.orthographic;
-    if (gbuf) R->hdr->SetExtraColors({TextureFormat::RGBA8, TextureFormat::RGBA8});   // normal+rough, albedo+metal
+    bool gbuf = ((set.ssgi || set.ssrSurfaces || set.contactShadows) && !cam.orthographic) || pt;
+    int gcount = pt ? 4 : 3;
+    if (pt) R->hdr->SetExtraColors({TextureFormat::RGBA8, TextureFormat::RGBA8, TextureFormat::RGBA16F});   // + emission
+    else if (gbuf) R->hdr->SetExtraColors({TextureFormat::RGBA8, TextureFormat::RGBA8});   // normal+rough, albedo+metal
     else R->hdr->SetExtraColors({});
     R->hdr->Bind();
     glm::vec3 clear = Lin(env.drawSky ? env.skyHorizon : env.clearColor);
@@ -865,10 +936,9 @@ void Renderer::EndScene() {
     R->hdr->DrawBuffers(1);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     if (gbuf) {
-        R->hdr->DrawBuffers(3);
+        R->hdr->DrawBuffers(gcount);
         const float zero[4] = {0, 0, 0, 0};
-        glClearBufferfv(GL_COLOR, 1, zero);
-        glClearBufferfv(GL_COLOR, 2, zero);
+        for (int i = 1; i < gcount; ++i) glClearBufferfv(GL_COLOR, i, zero);
         R->hdr->DrawBuffers(1);
     }
     if (env.drawSky && !cam.orthographic) {
@@ -880,7 +950,7 @@ void Renderer::EndScene() {
     }
 
     // ---- 3. Opaque geometry ---------------------------------------------------
-    if (gbuf) R->hdr->DrawBuffers(3);
+    if (gbuf) R->hdr->DrawBuffers(gcount);
     glEnable(GL_DEPTH_TEST);
     glDepthFunc(GL_LEQUAL);
     glEnable(GL_CULL_FACE);
@@ -930,7 +1000,7 @@ void Renderer::EndScene() {
     if (gbuf) R->hdr->DrawBuffers(1);
 
     // ---- 4. Decals + water (need copies of depth / colour) ---------------------
-    bool ssao = set.ssao && env.aoIntensity > 0.0f && !cam.orthographic;
+    bool ssao = set.ssao && env.aoIntensity > 0.0f && !cam.orthographic && !pt;
     bool dof = set.dof && cam.aperture > 0.0f && !cam.orthographic;
     bool needDepth = !R->decals.empty() || !R->waters.empty() || (set.godRays && env.godRays > 0.0f) || ssao || taa || dof || gbuf;
     if (needDepth) {
@@ -939,7 +1009,58 @@ void Renderer::EndScene() {
         glBlitFramebuffer(0, 0, R->inW, R->inH, 0, 0, R->inW, R->inH, GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT, GL_NEAREST);
         R->hdr->Bind();
     }
-    if (gbuf) {
+    if (pt) {
+        // Path traced photo mode: one more sample into the float accumulation, then the average
+        // replaces the rasterised lighting (water, particles and post effects still go on top).
+        PassBegin(GP_RayTrace);
+        if (R->ptAccum->Width() != R->inW || R->ptAccum->Height() != R->inH) { R->ptAccum->Resize(R->inW, R->inH); R->ptSamples = 0; }
+        glDisable(GL_DEPTH_TEST);
+        if (R->ptSamples < std::max(1, R->pt.maxSamples)) {
+            R->ptAccum->Bind();
+            if (R->ptSamples == 0) { glClearColor(0, 0, 0, 0); glClear(GL_COLOR_BUFFER_BIT); }
+            glEnable(GL_BLEND);
+            glBlendFunc(GL_ONE, GL_ONE);
+            Shader& ps = *R->ptShader;
+            ps.Bind();
+            glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, R->depthCopy->Depth());
+            glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, R->hdr->Color(1));
+            glActiveTexture(GL_TEXTURE2); glBindTexture(GL_TEXTURE_2D, R->hdr->Color(2));
+            glActiveTexture(GL_TEXTURE3); glBindTexture(GL_TEXTURE_2D, R->hdr->Color(3));
+            glActiveTexture(GL_TEXTURE4); glBindTexture(GL_TEXTURE_2D, R->hdr->Color());
+            ps.Set("uDepth", 0); ps.Set("uGNormal", 1); ps.Set("uGAlbedo", 2); ps.Set("uGEmissive", 3); ps.Set("uRaster", 4);
+            pt::Bind(ps, 6);
+            ps.Set("uSample", R->ptSamples);
+            ps.Set("uBounces", glm::clamp(R->pt.bounces, 0, 8));
+            ps.Set("uSunAngle", 0.012f);
+            // sky light: the sky's colours at the brightness the raster ambient uses
+            auto lum = [](const glm::vec3& c) { return glm::dot(c, glm::vec3(0.2126f, 0.7152f, 0.0722f)); };
+            glm::vec3 top = Lin(env.skyTop), hor = Lin(env.skyHorizon), amb = Lin(env.ambient);
+            float skyAvg = lum(glm::mix(hor, top, 0.5f));
+            float target = (1.25f * lum(amb) + 0.08f * lum(top)) * env.ambientIntensity;
+            ps.Set("uSkyScale", skyAvg > 1e-5f ? glm::clamp(target / skyAvg, 0.02f, 8.0f) : 1.0f);
+            float seaLevel = -10000.0f, snow = 0.0f;
+            for (auto& m : R->materials) if (m.terrain) { seaLevel = m.seaLevel; snow = m.snowHeight; break; }
+            ps.Set("uTerrainSea", seaLevel);
+            ps.Set("uTerrainSnow", snow);
+            int ocean = 0;
+            float oceanY = 0.0f;
+            for (auto& w : R->waters) if (w.ocean) { ocean = 1; oceanY = w.level; break; }
+            ps.Set("uHasOcean", ocean);
+            ps.Set("uOceanY", oceanY);
+            DrawFullscreen();
+            glDisable(GL_BLEND);
+            ++R->ptSamples;
+        }
+        R->hdr->Bind();
+        R->hdr->DrawBuffers(1);
+        R->ptResolve->Bind();
+        glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, R->ptAccum->Color());
+        R->ptResolve->Set("uAccum", 0);
+        R->ptResolve->Set("uInvCount", 1.0f / std::max(1, R->ptSamples));
+        DrawFullscreen();
+        glEnable(GL_DEPTH_TEST);
+    }
+    if (gbuf && !pt) {
         // Screen-space ray tracing: one-bounce GI, glossy reflections, contact shadows
         PassBegin(GP_RayTrace);
         glDisable(GL_DEPTH_TEST);

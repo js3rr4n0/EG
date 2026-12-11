@@ -42,6 +42,7 @@
 #define ICON_BURST "\xee\x93\x9c"
 #define ICON_BUS "\xef\x88\x87"
 #define ICON_CAMERA "\xef\x80\xb0"
+#define ICON_CAMERA_RETRO "\xef\x82\x83"
 #define ICON_CAMPGROUND "\xef\x9a\xbb"
 #define ICON_CAR "\xef\x86\xb9"
 #define ICON_CAR_SIDE "\xef\x97\xa4"

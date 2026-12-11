@@ -2,7 +2,7 @@
 //   ember_editor                          start screen (pick a template or a saved game)
 //   ember_editor scene.json               open a level
 //   ember_editor --library-thumbnails     render the Library pictures into assets/library/thumbs, then exit
-//   headless self-test: --frames N --screenshot out.ppm [--play] [--hub] [--lang es|en] [--focus Window] [--select Name]
+//   headless self-test: --frames N --screenshot out.ppm [--play] [--hub] [--lang es|en] [--focus Window] [--select Name] [--photo]
 #include "Editor.h"
 #include "Lang.h"
 #include <ember/GpuSelect.h>
@@ -37,12 +37,13 @@ int main(int argc, char** argv) {
     using namespace ember;
     std::string scene, shot, focus, select, lang, dump;
     int frames = -1;
-    bool play = false, hub = false, thumbs = false;
+    bool play = false, hub = false, thumbs = false, photo = false;
     for (int i = 1; i < argc; ++i) {
         if (!std::strcmp(argv[i], "--frames") && i + 1 < argc) frames = std::atoi(argv[++i]);
         else if (!std::strcmp(argv[i], "--screenshot") && i + 1 < argc) shot = argv[++i];
         else if (!std::strcmp(argv[i], "--play")) play = true;
         else if (!std::strcmp(argv[i], "--hub")) hub = true;
+        else if (!std::strcmp(argv[i], "--photo")) photo = true;
         else if (!std::strcmp(argv[i], "--lang") && i + 1 < argc) lang = argv[++i];
         else if (!std::strcmp(argv[i], "--focus") && i + 1 < argc) focus = argv[++i];
         else if (!std::strcmp(argv[i], "--select") && i + 1 < argc) select = argv[++i];
@@ -77,6 +78,7 @@ int main(int argc, char** argv) {
             ed.showHubAtStart = hub;
             ed.autoFocus = focus;
             ed.autoSelect = select;
+            ed.autoPhoto = photo;
             ed.Run();
         }
     }

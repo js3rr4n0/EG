@@ -65,14 +65,21 @@ public:
     void UpdateVertices(const std::vector<Vertex>& vertices);
     uint32_t IndexCount() const { return m_count; }
     bool Skinned() const { return m_skinned; }
+    // Copies the GPU data back to the CPU (path tracer). Slow: once per mesh, not per frame.
+    bool ReadBack(std::vector<Vertex>& vertices, std::vector<uint32_t>& indices,
+                  std::vector<glm::u16vec4>* joints = nullptr, std::vector<glm::vec4>* weights = nullptr) const;
+    uint64_t Uid() const { return m_uid; }          // unique for the life of the program
+    uint32_t Version() const { return m_version; }  // changes when UpdateVertices() is called
     glm::vec3 boundsMin{0}, boundsMax{0};
     float boundsRadius = 0.0f;     // radius around bounds center
 private:
     uint32_t m_vao = 0, m_vbo = 0, m_ibo = 0, m_skinVbo = 0, m_count = 0;
     bool m_skinned = false;
+    uint64_t m_uid = 0;
+    uint32_t m_version = 0;
 };
 
-enum class TextureFormat { RGBA8, RGBA16F, RG16F, R32F, RG32F, Depth };
+enum class TextureFormat { RGBA8, RGBA16F, RG16F, R32F, RG32F, Depth, RGBA32F };
 
 class Texture {
 public:
@@ -84,7 +91,9 @@ public:
     static std::shared_ptr<Texture> LoadFromMemory(const uint8_t* bytes, size_t size, const std::string& debugName);
     void Bind(int slot = 0) const;
     void Update(const void* data);   // same size/format
+    glm::vec4 Average() const;       // mean colour (smallest mip level), cached
     static void SetAnisotropy(int level);   // all mipmapped textures, now and later
+    static void SetQuality(int quality);     // 0 full, 1 half, 2 quarter size for textures loaded from now on
     uint32_t Id() const { return m_id; }
     int Width() const { return m_w; }
     int Height() const { return m_h; }
@@ -93,6 +102,7 @@ private:
     uint32_t m_id = 0;
     int m_w = 0, m_h = 0;
     TextureFormat m_format = TextureFormat::RGBA8;
+    mutable glm::vec4 m_average{-1.0f};
 };
 
 // Off-screen render target (colour + depth). Used by the editor viewport.

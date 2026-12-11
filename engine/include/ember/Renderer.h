@@ -118,9 +118,8 @@ struct GraphicsSettings {
     bool ssgi = false;               // screen-space ray-traced global illumination (1 bounce)
     bool contactShadows = false;     // ray-marched short shadows (grass, small details)
     bool volumetricFog = true;       // ray-marched sun shafts / fog (otherwise a cheap screen-space version)
-    bool pathTracing = false;        // progressive GPU path tracer (photo mode / offline video)
-    int ptBounces = 3;
-    int ptSamples = 1;               // samples per pixel per frame
+    int ptBounces = 3;               // photo mode (path tracing): light bounces
+    int ptMaxSamples = 512;          // photo mode: samples per pixel before the picture is finished
     // effects
     bool bloom = true;
     float bloomIntensity = 1.0f;
@@ -210,6 +209,17 @@ struct ParticleInstance {
     glm::vec4 velocity{0.0f};   // xyz velocity, w stretch (rain streaks)
 };
 
+// Path traced "photo mode": while enabled, every frame adds one more physically based sample (sun and lamp
+// light with exact soft shadows, light bouncing between surfaces, sky light through openings, glossy
+// reflections) to an image that keeps getting cleaner while the camera stays still. Moving the camera
+// starts a new image; call ResetPathTrace() after objects change. Needs a still scene (pause the game).
+struct PathTraceSettings {
+    bool enabled = false;
+    int maxSamples = 512;      // the image stops improving (and costing GPU time) after this many
+    int bounces = 3;           // light bounces after the first surface
+    float radius = 400.0f;     // objects farther than this (metres) are left out of the traced scene
+};
+
 class Renderer {
 public:
     static void Init(int shadowMapSize = 2048);
@@ -243,6 +253,11 @@ public:
     static void DrawWireSphere(const glm::vec3& center, float radius, const glm::vec4& color);
     static void SetGrid(bool enabled, bool plane2D = false);
     static void EndScene();
+
+    static PathTraceSettings& PathTracing();
+    static int PathTraceSamples();                  // samples in the current image
+    static void ResetPathTrace();                   // rebuild the traced scene (objects moved / changed)
+    static const std::string& PathTraceStatus();    // "1.2 M triangles, 4800 objects" or an error
 
     static bool SphereVisible(const glm::vec3& center, float radius);
     static bool BoxVisible(const glm::vec3& mn, const glm::vec3& mx);

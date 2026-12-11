@@ -65,6 +65,7 @@ public:
     bool showHubAtStart = false;
     std::string autoFocus;    // self-test: bring this panel to the front
     std::string autoSelect;   // self-test: select this object
+    bool autoPhoto = false;   // self-test: photo mode on
     // Renders a thumbnail for every library item into assets/library/thumbs (tool mode).
     int MakeLibraryThumbnails();
 
@@ -187,6 +188,11 @@ private:
     std::unique_ptr<FrameRecorder> m_recorder;
     std::unique_ptr<Framebuffer> m_recordFb;
     int m_recordW = 1920, m_recordH = 1080, m_recordFps = 30, m_recordFrame = 0, m_recordTotal = 0;
+    bool m_recordPT = false;          // path traced video (offline, slow)
+    int m_recordSpp = 64, m_recordSample = 0;
+    // photo mode (path traced viewport)
+    bool m_photoMode = false;
+    void SavePhoto();
     std::string m_lastVideo;
 
     // hub / templates / library
