@@ -968,6 +968,88 @@ def hd2d():
     b.save("hd2d", "Village of Embers (HD-2D)", env, hud, story=story)
 
 
+# ================================================================ TURN-BASED RPG ===
+def rpg():
+    b = Builder(31)
+    r = b.rng
+    GRASS = {"mesh": "Cube", "texture": "textures/nature/ground_grass_albedo.png", "normalMap": "textures/nature/ground_grass_normal.png",
+             "triplanar": True, "triplanarScale": 0.3, "color": [0.8, 0.95, 0.7, 1]}
+    DIRT = {"mesh": "Cube", "texture": "textures/nature/paving_albedo.png", "triplanar": True, "triplanarScale": 0.4, "color": [0.7, 0.6, 0.48, 1]}
+    BOX = {"halfExtents": [0.5, 0.5, 0.5], "offset": [0, 0, 0], "isTrigger": False}
+    b.ent("Forest Floor", (0, -0.5, 0), 0, (140, 1, 140), meshRenderer=GRASS, boxCollider=BOX)
+    b.ent("Forest Path", (0, 0.02, -20), 0, (3.4, 0.05, 80), meshRenderer=DIRT)
+    # the camp where the journey starts
+    b.ent("Campfire", (2.5, 0, 14), 0, meshRenderer={"mesh": "Campfire"}, particles={"preset": "Fire"},
+          pointLight={"color": [1.0, 0.55, 0.25], "intensity": 4.0, "range": 9})
+    b.ent("Tent", (5.5, 0, 16), -30, meshRenderer={"mesh": "Tent"})
+    for k in range(3):
+        b.ent("Crate", (-3 + k * 0.9, 0.5, 15.5), r.uniform(0, 90), meshRenderer={"mesh": "Crate"})
+    # forest on both sides of the path, rocks, bushes
+    for k in range(110):
+        x = r.uniform(-60, 60)
+        z = r.uniform(-60, 40)
+        if abs(x) < 6: continue
+        b.ent("Tree", (x, 0, z), r.uniform(0, 360), r.uniform(0.9, 1.5), meshRenderer={"mesh": "Tree %d" % r.randint(1, 6)})
+    for k in range(40):
+        x, z = r.uniform(-30, 30), r.uniform(-55, 30)
+        if abs(x) < 2.5: continue
+        b.ent("Bush", (x, 0, z), r.uniform(0, 360), r.uniform(0.6, 1.2), meshRenderer={"mesh": "Bush %d" % r.randint(1, 3)})
+    for k in range(18):
+        b.ent("Rock", (r.uniform(-25, 25), 0, r.uniform(-55, 25)), r.uniform(0, 360), r.uniform(0.5, 1.4), meshRenderer={"mesh": "Rock %d" % r.randint(1, 6)})
+    # old ruins at the end of the path, where the golem waits
+    for k in range(9):
+        a = k / 9 * math.tau
+        b.ent("Ruined Pillar", (math.cos(a) * 7, 0, -48 + math.sin(a) * 7), r.uniform(0, 30), (0.9, r.uniform(1.5, 4.5), 0.9),
+              meshRenderer={"mesh": "Cylinder", "texture": "textures/nature/stone_albedo.png", "triplanar": True, "triplanarScale": 0.5})
+    b.ent("Ruins Floor", (0, 0.04, -48), 0, (12, 0.08, 12), meshRenderer={"mesh": "Cylinder", "texture": "textures/nature/stone_albedo.png",
+          "triplanar": True, "triplanarScale": 0.4, "color": [0.8, 0.8, 0.78, 1]})
+    b.ent("Fireflies", (0, 1.2, -20), particles={"preset": "Fireflies"})
+    # the party
+    h = hero(b, (0, 0.1, 12), 180, class_screen=False)
+    h["behaviours"].append(beh("Battler", setup=False, side=0, name="Aren", hp=95, mp=22, attack=16, defense=7, magic=8, speed=11,
+                               powerStrike=True, fire=True))
+    b.ent("Lyra", (1.6, 0, 13.5), 180, meshRenderer={"mesh": "models/explorer.glb", "color": [0.75, 0.6, 1.0, 1]},
+          animator={"clip": "Idle", "blendTime": 0.2}, hair={"style": 2, "strands": 150, "length": 0.42, "color": [0.85, 0.75, 0.5]},
+          behaviours=[beh("Battler", setup=False, side=0, name="Lyra", hp=70, mp=40, attack=9, defense=5, magic=16, speed=12,
+                          powerStrike=False, fire=False, ice=True, thunder=True, heal=True)])
+    # monsters along the path
+    SLIME = {"mesh": "Sphere", "color": [0.35, 0.9, 0.45, 1], "roughness": 0.15, "emissive": [0.02, 0.12, 0.04]}
+    def slime(name, pos, color=None, lvl=1):
+        mr = dict(SLIME)
+        if color: mr["color"] = color
+        return b.ent(name, (pos[0], 0.5, pos[1]), 0, 0.9, meshRenderer=mr,
+                     behaviours=[beh("Battler", setup=False, side=1, name=name, level=lvl, hp=34, mp=0, attack=10, defense=3, magic=4, speed=7,
+                                     powerStrike=False, fire=False, xp=9, gold=6, drop="Potion", dropChance=0.35, size=0.9, group=5)])
+    slime("Slime", (-1.0, 0))
+    slime("Slime", (1.5, -1.5))
+    slime("Blue slime", (0.5, -14), [0.3, 0.55, 1.0, 1], 2)
+    slime("Slime", (-1.8, -15.5))
+    slime("Slime", (2.0, -16))
+    def goblin(name, pos, lvl=2):
+        return b.ent(name, (pos[0], 0, pos[1]), 0, 0.85, meshRenderer={"mesh": "models/explorer.glb", "color": [0.55, 0.85, 0.45, 1]},
+                     animator={"clip": "Idle", "blendTime": 0.2},
+                     behaviours=[beh("Battler", setup=False, side=1, name=name, level=lvl, hp=55, mp=12, attack=14, defense=5, magic=6, speed=10,
+                                     powerStrike=True, fire=False, xp=18, gold=14, drop="Ether", dropChance=0.3, group=6)])
+    goblin("Goblin", (-1, -28))
+    goblin("Goblin archer", (1.6, -29.5))
+    b.ent("Stone Golem", (0, 0, -48), 0, 1.55, meshRenderer={"mesh": "models/explorer.glb", "color": [0.55, 0.55, 0.6, 1]},
+          animator={"clip": "Idle", "blendTime": 0.2},
+          behaviours=[beh("Battler", setup=False, side=1, name="Stone Golem", level=4, hp=260, mp=40, attack=20, defense=10, magic=12, speed=6,
+                          powerStrike=True, fire=False, thunder=True, xp=120, gold=200, drop="Phoenix feather", dropChance=1.0, touch=2.6, group=0)],
+          rules=[rule("Dies", [do("Win", text="The Stone Golem crumbles. The forest is safe again!")])])
+    camera(b, (0, 3, 18), (-12, 180, 0), far=600, fov=58)
+    b.ent("Game Rules", rules=[
+        rule("GameStart", [do("GiveItem", text="Potion"), do("GiveItem", text="Potion"), do("GiveItem", text="Potion"),
+                           do("GiveItem", text="Ether"), do("GiveItem", text="Phoenix feather"),
+                           do("ShowMessage", text="Walk into a monster to fight. The Stone Golem waits in the ruins.", value=6)])])
+    env = {"dayNight": True, "timeOfDay": 15.5, "dayLength": 0, "weather": 0, "cloudCover": 0.45, "shadows": True, "shadowDistance": 70,
+           "drawSky": True, "clouds": True, "bloom": 0.08, "godRays": 0.7, "contrast": 1.05, "saturation": 1.12, "temperature": 0.08,
+           "vignette": 0.3, "fogDensity": 0.004, "fogColor": [0.7, 0.75, 0.7], "volumetric": 0.35}
+    hud = {"title": "THE WHISPERING WOODS", "objective": "Defeat the Stone Golem in the ruins", "compass": True, "minimap": True, "health": False,
+           "score": True, "scoreLabel": "Gold", "timer": False, "crosshair": False, "classSelect": False}
+    b.save("rpg", "The Whispering Woods", env, hud)
+
+
 TEMPLATES = [
     ("blank", blank, "Blank", "En blanco", "Nothing at all: just the sky. Start from zero and add everything yourself from the Library.",
      "Nada de nada: solo el cielo. Empieza desde cero y agrega todo tú mismo desde la Biblioteca.", ["3D", "2D"]),
@@ -979,6 +1061,11 @@ TEMPLATES = [
     ("adventure", adventure, "3D adventure", "Aventura 3D",
      "Jungle ruins with a hero who climbs, glides and fights. Collect the relics to open the temple.",
      "Ruinas en la jungla con un héroe que escala, planea y pelea. Junta las reliquias para abrir el templo.", ["3D", "Third person"]),
+    ("rpg", rpg, "Turn-based RPG", "RPG por turnos",
+     "Walk into monsters to fight them in turns, like Final Fantasy: attack, skills, items, defend or run. Win experience, levels, gold "
+     "and items, and beat the golem in the ruins.",
+     "Choca con monstruos para pelear por turnos, como Final Fantasy: atacar, habilidades, objetos, defender o huir. Gana experiencia, "
+     "niveles, oro y objetos, y vence al gólem de las ruinas.", ["3D", "RPG"]),
     ("hd2d", hd2d, "Pixel art in 3D (HD-2D)", "Pixel art en 3D (HD-2D)",
      "Pixel-art characters in a lit 3D diorama with tilt-shift blur, like Octopath Traveler: a village at dusk, people to talk to "
      "and a quest.",

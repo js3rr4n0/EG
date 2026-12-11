@@ -324,17 +324,17 @@ RenderCamera Scene::TalkCamera(const RenderCamera& gameCam, int w, int h) {
         float dist = glm::length(toOther);
         glm::vec3 dir = toOther / dist;
         glm::vec3 side = glm::normalize(glm::cross(dir, glm::vec3(0, 1, 0)));
-        float back = wide ? std::max(3.2f, dist * 1.1f) : std::min(1.4f, std::max(0.7f, dist * 0.65f));
+        float back = wide ? std::max(3.2f, dist * 1.1f) : std::min(1.6f, std::max(0.9f, dist * 0.7f));
         // over the shoulder of the other person, the face a little off centre
-        glm::vec3 pos = subject + dir * back + side * (wide ? 1.4f : 0.42f) + glm::vec3(0.0f, wide ? 0.4f : 0.02f, 0.0f);
-        glm::vec3 target = subject + side * (wide ? 0.0f : -0.2f) + glm::vec3(0.0f, -0.16f, 0.0f) + (wide ? (other - subject) * 0.5f : glm::vec3(0.0f));
+        glm::vec3 pos = subject + dir * back + side * (wide ? 1.4f : 0.42f) + glm::vec3(0.0f, wide ? 0.4f : 0.04f, 0.0f);
+        glm::vec3 target = subject + side * (wide ? 0.0f : -0.2f) + glm::vec3(0.0f, -0.1f, 0.0f) + (wide ? (other - subject) * 0.5f : glm::vec3(0.0f));
         if (!m_talk.haveCam) { m_talk.camPos = pos; m_talk.camTarget = target; m_talk.haveCam = true; }
         // glide between shots instead of cutting
         float k = 1.0f - std::exp(-glm::clamp(game.time - m_talk.camTime, 0.0f, 0.1f) * 6.0f);
         m_talk.camTime = game.time;
         m_talk.camPos += (pos - m_talk.camPos) * k;
         m_talk.camTarget += (target - m_talk.camTarget) * k;
-        m_talk.camFov = wide ? 50.0f : 38.0f;
+        m_talk.camFov = wide ? 50.0f : 40.0f;
     }
     RenderCamera rc = gameCam;
     glm::vec3 pos = glm::mix(gPos, m_talk.camPos, b);
@@ -346,6 +346,41 @@ RenderCamera Scene::TalkCamera(const RenderCamera& gameCam, int w, int h) {
     rc.focusDistance = glm::mix(gameCam.focusDistance > 0.0f ? gameCam.focusDistance : 10.0f, glm::length(m_talk.camTarget - pos), b);
     rc.aperture = glm::mix(gameCam.aperture, 2.4f, b);
     return rc;
+}
+
+// ----------------------------------------------------------- camera override ----
+void Scene::SetCameraOverride(bool on, const glm::vec3& position, const glm::vec3& target, float fov) {
+    auto& o = cameraOverride;
+    if (on != o.active) o.changed = game.time;
+    o.active = on;
+    if (on) { o.position = position; o.target = target; o.fov = fov; }
+}
+
+RenderCamera Scene::OverrideCamera(const RenderCamera& gameCam, int w, int h) {
+    auto& o = cameraOverride;
+    float since = game.time - o.changed;
+    float b = o.active ? glm::smoothstep(0.0f, 0.8f, since) : 1.0f - glm::smoothstep(0.0f, 0.6f, since);
+    if (!o.active && since > 0.6f) return gameCam;
+    if (b <= 0.001f || gameCam.orthographic) return gameCam;
+    glm::mat4 inv = glm::inverse(gameCam.view);
+    glm::vec3 gPos = gameCam.position, gFwd = -glm::vec3(inv[2]);
+    float gFov = glm::degrees(2.0f * std::atan(1.0f / std::max(gameCam.projection[1][1], 1e-3f)));
+    RenderCamera rc = gameCam;
+    glm::vec3 pos = glm::mix(gPos, o.position, b);
+    glm::vec3 target = glm::mix(gPos + gFwd * glm::max(glm::length(o.target - gPos), 1.0f), o.target, b);
+    rc.position = pos;
+    rc.view = glm::lookAt(pos, target, glm::vec3(0, 1, 0));
+    rc.projection = glm::perspective(glm::radians(glm::mix(gFov, o.fov, b)), (float)std::max(w, 1) / (float)std::max(h, 1), rc.nearClip, rc.farClip);
+    if (o.aperture > 0.0f) { rc.aperture = glm::mix(gameCam.aperture, o.aperture, b); rc.focusDistance = glm::length(o.target - pos); }
+    return rc;
+}
+
+bool Scene::WorldToScreen(const glm::vec3& p, float w, float h, glm::vec2& out) const {
+    glm::vec4 c = m_lastViewProj * glm::vec4(p, 1.0f);
+    if (c.w <= 0.01f) return false;
+    glm::vec3 n = glm::vec3(c) / c.w;
+    out = {(n.x * 0.5f + 0.5f) * w, (1.0f - (n.y * 0.5f + 0.5f)) * h};
+    return true;
 }
 
 } // namespace ember

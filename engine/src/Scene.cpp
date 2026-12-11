@@ -753,7 +753,7 @@ void Scene::Render(int w, int h) {
         Render(rc, w, h);
         return;
     }
-    Render(TalkCamera(CameraFor(PrimaryCamera(), w, h), w, h), w, h);
+    Render(OverrideCamera(TalkCamera(CameraFor(PrimaryCamera(), w, h), w, h), w, h), w, h);
 }
 
 static bool IsPrimitive(const std::string& n) {
@@ -1056,6 +1056,7 @@ void Scene::UpdateVegetationBlockers(TerrainComponent& tc) {
 }
 
 void Scene::Render(const RenderCamera& camera, int w, int h) {
+    m_lastViewProj = camera.projection * camera.view;
     UpdateShapes();
     Environment env = EffectiveEnvironment();
     {   // camera under water: tint the picture

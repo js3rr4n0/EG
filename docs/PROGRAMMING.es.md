@@ -1,0 +1,102 @@
+<p align="right"><a href="PROGRAMMING.md">English</a> | <b>Español</b></p>
+
+# Programar en Ember
+
+En Ember puedes hacer un juego completo **sin código**: las plantillas, la Biblioteca, las tarjetas de comportamiento, las reglas ("cuando pase esto, haz aquello"), la ventana Historia y el panel Probar cubren la mayoría de juegos. Esta guía es para cuando quieras agregar algo nuevo.
+
+## El lenguaje: C++17
+
+Ember está escrito en **C++17** con OpenGL 3.3. Tu código es un **comportamiento**: una clase pequeña de C++ que el editor muestra como una tarjeta con barras, colores y listas. Pon un archivo `.cpp` en la carpeta `game/`, vuelve a compilar (mira *Compilar desde el código* en el README) y el comportamiento aparece en *Detalles > Agregar comportamiento*.
+
+```cpp
+#include "Common.h"            // dentro de game/: Ember y ayudas útiles (PlayAnim, YawOf, Blocked...)
+using namespace ember;
+using namespace ember::game;
+
+class Spinner : public Script {
+public:
+    void OnUpdate(float dt) override {
+        Transform().rotation.y += P("speed") * dt;          // P("clave") lee un ajuste de la tarjeta
+    }
+};
+EMBER_BEHAVIOUR(Spinner,
+    BehaviourInfo("Spinner", "Movement", "Rotates forever.", "rotate")   // nombre, categoría, descripción, icono
+        .Float("speed", "Speed", 90, 0, 720, "Degrees per second"))      // clave, etiqueta, valor, mínimo, máximo, ayuda
+```
+
+Los textos de la tarjeta se escriben en inglés; para que salgan en español en el editor, agrégalos a `tools/lang_es.py` y ejecuta `python3 tools/make_lang.py`.
+
+## Qué recibe un comportamiento
+
+| Se llama | Cuándo |
+|---|---|
+| `OnCreate()` | una vez, al empezar el juego (o al crearse el objeto) |
+| `OnUpdate(float dt)` | en cada cuadro; `dt` son los segundos desde el cuadro anterior |
+| `OnCollision(Entity other)` | chocó con algo sólido |
+| `OnTrigger(Entity other)` | algo entró en su caja de activación |
+| `OnDeath()` | su vida llegó a 0 |
+| `OnDestroy()` | lo están quitando |
+
+Ajustes de la tarjeta: `.Float`, `.Int`, `.Bool`, `.Text`, `.Color`, `.Choice("clave", "Etiqueta", "A|B|C", 0)`. Se leen con `P("clave")` (número), `PI` (entero), `PB` (sí / no), `PS` (texto), `PC` (color).
+
+Dentro de un comportamiento: `entity` (este objeto), `Transform()` (posición, rotación en grados, escala), `World()` (el nivel).
+
+## Hacer cosas
+
+```cpp
+Scene& w = World();
+Entity player = w.Player();                                  // el objeto con la etiqueta "Player"
+Entity door = w.FindByName("Big Door");
+glm::vec3 p = player.Transform().position;
+
+// crear y quitar objetos
+Entity box = w.CreateEntity("Crate");
+box.Add<MeshRendererComponent>().mesh = "Crate";
+box.Transform().position = p + glm::vec3(0, 2, 0);
+w.DestroyEntity(box);
+
+// física: rayos, suelo, agua
+Scene::RayHit hit;
+if (w.Raycast(p + glm::vec3(0, 1, 0), {0, -1, 0}, 10.0f, hit)) { /* hit.point, hit.normal, hit.entity */ }
+float ground, water;
+w.TerrainHeight(p.x, p.z, ground);
+w.WaterLevel(p.x, p.z, water);
+if (auto* rb = box.TryGet<RigidBodyComponent>()) rb->velocity += glm::vec3(0, 8, 0);
+
+// controles y sonido
+if (Input::KeyPressed(Key::E)) Audio::Play("sounds/coin.wav", 0.8f);
+if (Input::KeyDown(Key::LeftShift)) { /* corriendo */ }
+glm::vec2 mouse = Input::MouseDelta();
+
+// el juego: puntos, objetos, mensajes, vida, ganar
+w.AddScore(10);
+w.GiveItem("Gold key");
+if (w.HasItem("Gold key")) w.ShowMessage("La puerta se abre", 2.0f);
+w.Damage(player, 15.0f, entity.Transform().position);
+w.SpawnEffect("Sparks", p, 1.0f);                            // Fire, Smoke, Sparks, Dust, Fireflies, Portal...
+w.Shake(0.4f);
+w.Win("¡Lo lograste!");                                      // o w.Lose("...")
+w.game.nextScene = "levels/nivel2.scene.json";               // ir a otro nivel
+
+// animaciones (personajes con Animator)
+PlayAnim(entity, {"Run", "Walk"});                           // el primer clip que tenga el modelo
+w.StartRagdoll(entity, glm::vec3(0, 3, -4));                 // cae suelto con física
+
+// historia (la ventana Historia)
+w.StartConversation("mayor_intro", entity);                  // id de la conversación, quién habla
+w.StartQuest("relics");
+w.AdvanceQuest("relics");                                    // siguiente paso; el último la completa
+if (w.QuestStatus("relics") == 2) { /* completada */ }
+w.SetFlag("met_the_mayor");
+if (w.Flag("met_the_mayor")) { }
+
+// la cámara por un momento (batallas, escenas)
+w.SetCameraOverride(true, glm::vec3(0, 5, 10), glm::vec3(0, 1, 0), 45.0f);
+w.SetCameraOverride(false);
+```
+
+## Dónde mirar
+
+- `game/`: todos los comportamientos incluidos: héroes (`Hero.cpp`), enemigos y gente (`AI.cpp`), objetos y portales (`Items.cpp`), peleas versus (`Fighting.cpp`), batallas por turnos (`Battle.cpp`), personajes en pixel art (`HD2D.cpp`), peces (`Water.cpp`). Son los mejores ejemplos.
+- `engine/include/ember/`: el motor: `Scene.h` (el nivel y todo lo que le puedes pedir), `Components.h` (lo que puede tener un objeto), `Story.h` (conversaciones y misiones), `Renderer.h` (opciones gráficas), `Script.h` (comportamientos).
+- `tools/make_templates.py`: cómo se construyen las plantillas, objeto por objeto.

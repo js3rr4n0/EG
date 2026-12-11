@@ -207,6 +207,10 @@ item("jump_pad", "Jump pad", "Trampolín", "Items", "arrow-up",
 item("teleporter", "Teleporter", "Teletransportador", "Items", "circle-dot" if False else "atom",
      E("Teleporter", scale=(1.5, 0.1, 1.5), meshRenderer={"mesh": "Cylinder", "color": [0.6, 0.3, 1.0, 1], "emissive": [1.2, 0.5, 2.5]},
        behaviours=[beh("Teleporter")], particles={"preset": "Sparks", "rate": 20}, snap={"offset": 0.05, "align": False}))
+item("portal", "Portal", "Portal", "Items", "atom",
+     E("Portal", meshRenderer={"mesh": "Portal"}, behaviours=[beh("Portal")], snap={"offset": 0.0, "align": False}),
+     tip_en="Walk through it to come out of another portal. Put two in the level and press Test: it offers to link them.",
+     tip_es="Atraviésalo para salir por otro portal. Pon dos en el nivel y presiona Probar: te ofrece enlazarlos.")
 item("platform", "Moving platform", "Plataforma móvil", "Items", "arrows-rotate",
      E("Platform", scale=(3, 0.4, 3), meshRenderer={"mesh": "Cube", "color": [0.7, 0.7, 0.75, 1]}, behaviours=[beh("MovingPlatform")],
        snap={"offset": 1.0, "align": False}))

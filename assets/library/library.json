@@ -3375,6 +3375,54 @@
   }
  },
  {
+  "id": "portal",
+  "name": {
+   "en": "Portal",
+   "es": "Portal"
+  },
+  "category": "Items",
+  "icon": "atom",
+  "entity": {
+   "name": "Portal",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Portal"
+   },
+   "behaviours": [
+    {
+     "type": "Portal",
+     "setup": true
+    }
+   ],
+   "snap": {
+    "offset": 0.0,
+    "align": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Walk through it to come out of another portal. Put two in the level and press Test: it offers to link them.",
+   "es": "Atraviésalo para salir por otro portal. Pon dos en el nivel y presiona Probar: te ofrece enlazarlos."
+  }
+ },
+ {
   "id": "platform",
   "name": {
    "en": "Moving platform",

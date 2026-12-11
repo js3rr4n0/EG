@@ -288,6 +288,89 @@ EMBER_BEHAVIOUR(Teleporter,
         .Text("target", "Destination object", "", "Name of the object to arrive at", ParamType::Entity)
         .Setup([](Entity e) { SetupTrigger(e, 1.0f); }))
 
+// ================================================================= portal ===
+// A ring you walk through to come out of another portal (keeps your speed and turns you the right way), or into
+// another level. Portals named in each other's "Leads to" make a two-way pair.
+class Portal : public Script {
+public:
+    float cooldown = 0.0f, t = 0.0f;
+    Entity glow;   // light and sparks in the middle of the ring
+    void OnCreate() override {
+        auto& mr = entity.GetOrAdd<MeshRendererComponent>();
+        if (mr.mesh.empty()) mr.mesh = "Portal";
+        glm::vec3 c = glm::vec3(PC("color"));
+        glow = World().CreateEntity("__portal_glow");
+        glow.Get<TagComponent>().tag = "__internal";
+        auto& pl = glow.Add<PointLightComponent>();
+        pl.color = c;
+        pl.intensity = 3.0f;
+        pl.range = 8.0f;
+        auto& pe = glow.Add<ParticleEmitterComponent>();
+        ApplyParticlePreset(pe, "Portal");
+        pe.startColor = glm::vec4(glm::mix(c, glm::vec3(1.0f), 0.4f), 1.0f);
+        pe.endColor = glm::vec4(c, 0.0f);
+    }
+    void OnDestroy() override { if (glow) World().DestroyEntity(glow); }
+    void OnUpdate(float dt) override {
+        t += dt;
+        cooldown -= dt;
+        if (glow) {
+            auto& tr = Transform();
+            glow.Transform().position = tr.position + glm::vec3(0.0f, 1.6f * std::abs(tr.scale.y), 0.0f);
+            glow.Transform().rotation = tr.rotation;
+            if (auto* pl = glow.TryGet<PointLightComponent>()) pl->intensity = 3.0f + std::sin(t * 3.1f) * 0.6f + std::sin(t * 7.3f) * 0.3f;
+        }
+        if (cooldown > 0.0f) return;
+        Scene& w = World();
+        Entity p = w.Player();
+        if (!p) return;
+        auto& tr = Transform();
+        glm::vec3 rel = p.Transform().position - tr.position;
+        float yaw = glm::radians(tr.rotation.y);
+        glm::vec3 right(std::cos(yaw), 0.0f, -std::sin(yaw)), fwd(-std::sin(yaw), 0.0f, -std::cos(yaw));
+        float s = std::abs(tr.scale.x);
+        if (std::abs(glm::dot(rel, right)) > 1.1f * s || std::abs(glm::dot(rel, fwd)) > 0.45f || rel.y < -0.5f || rel.y > 2.6f * s) return;
+        Go(p, fwd);
+    }
+    void Go(Entity p, const glm::vec3& myFwd) {
+        Scene& w = World();
+        auto& tr = Transform();
+        std::string level = PS("level");
+        Entity dest = w.FindByName(PS("destination"));
+        w.SpawnEffect("Sparks", tr.position + glm::vec3(0, 1.6f, 0), 1.0f);
+        Audio::Play("sounds/jump.wav", 0.7f);
+        if (!dest && !level.empty()) { w.game.nextScene = level; cooldown = 3.0f; return; }
+        if (!dest) { w.ShowMessage("This portal leads nowhere yet: set \"Leads to\"", 2.0f); cooldown = 2.0f; return; }
+        auto& dt = dest.Transform();
+        float dYaw = glm::radians(dt.rotation.y);
+        glm::vec3 dFwd(-std::sin(dYaw), 0.0f, -std::cos(dYaw));
+        // come out on the side you were walking toward: you entered against my forward or along it
+        glm::vec3 vel = p.Has<RigidBodyComponent>() ? p.Get<RigidBodyComponent>().velocity : glm::vec3(0.0f);
+        float along = glm::dot(vel, myFwd);
+        glm::vec3 out = along >= 0.0f ? dFwd : -dFwd;
+        float turn = dt.rotation.y - tr.rotation.y;
+        p.Transform().position = dt.position + out * 1.4f + glm::vec3(0, 0.15f, 0);
+        p.Transform().rotation.y += turn;
+        if (auto* rb = p.TryGet<RigidBodyComponent>()) {
+            glm::quat q = glm::angleAxis(glm::radians(turn), glm::vec3(0, 1, 0));
+            rb->velocity = PB("keepSpeed") ? q * rb->velocity : glm::vec3(0.0f);
+        }
+        if (auto* other = FindBehaviour<Portal>(dest, "Portal")) other->cooldown = 1.0f;
+        if (auto* tp = FindBehaviour<Teleporter>(dest, "Teleporter")) tp->cooldown = 1.0f;
+        cooldown = 1.0f;
+        w.SpawnEffect("Sparks", dt.position + glm::vec3(0, 1.6f, 0), 1.2f);
+        w.NotifyRules(entity, RuleTrigger::PlayerInteracts);
+    }
+};
+EMBER_BEHAVIOUR(Portal,
+    BehaviourInfo("Portal", "Level",
+                  "Walk through the ring and come out of another portal (two portals that name each other make a pair), keeping "
+                  "your speed. Or leave \"Leads to\" empty and choose a level to travel to another level.", "portal")
+        .Text("destination", "Leads to", "", "Name of the other portal (or any object)", ParamType::Entity)
+        .Text("level", "Or a level", "", "levels/forest.scene.json - used when \"Leads to\" is empty")
+        .Color("color", "Glow colour", {0.4f, 0.6f, 1.0f, 1.0f})
+        .Bool("keepSpeed", "Keep your speed", true))
+
 // ================================================================ spinner ===
 class Spinner : public Script {
 public:

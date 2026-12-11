@@ -82,6 +82,25 @@ std::vector<Issue> Editor::Validate() {
                     if (target.empty() || !s.FindByName(target))
                         add(1, tag.name + ": " + T("choose the object it uses (Details > Behaviours)."), e);
                 }
+                if (sl.type == "Portal" && text("level").empty() && (text("destination").empty() || !s.FindByName(text("destination")))) {
+                    uint64_t id = e.ID();
+                    add(1, tag.name + ": " + T("this portal leads nowhere."), e, [this, id] {
+                        Entity a = m_scene->FindByID(id);
+                        if (!a) return;
+                        Entity b = m_scene->Duplicate(a);   // the twin, 10 m to the side, and each one leads to the other
+                        std::string an = a.Name(), bn = an + " (exit)";
+                        b.Get<TagComponent>().name = bn;
+                        float yaw = glm::radians(a.Transform().rotation.y);
+                        b.Transform().position = a.Transform().position + glm::vec3(std::cos(yaw), 0.0f, -std::sin(yaw)) * 10.0f;
+                        auto link = [](Entity e, const std::string& to) {
+                            for (auto& sl2 : e.Get<ScriptComponent>().slots) if (sl2.type == "Portal") sl2.params.text["destination"] = to;
+                        };
+                        link(a, bn);
+                        link(b, an);
+                        Select(b);
+                        Snapshot();
+                    }, T("Make its twin portal"));
+                }
                 if (sl.type == "FollowRoute") {
                     std::string route = text("route").empty() ? "Route A" : text("route");
                     bool found = false;

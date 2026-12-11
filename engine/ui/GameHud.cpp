@@ -353,6 +353,151 @@ static void DrawJournal(Scene& s, HudContext& ctx, ImDrawList* dl, ImVec2 o, flo
 }
 
 
+// Turn-based battle: turn order, the party's HP / MP, enemy bars over their heads, the command menu, damage numbers.
+static void DrawBattleHud(Scene& s, HudContext& ctx, ImDrawList* dl, ImVec2 o, float W, float H, bool interactive) {
+    auto& b = s.game.battle;
+    float sc = std::max(0.75f, std::min(1.3f, H / 900.0f));
+    auto proj = [&](const glm::vec3& p, ImVec2& out) {
+        glm::vec2 q;
+        if (!s.WorldToScreen(p, W, H, q)) return false;
+        out = {o.x + q.x, o.y + q.y};
+        return true;
+    };
+    dl->AddRectFilledMultiColor({o.x, o.y + H * 0.62f}, {o.x + W, o.y + H}, IM_COL32(0, 0, 0, 0), IM_COL32(0, 0, 0, 0), IM_COL32(0, 0, 0, 190),
+                                IM_COL32(0, 0, 0, 190));
+    // log line
+    if (!b.log.empty()) {
+        ImVec2 ls = Measure(ctx.text, 21 * sc, b.log.c_str());
+        ImVec2 a(o.x + W * 0.5f - ls.x * 0.5f - 22, o.y + 22 * sc), c(o.x + W * 0.5f + ls.x * 0.5f + 22, o.y + 22 * sc + ls.y + 14);
+        dl->AddRectFilled(a, c, IM_COL32(8, 10, 14, 200), 18.0f);
+        dl->AddRect(a, c, IM_COL32(240, 205, 130, 150), 18.0f, 0, 1.5f);
+        Text(dl, ctx.text, 21 * sc, {a.x + 22, a.y + 7}, kWhite, b.log.c_str());
+    }
+    // turn order
+    if (!b.order.empty()) {
+        float x = o.x + 24 * sc, y = o.y + 24 * sc;
+        Text(dl, ctx.text, 15 * sc, {x, y + 4}, IM_COL32(220, 220, 220, 200), "NEXT");
+        x += 50 * sc;
+        for (size_t i = 0; i < b.order.size() && i < 7; ++i) {
+            bool party = false;
+            for (auto& u : b.units) if (u.name == b.order[i]) party = u.party;
+            ImVec2 ts = Measure(ctx.text, 15 * sc, b.order[i].c_str());
+            ImU32 col = party ? IM_COL32(60, 110, 200, 220) : IM_COL32(180, 50, 50, 220);
+            dl->AddRectFilled({x, y}, {x + ts.x + 16, y + ts.y + 8}, col, 4.0f);
+            dl->AddText(ctx.text, 15 * sc, {x + 8, y + 4}, kWhite, b.order[i].c_str());
+            x += ts.x + 22;
+        }
+    }
+    // enemies: name + bar over the head; target arrows; damage numbers
+    float bounce = std::sin(ctx.elapsed * 8.0f) * 5.0f;
+    for (auto& u : b.units) {
+        ImVec2 p;
+        if (!proj(u.head, p)) continue;
+        if (!u.party && u.alive) {
+            float bw = 90 * sc;
+            ImVec2 ns = Measure(ctx.text, 15 * sc, u.name.c_str());
+            Text(dl, ctx.text, 15 * sc, {p.x - ns.x * 0.5f, p.y - 30 * sc}, kWhite, u.name.c_str());
+            dl->AddRectFilled({p.x - bw * 0.5f - 2, p.y - 10 * sc - 2}, {p.x + bw * 0.5f + 2, p.y - 3 * sc + 2}, IM_COL32(0, 0, 0, 180), 2.0f);
+            dl->AddRectFilled({p.x - bw * 0.5f, p.y - 10 * sc}, {p.x - bw * 0.5f + bw * glm::clamp(u.hp / u.maxHp, 0.0f, 1.0f), p.y - 3 * sc},
+                              IM_COL32(220, 70, 60, 255), 2.0f);
+        }
+        if (u.targeted) {
+            float ty = p.y - 44 * sc + bounce;
+            dl->AddTriangleFilled({p.x - 12 * sc, ty - 14 * sc}, {p.x + 12 * sc, ty - 14 * sc}, {p.x, ty + 4 * sc}, IM_COL32(255, 215, 90, 255));
+            dl->AddTriangle({p.x - 12 * sc, ty - 14 * sc}, {p.x + 12 * sc, ty - 14 * sc}, {p.x, ty + 4 * sc}, IM_COL32(60, 30, 0, 255), 2.0f);
+        }
+    }
+    for (auto& pop : b.popups) {
+        ImVec2 p;
+        if (!proj(pop.pos, p)) continue;
+        float a = std::min(1.0f, (1.6f - pop.time) * 2.0f);
+        float size = (pop.text.size() > 6 ? 26.0f : 34.0f) * sc * (1.0f + 0.4f * std::max(0.0f, 1.0f - pop.time * 6.0f));
+        ImVec2 ts = Measure(ctx.title, size, pop.text.c_str());
+        ImU32 c = IM_COL32((int)(pop.color.r * 255), (int)(pop.color.g * 255), (int)(pop.color.b * 255), (int)(255 * a));
+        for (int k = 0; k < 4; ++k)
+            dl->AddText(ctx.title, size, {p.x - ts.x * 0.5f + (k % 2 ? 2.0f : -2.0f), p.y - ts.y + (k < 2 ? 2.0f : -2.0f)}, IM_COL32(0, 0, 0, (int)(200 * a)),
+                        pop.text.c_str());
+        dl->AddText(ctx.title, size, {p.x - ts.x * 0.5f, p.y - ts.y}, c, pop.text.c_str());
+    }
+    // the party (bottom right)
+    {
+        float pw = 430 * sc, rowH = 58 * sc;
+        int n = 0;
+        for (auto& u : b.units) n += u.party;
+        float x0 = o.x + W - pw - 30 * sc, y0 = o.y + H - n * rowH - 30 * sc;
+        dl->AddRectFilled({x0 - 14, y0 - 12}, {x0 + pw + 14, o.y + H - 18 * sc}, IM_COL32(8, 12, 22, 215), 8.0f);
+        dl->AddRect({x0 - 14, y0 - 12}, {x0 + pw + 14, o.y + H - 18 * sc}, IM_COL32(150, 180, 230, 120), 8.0f, 0, 1.5f);
+        int r = 0;
+        for (auto& u : b.units) {
+            if (!u.party) continue;
+            float y = y0 + r++ * rowH;
+            if (u.acting) dl->AddRectFilled({x0 - 8, y - 4}, {x0 + pw + 8, y + rowH - 8}, IM_COL32(240, 205, 130, 50), 6.0f);
+            char lv[32];
+            std::snprintf(lv, sizeof(lv), "Lv %d%s", u.level, u.defending ? "  DEF" : "");
+            Text(dl, ctx.title, 21 * sc, {x0, y}, !u.alive ? IM_COL32(170, 80, 70, 255) : u.acting ? kGold : kWhite, u.name.c_str());
+            Text(dl, ctx.text, 15 * sc, {x0, y + 26 * sc}, IM_COL32(200, 210, 230, 220), lv);
+            auto bar = [&](float bx, float v, float m, ImU32 c1, ImU32 c2, const char* label) {
+                float bw = 130 * sc;
+                dl->AddRectFilled({bx, y + 26 * sc}, {bx + bw, y + 34 * sc}, IM_COL32(0, 0, 0, 200), 2.0f);
+                dl->AddRectFilledMultiColor({bx, y + 26 * sc}, {bx + bw * glm::clamp(v / std::max(m, 1.0f), 0.0f, 1.0f), y + 34 * sc}, c1, c2, c2, c1);
+                char t[48];
+                std::snprintf(t, sizeof(t), "%s %d/%d", label, (int)v, (int)m);
+                Text(dl, ctx.text, 15 * sc, {bx, y + 4 * sc}, IM_COL32(235, 240, 245, 255), t);
+            };
+            bar(x0 + 120 * sc, u.hp, u.maxHp, IM_COL32(90, 220, 110, 255), IM_COL32(180, 240, 120, 255), "HP");
+            bar(x0 + 275 * sc, u.mp, u.maxMp, IM_COL32(70, 130, 240, 255), IM_COL32(140, 200, 255, 255), "MP");
+        }
+    }
+    // command menu (bottom left)
+    b.hover = -1;
+    if (b.menuOpen && !b.options.empty()) {
+        float mw = 360 * sc, rowH = 40 * sc;
+        float x0 = o.x + 40 * sc, y0 = o.y + H - b.options.size() * rowH - 70 * sc;
+        dl->AddRectFilled({x0 - 16, y0 - 50 * sc}, {x0 + mw + 16, o.y + H - 24 * sc}, IM_COL32(8, 12, 22, 225), 8.0f);
+        dl->AddRect({x0 - 16, y0 - 50 * sc}, {x0 + mw + 16, o.y + H - 24 * sc}, IM_COL32(240, 205, 130, 170), 8.0f, 0, 1.5f);
+        Text(dl, ctx.title, 24 * sc, {x0, y0 - 42 * sc}, kGold, b.title.c_str());
+        ImVec2 m = ImGui::GetIO().MousePos;
+        for (size_t i = 0; i < b.options.size(); ++i) {
+            ImVec2 a(x0 - 6, y0 + i * rowH), c(x0 + mw + 6, y0 + (i + 1) * rowH - 4);
+            bool ok = b.optionOk[i], sel = (int)i == b.selected;
+            if (interactive && !Input::CursorLocked() && m.x >= a.x && m.x <= c.x && m.y >= a.y && m.y <= c.y) {
+                if (ImGui::GetIO().MouseDelta.x != 0.0f || ImGui::GetIO().MouseDelta.y != 0.0f) b.hover = (int)i;
+                if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) b.clicked = (int)i;
+            }
+            if (sel) dl->AddRectFilledMultiColor(a, c, IM_COL32(240, 205, 130, 200), IM_COL32(240, 205, 130, 30), IM_COL32(240, 205, 130, 30),
+                                                 IM_COL32(240, 205, 130, 200));
+            char num[8];
+            std::snprintf(num, sizeof(num), "%d", (int)i + 1);
+            dl->AddText(ctx.text, 15 * sc, {a.x + 8, a.y + 11 * sc}, sel ? IM_COL32(30, 20, 5, 255) : IM_COL32(170, 170, 170, 200), num);
+            ImU32 tc = !ok ? IM_COL32(120, 120, 120, 200) : sel ? IM_COL32(25, 18, 5, 255) : kWhite;
+            dl->AddText(ctx.title, 22 * sc, {a.x + 32 * sc, a.y + 6 * sc}, tc, b.options[i].c_str());
+            if (i < b.details.size() && !b.details[i].empty()) {
+                ImVec2 ds = Measure(ctx.text, 15 * sc, b.details[i].c_str());
+                dl->AddText(ctx.text, 15 * sc, {c.x - ds.x - 10, a.y + 11 * sc}, sel ? IM_COL32(40, 30, 10, 255) : IM_COL32(190, 200, 210, 220), b.details[i].c_str());
+            }
+        }
+        const char* hint = "W S / 1-9 choose    E confirm    Q back";
+        Text(dl, ctx.text, 15 * sc, {x0, o.y + H - 50 * sc}, IM_COL32(200, 200, 200, 200), hint);
+    }
+    // banner
+    if (!b.banner.empty()) {
+        float pop = 1.0f + 0.4f * std::max(0.0f, 1.0f - b.bannerTime * 5.0f);
+        float size = 92 * sc * pop;
+        ImVec2 bs = Measure(ctx.title, size, b.banner.c_str());
+        ImVec2 p(o.x + W * 0.5f - bs.x * 0.5f, o.y + H * 0.3f - bs.y * 0.5f);
+        dl->AddRectFilledMultiColor({o.x, p.y - 10}, {o.x + W * 0.5f, p.y + bs.y + 60 * sc}, IM_COL32(0, 0, 0, 0), IM_COL32(0, 0, 0, 160),
+                                    IM_COL32(0, 0, 0, 160), IM_COL32(0, 0, 0, 0));
+        dl->AddRectFilledMultiColor({o.x + W * 0.5f, p.y - 10}, {o.x + W, p.y + bs.y + 60 * sc}, IM_COL32(0, 0, 0, 160), IM_COL32(0, 0, 0, 0),
+                                    IM_COL32(0, 0, 0, 0), IM_COL32(0, 0, 0, 160));
+        ImU32 c = b.banner == "DEFEAT" ? IM_COL32(230, 80, 70, 255) : IM_COL32(255, 220, 120, 255);
+        Text(dl, ctx.title, size, p, c, b.banner.c_str());
+        if (!b.rewards.empty() && b.banner == "VICTORY") {
+            ImVec2 rs = Measure(ctx.text, 22 * sc, b.rewards.c_str());
+            Text(dl, ctx.text, 22 * sc, {o.x + W * 0.5f - rs.x * 0.5f, p.y + bs.y + 12 * sc}, kWhite, b.rewards.c_str());
+        }
+    }
+}
+
 // Versus fight: health bars that drain toward the middle, the round timer, round wins, special meters and banners.
 static void DrawFightHud(Scene& s, HudContext& ctx, ImDrawList* dl, ImVec2 o, float W, float H) {
     auto& f = s.game.fight;
@@ -471,6 +616,12 @@ HudAction GameHud(Scene& s, HudContext& ctx, ImVec2 o, ImVec2 size, float dt, bo
     if (Entity cam = s.PrimaryCamera()) if (auto* cc = cam.TryGet<CameraComponent>()) is3D = !cc->orthographic;
     if (player && hud.minimap && is3D) ctx.map.Update(s, player.Transform().position);
     if (cinematic) { dl->PopClipRect(); return action; }
+    if (g.battle.active) {   // turn-based battles get the whole screen
+        DrawBattleHud(s, ctx, dl, o, W, H, interactive);
+        DrawStoryToasts(s, ctx, dl, o, W, H);
+        dl->PopClipRect();
+        return action;
+    }
     if (s.InDialog()) {   // conversations get the whole screen
         DrawConversation(s, ctx, dl, o, W, H, interactive);
         DrawStoryToasts(s, ctx, dl, o, W, H);

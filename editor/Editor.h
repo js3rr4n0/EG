@@ -73,6 +73,7 @@ public:
     std::string autoSelect;   // self-test: select this object
     bool autoPhoto = false;   // self-test: photo mode on
     bool autoTestDrive = false;   // self-test: drive the selected character (walking)
+    std::string autoSearch;       // self-test: open the search box with this text
     // Renders a thumbnail for every library item into assets/library/thumbs (tool mode).
     int MakeLibraryThumbnails();
     // Opens a game folder / makes a new game from a template id (command line and start screen).
@@ -103,6 +104,16 @@ private:
     void DrawAnimation();
     void DrawCinematics();
     void DrawStory();
+    // ease of use: search box that does anything (Ctrl+K), getting-started card
+    void DrawCommandPalette();
+    void DrawGettingStarted(ImVec2 viewportMin, ImVec2 viewportMax);
+    void LoadPrefs();
+    void SavePrefs();
+    bool m_paletteOpen = false;
+    char m_paletteQuery[256] = {};
+    int m_paletteSel = 0;
+    bool m_gettingStartedDone = false, m_gsAdded = false, m_gsChanged = false, m_gsPlayed = false, m_gsSaved = false;
+    size_t m_gsEntities = 0;
     void DrawMenusEditor();
     // animation tester (Animation window)
     struct TestDrive {

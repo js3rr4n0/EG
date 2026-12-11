@@ -192,6 +192,28 @@ public:
         std::string trackedQuest;                     // shown under the objective
         struct StoryToast { std::string head, text; float time = 0.0f; };
         std::vector<StoryToast> storyToasts;          // "NEW QUEST", "QUEST COMPLETE"
+        // turn-based battles (Battler behaviour): what the HUD shows, and what the player clicked
+        struct BattleHud {
+            bool active = false;
+            struct Unit {
+                std::string name;
+                float hp = 0, maxHp = 1, mp = 0, maxMp = 1;
+                int level = 1;
+                bool party = true, alive = true, acting = false, targeted = false, defending = false;
+                glm::vec3 head{0.0f};
+            };
+            std::vector<Unit> units;                  // the party first, then the enemies
+            std::vector<std::string> order;           // who acts next
+            std::string title;                        // "Kaito" (whose turn) / "Skills" / "Choose a target"
+            std::vector<std::string> options, details;
+            std::vector<bool> optionOk;
+            int selected = 0, hover = -1, clicked = -1;
+            bool menuOpen = false;
+            std::string log, banner, rewards;
+            float bannerTime = 0.0f;
+            struct Popup { glm::vec3 pos; std::string text; glm::vec4 color; float time = 0.0f; };
+            std::vector<Popup> popups;
+        } battle;
         // versus fights (FightMatch behaviour): the HUD draws health bars, timer, rounds and banners
         struct FightHud {
             bool active = false;
@@ -224,6 +246,16 @@ public:
     void StopRagdoll(Entity e);                       // back to its animations
     // Adds one particle to an emitter by hand (splashes, impacts) - it uses the emitter's look and lifetime.
     void EmitParticle(Entity emitter, const glm::vec3& position, const glm::vec3& velocity = glm::vec3(0.0f));
+    // A camera position that wins over the game camera (battles, cutscene-like moments). Blends in and out.
+    struct CameraOverride {
+        bool active = false;
+        glm::vec3 position{0.0f}, target{0.0f};
+        float fov = 50.0f, aperture = 0.0f;
+        float changed = -100.0f;                  // game time when it was switched on / off
+    } cameraOverride;
+    void SetCameraOverride(bool on, const glm::vec3& position = glm::vec3(0.0f), const glm::vec3& target = glm::vec3(0.0f), float fov = 50.0f);
+    // Where a world point is on screen (pixels of a w x h view) for the last rendered frame. False if behind the camera.
+    bool WorldToScreen(const glm::vec3& p, float w, float h, glm::vec2& out) const;
     // Simple talk: a few lines in a box (E / Space advances).
     void StartDialog(const std::string& speaker, const std::vector<std::string>& lines);
     // A conversation from the Story window, with answers. The speaker gets the close-up camera.
@@ -296,6 +328,9 @@ private:
     void EnterLine(int index);
     void UpdateTalk(float dt);
     RenderCamera TalkCamera(const RenderCamera& game, int w, int h);
+    RenderCamera OverrideCamera(const RenderCamera& game, int w, int h);
+    glm::mat4 m_lastViewProj{1.0f};
+    glm::vec3 m_overrideFrom{0.0f}, m_overrideFromTarget{0.0f};
     friend class Entity;
     void StepPhysics(float dt);
     void FlushDestroyed();

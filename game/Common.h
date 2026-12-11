@@ -14,7 +14,9 @@ inline float YawOf(const glm::vec3& d) { return glm::degrees(std::atan2(-d.x, -d
 inline bool IsPlayer(Entity e) { return e.Valid() && e.Get<TagComponent>().tag == "Player"; }
 
 // Gameplay input is ignored during dialogue, cinematics and after winning / losing.
-inline bool Blocked(Scene& w) { return w.InDialog() || w.game.result != 0 || w.game.choosingClass || (bool)w.ActiveCinematic(); }
+inline bool Blocked(Scene& w) {
+    return w.InDialog() || w.game.result != 0 || w.game.choosingClass || w.game.battle.active || (bool)w.ActiveCinematic();
+}
 
 // Copy a world matrix into a Transform (position, Euler rotation, scale).
 inline void SetFromMatrix(TransformComponent& t, const glm::mat4& m) {
@@ -56,7 +58,7 @@ struct CameraRig {
                float shoulder = 0.45f) {
         if (!cam) return;
         glm::vec3 goal = target.Transform().position + glm::vec3(0, height, 0);
-        if (!init) { focus = goal; yaw = target.Transform().rotation.y; init = true; }
+        if (!init || glm::length(goal - focus) > 12.0f) { focus = goal; yaw = target.Transform().rotation.y; init = true; }   // first frame or a teleport: cut
         if (!Blocked(w) && (Input::CursorLocked() || Input::MouseDown(Mouse::Right))) {
             glm::vec2 d = Input::MouseDelta();
             yaw -= d.x * sensitivity;

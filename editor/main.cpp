@@ -39,7 +39,9 @@ int main(int argc, char** argv) {
     using namespace ember;
     std::string scene, shot, focus, select, lang, dump, project, newName, newTemplate, newParent;
     int frames = -1;
-    bool testDrive = false, play = false, hub = false, thumbs = false, photo = false;
+    bool testDrive = false, play = false;
+    std::string search;
+    bool hub = false, thumbs = false, photo = false;
     for (int i = 1; i < argc; ++i) {
         if (!std::strcmp(argv[i], "--frames") && i + 1 < argc) frames = std::atoi(argv[++i]);
         else if (!std::strcmp(argv[i], "--screenshot") && i + 1 < argc) shot = argv[++i];
@@ -47,6 +49,7 @@ int main(int argc, char** argv) {
         else if (!std::strcmp(argv[i], "--hub")) hub = true;
         else if (!std::strcmp(argv[i], "--photo")) photo = true;
         else if (!std::strcmp(argv[i], "--test-drive")) testDrive = true;
+        else if (!std::strcmp(argv[i], "--search") && i + 1 < argc) search = argv[++i];
         else if (!std::strcmp(argv[i], "--lang") && i + 1 < argc) lang = argv[++i];
         else if (!std::strcmp(argv[i], "--focus") && i + 1 < argc) focus = argv[++i];
         else if (!std::strcmp(argv[i], "--select") && i + 1 < argc) select = argv[++i];
@@ -91,6 +94,7 @@ int main(int argc, char** argv) {
             ed.autoSelect = select;
             ed.autoPhoto = photo;
             ed.autoTestDrive = testDrive;
+            ed.autoSearch = search;
             if (!project.empty()) ed.OpenGameFolder(project);
             if (!newName.empty()) ed.NewGame(newName, newParent, newTemplate);
             ed.Run();

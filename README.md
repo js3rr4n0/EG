@@ -7,6 +7,38 @@ Pick a starting template, drag objects in from the Library, give them behaviours
 
 ![Start screen with templates](docs/v3-hub-en.jpg)
 
+## What's new in 3.1
+
+- **Your games live in their own folders.** *New game* asks for a name and makes a folder (`Documents/Ember Projects/<name>`) with its levels, models, textures, sounds and exports. The start screen lists your games with a picture of each one. New **Blank** template with nothing but the sky.
+- **Story: conversations with answers and quests** (new *Story* window). Lines, answers numbered [1] [2] [3], answers that only show up when a condition holds (an item, a flag, a quest step), and actions (start or advance a quest, give an item, set a flag, win...). While talking, the camera closes in on whoever speaks and the background goes soft (depth of field), like The Outer Worlds. Quests have steps and rewards, show on screen and in a quest log (`J`).
+- **Turn-based RPG battles.** Walk into a monster and the battle starts right there: the party lines up, everyone acts by speed, and you choose Attack, Skills (Power strike, Fire, Ice, Thunder, Heal), Items (Potion, Ether, Phoenix feather), Defend or Run. Winning gives experience, levels, gold and items. New *Turn-based RPG* template.
+- **Versus fighting (2.5D)** like Street Fighter or Mortal Kombat: 3D fighters on a 2D line, punches, kicks, uppercut, block, a special move with a meter, hit stop, combos, rounds, timer, *K.O.* and a computer opponent (or a second player). New *Versus fighting* template.
+- **HD-2D**: pixel-art characters in a lit 3D diorama with tilt-shift blur (Octopath Traveler style). New *Pixel art in 3D* template with a village, a quest and fireflies.
+- **Weather you can feel**: volumetric clouds (fluffy, lit by the sun, casting shadows on the ground), detailed rain (thin streaks, a splash crown and droplets where each drop lands, rings on water and puddles), and **camera lens effects**: drops that gather and run down the lens, frost creeping in from the corners in the snow, heat shimmer near fires or in hot places, grit in a dust storm, a soaked lens after leaving the water.
+- **Living water**: ripples where things move or fall in, fish schools that flee from you, seaweed and lily pads.
+- **Ragdolls**: characters go limp and fall with physics when they die or are knocked out.
+- **Portals**: walk through a ring and come out of its twin with your speed, or travel to another level. The *Test* panel offers to make the twin for you.
+- **Animation tester**: drive any character with `W A S D` without pressing Play, see idle/walk/run blend from first person, third person, the side or the front, and get told when a clip does not loop cleanly or the feet would slide.
+- **Menus you design**: title screen and pause menu with your own title, layout, button style, colours and buttons (start, settings, quit, restart, load a level), with a live preview.
+- **Easier editor**: a search box that does anything (`Ctrl+K`: "add a car", "rain", "night", "save", the name of any object), a *Getting started* card for new users, and fixes in the *Test* panel.
+- Fixed: ambient occlusion no longer darkens the whole picture with black blotches (it only shades corners and contact). *Dynamic resolution* keeps the frame rate on weak PCs.
+
+| Conversations with depth of field | Turn-based battles |
+|---|---|
+| ![Dialogue](docs/v31-dialogue.jpg) | ![Battle](docs/v31-battle.jpg) |
+| **Versus fighting (2.5D)** | **HD-2D** |
+| ![Fighting](docs/v31-fighting.jpg) | ![HD-2D](docs/v31-hd2d.jpg) |
+| **Rain on the lens** | **Rain rings on water** |
+| ![Lens](docs/v31-rain-lens.jpg) | ![Rain](docs/v31-rain-water.jpg) |
+
+![Story window](docs/v31-story-en.jpg)
+
+### Honest notes for 3.1
+
+- **DLSS** and **HDR output to an HDR monitor** need DirectX 12 / Vulkan and NVIDIA's or the monitor's SDKs; Ember uses OpenGL 3.3 so it runs on almost any PC. Inside, the picture *is* rendered in HDR (bright skies and lamps keep their detail before tone mapping), and *Dynamic resolution* is Ember's way to scale the picture to keep the frame rate.
+- **Real-time light like Lumen**: Ember has screen-space bounce light, reflections and ambient occlusion in real time, and the path traced photo mode for exact light. A full Lumen-style system is not in 3.1.
+- Everything was tested on a software GPU in the cloud (no real graphics card), so frame rates on your PC are what really counts.
+
 ## What's new in 3.0
 
 - **Start screen with 9 templates** - open-world island, 3D adventure, first-person shooter, 2D platformer, top-down shooter, racing, physics sandbox, empty 3D and empty 2D. Templates are ordinary levels made of normal objects: everything in them can be changed, moved or deleted.
@@ -152,6 +184,8 @@ The tools in `tools/` regenerate the textures, models, templates, Library and th
 - Clip names are matched case-insensitively and partially, so a behaviour asking for `"Walk"` finds `"mixamo.com|Walking"`.
 
 ## Writing behaviours in C++
+
+You never need code to make a game in Ember. If you want to program, Ember is written in **C++17** and your own behaviours are C++ classes: see the [programming guide](docs/PROGRAMMING.md) for the whole API (moving things, physics, input, sounds, the story and quests, battles, saving).
 
 Any `.cpp` in `game/` is compiled in; each behaviour appears in the editor's *Add behaviour* list with its settings as sliders:
 

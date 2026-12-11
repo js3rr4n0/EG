@@ -51,6 +51,23 @@
   "thumbnail": "templates/adventure/thumb.png"
  },
  {
+  "id": "rpg",
+  "name": {
+   "en": "Turn-based RPG",
+   "es": "RPG por turnos"
+  },
+  "description": {
+   "en": "Walk into monsters to fight them in turns, like Final Fantasy: attack, skills, items, defend or run. Win experience, levels, gold and items, and beat the golem in the ruins.",
+   "es": "Choca con monstruos para pelear por turnos, como Final Fantasy: atacar, habilidades, objetos, defender o huir. Gana experiencia, niveles, oro y objetos, y vence al gólem de las ruinas."
+  },
+  "tags": [
+   "3D",
+   "RPG"
+  ],
+  "scene": "templates/rpg/scene.json",
+  "thumbnail": "templates/rpg/thumb.png"
+ },
+ {
   "id": "hd2d",
   "name": {
    "en": "Pixel art in 3D (HD-2D)",

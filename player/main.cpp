@@ -294,7 +294,7 @@ int main(int argc, char** argv) {
         if (Input::KeyPressed(Key::F3)) hud.overlay = (hud.overlay + 1) % 3;
         if (Input::KeyPressed(Key::M) && !paused && scene.hud.minimap && !scene.InDialog()) gameHud.mapOpen = !gameHud.mapOpen;
         if (Input::KeyPressed(Key::J) && !paused && !scene.quests.empty() && !scene.InDialog()) gameHud.journalOpen = !gameHud.journalOpen;
-        bool wantMouse = inTitle || scene.game.result != 0 || scene.game.choosingClass || (scene.InDialog() && !scene.Talk().choices.empty());
+        bool wantMouse = inTitle || scene.game.battle.menuOpen || scene.game.result != 0 || scene.game.choosingClass || (scene.InDialog() && !scene.Talk().choices.empty());
         {
             static bool menuScreen = false;   // result / class screens and answers in a conversation use the mouse
             if (wantMouse && Input::CursorLocked()) Input::SetCursorLocked(false);

@@ -231,6 +231,29 @@ std::vector<PropPart> Campfire() {
 }
 
 
+// A standing stone ring with glowing runes and a shimmering surface, ~3.2 m tall, faces -Z / +Z.
+std::vector<PropPart> PortalRing() {
+    MeshData stone, runes, surface, base;
+    const int N = 22;
+    const float R = 1.35f, cy = 1.6f;
+    for (int i = 0; i < N; ++i) {
+        float a = i / (float)N * 6.2831f;
+        glm::vec3 c(std::sin(a) * R, cy + std::cos(a) * R, 0.0f);
+        Box(stone, c, {0.42f, 0.36f, 0.42f}, {0, 0, -glm::degrees(a)});
+        if (i % 2 == 0) Box(runes, c + glm::vec3(0, 0, -0.215f), {0.14f, 0.16f, 0.02f}, {0, 0, -glm::degrees(a)});
+        if (i % 2 == 0) Box(runes, c + glm::vec3(0, 0, 0.215f), {0.14f, 0.16f, 0.02f}, {0, 0, -glm::degrees(a)});
+    }
+    surface.Append(Sphere(32, 16), TRS({0, cy, 0}, {R - 0.12f, R - 0.12f, 0.03f}));
+    Box(base, {0, 0.12f, 0}, {2.6f, 0.24f, 1.2f});
+    Box(base, {0, 0.3f, 0}, {1.6f, 0.14f, 0.9f});
+    Material sm = Mat({0.42f, 0.4f, 0.45f}, 0.85f);
+    Material rm = Mat({0.3f, 0.5f, 1.0f}, 0.4f, 0.0f, glm::vec3(1.2f, 2.0f, 4.5f));
+    Material pm = Mat({0.25f, 0.35f, 0.9f}, 0.05f, 0.0f, glm::vec3(0.9f, 1.4f, 3.6f));
+    pm.doubleSided = true;
+    pm.translucency = 0.8f;
+    return {{stone, sm}, {base, sm}, {runes, rm}, {surface, pm}};
+}
+
 // Water life ------------------------------------------------------------------
 std::vector<PropPart> Fish() {   // ~0.35 m long, faces -Z
     MeshData body, fins, eye;

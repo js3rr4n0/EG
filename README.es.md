@@ -7,6 +7,38 @@ Elige una plantilla, arrastra objetos desde la Biblioteca, dales comportamientos
 
 ![Pantalla de inicio con plantillas](docs/v3-hub-es.jpg)
 
+## Novedades de la 3.1
+
+- **Cada juego vive en su propia carpeta.** *Juego nuevo* pide un nombre y crea una carpeta (`Documentos/Ember Projects/<nombre>`) con sus niveles, modelos, texturas, sonidos y exportaciones. La pantalla de inicio muestra tus juegos con una imagen de cada uno. Nueva plantilla **En blanco** con solo el cielo.
+- **Historia: conversaciones con respuestas y misiones** (nueva ventana *Historia*). Líneas, respuestas numeradas [1] [2] [3], respuestas que solo aparecen si se cumple algo (un objeto, una marca, un paso de misión) y acciones (empezar o avanzar una misión, dar un objeto, poner una marca, ganar...). Al hablar, la cámara se acerca a quien habla y el fondo se desenfoca (profundidad de campo), como en The Outer Worlds. Las misiones tienen pasos y recompensas, se ven en pantalla y en el diario de misiones (`J`).
+- **Batallas RPG por turnos.** Choca con un monstruo y la batalla empieza ahí mismo: el grupo se forma, todos actúan según su velocidad y eliges Atacar, Habilidades (Golpe fuerte, Fuego, Hielo, Trueno, Curar), Objetos (Poción, Éter, Pluma de fénix), Defender o Huir. Ganar da experiencia, niveles, oro y objetos. Nueva plantilla *RPG por turnos*.
+- **Peleas versus (2.5D)** como Street Fighter o Mortal Kombat: peleadores 3D en una línea 2D, golpes, patadas, gancho, bloqueo, movimiento especial con barra, congelado al golpear, combos, rondas, tiempo, *K.O.* y un rival de la computadora (o un segundo jugador). Nueva plantilla *Peleas versus*.
+- **HD-2D**: personajes en pixel art dentro de un diorama 3D iluminado con desenfoque tilt-shift (estilo Octopath Traveler). Nueva plantilla *Pixel art en 3D* con un pueblo, una misión y luciérnagas.
+- **Clima que se siente**: nubes volumétricas (esponjosas, iluminadas por el sol y con sombra en el suelo), lluvia detallada (gotas finas, una corona y gotitas donde cae cada gota, anillos en el agua y en los charcos) y **efectos en el lente de la cámara**: gotas que se juntan y escurren, escarcha que entra por las esquinas con nieve, el aire que ondula cerca del fuego o en lugares calientes, polvo pegado en una tormenta de arena y el lente empapado al salir del agua.
+- **Agua con vida**: ondas donde algo se mueve o cae, bancos de peces que huyen de ti, algas y nenúfares.
+- **Ragdolls**: los personajes caen sueltos con física al morir o quedar noqueados.
+- **Portales**: atraviesa un anillo y sal por su gemelo sin perder velocidad, o viaja a otro nivel. El panel *Probar* te ofrece crear el gemelo.
+- **Probador de animaciones**: maneja cualquier personaje con `W A S D` sin presionar Jugar, mira cómo se mezclan parado, caminar y correr en primera persona, tercera persona, de lado o de frente, y te avisa si un clip no se repite limpio o si los pies resbalan.
+- **Menús que tú diseñas**: pantalla de título y menú de pausa con tu título, distribución, estilo de botones, colores y botones (empezar, opciones, salir, reiniciar, cargar un nivel), con vista previa.
+- **Editor más fácil**: un buscador que hace de todo (`Ctrl+K`: "agregar un carro", "lluvia", "noche", "guardar", el nombre de cualquier objeto), una tarjeta de *Primeros pasos* para quien empieza y arreglos en el panel *Probar*.
+- Arreglado: la oclusión ambiental ya no oscurece toda la imagen con manchas negras (solo sombrea rincones y contactos). La *resolución dinámica* mantiene los FPS en PCs débiles.
+
+| Conversaciones con profundidad de campo | Batallas por turnos |
+|---|---|
+| ![Diálogo](docs/v31-dialogue.jpg) | ![Batalla](docs/v31-battle.jpg) |
+| **Peleas versus (2.5D)** | **HD-2D** |
+| ![Peleas](docs/v31-fighting.jpg) | ![HD-2D](docs/v31-hd2d.jpg) |
+| **Lluvia en el lente** | **Anillos de lluvia en el agua** |
+| ![Lente](docs/v31-rain-lens.jpg) | ![Lluvia](docs/v31-rain-water.jpg) |
+
+![Ventana Historia](docs/v31-story-es.jpg)
+
+### Notas honestas de la 3.1
+
+- **DLSS** y **la salida HDR a un monitor HDR** necesitan DirectX 12 / Vulkan y los SDK de NVIDIA o del monitor; Ember usa OpenGL 3.3 para funcionar en casi cualquier PC. Por dentro la imagen *sí* se calcula en HDR (los cielos y lámparas brillantes conservan su detalle antes del tone mapping), y la *resolución dinámica* es la forma de Ember de escalar la imagen para mantener los FPS.
+- **Luz en tiempo real como Lumen**: Ember tiene luz rebotada, reflejos y oclusión ambiental en espacio de pantalla en tiempo real, y el modo foto con path tracing para la luz exacta. Un sistema completo tipo Lumen no está en la 3.1.
+- Todo se probó con una GPU por software en la nube (sin tarjeta gráfica real), así que lo que cuenta de verdad son los FPS en tu PC.
+
 ## Novedades de la 3.0
 
 - **Pantalla de inicio con 9 plantillas**: isla de mundo abierto, aventura 3D, disparos en primera persona, plataformas 2D, disparos desde arriba, carreras, sandbox de física, 3D vacío y 2D vacío. Las plantillas son niveles normales hechos con objetos normales: todo se puede cambiar, mover o borrar.
@@ -152,6 +184,8 @@ Las herramientas de `tools/` regeneran las texturas, modelos, plantillas, la Bib
 - Los nombres de los clips se buscan sin distinguir mayúsculas y por coincidencia parcial: un comportamiento que pide `"Walk"` encuentra `"mixamo.com|Walking"`.
 
 ## Programar comportamientos en C++
+
+Para hacer un juego en Ember nunca necesitas código. Si quieres programar, Ember está escrito en **C++17** y tus comportamientos son clases de C++: mira la [guía de programación](docs/PROGRAMMING.es.md) con toda la API (mover cosas, física, controles, sonidos, la historia y las misiones, batallas, guardar).
 
 Cualquier `.cpp` en `game/` se compila automáticamente; cada comportamiento aparece en la lista *Agregar comportamiento* del editor con sus ajustes como deslizadores:
 

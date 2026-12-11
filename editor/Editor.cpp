@@ -177,6 +177,7 @@ Editor::Editor(Window& window, std::string startScene) : m_window(window) {
     ImGuiIO& io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable | ImGuiConfigFlags_NavEnableKeyboard;
     io.IniFilename = "ember_editor_v31.ini";
+    LoadPrefs();
     float xs = 1.0f, ys = 1.0f;
     glfwGetWindowContentScale(window.Native(), &xs, &ys);
     ApplyTheme();
@@ -252,6 +253,7 @@ void Editor::Run() {
         if (autoPlay && frame == 2) Play();
         if (frame == 3 && !autoFocus.empty()) m_pendingFocus = autoFocus;
         if (frame == 2 && autoPhoto) m_photoMode = true;
+        if (frame == 4 && !autoSearch.empty()) { m_paletteOpen = true; std::snprintf(m_paletteQuery, sizeof(m_paletteQuery), "%s", autoSearch.c_str()); }
         if (frame == 4 && autoTestDrive && Selected()) { StartTestDrive(Selected()); m_td.forceSpeed = m_td.walkSpeed; m_td.view = 2; }
         Frame(dt);
         ++frame;
@@ -305,6 +307,7 @@ void Editor::Frame(float dt) {
     DrawCinematics();
     DrawStory();
     DrawPopups();
+    DrawCommandPalette();
     DrawExport();
     DrawHub();
     DrawNewProjectPopup();
@@ -522,6 +525,16 @@ void Editor::DrawToolbar() {
         ImGui::SliderFloat("##strength", &m_brushStrength, 0.05f, 3.0f, T("Strength %.2f"));
     }
 
+    // search box that does anything
+    ImGui::SameLine(0, 14);
+    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.13f, 0.14f, 0.17f, 1.0f));
+    if (ImGui::Button((std::string(ICON_MAGNIFYING_GLASS "  ") + T("Search or do anything...") + "   Ctrl+K").c_str(), {0, 0})) {
+        m_paletteOpen = true;
+        m_paletteQuery[0] = 0;
+    }
+    ImGui::PopStyleColor();
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Add objects, change the weather, open windows, find things in your level, save, play..."));
+
     // centred play controls
     float w = 200.0f;
     float x = (ImGui::GetWindowWidth() - w) * 0.5f;
@@ -651,6 +664,11 @@ void Editor::DrawViewport(float dt) {
     }
 
     ImGui::Image((ImTextureID)(intptr_t)(ptRecording && m_recordFb ? m_recordFb->ColorTexture() : m_viewportFb->ColorTexture()), avail, {0, 1}, {1, 0});
+    {
+        ImVec2 after = ImGui::GetCursorScreenPos();
+        DrawGettingStarted(ImVec2(m_viewportPos.x, m_viewportPos.y), ImVec2(m_viewportPos.x + m_viewportSize.x, m_viewportPos.y + m_viewportSize.y));
+        ImGui::SetCursorScreenPos(after);
+    }
     if (cineView || (m_state == State::Play && m_scene->ActiveCinematic())) {   // letterbox preview
         float bar = m_viewportSize.y * 0.1f;
         ImDrawList* dlb = ImGui::GetWindowDrawList();
@@ -1387,6 +1405,7 @@ void Editor::OpenScene(const std::string& path) {
 void Editor::SaveScene() {
     if (m_state == State::Play) { EMBER_WARN("Stop the game before saving"); return; }
     if (m_scenePath.empty()) { m_saveAsPopup = true; return; }
+    m_gsSaved = true;
     fs::path root = m_projectDir.empty() ? fs::path(AssetRoot()) : fs::path(m_projectDir);   // a game saves into its own folder
     std::error_code ec;
     fs::create_directories((root / m_scenePath).parent_path(), ec);
@@ -1406,6 +1425,7 @@ void Editor::SaveSceneAs(const std::string& path) {
 void Editor::Play() {
     if (m_state == State::Play) return;
     StopTestDrive();
+    m_gsPlayed = true;
     m_playSnapshot = SceneSerializer::ToString(*m_scene);
     m_state = State::Play;
     m_scene->paused = false;

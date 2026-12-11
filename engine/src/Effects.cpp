@@ -16,7 +16,7 @@ namespace ember {
 // ============================================================== presets =====
 const std::vector<std::string>& ParticlePresets() {
     static std::vector<std::string> p = {"Dust", "Smoke", "Fire", "Big Fire", "Embers", "Sparks", "Splash", "Fireflies", "Falling Leaves",
-                                         "Rain", "Snow", "Mist", "Sun Dust", "Debris Dust", "Waterfall"};
+                                         "Rain", "Snow", "Mist", "Sun Dust", "Debris Dust", "Waterfall", "Portal"};
     return p;
 }
 
@@ -72,6 +72,11 @@ void ApplyParticlePreset(ParticleEmitterComponent& e, const std::string& name) {
         d.spawnBox = {20, 0, 20}; d.startSize = 0.035f; d.endSize = 0.035f; d.startColor = {0.78f, 0.84f, 0.9f, 0.42f};
         d.endColor = {0.78f, 0.84f, 0.9f, 0.35f}; d.drag = 0; d.maxParticles = 3000; d.spin = 0; d.wind = 0.6f; d.stretch = 1.0f;
         d.lit = true; d.lifetimeVariance = 0.2f; d.speedVariance = 2.0f;
+    } else if (name == "Portal") {   // sparks drifting toward the middle of a portal ring
+        d.texture = "textures/fx/glow.png"; d.rate = 70; d.lifetime = 1.1f; d.lifetimeVariance = 0.3f; d.speed = 0.5f; d.speedVariance = 0.3f;
+        d.spread = 180; d.direction = {0, 0, 1}; d.spawnBox = {2.2f, 2.2f, 0.1f}; d.startSize = 0.09f; d.endSize = 0.0f; d.gravity = 0.0f;
+        d.startColor = {0.6f, 0.8f, 1.0f, 1.0f}; d.endColor = {0.4f, 0.3f, 1.0f, 0.0f}; d.drag = 1.5f; d.maxParticles = 200;
+        d.additive = true; d.lit = false;
     } else if (name == "Rain Near") {   // the drops right in front of the camera: thinner, more of them
         d.texture = "textures/fx/raindrop.png"; d.rate = 500; d.lifetime = 0.7f; d.lifetimeVariance = 0.1f; d.speed = 15; d.speedVariance = 2.5f;
         d.spread = 2; d.direction = {0.1f, -1, 0}; d.spawnBox = {6, 0, 6}; d.startSize = 0.016f; d.endSize = 0.016f;
