@@ -19,5 +19,5 @@
 #include "ember/Shapes.h"
 
 namespace ember {
-constexpr const char* kVersion = "3.0.0";
+constexpr const char* kVersion = "3.1.0";
 }

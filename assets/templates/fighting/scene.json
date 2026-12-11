@@ -1,0 +1,3119 @@
+{
+ "engine": "Ember",
+ "version": 3,
+ "name": "Harbour Brawl",
+ "gravity": [
+  0,
+  -20,
+  0
+ ],
+ "hud": {
+  "title": "",
+  "objective": "",
+  "compass": false,
+  "minimap": false,
+  "health": false,
+  "score": false,
+  "timer": false,
+  "crosshair": false,
+  "classSelect": false
+ },
+ "environment": {
+  "dayNight": true,
+  "timeOfDay": 18.6,
+  "dayLength": 0,
+  "weather": 0,
+  "cloudCover": 0.5,
+  "shadows": true,
+  "shadowDistance": 40,
+  "drawSky": true,
+  "clouds": true,
+  "bloom": 0.09,
+  "godRays": 0.6,
+  "contrast": 1.08,
+  "saturation": 1.12,
+  "temperature": 0.15,
+  "vignette": 0.35,
+  "fogDensity": 0.004,
+  "fogColor": [
+   0.75,
+   0.55,
+   0.45
+  ],
+  "volumetric": 0.3
+ },
+ "entities": [
+  {
+   "id": "1001",
+   "name": "Courtyard",
+   "transform": {
+    "position": [
+     0,
+     -0.5,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     70,
+     1,
+     30
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "texture": "textures/nature/paving_albedo.png",
+    "triplanar": true,
+    "triplanarScale": 0.45,
+    "color": [
+     0.82,
+     0.78,
+     0.72,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1002",
+   "name": "House",
+   "transform": {
+    "position": [
+     -38.095,
+     0,
+     -14.679
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 3,
+     "width": 7,
+     "depth": 6,
+     "roof": 2,
+     "wallMaterial": 1,
+     "wallColor": [
+      0.6,
+      0.62,
+      0.66,
+      1
+     ],
+     "litWindows": 0.7
+    }
+   }
+  },
+  {
+   "id": "1003",
+   "name": "House",
+   "transform": {
+    "position": [
+     -28.596,
+     0,
+     -15.565
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 2,
+     "width": 8,
+     "depth": 6,
+     "roof": 1,
+     "wallMaterial": 3,
+     "wallColor": [
+      0.75,
+      0.6,
+      0.45,
+      1
+     ],
+     "litWindows": 0.8
+    }
+   }
+  },
+  {
+   "id": "1004",
+   "name": "House",
+   "transform": {
+    "position": [
+     -19.631,
+     0,
+     -14.536
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 2,
+     "width": 9,
+     "depth": 7,
+     "roof": 1,
+     "wallMaterial": 2,
+     "wallColor": [
+      0.82,
+      0.74,
+      0.62,
+      1
+     ],
+     "litWindows": 0.9
+    }
+   }
+  },
+  {
+   "id": "1005",
+   "name": "House",
+   "transform": {
+    "position": [
+     -9.272,
+     0,
+     -13.559
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 3,
+     "width": 7,
+     "depth": 6,
+     "roof": 2,
+     "wallMaterial": 1,
+     "wallColor": [
+      0.6,
+      0.62,
+      0.66,
+      1
+     ],
+     "litWindows": 0.7
+    }
+   }
+  },
+  {
+   "id": "1006",
+   "name": "House",
+   "transform": {
+    "position": [
+     -0.393,
+     0,
+     -13.272
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 2,
+     "width": 9,
+     "depth": 7,
+     "roof": 1,
+     "wallMaterial": 2,
+     "wallColor": [
+      0.82,
+      0.74,
+      0.62,
+      1
+     ],
+     "litWindows": 0.9
+    }
+   }
+  },
+  {
+   "id": "1007",
+   "name": "House",
+   "transform": {
+    "position": [
+     9.769,
+     0,
+     -14.786
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 3,
+     "width": 7,
+     "depth": 6,
+     "roof": 2,
+     "wallMaterial": 1,
+     "wallColor": [
+      0.6,
+      0.62,
+      0.66,
+      1
+     ],
+     "litWindows": 0.7
+    }
+   }
+  },
+  {
+   "id": "1008",
+   "name": "House",
+   "transform": {
+    "position": [
+     19.93,
+     0,
+     -14.962
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 2,
+     "width": 9,
+     "depth": 7,
+     "roof": 1,
+     "wallMaterial": 2,
+     "wallColor": [
+      0.82,
+      0.74,
+      0.62,
+      1
+     ],
+     "litWindows": 0.9
+    }
+   }
+  },
+  {
+   "id": "1009",
+   "name": "House",
+   "transform": {
+    "position": [
+     28.8,
+     0,
+     -14.869
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 2,
+     "width": 9,
+     "depth": 7,
+     "roof": 1,
+     "wallMaterial": 2,
+     "wallColor": [
+      0.82,
+      0.74,
+      0.62,
+      1
+     ],
+     "litWindows": 0.9
+    }
+   }
+  },
+  {
+   "id": "1010",
+   "name": "House",
+   "transform": {
+    "position": [
+     37.126,
+     0,
+     -13.107
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 2,
+     "width": 8,
+     "depth": 6,
+     "roof": 1,
+     "wallMaterial": 3,
+     "wallColor": [
+      0.75,
+      0.6,
+      0.45,
+      1
+     ],
+     "litWindows": 0.8
+    }
+   }
+  },
+  {
+   "id": "1011",
+   "name": "Street Lamp",
+   "transform": {
+    "position": [
+     -17.5,
+     0,
+     -5.5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.7,
+     0.45
+    ],
+    "intensity": 4.0,
+    "range": 14
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "arms": 1
+    }
+   }
+  },
+  {
+   "id": "1012",
+   "name": "Street Lamp",
+   "transform": {
+    "position": [
+     -10.5,
+     0,
+     -5.5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.7,
+     0.45
+    ],
+    "intensity": 4.0,
+    "range": 14
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "arms": 1
+    }
+   }
+  },
+  {
+   "id": "1013",
+   "name": "Street Lamp",
+   "transform": {
+    "position": [
+     -3.5,
+     0,
+     -5.5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.7,
+     0.45
+    ],
+    "intensity": 4.0,
+    "range": 14
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "arms": 1
+    }
+   }
+  },
+  {
+   "id": "1014",
+   "name": "Street Lamp",
+   "transform": {
+    "position": [
+     3.5,
+     0,
+     -5.5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.7,
+     0.45
+    ],
+    "intensity": 4.0,
+    "range": 14
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "arms": 1
+    }
+   }
+  },
+  {
+   "id": "1015",
+   "name": "Street Lamp",
+   "transform": {
+    "position": [
+     10.5,
+     0,
+     -5.5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.7,
+     0.45
+    ],
+    "intensity": 4.0,
+    "range": 14
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "arms": 1
+    }
+   }
+  },
+  {
+   "id": "1016",
+   "name": "Street Lamp",
+   "transform": {
+    "position": [
+     17.5,
+     0,
+     -5.5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.7,
+     0.45
+    ],
+    "intensity": 4.0,
+    "range": 14
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "arms": 1
+    }
+   }
+  },
+  {
+   "id": "1017",
+   "name": "Street Lamp",
+   "transform": {
+    "position": [
+     24.5,
+     0,
+     -5.5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.7,
+     0.45
+    ],
+    "intensity": 4.0,
+    "range": 14
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "arms": 1
+    }
+   }
+  },
+  {
+   "id": "1018",
+   "name": "Lantern",
+   "transform": {
+    "position": [
+     -13.2,
+     4.447,
+     -3.2
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.32,
+     0.42,
+     0.32
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Sphere",
+    "color": [
+     1.0,
+     0.45,
+     0.2,
+     1
+    ],
+    "emissive": [
+     3.0,
+     1.1,
+     0.4
+    ],
+    "castShadows": false
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.5,
+     0.25
+    ],
+    "intensity": 1.4,
+    "range": 5
+   }
+  },
+  {
+   "id": "1019",
+   "name": "Lantern",
+   "transform": {
+    "position": [
+     -11.0,
+     4.4,
+     -3.2
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.32,
+     0.42,
+     0.32
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Sphere",
+    "color": [
+     1.0,
+     0.45,
+     0.2,
+     1
+    ],
+    "emissive": [
+     3.0,
+     1.1,
+     0.4
+    ],
+    "castShadows": false
+   }
+  },
+  {
+   "id": "1020",
+   "name": "Lantern",
+   "transform": {
+    "position": [
+     -8.8,
+     4.304,
+     -3.2
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.32,
+     0.42,
+     0.32
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Sphere",
+    "color": [
+     1.0,
+     0.45,
+     0.2,
+     1
+    ],
+    "emissive": [
+     3.0,
+     1.1,
+     0.4
+    ],
+    "castShadows": false
+   }
+  },
+  {
+   "id": "1021",
+   "name": "Lantern",
+   "transform": {
+    "position": [
+     -6.6,
+     4.182,
+     -3.2
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.32,
+     0.42,
+     0.32
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Sphere",
+    "color": [
+     1.0,
+     0.45,
+     0.2,
+     1
+    ],
+    "emissive": [
+     3.0,
+     1.1,
+     0.4
+    ],
+    "castShadows": false
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.5,
+     0.25
+    ],
+    "intensity": 1.4,
+    "range": 5
+   }
+  },
+  {
+   "id": "1022",
+   "name": "Lantern",
+   "transform": {
+    "position": [
+     -4.4,
+     4.065,
+     -3.2
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.32,
+     0.42,
+     0.32
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Sphere",
+    "color": [
+     1.0,
+     0.45,
+     0.2,
+     1
+    ],
+    "emissive": [
+     3.0,
+     1.1,
+     0.4
+    ],
+    "castShadows": false
+   }
+  },
+  {
+   "id": "1023",
+   "name": "Lantern",
+   "transform": {
+    "position": [
+     -2.2,
+     3.981,
+     -3.2
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.32,
+     0.42,
+     0.32
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Sphere",
+    "color": [
+     1.0,
+     0.45,
+     0.2,
+     1
+    ],
+    "emissive": [
+     3.0,
+     1.1,
+     0.4
+    ],
+    "castShadows": false
+   }
+  },
+  {
+   "id": "1024",
+   "name": "Lantern",
+   "transform": {
+    "position": [
+     0.0,
+     3.95,
+     -3.2
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.32,
+     0.42,
+     0.32
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Sphere",
+    "color": [
+     1.0,
+     0.45,
+     0.2,
+     1
+    ],
+    "emissive": [
+     3.0,
+     1.1,
+     0.4
+    ],
+    "castShadows": false
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.5,
+     0.25
+    ],
+    "intensity": 1.4,
+    "range": 5
+   }
+  },
+  {
+   "id": "1025",
+   "name": "Lantern",
+   "transform": {
+    "position": [
+     2.2,
+     3.981,
+     -3.2
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.32,
+     0.42,
+     0.32
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Sphere",
+    "color": [
+     1.0,
+     0.45,
+     0.2,
+     1
+    ],
+    "emissive": [
+     3.0,
+     1.1,
+     0.4
+    ],
+    "castShadows": false
+   }
+  },
+  {
+   "id": "1026",
+   "name": "Lantern",
+   "transform": {
+    "position": [
+     4.4,
+     4.065,
+     -3.2
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.32,
+     0.42,
+     0.32
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Sphere",
+    "color": [
+     1.0,
+     0.45,
+     0.2,
+     1
+    ],
+    "emissive": [
+     3.0,
+     1.1,
+     0.4
+    ],
+    "castShadows": false
+   }
+  },
+  {
+   "id": "1027",
+   "name": "Lantern",
+   "transform": {
+    "position": [
+     6.6,
+     4.182,
+     -3.2
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.32,
+     0.42,
+     0.32
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Sphere",
+    "color": [
+     1.0,
+     0.45,
+     0.2,
+     1
+    ],
+    "emissive": [
+     3.0,
+     1.1,
+     0.4
+    ],
+    "castShadows": false
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.5,
+     0.25
+    ],
+    "intensity": 1.4,
+    "range": 5
+   }
+  },
+  {
+   "id": "1028",
+   "name": "Lantern",
+   "transform": {
+    "position": [
+     8.8,
+     4.304,
+     -3.2
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.32,
+     0.42,
+     0.32
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Sphere",
+    "color": [
+     1.0,
+     0.45,
+     0.2,
+     1
+    ],
+    "emissive": [
+     3.0,
+     1.1,
+     0.4
+    ],
+    "castShadows": false
+   }
+  },
+  {
+   "id": "1029",
+   "name": "Lantern",
+   "transform": {
+    "position": [
+     11.0,
+     4.4,
+     -3.2
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.32,
+     0.42,
+     0.32
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Sphere",
+    "color": [
+     1.0,
+     0.45,
+     0.2,
+     1
+    ],
+    "emissive": [
+     3.0,
+     1.1,
+     0.4
+    ],
+    "castShadows": false
+   }
+  },
+  {
+   "id": "1030",
+   "name": "Lantern",
+   "transform": {
+    "position": [
+     13.2,
+     4.447,
+     -3.2
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.32,
+     0.42,
+     0.32
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Sphere",
+    "color": [
+     1.0,
+     0.45,
+     0.2,
+     1
+    ],
+    "emissive": [
+     3.0,
+     1.1,
+     0.4
+    ],
+    "castShadows": false
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.5,
+     0.25
+    ],
+    "intensity": 1.4,
+    "range": 5
+   }
+  },
+  {
+   "id": "1031",
+   "name": "Spectator 1",
+   "transform": {
+    "position": [
+     2.789,
+     0,
+     -6.312
+    ],
+    "rotation": [
+     0,
+     181.44,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.7,
+     0.8,
+     0.62,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25,
+    "speed": 1.0
+   },
+   "hair": {
+    "style": 1,
+    "strands": 90,
+    "length": 0.28,
+    "color": [
+     0.6,
+     0.6,
+     0.62
+    ]
+   }
+  },
+  {
+   "id": "1032",
+   "name": "Spectator 2",
+   "transform": {
+    "position": [
+     -11.62,
+     0,
+     -6.041
+    ],
+    "rotation": [
+     0,
+     221.52,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.74,
+     0.78,
+     1.06,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25,
+    "speed": 0.93
+   },
+   "hair": {
+    "style": 0,
+    "strands": 90,
+    "length": 0.14,
+    "color": [
+     0.05,
+     0.04,
+     0.035
+    ]
+   }
+  },
+  {
+   "id": "1033",
+   "name": "Spectator 3",
+   "transform": {
+    "position": [
+     0.361,
+     0,
+     -4.665
+    ],
+    "rotation": [
+     0,
+     172.29,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.84,
+     0.55,
+     0.56,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25,
+    "speed": 1.18
+   },
+   "hair": {
+    "style": 2,
+    "strands": 90,
+    "length": 0.28,
+    "color": [
+     0.6,
+     0.6,
+     0.62
+    ]
+   }
+  },
+  {
+   "id": "1034",
+   "name": "Spectator 4",
+   "transform": {
+    "position": [
+     -13.985,
+     0,
+     -5.061
+    ],
+    "rotation": [
+     0,
+     210.15,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     1.05,
+     0.73,
+     1.09,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25,
+    "speed": 1.03
+   },
+   "hair": {
+    "style": 3,
+    "strands": 90,
+    "length": 0.14,
+    "color": [
+     0.05,
+     0.04,
+     0.035
+    ]
+   }
+  },
+  {
+   "id": "1035",
+   "name": "Spectator 5",
+   "transform": {
+    "position": [
+     7.798,
+     0,
+     -5.194
+    ],
+    "rotation": [
+     0,
+     138.58,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.55,
+     0.67,
+     1.08,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25,
+    "speed": 1.08
+   },
+   "hair": {
+    "style": 0,
+    "strands": 90,
+    "length": 0.14,
+    "color": [
+     0.12,
+     0.07,
+     0.04
+    ]
+   }
+  },
+  {
+   "id": "1036",
+   "name": "Spectator 6",
+   "transform": {
+    "position": [
+     -12.323,
+     0,
+     -6.353
+    ],
+    "rotation": [
+     0,
+     239.92,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.61,
+     0.78,
+     0.77,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25,
+    "speed": 1.11
+   },
+   "hair": {
+    "style": 1,
+    "strands": 90,
+    "length": 0.28,
+    "color": [
+     0.75,
+     0.6,
+     0.35
+    ]
+   }
+  },
+  {
+   "id": "1037",
+   "name": "Spectator 7",
+   "transform": {
+    "position": [
+     4.024,
+     0,
+     -4.856
+    ],
+    "rotation": [
+     0,
+     199.81,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.75,
+     0.61,
+     0.66,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25,
+    "speed": 0.81
+   },
+   "hair": {
+    "style": 2,
+    "strands": 90,
+    "length": 0.28,
+    "color": [
+     0.05,
+     0.04,
+     0.035
+    ]
+   }
+  },
+  {
+   "id": "1038",
+   "name": "Spectator 8",
+   "transform": {
+    "position": [
+     -2.96,
+     0,
+     -6.48
+    ],
+    "rotation": [
+     0,
+     183.89,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.89,
+     0.55,
+     1.09,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25,
+    "speed": 0.8
+   },
+   "hair": {
+    "style": 1,
+    "strands": 90,
+    "length": 0.28,
+    "color": [
+     0.35,
+     0.12,
+     0.06
+    ]
+   }
+  },
+  {
+   "id": "1039",
+   "name": "Spectator 9",
+   "transform": {
+    "position": [
+     -4.789,
+     0,
+     -5.252
+    ],
+    "rotation": [
+     0,
+     162.9,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.54,
+     0.55,
+     0.85,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25,
+    "speed": 0.95
+   },
+   "hair": {
+    "style": 1,
+    "strands": 90,
+    "length": 0.28,
+    "color": [
+     0.35,
+     0.12,
+     0.06
+    ]
+   }
+  },
+  {
+   "id": "1040",
+   "name": "Spectator 10",
+   "transform": {
+    "position": [
+     -1.31,
+     0,
+     -6.71
+    ],
+    "rotation": [
+     0,
+     190.91,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.79,
+     0.79,
+     1.02,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25,
+    "speed": 0.92
+   },
+   "hair": {
+    "style": 1,
+    "strands": 90,
+    "length": 0.28,
+    "color": [
+     0.05,
+     0.04,
+     0.035
+    ]
+   }
+  },
+  {
+   "id": "1041",
+   "name": "Spectator 11",
+   "transform": {
+    "position": [
+     8.898,
+     0,
+     -5.149
+    ],
+    "rotation": [
+     0,
+     168.97,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.61,
+     0.87,
+     1.06,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25,
+    "speed": 0.96
+   },
+   "hair": {
+    "style": 1,
+    "strands": 90,
+    "length": 0.28,
+    "color": [
+     0.75,
+     0.6,
+     0.35
+    ]
+   }
+  },
+  {
+   "id": "1042",
+   "name": "Spectator 12",
+   "transform": {
+    "position": [
+     2.899,
+     0,
+     -5.527
+    ],
+    "rotation": [
+     0,
+     187.14,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.56,
+     0.52,
+     1.08,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25,
+    "speed": 0.96
+   },
+   "hair": {
+    "style": 1,
+    "strands": 90,
+    "length": 0.28,
+    "color": [
+     0.75,
+     0.6,
+     0.35
+    ]
+   }
+  },
+  {
+   "id": "1043",
+   "name": "Spectator 13",
+   "transform": {
+    "position": [
+     9.064,
+     0,
+     -5.912
+    ],
+    "rotation": [
+     0,
+     134.92,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.68,
+     0.59,
+     0.93,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25,
+    "speed": 0.99
+   },
+   "hair": {
+    "style": 0,
+    "strands": 90,
+    "length": 0.14,
+    "color": [
+     0.6,
+     0.6,
+     0.62
+    ]
+   }
+  },
+  {
+   "id": "1044",
+   "name": "Spectator 14",
+   "transform": {
+    "position": [
+     9.867,
+     0,
+     -5.951
+    ],
+    "rotation": [
+     0,
+     129.48,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.67,
+     0.96,
+     0.62,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25,
+    "speed": 0.96
+   },
+   "hair": {
+    "style": 0,
+    "strands": 90,
+    "length": 0.14,
+    "color": [
+     0.05,
+     0.04,
+     0.035
+    ]
+   }
+  },
+  {
+   "id": "1045",
+   "name": "Spectator 15",
+   "transform": {
+    "position": [
+     -12.307,
+     0,
+     -4.988
+    ],
+    "rotation": [
+     0,
+     189.07,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.72,
+     0.79,
+     0.58,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25,
+    "speed": 0.98
+   },
+   "hair": {
+    "style": 2,
+    "strands": 90,
+    "length": 0.28,
+    "color": [
+     0.55,
+     0.36,
+     0.18
+    ]
+   }
+  },
+  {
+   "id": "1046",
+   "name": "Spectator 16",
+   "transform": {
+    "position": [
+     4.394,
+     0,
+     -6.121
+    ],
+    "rotation": [
+     0,
+     167.5,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.85,
+     0.57,
+     0.52,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25,
+    "speed": 0.94
+   },
+   "hair": {
+    "style": 0,
+    "strands": 90,
+    "length": 0.14,
+    "color": [
+     0.55,
+     0.36,
+     0.18
+    ]
+   }
+  },
+  {
+   "id": "1047",
+   "name": "Spectator 17",
+   "transform": {
+    "position": [
+     12.958,
+     0,
+     -4.647
+    ],
+    "rotation": [
+     0,
+     125.8,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.88,
+     0.74,
+     0.94,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25,
+    "speed": 0.83
+   },
+   "hair": {
+    "style": 2,
+    "strands": 90,
+    "length": 0.28,
+    "color": [
+     0.75,
+     0.6,
+     0.35
+    ]
+   }
+  },
+  {
+   "id": "1048",
+   "name": "Spectator 18",
+   "transform": {
+    "position": [
+     1.291,
+     0,
+     -6.221
+    ],
+    "rotation": [
+     0,
+     167.88,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     1.04,
+     0.87,
+     0.92,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25,
+    "speed": 1.07
+   },
+   "hair": {
+    "style": 2,
+    "strands": 90,
+    "length": 0.28,
+    "color": [
+     0.12,
+     0.07,
+     0.04
+    ]
+   }
+  },
+  {
+   "id": "1049",
+   "name": "Spectator 19",
+   "transform": {
+    "position": [
+     10.391,
+     0,
+     -5.518
+    ],
+    "rotation": [
+     0,
+     146.77,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.97,
+     0.93,
+     0.84,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25,
+    "speed": 0.8
+   },
+   "hair": {
+    "style": 3,
+    "strands": 90,
+    "length": 0.14,
+    "color": [
+     0.12,
+     0.07,
+     0.04
+    ]
+   }
+  },
+  {
+   "id": "1050",
+   "name": "Spectator 20",
+   "transform": {
+    "position": [
+     -11.754,
+     0,
+     -6.007
+    ],
+    "rotation": [
+     0,
+     235.44,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     1.1,
+     0.94,
+     0.94,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25,
+    "speed": 1.08
+   },
+   "hair": {
+    "style": 3,
+    "strands": 90,
+    "length": 0.14,
+    "color": [
+     0.75,
+     0.6,
+     0.35
+    ]
+   }
+  },
+  {
+   "id": "1051",
+   "name": "Spectator 21",
+   "transform": {
+    "position": [
+     -1.665,
+     0,
+     -6.444
+    ],
+    "rotation": [
+     0,
+     183.02,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.55,
+     0.88,
+     0.52,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25,
+    "speed": 0.89
+   },
+   "hair": {
+    "style": 0,
+    "strands": 90,
+    "length": 0.14,
+    "color": [
+     0.6,
+     0.6,
+     0.62
+    ]
+   }
+  },
+  {
+   "id": "1052",
+   "name": "Spectator 22",
+   "transform": {
+    "position": [
+     -10.839,
+     0,
+     -6.316
+    ],
+    "rotation": [
+     0,
+     195.16,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.9,
+     0.74,
+     1.04,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25,
+    "speed": 1.07
+   },
+   "hair": {
+    "style": 2,
+    "strands": 90,
+    "length": 0.28,
+    "color": [
+     0.05,
+     0.04,
+     0.035
+    ]
+   }
+  },
+  {
+   "id": "1053",
+   "name": "Spectator 23",
+   "transform": {
+    "position": [
+     0.515,
+     0,
+     -6.258
+    ],
+    "rotation": [
+     0,
+     168.33,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.71,
+     0.97,
+     0.8,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25,
+    "speed": 1.07
+   },
+   "hair": {
+    "style": 1,
+    "strands": 90,
+    "length": 0.28,
+    "color": [
+     0.05,
+     0.04,
+     0.035
+    ]
+   }
+  },
+  {
+   "id": "1054",
+   "name": "Spectator 24",
+   "transform": {
+    "position": [
+     3.757,
+     0,
+     -6.368
+    ],
+    "rotation": [
+     0,
+     175.59,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.95,
+     0.6,
+     0.63,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25,
+    "speed": 0.93
+   },
+   "hair": {
+    "style": 1,
+    "strands": 90,
+    "length": 0.28,
+    "color": [
+     0.05,
+     0.04,
+     0.035
+    ]
+   }
+  },
+  {
+   "id": "1055",
+   "name": "Spectator 25",
+   "transform": {
+    "position": [
+     -10.233,
+     0,
+     -5.372
+    ],
+    "rotation": [
+     0,
+     224.89,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     1.04,
+     0.52,
+     0.54,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25,
+    "speed": 0.85
+   },
+   "hair": {
+    "style": 2,
+    "strands": 90,
+    "length": 0.28,
+    "color": [
+     0.75,
+     0.6,
+     0.35
+    ]
+   }
+  },
+  {
+   "id": "1056",
+   "name": "Spectator 26",
+   "transform": {
+    "position": [
+     -6.295,
+     0,
+     -5.071
+    ],
+    "rotation": [
+     0,
+     208.72,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.75,
+     0.81,
+     0.8,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25,
+    "speed": 1.14
+   },
+   "hair": {
+    "style": 2,
+    "strands": 90,
+    "length": 0.28,
+    "color": [
+     0.35,
+     0.12,
+     0.06
+    ]
+   }
+  },
+  {
+   "id": "1057",
+   "name": "Spectator 27",
+   "transform": {
+    "position": [
+     -1.331,
+     0,
+     -4.764
+    ],
+    "rotation": [
+     0,
+     187.56,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.52,
+     0.94,
+     0.52,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25,
+    "speed": 0.92
+   },
+   "hair": {
+    "style": 2,
+    "strands": 90,
+    "length": 0.28,
+    "color": [
+     0.35,
+     0.12,
+     0.06
+    ]
+   }
+  },
+  {
+   "id": "1058",
+   "name": "Spectator 28",
+   "transform": {
+    "position": [
+     -13.465,
+     0,
+     -4.899
+    ],
+    "rotation": [
+     0,
+     230.42,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.77,
+     0.51,
+     1.0,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25,
+    "speed": 1.12
+   },
+   "hair": {
+    "style": 1,
+    "strands": 90,
+    "length": 0.28,
+    "color": [
+     0.6,
+     0.6,
+     0.62
+    ]
+   }
+  },
+  {
+   "id": "1059",
+   "name": "Spectator 29",
+   "transform": {
+    "position": [
+     -10.771,
+     0,
+     -4.84
+    ],
+    "rotation": [
+     0,
+     218.0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.82,
+     0.82,
+     0.72,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25,
+    "speed": 0.88
+   },
+   "hair": {
+    "style": 0,
+    "strands": 90,
+    "length": 0.14,
+    "color": [
+     0.75,
+     0.6,
+     0.35
+    ]
+   }
+  },
+  {
+   "id": "1060",
+   "name": "Spectator 30",
+   "transform": {
+    "position": [
+     -6.831,
+     0,
+     -6.171
+    ],
+    "rotation": [
+     0,
+     183.42,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.95,
+     0.77,
+     0.52,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25,
+    "speed": 0.94
+   },
+   "hair": {
+    "style": 1,
+    "strands": 90,
+    "length": 0.28,
+    "color": [
+     0.6,
+     0.6,
+     0.62
+    ]
+   }
+  },
+  {
+   "id": "1061",
+   "name": "Spectator 31",
+   "transform": {
+    "position": [
+     12.511,
+     0,
+     -5.701
+    ],
+    "rotation": [
+     0,
+     123.96,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     1.1,
+     0.58,
+     1.01,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25,
+    "speed": 1.17
+   },
+   "hair": {
+    "style": 1,
+    "strands": 90,
+    "length": 0.28,
+    "color": [
+     0.6,
+     0.6,
+     0.62
+    ]
+   }
+  },
+  {
+   "id": "1062",
+   "name": "Spectator 32",
+   "transform": {
+    "position": [
+     -3.137,
+     0,
+     -5.591
+    ],
+    "rotation": [
+     0,
+     185.66,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.62,
+     0.94,
+     0.5,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25,
+    "speed": 1.06
+   },
+   "hair": {
+    "style": 2,
+    "strands": 90,
+    "length": 0.28,
+    "color": [
+     0.05,
+     0.04,
+     0.035
+    ]
+   }
+  },
+  {
+   "id": "1063",
+   "name": "Spectator 33",
+   "transform": {
+    "position": [
+     -11.229,
+     0,
+     -6.506
+    ],
+    "rotation": [
+     0,
+     232.07,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.98,
+     0.96,
+     0.57,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25,
+    "speed": 1.19
+   },
+   "hair": {
+    "style": 1,
+    "strands": 90,
+    "length": 0.28,
+    "color": [
+     0.55,
+     0.36,
+     0.18
+    ]
+   }
+  },
+  {
+   "id": "1064",
+   "name": "Spectator 34",
+   "transform": {
+    "position": [
+     1.035,
+     0,
+     -6.34
+    ],
+    "rotation": [
+     0,
+     177.7,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.69,
+     0.95,
+     1.01,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25,
+    "speed": 0.81
+   },
+   "hair": {
+    "style": 2,
+    "strands": 90,
+    "length": 0.28,
+    "color": [
+     0.55,
+     0.36,
+     0.18
+    ]
+   }
+  },
+  {
+   "id": "1065",
+   "name": "Barrel",
+   "transform": {
+    "position": [
+     -15,
+     0,
+     -2.5
+    ],
+    "rotation": [
+     0,
+     49.53,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Barrel"
+   }
+  },
+  {
+   "id": "1066",
+   "name": "Crate",
+   "transform": {
+    "position": [
+     -13.8,
+     0.5,
+     -2.8
+    ],
+    "rotation": [
+     0,
+     69.14,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Crate"
+   }
+  },
+  {
+   "id": "1067",
+   "name": "Barrel",
+   "transform": {
+    "position": [
+     15,
+     0,
+     -2.5
+    ],
+    "rotation": [
+     0,
+     43.87,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Barrel"
+   }
+  },
+  {
+   "id": "1068",
+   "name": "Crate",
+   "transform": {
+    "position": [
+     13.8,
+     0.5,
+     -2.8
+    ],
+    "rotation": [
+     0,
+     2.56,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Crate"
+   }
+  },
+  {
+   "id": "1069",
+   "name": "Kaito",
+   "transform": {
+    "position": [
+     -1.8,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     -90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "Player",
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.55,
+     0.7,
+     1.0,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.1
+   },
+   "behaviours": [
+    {
+     "type": "Fighter",
+     "params": {
+      "control": 0,
+      "name": "Kaito",
+      "specialColor": [
+       0.3,
+       0.6,
+       1.0,
+       1
+      ]
+     }
+    }
+   ],
+   "hair": {
+    "style": 1,
+    "strands": 150,
+    "length": 0.3,
+    "color": [
+     0.06,
+     0.05,
+     0.05
+    ]
+   }
+  },
+  {
+   "id": "1070",
+   "name": "Rena",
+   "transform": {
+    "position": [
+     1.8,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     1.0,
+     0.55,
+     0.5,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.1
+   },
+   "behaviours": [
+    {
+     "type": "Fighter",
+     "params": {
+      "control": 1,
+      "name": "Rena",
+      "difficulty": 2,
+      "specialColor": [
+       1.0,
+       0.45,
+       0.15,
+       1
+      ]
+     }
+    }
+   ],
+   "hair": {
+    "style": 2,
+    "strands": 150,
+    "length": 0.42,
+    "color": [
+     0.55,
+     0.18,
+     0.08
+    ]
+   }
+  },
+  {
+   "id": "1071",
+   "name": "Fight Match",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "FightMatch",
+     "params": {
+      "roundsToWin": 2,
+      "roundTime": 60
+     }
+    }
+   ]
+  },
+  {
+   "id": "1072",
+   "name": "Key Light",
+   "transform": {
+    "position": [
+     0,
+     4.0,
+     5.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.86,
+     0.72
+    ],
+    "intensity": 7.0,
+    "range": 16,
+    "castShadows": true
+   }
+  },
+  {
+   "id": "1073",
+   "name": "Rim Light",
+   "transform": {
+    "position": [
+     0,
+     3.2,
+     -2.4
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     0.55,
+     0.7,
+     1.0
+    ],
+    "intensity": 5.0,
+    "range": 9
+   }
+  },
+  {
+   "id": "1074",
+   "name": "Main Camera",
+   "transform": {
+    "position": [
+     0,
+     1.8,
+     7
+    ],
+    "rotation": [
+     -5,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "camera": {
+    "primary": true,
+    "fov": 40,
+    "near": 0.1,
+    "far": 600
+   }
+  }
+ ],
+ "menus": {
+  "titleScreen": true,
+  "title": "HARBOUR BRAWL",
+  "subtitle": "Two fighters. One street. No rules.",
+  "layout": 0,
+  "buttonStyle": 1,
+  "accent": [
+   1.0,
+   0.55,
+   0.2,
+   1
+  ],
+  "dim": 0.35,
+  "titleSize": 110,
+  "slowCamera": true,
+  "titleButtons": [
+   {
+    "label": "Fight",
+    "action": 0,
+    "arg": ""
+   },
+   {
+    "label": "Settings",
+    "action": 1,
+    "arg": ""
+   },
+   {
+    "label": "Quit",
+    "action": 2,
+    "arg": ""
+   }
+  ],
+  "pauseButtons": [
+   {
+    "label": "Back to the fight",
+    "action": 0,
+    "arg": ""
+   },
+   {
+    "label": "Rematch",
+    "action": 3,
+    "arg": ""
+   },
+   {
+    "label": "Settings",
+    "action": 1,
+    "arg": ""
+   },
+   {
+    "label": "Quit",
+    "action": 2,
+    "arg": ""
+   }
+  ]
+ }
+}

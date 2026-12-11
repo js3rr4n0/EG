@@ -34,6 +34,10 @@ std::string AssetPath(const std::string& relative);
 // Force a specific assets folder (the editor uses the project's source assets).
 void SetAssetRoot(const std::string& root);
 const std::string& AssetRoot();
+// A game project folder (levels, its own models / textures / sounds). Files there win over the engine's
+// assets with the same relative path. Empty = no project.
+void SetProjectRoot(const std::string& root);
+const std::string& ProjectRoot();
 
 // If an "assets" folder sits next to the executable, make that the working directory
 // (so double-clicking, shortcuts and drag-and-drop all find the game data).

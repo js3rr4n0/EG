@@ -103,6 +103,17 @@ struct Scene::AnimState {
     std::vector<glm::mat4> globals;
     std::vector<std::vector<glm::mat4>> skins;   // per submesh
     float duration = 0.0f;
+    // ragdoll: every bone becomes a point joined to its parent by a stick, thrown with the hit and dropped by gravity
+    struct Ragdoll {
+        std::vector<glm::vec3> p, prev, d0;
+        std::vector<glm::mat4> start;            // world matrices of the bones when it started
+        std::vector<int> child;
+        struct Stick { int a, b; float len, k; };
+        std::vector<Stick> sticks;
+        float time = 0.0f, groundTimer = 0.0f, ground = -1e9f;
+        bool settled = false;
+    };
+    std::unique_ptr<Ragdoll> rag;
 };
 
 // -------------------------------------------------------------- Entity -----
@@ -255,6 +266,8 @@ void Scene::Start() {
     {
         bool god = game.godMode;
         game = GameState();
+        m_talk = TalkState();
+        m_corpses.clear();
         game.godMode = god;
         game.choosingClass = hud.classSelect;
         if (Entity p = Player()) { game.checkpoint = p.Transform().position + glm::vec3(0, 0.2f, 0); game.hasCheckpoint = true; }
@@ -288,6 +301,12 @@ void Scene::Stop() {
     m_pendingSteps.clear();
     m_tweens.clear();
     m_wx.rainLoop = -1;
+    for (entt::entity* h : {&m_wx.nearDrops, &m_wx.splash, &m_wx.bounce}) {
+        if (m_registry.valid(*h)) m_registry.destroy(*h);
+        *h = entt::null;
+    }
+    m_wx.lens = glm::vec4(0.0f);
+    m_talk = TalkState();
     m_fires.clear();
     m_pendingDestroy.clear();
     m_running = false;
@@ -734,7 +753,7 @@ void Scene::Render(int w, int h) {
         Render(rc, w, h);
         return;
     }
-    Render(CameraFor(PrimaryCamera(), w, h), w, h);
+    Render(TalkCamera(CameraFor(PrimaryCamera(), w, h), w, h), w, h);
 }
 
 static bool IsPrimitive(const std::string& n) {
@@ -746,10 +765,11 @@ static bool IsPrimitive(const std::string& n) {
 static Material MaterialFrom(const MeshRendererComponent& mr) {
     Material m;
     m.color = mr.color;
-    m.albedo = mr.texture.empty() ? nullptr : Assets::GetTexture(mr.texture).get();
+    m.albedo = mr.texture.empty() ? nullptr : Assets::GetTexture(mr.texture, mr.pixelArt).get();
     m.normal = mr.normalMap.empty() ? nullptr : Assets::GetTexture(mr.normalMap).get();
     m.orm = mr.ormMap.empty() ? nullptr : Assets::GetTexture(mr.ormMap).get();
     m.tiling = mr.tiling;
+    m.uvOffset = mr.uvOffset;
     m.metallic = mr.metallic;
     m.roughness = mr.roughness;
     m.normalStrength = mr.normalStrength;
@@ -803,6 +823,7 @@ void Scene::UpdateAnimations(float dt) {
         if (!model || model->clips.empty()) continue;
         auto& st = m_anim[e];
         if (!st) st = std::make_shared<AnimState>();
+        if (st->rag) { StepRagdoll(Entity(e, this), *model, *st, dt); continue; }
         int desired = an.clip.empty() ? 0 : model->FindClip(an.clip);
         if (desired < 0) desired = 0;
         if (desired != st->clip) {
@@ -835,6 +856,132 @@ void Scene::UpdateAnimations(float dt) {
         for (size_t i = 0; i < model->meshes.size(); ++i)
             if (model->meshes[i].mesh->Skinned()) model->SkinMatrices(model->meshes[i], st->globals, st->skins[i]);
     }
+}
+
+static glm::mat4 ModelWorld(Entity e) {
+    glm::mat4 world = e.Transform().Matrix();
+    if (auto* mr = e.TryGet<MeshRendererComponent>(); mr && mr->FacesBackward()) world = world * glm::rotate(glm::mat4(1.0f), glm::pi<float>(), glm::vec3(0, 1, 0));
+    return world;
+}
+
+bool Scene::StartRagdoll(Entity e, const glm::vec3& push) {
+    if (!e.Valid() || !e.Has<MeshRendererComponent>()) return false;
+    Model* model = Assets::GetModel(e.Get<MeshRendererComponent>().mesh);
+    auto it = m_anim.find(e.Handle());
+    if (!model || !model->skinned || it == m_anim.end() || !it->second || it->second->globals.empty()) return false;
+    auto& st = *it->second;
+    if (st.rag) return true;
+    auto r = std::make_unique<AnimState::Ragdoll>();
+    size_t n = model->nodes.size();
+    glm::mat4 world = ModelWorld(e);
+    r->p.resize(n); r->prev.resize(n); r->d0.resize(n); r->start.resize(n); r->child.assign(n, -1);
+    for (size_t i = 0; i < n; ++i) {
+        r->start[i] = world * st.globals[i];
+        r->p[i] = glm::vec3(r->start[i][3]);
+    }
+    for (size_t i = 0; i < n; ++i) if (int pa = model->nodes[i].parent; pa >= 0 && r->child[pa] < 0) r->child[pa] = (int)i;
+    for (size_t i = 0; i < n; ++i) {
+        int c = r->child[i];
+        glm::vec3 d = c >= 0 ? r->p[c] - r->p[i] : glm::vec3(0.0f);
+        r->d0[i] = glm::length(d) > 1e-5f ? glm::normalize(d) : glm::vec3(0, 1, 0);
+        int pa = model->nodes[i].parent;
+        if (pa >= 0) {
+            r->sticks.push_back({(int)i, pa, glm::length(r->p[i] - r->p[pa]), 1.0f});
+            if (int gp = model->nodes[pa].parent; gp >= 0) r->sticks.push_back({(int)i, gp, glm::length(r->p[i] - r->p[gp]), 0.25f});   // keeps limbs from folding flat
+        }
+    }
+    // thrown: the hit plus whatever the body was already doing
+    glm::vec3 v = push;
+    if (auto* rb = e.TryGet<RigidBodyComponent>()) v += rb->velocity * 0.6f;
+    for (size_t i = 0; i < n; ++i) {
+        float up = glm::clamp((r->p[i].y - e.Transform().position.y) / 1.8f, 0.0f, 1.0f);   // the top of the body goes first
+        r->prev[i] = r->p[i] - v * (0.4f + 0.6f * up) / 60.0f;
+    }
+    st.rag = std::move(r);
+    return true;
+}
+
+void Scene::StopRagdoll(Entity e) {
+    auto it = m_anim.find(e.Handle());
+    if (it != m_anim.end() && it->second) it->second->rag.reset();
+}
+
+bool Scene::HasRagdoll(Entity e) const {
+    auto it = m_anim.find(e.Handle());
+    return it != m_anim.end() && it->second && it->second->rag;
+}
+
+void Scene::StepRagdoll(Entity e, Model& model, AnimState& st, float dt) {
+    auto& r = *st.rag;
+    r.time += dt;
+    // ground under the body (terrain or anything solid), refreshed a few times a second
+    if ((r.groundTimer -= dt) <= 0.0f && !r.p.empty()) {
+        r.groundTimer = 0.2f;
+        glm::vec3 c(0.0f);
+        for (auto& q : r.p) c += q;
+        c /= (float)r.p.size();
+        float g = -1e9f;
+        RayHit hit;
+        if (Raycast(c + glm::vec3(0, 1.5f, 0), {0, -1, 0}, 30.0f, hit, e)) g = hit.point.y;
+        float th;
+        if (TerrainHeight(c.x, c.z, th)) g = std::max(g, th);
+        r.ground = g;
+    }
+    const float step = 1.0f / 120.0f;
+    int steps = r.settled ? 0 : glm::clamp((int)std::ceil(dt / step), 1, 4);
+    glm::vec3 grav = gravity;
+    for (int s = 0; s < steps; ++s) {
+        for (size_t i = 0; i < r.p.size(); ++i) {   // verlet: velocity is what moved last step
+            glm::vec3 v = (r.p[i] - r.prev[i]) * 0.995f;
+            r.prev[i] = r.p[i];
+            r.p[i] += v + grav * step * step;
+        }
+        for (int it = 0; it < 6; ++it) {
+            for (auto& k : r.sticks) {
+                glm::vec3 d = r.p[k.b] - r.p[k.a];
+                float len = glm::length(d);
+                if (len < 1e-6f) continue;
+                glm::vec3 corr = d * ((len - k.len) / len) * 0.5f * k.k;
+                r.p[k.a] += corr;
+                r.p[k.b] -= corr;
+            }
+            for (size_t i = 0; i < r.p.size(); ++i) {   // floor with friction
+                float floorY = r.ground + 0.04f;
+                if (r.p[i].y < floorY) {
+                    r.p[i].y = floorY;
+                    r.prev[i].x = glm::mix(r.prev[i].x, r.p[i].x, 0.25f);
+                    r.prev[i].z = glm::mix(r.prev[i].z, r.p[i].z, 0.25f);
+                }
+            }
+        }
+    }
+    // rests once nothing moves (saves the work)
+    if (!r.settled && r.time > 1.0f) {
+        float m = 0.0f;
+        for (size_t i = 0; i < r.p.size(); ++i) m = std::max(m, glm::length(r.p[i] - r.prev[i]));
+        if (m < 0.0004f) r.settled = true;
+    }
+    // bones follow the points: each one turns by how much its stick to the child turned
+    glm::mat4 inv = glm::inverse(ModelWorld(e));
+    size_t n = r.p.size();
+    std::vector<glm::quat> turn(n, glm::quat(1, 0, 0, 0));
+    for (size_t i = 0; i < n; ++i) {
+        int c = r.child[i];
+        if (c >= 0) {
+            glm::vec3 d = r.p[c] - r.p[i];
+            if (glm::length(d) > 1e-5f) turn[i] = glm::rotation(r.d0[i], glm::normalize(d));
+        } else if (int pa = model.nodes[i].parent; pa >= 0) turn[i] = turn[pa];
+    }
+    st.globals.resize(n);
+    for (size_t i = 0; i < n; ++i) {
+        glm::mat4 rs = r.start[i];
+        rs[3] = glm::vec4(0, 0, 0, 1);
+        glm::mat4 w = glm::translate(glm::mat4(1.0f), r.p[i]) * glm::mat4_cast(turn[i]) * rs;
+        st.globals[i] = inv * w;
+    }
+    st.skins.resize(model.meshes.size());
+    for (size_t i = 0; i < model.meshes.size(); ++i)
+        if (model.meshes[i].mesh->Skinned()) model.SkinMatrices(model.meshes[i], st.globals, st.skins[i]);
 }
 
 void Scene::AnimatePreview(float dt) {
@@ -921,6 +1068,8 @@ void Scene::Render(const RenderCamera& camera, int w, int h) {
         }
     }
     if (m_registry.valid(m_wx.emitter)) m_registry.get<TransformComponent>(m_wx.emitter).position = camera.position + glm::vec3(0, 9.0f, 0);
+    m_wx.camPos = camera.position;
+    m_wx.camValid = true;
     Renderer::BeginScene(camera, env, w, h);
     SubmitWorld(camera);
     // Terrain (first one wins)
@@ -1022,6 +1171,25 @@ void Scene::Render(const RenderCamera& camera, int w, int h) {
         }
         std::sort(bend.begin(), bend.end(), [](auto& a, auto& b) { return a.first < b.first; });
         for (size_t i = 0; i < bend.size() && i < 16; ++i) Renderer::AddGrassBender(bend[i].second);
+    }
+    if (!paused) {   // anything moving through water leaves rings behind it (falling in makes a splash)
+        int made = 0;
+        for (auto [e, rb, tf, tag] : m_registry.view<RigidBodyComponent, TransformComponent, TagComponent>().each()) {
+            if (!tag.active || rb.type == BodyType::Static || made >= 24) continue;
+            if (glm::length(tf.position - camera.position) > 34.0f) continue;
+            float level;
+            if (!WaterLevel(tf.position.x, tf.position.z, level)) continue;
+            float r = 0.3f + std::max(std::abs(tf.scale.x), std::abs(tf.scale.z)) * 0.4f;
+            if (auto* b = m_registry.try_get<BoxColliderComponent>(e)) r = std::max(b->halfExtents.x * std::abs(tf.scale.x), b->halfExtents.z * std::abs(tf.scale.z));
+            float height = 2.0f;
+            if (auto* b = m_registry.try_get<BoxColliderComponent>(e)) height = b->halfExtents.y * std::abs(tf.scale.y) * 2.0f;
+            if (tf.position.y > level + 0.4f || tf.position.y + height < level - 0.2f) continue;   // not touching the surface
+            float speed = glm::length(glm::vec2(rb.velocity.x, rb.velocity.z)) + std::max(-rb.velocity.y, 0.0f) * 0.6f;
+            if (speed < 0.15f) continue;
+            float strength = std::min(speed * 0.06f, 0.5f) + (rb.velocity.y < -4.0f ? 1.2f : 0.0f);
+            Renderer::AddWaterRipple({tf.position.x, level, tf.position.z}, std::min(std::max(r, 0.25f), 1.5f), strength);
+            ++made;
+        }
     }
     for (auto [e, dc, tf, tag] : m_registry.view<DecalComponent, TransformComponent, TagComponent>().each()) {
         if (!tag.active) continue;

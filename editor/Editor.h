@@ -38,6 +38,12 @@ struct LibraryItem {
 };
 
 // A starter game offered by the hub (assets/templates/templates.json).
+struct ProjectInfo {
+    std::string name, folder, startLevel;
+    long long modified = 0;
+};
+std::string DefaultProjectsDir();
+
 struct TemplateInfo {
     std::string id, name, nameEs, description, descriptionEs, scene, thumbnail;
     std::vector<std::string> tags;
@@ -66,8 +72,16 @@ public:
     std::string autoFocus;    // self-test: bring this panel to the front
     std::string autoSelect;   // self-test: select this object
     bool autoPhoto = false;   // self-test: photo mode on
+    bool autoTestDrive = false;   // self-test: drive the selected character (walking)
     // Renders a thumbnail for every library item into assets/library/thumbs (tool mode).
     int MakeLibraryThumbnails();
+    // Opens a game folder / makes a new game from a template id (command line and start screen).
+    bool OpenGameFolder(const std::string& folder) { return OpenProject(folder); }
+    bool NewGame(const std::string& name, const std::string& parent, const std::string& templateId) {
+        if (m_templates.empty()) LoadTemplates();
+        for (auto& t : m_templates) if (t.id == templateId) return CreateProject(name, parent, &t);
+        return CreateProject(name, parent, nullptr);
+    }
 
 private:
     enum class State { Edit, Play };
@@ -88,6 +102,24 @@ private:
     void DrawGraphics();
     void DrawAnimation();
     void DrawCinematics();
+    void DrawStory();
+    void DrawMenusEditor();
+    // animation tester (Animation window)
+    struct TestDrive {
+        bool active = false;
+        uint64_t id = 0;
+        glm::vec3 startPos{0.0f}, startRot{0.0f};
+        std::string startClip, idle, walk, run, current;
+        float speed = 0.0f, yaw = 0.0f, camYaw = 0.0f, orbit = 0.0f, zoom = 4.0f, distance = 0.0f;
+        float walkSpeed = 1.5f, runSpeed = 4.5f, playback = 1.0f, forceSpeed = -1.0f;
+        int view = 1;                    // 0 first person, 1 third person, 2 side, 3 front
+        bool moveForReal = false, matchFeet = true;
+        EditorCamera savedCam;
+    } m_td;
+    void StartTestDrive(Entity e);
+    void StopTestDrive();
+    void UpdateTestDrive(float dt);
+    void DrawAnimationTester(Entity e, Model* model);
     void RecordStep();
     Entity SpawnModel(const std::string& path);
     void DrawEditorOverlays();
@@ -103,6 +135,14 @@ private:
     void LoadLibrary();
     void LoadTemplates();
     void OpenTemplate(const TemplateInfo& t);
+    // projects (Project.cpp): one folder per game
+    void ScanProjects();
+    bool CreateProject(const std::string& name, const std::string& parent, const TemplateInfo* tpl);
+    bool OpenProject(const std::string& folder);
+    void SaveProjectFiles();
+    void CloseProject();
+    void DrawNewProjectPopup();
+    void DrawProjectCards();
     Entity PlaceLibraryItem(const LibraryItem& item, const glm::vec3& pos, bool atCamera);
     void SaveToLibrary(Entity e);
     bool ExportGame(const std::string& name, const std::string& folder, std::string& message);
@@ -200,6 +240,13 @@ private:
     std::string m_pendingFocus;
     std::vector<std::string> m_focusQueue;
     std::vector<TemplateInfo> m_templates;
+    std::vector<ProjectInfo> m_projects;
+    std::string m_projectDir, m_projectName, m_projectStart;
+    bool m_newProjectPopup = false, m_projectsScanned = false;
+    int m_newTemplate = -1;
+    char m_newName[128] = "My game";
+    char m_newFolder[512] = "";
+    char m_openPath[512] = "";
     std::vector<LibraryItem> m_library;
     std::string m_libraryCategory = "Characters";
     char m_librarySearch[64] = "";
@@ -243,6 +290,8 @@ std::string WinName(const char* english);            // "Translated###English" (
 bool IconButton(const char* icon, const char* tip, bool active = false, const ImVec2& size = ImVec2(0, 0));
 // A drop-down whose entries are translated (English text in, current language shown).
 bool ComboT(const char* label, int* value, std::initializer_list<const char*> items);
+bool QuestPicker(const char* label, std::string& id, const ember::Scene& s);
+bool ConversationPicker(const char* label, std::string& id, const ember::Scene& s);
 const char* BehaviourIcon(const std::string& name);
 extern const ImVec4 kAccent;
 

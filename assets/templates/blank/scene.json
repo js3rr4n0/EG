@@ -1,0 +1,31 @@
+{
+ "engine": "Ember",
+ "version": 3,
+ "name": "Blank",
+ "gravity": [
+  0,
+  -20,
+  0
+ ],
+ "hud": {
+  "title": "",
+  "objective": "",
+  "compass": false,
+  "minimap": false,
+  "health": false,
+  "score": false,
+  "timer": false,
+  "crosshair": false,
+  "classSelect": false
+ },
+ "environment": {
+  "dayNight": true,
+  "timeOfDay": 11.0,
+  "dayLength": 100000,
+  "shadows": true,
+  "drawSky": true,
+  "clouds": true,
+  "bloom": 0.04
+ },
+ "entities": []
+}

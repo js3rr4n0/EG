@@ -96,6 +96,15 @@ Environment Scene::EffectiveEnvironment() const {
     e.lightning = w.flash;
     if (w.flash > 0.0f) { e.ambient += glm::vec3(0.6f, 0.65f, 0.8f) * w.flash; e.skyHorizon += glm::vec3(0.5f, 0.55f, 0.7f) * w.flash; }
     e.volumetric = std::max(e.volumetric, w.fog * 0.8f + w.rain * 0.2f);
+    if (e.dust > 0.0f) {   // dust / sand storm: brown haze close in
+        glm::vec3 sand(0.62f, 0.5f, 0.36f);
+        e.fogDensity += e.dust * 0.05f;
+        e.fogColor = Mix3(glm::length(e.fogColor) > 0.0f ? e.fogColor : e.skyHorizon, sand * (0.4f + lum), glm::min(1.0f, e.dust * 1.2f));
+        e.skyHorizon = Mix3(e.skyHorizon, sand, e.dust * 0.6f);
+        e.sunIntensity *= 1.0f - e.dust * 0.5f;
+        e.windStrength *= 1.0f + e.dust * 1.5f;
+    }
+    e.lens = e.lensEffects ? m_wx.lens : glm::vec4(0.0f);
     if (e.clouds == false && w.cloud > 0.6f) e.clouds = true;
     return e;
 }
@@ -148,6 +157,86 @@ void Scene::UpdateWorld(float dt) {
     if (m_registry.valid(m_wx.emitter)) {
         auto& em = m_registry.get<ParticleEmitterComponent>(m_wx.emitter);
         em.rate = kind == 1 ? 900.0f * std::min(m_wx.rain, 1.6f) : 380.0f * m_wx.snow;
+    }
+    // rain detail around the camera: thin drops in front of it, crowns and droplets where they land
+    bool detail = kind == 1 && m_running && m_wx.camValid;
+    auto internalFx = [&](entt::entity& h, const char* preset) {
+        if (detail && !m_registry.valid(h)) {
+            Entity fx = CreateEntity(std::string("__") + preset);
+            fx.Get<TagComponent>().tag = "__internal";
+            ApplyParticlePreset(fx.Add<ParticleEmitterComponent>(), preset);
+            h = fx.Handle();
+        } else if (!detail && m_registry.valid(h)) {
+            m_registry.destroy(h);
+            h = entt::null;
+        }
+    };
+    internalFx(m_wx.nearDrops, "Rain Near");
+    internalFx(m_wx.splash, "Rain Splash");
+    internalFx(m_wx.bounce, "Rain Bounce");
+    if (detail) {
+        float r = std::min(m_wx.rain, 1.6f);
+        auto& nd = m_registry.get<TransformComponent>(m_wx.nearDrops);
+        nd.position = m_wx.camPos + glm::vec3(0.0f, 5.0f, 0.0f);
+        m_registry.get<ParticleEmitterComponent>(m_wx.nearDrops).rate = 520.0f * r;
+        m_wx.splashAcc += dt * 170.0f * r * Renderer::Settings().particleDensity;
+        static uint32_t srng = 777u;
+        Entity splash(m_wx.splash, this), bounce(m_wx.bounce, this);
+        int guard = 0;
+        while (m_wx.splashAcc >= 1.0f && guard++ < 16) {
+            m_wx.splashAcc -= 1.0f;
+            srng = noise::Hash(srng);
+            float a = noise::Rand01(srng) * 6.2832f, d = std::sqrt(noise::Rand01(noise::Hash(srng + 1u))) * 13.0f;
+            glm::vec3 p = m_wx.camPos + glm::vec3(std::cos(a) * d, 0.0f, std::sin(a) * d);
+            // the drop lands on whatever is highest: a roof, a car, the ground or the water
+            RayHit hit;
+            float y = -1e9f;
+            if (Raycast(glm::vec3(p.x, m_wx.camPos.y + 12.0f, p.z), {0, -1, 0}, 60.0f, hit) && hit.normal.y > 0.3f) y = hit.point.y;
+            float g;
+            if (TerrainHeight(p.x, p.z, g)) y = std::max(y, g);
+            bool water = false;
+            if (WaterLevel(p.x, p.z, g) && g > y) { y = g; water = true; }
+            if (y < -1e8f) continue;
+            p.y = y + 0.02f;
+            EmitParticle(splash, p);
+            int n = water ? 1 : 3;
+            for (int i = 0; i < n; ++i) {
+                srng = noise::Hash(srng);
+                float b = noise::Rand01(srng) * 6.2832f, sp = 0.4f + noise::Rand01(noise::Hash(srng)) * 0.6f;
+                EmitParticle(bounce, p, glm::vec3(std::cos(b) * sp, 1.2f + noise::Rand01(noise::Hash(srng + 7u)) * 1.0f, std::sin(b) * sp));
+            }
+            if (water) Renderer::AddWaterRipple(p, 0.25f, 0.12f);
+        }
+    }
+    // the camera lens: rain drops gather when it is out in the rain and dry slowly under a roof, frost in the
+    // snow, shimmer in hot air, grit in a dust storm; climbing out of water leaves it soaked
+    if (m_running && m_wx.camValid) {
+        glm::vec4& L = m_wx.lens;
+        if ((m_wx.coverTimer -= dt) <= 0.0f) {
+            m_wx.coverTimer = 0.35f;
+            RayHit hit;
+            m_wx.camCovered = Raycast(m_wx.camPos + glm::vec3(0, 0.3f, 0), {0, 1, 0}, 40.0f, hit);
+        }
+        float level;
+        bool under = WaterLevel(m_wx.camPos.x, m_wx.camPos.z, level) && m_wx.camPos.y < level - 0.05f;
+        if (m_wx.camUnderwater && !under) L.x = 1.0f;
+        m_wx.camUnderwater = under;
+        if (under) L.x = 0.0f;
+        else if (m_wx.rain > 0.05f && !m_wx.camCovered) L.x = std::min(1.0f, L.x + dt * 0.12f * m_wx.rain);
+        else L.x = std::max(0.0f, L.x - dt * 0.05f);
+        float frostT = m_wx.camCovered || under ? 0.0f : m_wx.snow * 0.8f;
+        L.y += (frostT - L.y) * std::min(1.0f, dt * (frostT > L.y ? 0.08f : 0.25f));
+        // heat: hot air in the environment, or standing next to a fire
+        float heat = env.heat;
+        for (auto [fe, fem, ftf, ftag] : m_registry.view<ParticleEmitterComponent, TransformComponent, TagComponent>().each()) {
+            if (!ftag.active || fem.preset != "Fire") continue;
+            float fd = glm::length(ftf.position - m_wx.camPos);
+            if (fd < 5.0f) heat = std::max(heat, (1.0f - fd / 5.0f) * 0.8f);
+        }
+        L.z += (heat - L.z) * std::min(1.0f, dt * 1.5f);
+        L.w += (env.dust - L.w) * std::min(1.0f, dt * 0.5f);
+    } else {
+        m_wx.lens = glm::vec4(0.0f);
     }
     // rain sound
     if (m_running) {

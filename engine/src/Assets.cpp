@@ -24,7 +24,7 @@ static std::vector<std::string> g_names = {
     "Fern 1", "Fern 2", "Fern 3", "Vines 1", "Vines 2", "Vines 3",
     "Car 1", "Car 2", "Car 3", "Car 4", "Car 5", "Car 6", "Glider", "Sword", "Shield", "Bow", "Staff", "Barrel", "Explosive Barrel",
     "Lamp Post", "Flag Pole", "Building 1", "Building 2", "Building 3", "Building 4", "Building 5", "Building 6", "Building 7",
-    "Building 8", "Building 9", "Building 10", "Building 11", "Building 12", "Fence", "Crate", "Tent", "Campfire"};
+    "Building 8", "Building 9", "Building 10", "Building 11", "Building 12", "Fence", "Crate", "Tent", "Campfire", "Fish", "Seaweed", "Lily Pads"};
 
 static Texture* Tex(const char* path) { auto t = Assets::GetTexture(path); return t.get(); }
 
@@ -170,6 +170,9 @@ static std::unique_ptr<Model> Build(const std::string& name) {
     if (name == "Crate") return FromParts(proc::Crate());
     if (name == "Tent") return FromParts(proc::Tent());
     if (name == "Campfire") return FromParts(proc::Campfire());
+    if (name == "Fish") return FromParts(proc::Fish());
+    if (name == "Seaweed") return FromParts(proc::Seaweed());
+    if (name == "Lily Pads") return FromParts(proc::LilyPads());
     if (name == "Cube") return Single(proc::Cube());
     if (name == "Sphere") return Single(proc::Sphere());
     if (name == "Plane") return Single(proc::Plane(1));

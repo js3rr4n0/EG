@@ -2682,6 +2682,196 @@
   }
  },
  {
+  "id": "fish_school",
+  "name": {
+   "en": "Fish school",
+   "es": "Banco de peces"
+  },
+  "category": "Nature",
+  "icon": "fish",
+  "entity": {
+   "name": "Fish school",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "FishSchool",
+     "setup": true
+    }
+   ]
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Drop it inside a lake or the sea. They swim around and flee from the player.",
+   "es": "Suéltalo dentro de un lago o el mar. Nadan en grupo y huyen del jugador."
+  }
+ },
+ {
+  "id": "seaweed",
+  "name": {
+   "en": "Seaweed",
+   "es": "Algas"
+  },
+  "category": "Nature",
+  "icon": "leaf",
+  "entity": {
+   "name": "Seaweed",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Seaweed"
+   },
+   "snap": {
+    "offset": 0.0,
+    "align": true
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Sways under the water. Put several at the bottom of a lake.",
+   "es": "Se mece bajo el agua. Pon varias en el fondo de un lago."
+  }
+ },
+ {
+  "id": "lily_pads",
+  "name": {
+   "en": "Lily pads",
+   "es": "Nenúfares"
+  },
+  "category": "Nature",
+  "icon": "seedling",
+  "entity": {
+   "name": "Lily pads",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Lily Pads"
+   },
+   "snap": {
+    "offset": 0.0,
+    "align": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Floating leaves and flowers. Place them on the water surface.",
+   "es": "Hojas y flores flotantes. Colócalas sobre el agua."
+  }
+ },
+ {
+  "id": "pond",
+  "name": {
+   "en": "Muddy pond with life",
+   "es": "Estanque con vida"
+  },
+  "category": "Nature",
+  "icon": "water",
+  "entity": {
+   "name": "Pond",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     14,
+     1,
+     14
+    ]
+   },
+   "water": {
+    "shallowColor": [
+     0.2,
+     0.27,
+     0.12
+    ],
+    "deepColor": [
+     0.05,
+     0.07,
+     0.03
+    ],
+    "clarity": 0.45
+   },
+   "behaviours": [
+    {
+     "type": "FishSchool",
+     "setup": true,
+     "params": {
+      "count": 10,
+      "radius": 4.5,
+      "depth": 0.8,
+      "color": [
+       0.75,
+       0.45,
+       0.2,
+       1
+      ]
+     }
+    }
+   ]
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Murky green water with a school of fish. Add lily pads and seaweed from the library.",
+   "es": "Agua verde y turbia con un banco de peces. Añade nenúfares y algas desde la biblioteca."
+  }
+ },
+ {
   "id": "coin",
   "name": {
    "en": "Collectible",

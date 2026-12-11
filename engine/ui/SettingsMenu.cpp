@@ -123,7 +123,7 @@ static void PresetRow(GraphicsSettings& s) {
         s.displayMode = keep.displayMode; s.resolutionW = keep.resolutionW; s.resolutionH = keep.resolutionH;
         s.refreshRate = keep.refreshRate; s.vsync = keep.vsync; s.fpsLimit = keep.fpsLimit; s.fov = keep.fov;
         s.brightness = keep.brightness; s.contrast = keep.contrast; s.saturation = keep.saturation;
-        s.motionBlur = keep.motionBlur; s.filmGrain = keep.filmGrain; s.chromaticAberration = keep.chromaticAberration;
+        s.motionBlur = keep.motionBlur; s.filmGrain = keep.filmGrain; s.lensEffects = keep.lensEffects; s.chromaticAberration = keep.chromaticAberration;
         Renderer::ApplySettings();
     }
     ImGui::PopID();
@@ -251,6 +251,9 @@ static bool TabQuality(GraphicsSettings& s) {
     static const char* ups[] = {"Bilinear", "Sharpened (FSR-style CAS)", "Nearest (pixel art)"};
     changed |= Choice("Upscaling filter", s.upscaler, ups, 3, "How the internal image is stretched to your screen.");
     changed |= Slider("Sharpening", s.sharpness, 0.0f, 1.0f, "%.2f", "Contrast-adaptive sharpening (works with the Sharpened filter).", s.upscaler == 1);
+    changed |= Check("Dynamic resolution", s.dynamicResolution,
+                     "Lowers the render scale by itself when the game gets heavy and raises it again when there is room, to hold the FPS target.");
+    changed |= SliderI("FPS target", s.dynamicTarget, 30, 144, "%d", "Frame rate the dynamic resolution tries to hold.", s.dynamicResolution);
     static const char* af[] = {"Bilinear", "2x", "4x", "8x", "16x"};
     int afIdx = s.anisotropy >= 16 ? 4 : s.anisotropy >= 8 ? 3 : s.anisotropy >= 4 ? 2 : s.anisotropy >= 2 ? 1 : 0;
     if (Choice("Texture filtering", afIdx, af, 5, "Anisotropic filtering keeps ground textures sharp at grazing angles. Almost free on dedicated GPUs.")) {
@@ -323,6 +326,7 @@ static bool TabEffects(GraphicsSettings& s) {
     changed |= Check("Motion blur", s.motionBlur, "Blur when the camera turns fast. Nearby objects stay sharp.");
     changed |= Slider("Motion blur strength", s.motionBlurStrength, 0.0f, 1.5f, "%.2f", nullptr, s.motionBlur);
     changed |= Slider("Film grain", s.filmGrain, 0.0f, 1.0f, "%.2f");
+    changed |= Check("Lens effects", s.lensEffects, "Rain drops, frost, heat shimmer and dust on the camera when the weather calls for it.");
     changed |= Slider("Chromatic aberration", s.chromaticAberration, 0.0f, 1.0f, "%.2f", "Lens colour fringing toward the screen corners.");
     changed |= Slider("Vignette", s.vignette, 0.0f, 2.0f, "%.2f", "Darker screen corners (relative to the scene setting).");
     ImGui::EndTable();
@@ -340,6 +344,9 @@ static bool TabWorld(GraphicsSettings& s) {
     changed |= Slider("Horizon distance", s.viewDistance, 0.0f, 12000.0f, s.viewDistance < 1.0f ? "Off" : "%.0f m",
                       "Low-detail landscape out to the horizon (mountains far away). Very cheap.");
     changed |= Slider("Level of detail", s.lodBias, 0.3f, 3.0f, "%.2f", "Higher = detailed models stay longer as they move away.");
+    static const char* cq[] = {"Flat (fastest)", "Volumetric - low", "Volumetric - medium", "Volumetric - high", "Volumetric - ultra"};
+    changed |= Choice("Clouds", s.cloudQuality, cq, 5, "Volumetric clouds are real 3D clouds lit by the sun, moved by the wind and casting shadows on the ground. "
+                                                       "They use almost no video memory (2 MB).");
     static const char* tq[] = {"Full", "Half (saves video memory)", "Quarter (2 GB GPUs)"};
     changed |= Choice("Texture quality", s.textureQuality, tq, 3, "Smaller textures for GPUs with little video memory. Applies to the next level you load.");
     changed |= Slider("Particles", s.particleDensity, 0.0f, 2.0f, "%.2f", "Amount of smoke, fire, dust, leaves, fireflies...");

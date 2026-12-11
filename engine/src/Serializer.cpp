@@ -75,7 +75,7 @@ static json EntityToJson(Entity e) {
     je["transform"] = {{"position", t.position}, {"rotation", t.rotation}, {"scale", t.scale}};
     if (auto* c = e.TryGet<MeshRendererComponent>())
         je["meshRenderer"] = {{"mesh", c->mesh}, {"color", c->color}, {"texture", c->texture}, {"normalMap", c->normalMap},
-                              {"ormMap", c->ormMap}, {"tiling", c->tiling}, {"metallic", c->metallic}, {"roughness", c->roughness},
+                              {"ormMap", c->ormMap}, {"tiling", c->tiling}, {"uvOffset", c->uvOffset}, {"pixelArt", c->pixelArt}, {"metallic", c->metallic}, {"roughness", c->roughness},
                               {"normalStrength", c->normalStrength}, {"emissive", c->emissive}, {"alphaCutoff", c->alphaCutoff},
                               {"doubleSided", c->doubleSided}, {"unlit", c->unlit}, {"castShadows", c->castShadows},
                               {"triplanar", c->triplanar}, {"triplanarScale", c->triplanarScale}, {"moss", c->moss},
@@ -113,7 +113,8 @@ static json EntityToJson(Entity e) {
     }
     if (auto* c = e.TryGet<HealthComponent>())
         je["health"] = {{"hp", c->hp}, {"maxHp", c->maxHp}, {"destroyOnDeath", c->destroyOnDeath}, {"scoreOnDeath", c->scoreOnDeath},
-                        {"deathEffect", c->deathEffect}, {"invulnerableTime", c->invulnerableTime}, {"onDeath", c->onDeath}};
+                        {"deathEffect", c->deathEffect}, {"invulnerableTime", c->invulnerableTime}, {"onDeath", c->onDeath},
+                        {"ragdoll", c->ragdoll}};
     if (auto* c = e.TryGet<RulesComponent>()) {
         json rules = json::array();
         for (auto& r : c->rules) {
@@ -207,6 +208,83 @@ static json EntityToJson(Entity e) {
     return je;
 }
 
+// ---------------------------------------------------------------- story ----
+static json ActionsToJson(const std::vector<StoryAction>& v) {
+    json a = json::array();
+    for (auto& x : v) a.push_back({{"type", (int)x.type}, {"arg", x.arg}, {"value", x.value}});
+    return a;
+}
+static std::vector<StoryAction> ActionsFromJson(const json& j) {
+    std::vector<StoryAction> v;
+    if (!j.is_array()) return v;
+    for (auto& x : j) {
+        StoryAction a;
+        int t = 0; Read(x, "type", t); a.type = (StoryActionType)glm::clamp(t, 0, (int)StoryActionType::Count - 1);
+        Read(x, "arg", a.arg); Read(x, "value", a.value);
+        v.push_back(a);
+    }
+    return v;
+}
+static json StoryToJson(const std::vector<Dialogue>& ds) {
+    json list = json::array();
+    for (auto& d : ds) {
+        json lines = json::array();
+        for (auto& l : d.lines) {
+            json jl = {{"speaker", l.speaker}, {"text", l.text}, {"next", l.next}, {"camera", (int)l.camera}};
+            if (!l.actions.empty()) jl["actions"] = ActionsToJson(l.actions);
+            if (!l.choices.empty()) {
+                json cs = json::array();
+                for (auto& c : l.choices) {
+                    json jc = {{"text", c.text}, {"next", c.next}};
+                    if (c.condition.type != StoryConditionType::Always)
+                        jc["if"] = {{"type", (int)c.condition.type}, {"arg", c.condition.arg}, {"value", c.condition.value}};
+                    if (!c.actions.empty()) jc["actions"] = ActionsToJson(c.actions);
+                    cs.push_back(jc);
+                }
+                jl["choices"] = cs;
+            }
+            lines.push_back(jl);
+        }
+        json jd = {{"id", d.id}, {"speakerName", d.speakerName}, {"lines", lines}};
+        if (d.when.type != StoryConditionType::Always) jd["when"] = {{"type", (int)d.when.type}, {"arg", d.when.arg}, {"value", d.when.value}};
+        list.push_back(jd);
+    }
+    return list;
+}
+static std::vector<Dialogue> StoryFromJson(const json& j) {
+    std::vector<Dialogue> ds;
+    if (!j.is_array()) return ds;
+    for (auto& jd : j) {
+        Dialogue d;
+        Read(jd, "id", d.id); Read(jd, "speakerName", d.speakerName);
+        if (jd.contains("when")) {
+            int t = 0; Read(jd["when"], "type", t);
+            d.when.type = (StoryConditionType)glm::clamp(t, 0, (int)StoryConditionType::Count - 1);
+            Read(jd["when"], "arg", d.when.arg); Read(jd["when"], "value", d.when.value);
+        }
+        for (auto& jl : jd.value("lines", json::array())) {
+            DialogueLine l;
+            Read(jl, "speaker", l.speaker); Read(jl, "text", l.text); Read(jl, "next", l.next);
+            int cam = 0; Read(jl, "camera", cam); l.camera = (DialogueCamera)glm::clamp(cam, 0, (int)DialogueCamera::Count - 1);
+            if (jl.contains("actions")) l.actions = ActionsFromJson(jl["actions"]);
+            for (auto& jc : jl.value("choices", json::array())) {
+                DialogueChoice c;
+                Read(jc, "text", c.text); Read(jc, "next", c.next);
+                if (jc.contains("if")) {
+                    int t = 0; Read(jc["if"], "type", t);
+                    c.condition.type = (StoryConditionType)glm::clamp(t, 0, (int)StoryConditionType::Count - 1);
+                    Read(jc["if"], "arg", c.condition.arg); Read(jc["if"], "value", c.condition.value);
+                }
+                if (jc.contains("actions")) c.actions = ActionsFromJson(jc["actions"]);
+                l.choices.push_back(c);
+            }
+            d.lines.push_back(l);
+        }
+        ds.push_back(d);
+    }
+    return ds;
+}
+
 std::string SceneSerializer::ToString(Scene& scene) {
     json root;
     root["engine"] = "Ember";
@@ -226,6 +304,26 @@ std::string SceneSerializer::ToString(Scene& scene) {
                             {"weaponRight", c.weaponRight}, {"weaponLeft", c.weaponLeft}, {"color", c.color}});
         root["classes"] = list;
     }
+    if (!scene.dialogues.empty()) root["dialogues"] = StoryToJson(scene.dialogues);
+    {
+        auto& m = scene.menus;
+        auto buttons = [](const std::vector<Scene::MenuButton>& v) {
+            json a = json::array();
+            for (auto& b : v) a.push_back({{"label", b.label}, {"action", b.action}, {"arg", b.arg}});
+            return a;
+        };
+        root["menus"] = {{"titleScreen", m.titleScreen}, {"title", m.title}, {"subtitle", m.subtitle}, {"layout", m.layout},
+                         {"buttonStyle", m.buttonStyle}, {"accent", m.accent}, {"textColor", m.textColor}, {"dim", m.dim},
+                         {"titleSize", m.titleSize}, {"slowCamera", m.slowCamera}, {"pauseTitle", m.pauseTitle},
+                         {"titleButtons", buttons(m.titleButtons)}, {"pauseButtons", buttons(m.pauseButtons)}};
+    }
+    if (!scene.quests.empty()) {
+        json list = json::array();
+        for (auto& q : scene.quests)
+            list.push_back({{"id", q.id}, {"title", q.title}, {"description", q.description}, {"steps", q.steps}, {"main", q.mainStory},
+                            {"rewardScore", q.rewardScore}, {"rewardItem", q.rewardItem}});
+        root["quests"] = list;
+    }
     auto& env = scene.environment;
     root["environment"] = {
         {"skyTop", env.skyTop}, {"skyHorizon", env.skyHorizon}, {"ambient", env.ambient},
@@ -237,7 +335,9 @@ std::string SceneSerializer::ToString(Scene& scene) {
         {"saturation", env.saturation}, {"temperature", env.temperature}, {"vignette", env.vignette}, {"windStrength", env.windStrength},
         {"windDirection", env.windDirection}, {"dayNight", env.dayNight}, {"timeOfDay", env.timeOfDay}, {"dayLength", env.dayLength},
         {"weather", env.weather}, {"cloudCover", env.cloudCover}, {"volumetric", env.volumetric},
-        {"aoIntensity", env.aoIntensity}, {"aoRadius", env.aoRadius}};
+        {"aoIntensity", env.aoIntensity}, {"aoRadius", env.aoRadius}, {"cloudBase", env.cloudBase}, {"cloudThickness", env.cloudThickness},
+        {"cloudDensity", env.cloudDensity}, {"cloudSpeed", env.cloudSpeed}, {"heat", env.heat}, {"dust", env.dust},
+        {"lensEffects", env.lensEffects}};
 
     json entities = json::array();
     scene.Each([&](Entity e) { entities.push_back(EntityToJson(e)); });
@@ -267,7 +367,7 @@ static Entity EntityFromJson(Scene& scene, const json& je, bool keepId) {
     if (je.contains("meshRenderer")) {
         auto& j = je["meshRenderer"]; auto& c = e.Add<MeshRendererComponent>();
         Read(j, "mesh", c.mesh); Read(j, "color", c.color); Read(j, "texture", c.texture);
-        Read(j, "normalMap", c.normalMap); Read(j, "ormMap", c.ormMap); Read(j, "tiling", c.tiling);
+        Read(j, "normalMap", c.normalMap); Read(j, "ormMap", c.ormMap); Read(j, "tiling", c.tiling); Read(j, "uvOffset", c.uvOffset); Read(j, "pixelArt", c.pixelArt);
         Read(j, "metallic", c.metallic); Read(j, "roughness", c.roughness); Read(j, "normalStrength", c.normalStrength);
         Read(j, "emissive", c.emissive); Read(j, "alphaCutoff", c.alphaCutoff); Read(j, "doubleSided", c.doubleSided);
         Read(j, "unlit", c.unlit); Read(j, "castShadows", c.castShadows); Read(j, "triplanar", c.triplanar);
@@ -326,7 +426,7 @@ static Entity EntityFromJson(Scene& scene, const json& je, bool keepId) {
         auto& j = je["health"]; auto& c = e.Add<HealthComponent>();
         Read(j, "hp", c.hp); Read(j, "maxHp", c.maxHp); Read(j, "destroyOnDeath", c.destroyOnDeath);
         Read(j, "scoreOnDeath", c.scoreOnDeath); Read(j, "deathEffect", c.deathEffect);
-        Read(j, "invulnerableTime", c.invulnerableTime); Read(j, "onDeath", c.onDeath);
+        Read(j, "invulnerableTime", c.invulnerableTime); Read(j, "onDeath", c.onDeath); Read(j, "ragdoll", c.ragdoll);
     }
     if (je.contains("rules")) {
         auto& c = e.Add<RulesComponent>();
@@ -472,6 +572,31 @@ bool SceneSerializer::FromString(Scene& scene, const std::string& text) {
             Read(jc, "color", c.color);
             scene.classes.push_back(c);
         }
+        scene.dialogues.clear();
+        if (root.contains("dialogues")) scene.dialogues = StoryFromJson(root["dialogues"]);
+        scene.menus = Scene::MenuSettings();
+        if (root.contains("menus")) {
+            auto& j = root["menus"];
+            auto& m = scene.menus;
+            Read(j, "titleScreen", m.titleScreen); Read(j, "title", m.title); Read(j, "subtitle", m.subtitle); Read(j, "layout", m.layout);
+            Read(j, "buttonStyle", m.buttonStyle); Read(j, "accent", m.accent); Read(j, "textColor", m.textColor); Read(j, "dim", m.dim);
+            Read(j, "titleSize", m.titleSize); Read(j, "slowCamera", m.slowCamera); Read(j, "pauseTitle", m.pauseTitle);
+            auto buttons = [&](const char* key, std::vector<Scene::MenuButton>& out) {
+                if (!j.contains(key) || !j[key].is_array()) return;
+                out.clear();
+                for (auto& jb : j[key]) { Scene::MenuButton b; Read(jb, "label", b.label); Read(jb, "action", b.action); Read(jb, "arg", b.arg); out.push_back(b); }
+            };
+            buttons("titleButtons", m.titleButtons);
+            buttons("pauseButtons", m.pauseButtons);
+        }
+        scene.quests.clear();
+        for (auto& jq : root.value("quests", json::array())) {
+            Quest q;
+            Read(jq, "id", q.id); Read(jq, "title", q.title); Read(jq, "description", q.description); Read(jq, "main", q.mainStory);
+            Read(jq, "rewardScore", q.rewardScore); Read(jq, "rewardItem", q.rewardItem);
+            for (auto& st : jq.value("steps", json::array())) if (st.is_string()) q.steps.push_back(st.get<std::string>());
+            scene.quests.push_back(q);
+        }
         if (root.contains("hud")) {
             auto& j = root["hud"];
             Read(j, "title", scene.hudTitle); Read(j, "objective", scene.hudObjective);
@@ -495,6 +620,9 @@ bool SceneSerializer::FromString(Scene& scene, const std::string& text) {
             Read(j, "windDirection", env.windDirection); Read(j, "dayNight", env.dayNight); Read(j, "timeOfDay", env.timeOfDay);
             Read(j, "dayLength", env.dayLength); Read(j, "weather", env.weather); Read(j, "cloudCover", env.cloudCover);
             Read(j, "volumetric", env.volumetric); Read(j, "aoIntensity", env.aoIntensity); Read(j, "aoRadius", env.aoRadius);
+            Read(j, "cloudBase", env.cloudBase); Read(j, "cloudThickness", env.cloudThickness);
+            Read(j, "cloudDensity", env.cloudDensity); Read(j, "cloudSpeed", env.cloudSpeed);
+            Read(j, "heat", env.heat); Read(j, "dust", env.dust); Read(j, "lensEffects", env.lensEffects);
         }
         for (auto& je : root.value("entities", json::array())) EntityFromJson(scene, je, true);
     } catch (const std::exception& ex) {

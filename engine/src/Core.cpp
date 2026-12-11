@@ -65,8 +65,17 @@ const std::string& AssetRoot() {
     return g_assetRoot;
 }
 
+static std::string g_projectRoot;
+void SetProjectRoot(const std::string& root) { g_projectRoot = root; }
+const std::string& ProjectRoot() { return g_projectRoot; }
+
 std::string AssetPath(const std::string& relative) {
     namespace fs = std::filesystem;
+    if (!g_projectRoot.empty() && !relative.empty()) {
+        std::error_code ec;
+        fs::path p = fs::path(g_projectRoot) / relative;
+        if (fs::exists(p, ec)) return p.string();
+    }
     if (!g_assetRoot.empty()) {
         fs::path p = fs::path(g_assetRoot) / relative;
         if (fs::exists(p) || !fs::exists(relative)) return p.string();

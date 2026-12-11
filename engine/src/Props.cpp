@@ -230,4 +230,96 @@ std::vector<PropPart> Campfire() {
     return {{logs, Mat({0.22f, 0.13f, 0.07f}, 0.9f)}, {stones, Mat({0.45f, 0.44f, 0.42f}, 0.9f)}};
 }
 
+
+// Water life ------------------------------------------------------------------
+std::vector<PropPart> Fish() {   // ~0.35 m long, faces -Z
+    MeshData body, fins, eye;
+    body.Append(Sphere(14, 10), TRS({0, 0, 0}, {0.09f, 0.11f, 0.32f}));
+    body.Append(Sphere(10, 8), TRS({0, 0.01f, -0.12f}, {0.075f, 0.09f, 0.12f}));
+    Box(fins, {0, 0, 0.2f}, {0.012f, 0.16f, 0.1f}, {0, 0, 0});            // tail
+    Box(fins, {0, 0.07f, 0.17f}, {0.01f, 0.06f, 0.06f}, {-35, 0, 0});
+    Box(fins, {0, -0.07f, 0.17f}, {0.01f, 0.06f, 0.06f}, {35, 0, 0});
+    Box(fins, {0, 0.1f, 0.0f}, {0.01f, 0.06f, 0.12f}, {-10, 0, 0});        // back fin
+    Box(fins, {0.05f, -0.03f, -0.06f}, {0.05f, 0.006f, 0.04f}, {0, 0, -25});
+    Box(fins, {-0.05f, -0.03f, -0.06f}, {0.05f, 0.006f, 0.04f}, {0, 0, 25});
+    eye.Append(Sphere(8, 6), TRS({0.05f, 0.03f, -0.2f}, glm::vec3(0.018f)));
+    eye.Append(Sphere(8, 6), TRS({-0.05f, 0.03f, -0.2f}, glm::vec3(0.018f)));
+    Material skin = Mat({0.75f, 0.78f, 0.8f}, 0.25f, 0.6f);   // silvery; MeshRenderer colour tints it
+    Material fin = Mat({0.7f, 0.72f, 0.75f}, 0.4f, 0.2f);
+    fin.doubleSided = true;
+    fin.translucency = 0.4f;
+    return {{body, skin}, {fins, fin}, {eye, Mat({0.02f, 0.02f, 0.02f}, 0.1f)}};
+}
+
+// A thin wavy ribbon from the ground up (both faces share the strip, the material is double-sided).
+static void Ribbon(MeshData& d, glm::vec3 base, float yaw, float h, float w, float phase, float curl) {
+    const int N = 14;
+    uint32_t start = (uint32_t)d.vertices.size();
+    glm::vec3 side(std::cos(yaw), 0.0f, std::sin(yaw)), fwd(-side.z, 0.0f, side.x);
+    for (int i = 0; i <= N; ++i) {
+        float t = (float)i / N;
+        glm::vec3 c = base + glm::vec3(0.0f, t * h, 0.0f) + fwd * (std::sin(t * 5.0f + phase) * 0.09f * t + curl * t * t) +
+                      side * (std::cos(t * 3.0f + phase) * 0.05f * t);
+        float half = w * (0.35f + 0.65f * std::sin(glm::min(t * 1.3f, 1.0f) * 3.14159f * 0.5f)) * (1.0f - t * 0.75f);
+        float tw = std::sin(t * 4.0f + phase) * 0.6f;   // ribbon twists a little as it rises
+        glm::vec3 s = side * std::cos(tw) + fwd * std::sin(tw);
+        glm::vec3 n = glm::normalize(glm::cross(s, glm::vec3(0, 1, 0)));
+        d.vertices.push_back({c - s * half, n, {0.0f, t}});
+        d.vertices.push_back({c + s * half, n, {1.0f, t}});
+    }
+    for (int i = 0; i < N; ++i) {
+        uint32_t k = start + i * 2;
+        d.indices.insert(d.indices.end(), {k, k + 1, k + 2, k + 1, k + 3, k + 2});
+    }
+}
+
+std::vector<PropPart> Seaweed() {   // a clump of wavy ribbons, ~1.2-1.6 m, swaying
+    MeshData leaves, dark;
+    for (int k = 0; k < 11; ++k) {
+        float a = k * 2.399f, r = 0.04f + 0.05f * (k % 4);
+        glm::vec3 base(std::cos(a) * r, -0.02f, std::sin(a) * r);
+        float h = 0.8f + 0.11f * (k % 5);
+        Ribbon(k % 3 == 0 ? dark : leaves, base, a * 1.7f, h, 0.05f + 0.012f * (k % 3), k * 1.3f, 0.12f * ((k % 2) ? 1.0f : -1.0f));
+    }
+    Material m = Mat({0.2f, 0.36f, 0.1f}, 0.55f), m2 = Mat({0.32f, 0.3f, 0.08f}, 0.6f);
+    for (Material* x : {&m, &m2}) { x->doubleSided = true; x->wind = 1.0f; x->translucency = 0.6f; }
+    return {{leaves, m}, {dark, m2}};
+}
+
+// A flat disc with a wedge cut out, like a water-lily leaf.
+static void Pad(MeshData& d, glm::vec3 c, float r, float rot) {
+    const int N = 22;
+    uint32_t centre = (uint32_t)d.vertices.size();
+    d.vertices.push_back({c, {0, 1, 0}, {0.5f, 0.5f}});
+    for (int i = 0; i <= N; ++i) {
+        float a = rot + 0.35f + (6.2832f - 0.7f) * i / N;
+        float rr = r * (0.96f + 0.04f * std::sin(i * 2.7f));
+        d.vertices.push_back({c + glm::vec3(std::cos(a) * rr, 0.004f * std::sin(i * 1.3f), std::sin(a) * rr), {0, 1, 0},
+                              {0.5f + 0.5f * std::cos(a), 0.5f + 0.5f * std::sin(a)}});
+    }
+    for (int i = 0; i < N; ++i) d.indices.insert(d.indices.end(), {centre, centre + 2 + i, centre + 1 + i});
+}
+
+std::vector<PropPart> LilyPads() {   // a few floating leaves and a flower, ~2 m across
+    MeshData pads, petals, heart;
+    for (int k = 0; k < 7; ++k) {
+        float a = k * 2.2f, r = 0.15f + 0.15f * k;
+        Pad(pads, {std::cos(a) * r, 0.0f, std::sin(a) * r}, 0.16f + 0.05f * (k % 3), a * 3.0f);
+    }
+    glm::vec3 fc(0.32f, 0.0f, -0.12f);
+    for (int ring = 0; ring < 2; ++ring)
+        for (int i = 0; i < 8; ++i) {
+            float tilt = ring ? 55.0f : 30.0f, len = ring ? 0.07f : 0.1f;
+            float yaw = i * 45.0f + ring * 22.5f, ya = glm::radians(yaw);
+            glm::vec3 dir(std::sin(ya), 0.0f, std::cos(ya));
+            Box(petals, fc + dir * (len * 0.8f) + glm::vec3(0, 0.03f + ring * 0.03f, 0), {0.045f, 0.01f, len * 1.8f}, {-tilt, yaw, 0});
+        }
+    Box(heart, fc + glm::vec3(0, 0.06f, 0), {0.05f, 0.03f, 0.05f});
+    Material pad = Mat({0.16f, 0.36f, 0.1f}, 0.35f);
+    pad.doubleSided = true;
+    Material pet = Mat({0.97f, 0.78f, 0.86f}, 0.5f);
+    pet.translucency = 0.5f;
+    return {{pads, pad}, {petals, pet}, {heart, Mat({1.0f, 0.8f, 0.2f}, 0.6f, 0.0f, glm::vec3(0.3f, 0.22f, 0.04f))}};
+}
+
 } // namespace ember::proc

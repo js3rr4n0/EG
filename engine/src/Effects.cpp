@@ -68,10 +68,23 @@ void ApplyParticlePreset(ParticleEmitterComponent& e, const std::string& name) {
         d.gravity = 0.04f; d.startSize = 0.24f; d.endSize = 0.24f; d.startColor = {1, 1, 1, 1}; d.endColor = {1, 1, 1, 0};
         d.spin = 120; d.drag = 1.0f; d.maxParticles = 80; d.wind = 1.5f;
     } else if (name == "Rain") {
-        d.texture = "textures/fx/droplet.png"; d.rate = 600; d.lifetime = 1.2f; d.speed = 14; d.spread = 3; d.direction = {0.1f, -1, 0};
-        d.spawnBox = {20, 0, 20}; d.startSize = 0.05f; d.endSize = 0.05f; d.startColor = {0.8f, 0.85f, 0.9f, 0.5f};
-        d.endColor = {0.8f, 0.85f, 0.9f, 0.4f}; d.drag = 0; d.maxParticles = 3000; d.spin = 0; d.wind = 0.6f; d.stretch = 1.0f;
-        d.lit = true;
+        d.texture = "textures/fx/raindrop.png"; d.rate = 600; d.lifetime = 1.2f; d.speed = 14; d.spread = 3; d.direction = {0.1f, -1, 0};
+        d.spawnBox = {20, 0, 20}; d.startSize = 0.035f; d.endSize = 0.035f; d.startColor = {0.78f, 0.84f, 0.9f, 0.42f};
+        d.endColor = {0.78f, 0.84f, 0.9f, 0.35f}; d.drag = 0; d.maxParticles = 3000; d.spin = 0; d.wind = 0.6f; d.stretch = 1.0f;
+        d.lit = true; d.lifetimeVariance = 0.2f; d.speedVariance = 2.0f;
+    } else if (name == "Rain Near") {   // the drops right in front of the camera: thinner, more of them
+        d.texture = "textures/fx/raindrop.png"; d.rate = 500; d.lifetime = 0.7f; d.lifetimeVariance = 0.1f; d.speed = 15; d.speedVariance = 2.5f;
+        d.spread = 2; d.direction = {0.1f, -1, 0}; d.spawnBox = {6, 0, 6}; d.startSize = 0.016f; d.endSize = 0.016f;
+        d.startColor = {0.85f, 0.9f, 0.95f, 0.5f}; d.endColor = {0.85f, 0.9f, 0.95f, 0.45f}; d.drag = 0; d.maxParticles = 1200;
+        d.spin = 0; d.wind = 0.6f; d.stretch = 0.8f; d.lit = true;
+    } else if (name == "Rain Splash") {   // the little crown a drop makes on the ground
+        d.texture = "textures/fx/splash.png"; d.rate = 0; d.lifetime = 0.2f; d.lifetimeVariance = 0.05f; d.speed = 0; d.speedVariance = 0;
+        d.startSize = 0.05f; d.endSize = 0.16f; d.startColor = {0.85f, 0.9f, 0.95f, 0.6f}; d.endColor = {0.85f, 0.9f, 0.95f, 0.0f};
+        d.drag = 0; d.maxParticles = 600; d.spin = 0; d.lit = true;
+    } else if (name == "Rain Bounce") {   // droplets thrown up by the splash
+        d.texture = "textures/fx/droplet.png"; d.rate = 0; d.lifetime = 0.32f; d.lifetimeVariance = 0.08f; d.speed = 0; d.speedVariance = 0;
+        d.gravity = 1.0f; d.startSize = 0.012f; d.endSize = 0.01f; d.startColor = {0.85f, 0.9f, 0.95f, 0.7f}; d.endColor = {0.85f, 0.9f, 0.95f, 0.0f};
+        d.drag = 0; d.maxParticles = 1500; d.spin = 0; d.lit = true; d.stretch = 0.6f;
     } else if (name == "Mist") {
         d.texture = "textures/fx/smoke.png"; d.rate = 3; d.lifetime = 14; d.speed = 0.15f; d.spread = 90; d.spawnBox = {12, 0.3f, 12};
         d.startSize = 4; d.endSize = 7; d.startColor = {0.9f, 0.95f, 0.85f, 0.0f}; d.endColor = {0.9f, 0.95f, 0.85f, 0.0f};
@@ -99,6 +112,24 @@ struct Scene::ParticleState {
     bool started = false;
     float Rand() { rng = noise::Hash(rng + 0x9e3779b9u); return noise::Rand01(rng); }
 };
+
+void Scene::EmitParticle(Entity emitter, const glm::vec3& position, const glm::vec3& velocity) {
+    if (!emitter || !emitter.Has<ParticleEmitterComponent>()) return;
+    auto& em = emitter.Get<ParticleEmitterComponent>();
+    auto& st = m_particles[emitter.Handle()];
+    if (!st) { st = std::make_shared<ParticleState>(); st->rng = (uint32_t)entt::to_integral(emitter.Handle()) * 7919u + 13u; }
+    if ((int)st->p.size() >= em.maxParticles) return;
+    Particle p;
+    p.pos = position;
+    p.vel = velocity;
+    p.age = 0.0f;
+    p.life = std::max(0.05f, em.lifetime + (st->Rand() * 2 - 1) * em.lifetimeVariance);
+    p.size = 0.75f + st->Rand() * 0.5f;
+    p.rot = st->Rand() * 6.2831f;
+    p.spin = glm::radians(em.spin) * (st->Rand() * 2 - 1);
+    st->p.push_back(p);
+    st->started = true;
+}
 
 void Scene::UpdateParticles(float dt) {
     std::vector<entt::entity> finished;

@@ -3,6 +3,7 @@
 #include "ember/Core.h"
 #include "Shaders.h"
 #include "PathTracer.h"
+#include "CloudNoise.h"
 
 #include <glad/gl.h>
 #include <glm/gtc/matrix_transform.hpp>
@@ -21,7 +22,7 @@ namespace ember {
 using namespace shaders;
 
 bool Material::operator==(const Material& o) const {
-    return color == o.color && albedo == o.albedo && normal == o.normal && orm == o.orm && tiling == o.tiling &&
+    return color == o.color && albedo == o.albedo && normal == o.normal && orm == o.orm && tiling == o.tiling && uvOffset == o.uvOffset &&
            metallic == o.metallic && roughness == o.roughness && normalStrength == o.normalStrength && emissive == o.emissive &&
            alphaCutoff == o.alphaCutoff && doubleSided == o.doubleSided && unlit == o.unlit && triplanar == o.triplanar &&
            triplanarScale == o.triplanarScale && moss == o.moss && wind == o.wind && translucency == o.translucency && terrain == o.terrain &&
@@ -39,6 +40,8 @@ struct FrameUBO {
     glm::vec4 wind;        // xy direction (x, z), z strength, w gust phase
     glm::vec4 weather;     // x wetness, y snow, z lightning flash, w night
     glm::vec4 sky;         // x cloud cover, y underwater, z rain, w unused
+    glm::vec4 clouds;      // x base, y thickness, z volumetric on, w density
+    glm::vec4 cloudDrift;  // xy wind offset, z slow change
 };
 
 struct Single { InstanceData inst; glm::vec4 sphere; };
@@ -126,6 +129,20 @@ struct RendererData {
     bool showGrid = false, grid2D = false;
     RenderStats stats, lastStats;
     FrameUBO ubo_data;
+    // volumetric clouds
+    std::unique_ptr<Shader> cloudShader;
+    std::unique_ptr<RenderTarget> cloudRT;
+    uint32_t cloudNoise = 0, cloudMap = 0;
+    glm::vec2 cloudDrift{0.0f};
+    float cloudEvolve = 0.0f;
+    float dynScale = 1.0f;   // dynamic resolution factor
+    // interactive water: a wave simulation (256x256, 64 m) that follows the camera
+    std::unique_ptr<Shader> rippleShader;
+    std::unique_ptr<RenderTarget> ripple[2];
+    int rippleCur = 0;
+    glm::ivec2 rippleCell{0};   // texel of the area's corner (moves in whole texels)
+    float rippleAcc = 0.0f;
+    std::vector<glm::vec4> ripples;   // xz, radius, strength
     // path traced photo mode
     PathTraceSettings pt;
     std::unique_ptr<Shader> ptShader, ptResolve;
@@ -152,6 +169,7 @@ static std::unique_ptr<Shader> Make(const std::string& vs, const std::string& fs
     std::string head = std::string(kFrameBlock) + kCommon;
     auto s = std::make_unique<Shader>(head + vs, head + (lighting ? kLighting : "") + fs, name, defs);
     BindFrame(*s);
+    if (lighting) { s->Bind(); s->Set("uCloudMap", 13); }   // cloud shadows: weather map on unit 13
     return s;
 }
 
@@ -352,6 +370,8 @@ void Renderer::Shutdown() {
     glDeleteBuffers(1, &R->particleInst);
     if (R->timersOk) glDeleteQueries(3 * GP_Count, &R->queries[0][0]);
     pt::Shutdown();
+    if (R->cloudNoise) glDeleteTextures(1, &R->cloudNoise);
+    if (R->cloudMap) glDeleteTextures(1, &R->cloudMap);
     delete R;
     R = nullptr;
 }
@@ -533,6 +553,9 @@ void Renderer::SubmitParticles(Texture* tex, bool additive, bool lit, const Part
 }
 
 void Renderer::AddGrassBender(const GrassBender& b) { if (R->benders.size() < 16) R->benders.push_back(b); }
+void Renderer::AddWaterRipple(const glm::vec3& p, float radius, float strength) {
+    if (R->ripples.size() < 32) R->ripples.push_back(glm::vec4(p.x, p.z, radius, strength));
+}
 void Renderer::SetGrass(const GrassParams* g) { R->hasGrass = g != nullptr; if (g) R->grassParams = *g; }
 void Renderer::SetTerrainTextures(Texture* const layers[8]) { for (int i = 0; i < 8; ++i) R->terrainLayers[i] = layers[i]; }
 
@@ -570,6 +593,7 @@ static void BindMaterial(Shader& s, const Material& m) {
     (m.orm ? m.orm : Assets::White())->Bind(2);
     s.Set("uColor", m.color);
     s.Set("uTiling", m.tiling);
+    s.Set("uUVOffset", m.uvOffset);
     s.Set("uMetallic", m.metallic);
     s.Set("uRoughness", m.roughness);
     s.Set("uNormalStrength", m.normalStrength);
@@ -591,6 +615,7 @@ static void DepthMaterial(Shader& s, const Material& m) {
     (m.albedo ? m.albedo : Assets::White())->Bind(0);
     s.Set("uAlphaCutoff", m.alphaCutoff);
     s.Set("uTiling", m.tiling);
+    s.Set("uUVOffset", m.uvOffset);
     s.Set("uWind", m.wind);
 }
 
@@ -763,6 +788,19 @@ void Renderer::EndScene() {
         R->ptRebuild = true;
     }
     float scale = cam.orthographic || pt ? 1.0f : set.renderScale;
+    {   // dynamic resolution: steer the render scale toward the FPS target
+        static float lastT = 0.0f, smoothDt = 1.0f / 60.0f;
+        float t = Time(), dtf = glm::clamp(t - lastT, 0.0005f, 0.25f);
+        lastT = t;
+        smoothDt = glm::mix(smoothDt, dtf, 0.08f);
+        if (set.dynamicResolution && !pt && !cam.orthographic) {
+            float fps = 1.0f / smoothDt, target = (float)std::max(set.dynamicTarget, 20);
+            if (fps < target * 0.93f) R->dynScale -= 0.01f;
+            else if (fps > target * 1.12f) R->dynScale += 0.004f;
+            R->dynScale = glm::clamp(R->dynScale, 0.5f, 1.0f);
+            scale *= R->dynScale;
+        } else R->dynScale = 1.0f;
+    }
     R->inW = std::max(1, (int)(R->outW * scale));
     R->inH = std::max(1, (int)(R->outH * scale));
     for (auto* rt : {R->hdr.get(), R->depthCopy.get(), R->colorCopy.get(), R->ldr.get()}) rt->Resize(R->inW, R->inH);
@@ -841,6 +879,25 @@ void Renderer::EndScene() {
         u.wind = glm::vec4(wd, env.windStrength, now);
         u.weather = glm::vec4(env.wetness, env.snow, env.lightning, env.night);
         u.sky = glm::vec4(env.cloudCover, env.underwater, env.rain, 0.0f);
+        // volumetric clouds: the wind pushes the weather map (accumulated, so time never loses precision)
+        bool volClouds = env.clouds && env.drawSky && set.cloudQuality > 0 && !cam.orthographic;
+        if (volClouds && !R->cloudShader) {
+            R->cloudShader = Make(kSkyVS, kCloudsFS, "clouds");
+            R->cloudShader->Bind();
+            R->cloudShader->Set("uCloudNoise", 12);
+            R->cloudShader->Set("uCloudMap", 13);
+            R->cloudNoise = clouds::CreateShapeNoise(64);
+            R->cloudMap = clouds::CreateWeatherMap(256);
+            R->cloudRT = std::make_unique<RenderTarget>(16, 16, TextureFormat::RGBA16F, false);
+            R->sky->Bind();
+            R->sky->Set("uCloudTex", 0);
+        }
+        R->cloudDrift += wd * (5.0f + 9.0f * env.windStrength) * env.cloudSpeed * frameDt;
+        R->cloudDrift = glm::mod(R->cloudDrift, glm::vec2(20000.0f));
+        R->cloudEvolve = std::fmod(R->cloudEvolve + frameDt * 3.0f * env.cloudSpeed, 3000.0f);
+        u.clouds = glm::vec4(env.cloudBase, std::max(env.cloudThickness, 50.0f), volClouds && R->cloudShader && R->cloudShader->Valid() ? 1.0f : 0.0f,
+                             env.cloudDensity);
+        u.cloudDrift = glm::vec4(R->cloudDrift, R->cloudEvolve, 0.0f);
     }
     for (size_t i = 0; i < R->points.size(); ++i) {
         u.pointPos[i] = glm::vec4(R->points[i].position, std::max(R->points[i].range, 0.01f));
@@ -923,9 +980,31 @@ void Renderer::EndScene() {
         glEnable(GL_CULL_FACE);
     }
 
+    // ---- 1b. Volumetric clouds (quarter or half resolution) ---------------------
+    glActiveTexture(GL_TEXTURE13); glBindTexture(GL_TEXTURE_2D, R->cloudMap);   // also read by every lit shader (cloud shadows)
+    glActiveTexture(GL_TEXTURE0);
+    if (u.clouds.z > 0.5f) {
+        PassBegin(GP_Sky);
+        int div = set.cloudQuality >= 4 ? 2 : 4;
+        R->cloudRT->Resize(std::max(1, R->inW / div), std::max(1, R->inH / div));
+        R->cloudRT->Bind();
+        glDisable(GL_DEPTH_TEST);
+        glDisable(GL_BLEND);
+        R->cloudShader->Bind();
+        glActiveTexture(GL_TEXTURE12); glBindTexture(GL_TEXTURE_3D, R->cloudNoise);
+        glActiveTexture(GL_TEXTURE0);
+        const int steps[5] = {0, 20, 30, 42, 56};
+        R->cloudShader->Set("uSteps", steps[glm::clamp(set.cloudQuality, 0, 4)]);
+        R->cloudShader->Set("uJitter", taa || pt ? std::fmod(R->frameIndex * 0.618034f, 1.0f) : 0.0f);
+        DrawFullscreen();
+        glEnable(GL_DEPTH_TEST);
+    }
+
     // ---- 2. HDR scene: clear + sky ---------------------------------------------
     PassBegin(GP_Opaque);
-    bool gbuf = ((set.ssgi || set.ssrSurfaces || set.contactShadows) && !cam.orthographic) || pt;
+    bool ssfx = (set.ssgi || set.ssrSurfaces || set.contactShadows) && !cam.orthographic;
+    bool ssaoOn = set.ssao && env.aoIntensity > 0.0f && !cam.orthographic && !pt;
+    bool gbuf = ssfx || pt || ssaoOn;   // SSAO needs normals + albedo to darken only the ambient light
     int gcount = pt ? 4 : 3;
     if (pt) R->hdr->SetExtraColors({TextureFormat::RGBA8, TextureFormat::RGBA8, TextureFormat::RGBA16F});   // + emission
     else if (gbuf) R->hdr->SetExtraColors({TextureFormat::RGBA8, TextureFormat::RGBA8});   // normal+rough, albedo+metal
@@ -945,6 +1024,7 @@ void Renderer::EndScene() {
         glDisable(GL_DEPTH_TEST);
         glDepthMask(GL_FALSE);
         R->sky->Bind();
+        if (u.clouds.z > 0.5f) { glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, R->cloudRT->Color()); }
         DrawFullscreen();
         glDepthMask(GL_TRUE);
     }
@@ -1000,7 +1080,7 @@ void Renderer::EndScene() {
     if (gbuf) R->hdr->DrawBuffers(1);
 
     // ---- 4. Decals + water (need copies of depth / colour) ---------------------
-    bool ssao = set.ssao && env.aoIntensity > 0.0f && !cam.orthographic && !pt;
+    bool ssao = ssaoOn;
     bool dof = set.dof && cam.aperture > 0.0f && !cam.orthographic;
     bool needDepth = !R->decals.empty() || !R->waters.empty() || (set.godRays && env.godRays > 0.0f) || ssao || taa || dof || gbuf;
     if (needDepth) {
@@ -1060,7 +1140,7 @@ void Renderer::EndScene() {
         DrawFullscreen();
         glEnable(GL_DEPTH_TEST);
     }
-    if (gbuf && !pt) {
+    if (ssfx && !pt) {
         // Screen-space ray tracing: one-bounce GI, glossy reflections, contact shadows
         PassBegin(GP_RayTrace);
         glDisable(GL_DEPTH_TEST);
@@ -1114,27 +1194,36 @@ void Renderer::EndScene() {
         R->ao->Bind();
         R->ssao->Bind();
         glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, R->depthCopy->Depth());
+        glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, R->hdr->Color(1));
         R->ssao->Set("uDepth", 0);
+        R->ssao->Set("uGNormal", 1);
         R->ssao->Set("uInvProj", glm::inverse(proj));
-        R->ssao->Set("uRadius", env.aoRadius);
-        R->ssao->Set("uIntensity", env.aoIntensity * 1.4f);
+        R->ssao->Set("uRadius", std::min(env.aoRadius, 1.5f));
+        R->ssao->Set("uIntensity", env.aoIntensity * 1.1f);
         R->ssao->Set("uTexel", glm::vec2(1.0f / R->inW, 1.0f / R->inH));
         const int aoSamples[4] = {8, 12, 16, 24};
         R->ssao->Set("uSamples", aoSamples[set.aoQuality]);
         R->ssao->Set("uFrameRot", taa ? std::fmod(R->frameIndex * 0.618034f, 1.0f) : 0.0f);
         DrawFullscreen();
         R->hdr->Bind();
+        R->hdr->DrawBuffers(1);
         glEnable(GL_BLEND);
-        glBlendFunc(GL_ZERO, GL_SRC_COLOR);
+        glBlendEquation(GL_FUNC_REVERSE_SUBTRACT);   // image - blocked ambient light
+        glBlendFunc(GL_ONE, GL_ONE);
         R->ssaoApply->Bind();
         glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, R->ao->Color());
         glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, R->depthCopy->Depth());
+        glActiveTexture(GL_TEXTURE2); glBindTexture(GL_TEXTURE_2D, R->hdr->Color(1));
+        glActiveTexture(GL_TEXTURE3); glBindTexture(GL_TEXTURE_2D, R->hdr->Color(2));
         R->ssaoApply->Set("uAO", 0);
         R->ssaoApply->Set("uDepth", 1);
+        R->ssaoApply->Set("uGNormal", 2);
+        R->ssaoApply->Set("uGAlbedo", 3);
         R->ssaoApply->Set("uTexel", glm::vec2(1.0f / R->ao->Width(), 1.0f / R->ao->Height()));
         glDisable(GL_DEPTH_TEST);
         DrawFullscreen();
         glEnable(GL_DEPTH_TEST);
+        glBlendEquation(GL_FUNC_ADD);
         glDisable(GL_BLEND);
     }
     PassBegin(GP_Effects);
@@ -1163,12 +1252,66 @@ void Renderer::EndScene() {
         glEnable(GL_DEPTH_TEST);
         glDisable(GL_BLEND);
     }
+    const float kRippleSize = 64.0f;
+    const int kRippleRes = 256;
+    if (!R->waters.empty() && set.particleDensity > 0.0f) {
+        // ---- interactive water: step the wave equation at 60 Hz, add the new drops ----
+        if (!R->rippleShader) {
+            R->rippleShader = Make(kFullscreenVS, kRippleFS, "ripples");
+            for (auto& r : R->ripple) r = std::make_unique<RenderTarget>(kRippleRes, kRippleRes, TextureFormat::RG16F, false);
+            for (auto& r : R->ripple) { r->Bind(); glClearColor(0, 0, 0, 0); glClear(GL_COLOR_BUFFER_BIT); }
+        }
+        float texel = kRippleSize / kRippleRes;
+        glm::ivec2 cell = glm::ivec2(glm::floor(glm::vec2(cam.position.x, cam.position.z) / texel)) - glm::ivec2(kRippleRes / 2);
+        if (env.rain > 0.0f) {   // raindrops
+            static uint32_t seed = 12345u;
+            int drops = (int)(env.rain * 10.0f);
+            for (int i = 0; i < drops && R->ripples.size() < 32; ++i) {
+                seed = seed * 1664525u + 1013904223u; float a = (seed >> 8) / 16777216.0f;
+                seed = seed * 1664525u + 1013904223u; float b = (seed >> 8) / 16777216.0f;
+                R->ripples.push_back(glm::vec4(cam.position.x + (a - 0.5f) * 40.0f, cam.position.z + (b - 0.5f) * 40.0f, 0.4f, 0.16f));
+            }
+        }
+        R->rippleAcc = std::min(R->rippleAcc + (pt ? 0.0f : frameDt), 3.0f / 60.0f);
+        glDisable(GL_DEPTH_TEST);
+        glDisable(GL_BLEND);
+        bool first = true;
+        while (R->rippleAcc >= 1.0f / 60.0f) {
+            R->rippleAcc -= 1.0f / 60.0f;
+            int src = R->rippleCur, dst = 1 - R->rippleCur;
+            R->ripple[dst]->Bind();
+            R->rippleShader->Bind();
+            glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, R->ripple[src]->Color());
+            R->rippleShader->Set("uPrev", 0);
+            glm::vec2 shift = first ? glm::vec2(cell - R->rippleCell) / (float)kRippleRes : glm::vec2(0.0f);
+            R->rippleShader->Set("uShift", shift);
+            int n = first ? (int)R->ripples.size() : 0;
+            R->rippleShader->Set("uDropCount", n);
+            for (int i = 0; i < n; ++i) {
+                glm::vec4 d = R->ripples[i];
+                glm::vec2 uv = (glm::vec2(d.x, d.y) / texel - glm::vec2(cell)) / (float)kRippleRes;
+                R->rippleShader->Set(("uDrops[" + std::to_string(i) + "]").c_str(), glm::vec4(uv, std::max(d.z, texel) / kRippleSize, d.w));
+            }
+            DrawFullscreen();
+            R->rippleCur = dst;
+            if (first) R->rippleCell = cell;
+            first = false;
+        }
+        R->ripples.clear();
+        glEnable(GL_DEPTH_TEST);
+    }
     if (!R->waters.empty()) {
         glBindFramebuffer(GL_READ_FRAMEBUFFER, R->hdr->Fbo());
         glBindFramebuffer(GL_DRAW_FRAMEBUFFER, R->colorCopy->Fbo());
         glBlitFramebuffer(0, 0, R->inW, R->inH, 0, 0, R->inW, R->inH, GL_COLOR_BUFFER_BIT, GL_NEAREST);
         R->hdr->Bind();
         R->water->Bind();
+        if (R->rippleShader) {
+            glActiveTexture(GL_TEXTURE2); glBindTexture(GL_TEXTURE_2D, R->ripple[R->rippleCur]->Color());
+            R->water->Set("uRipples", 2);
+            float texel = kRippleSize / kRippleRes;
+            R->water->Set("uRippleArea", glm::vec4(glm::vec2(R->rippleCell) * texel, kRippleSize, 1.0f));
+        } else R->water->Set("uRippleArea", glm::vec4(0.0f));
         glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, R->colorCopy->Color());
         glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, R->depthCopy->Depth());
         R->water->Set("uSSR", set.ssr ? 1 : 0);
@@ -1509,6 +1652,7 @@ void Renderer::EndScene() {
     R->composite->Set("uChroma", styled ? set.chromaticAberration : 0.0f);
     R->composite->Set("uTime", now);
     R->composite->Set("uWater", Lin(env.underwaterColor));
+    R->composite->Set("uLens", styled && set.lensEffects && !cam.orthographic && !pt ? env.lens : glm::vec4(0.0f));
     DrawFullscreen();
 
     // ---- 7. Final: FXAA + upscale into the caller's framebuffer ------------------

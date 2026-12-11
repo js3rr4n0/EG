@@ -121,6 +121,9 @@ void Editor::DrawHub() {
     if (ImGui::Button(T("Close"), {120, 0})) m_showHub = false;
     ImGui::TextDisabled("%s", T("Make any kind of game without writing code. Pick a starting point - everything in it can be changed."));
     ImGui::Spacing();
+    if (!m_projectsScanned) { ScanProjects(); m_projectsScanned = true; }
+    DrawProjectCards();
+    ImGui::Spacing();
     ImGui::SeparatorText(T("Start a new game"));
     float cardW = 300.0f, cardH = 268.0f, gap = 18.0f;
     int cols = std::max(1, (int)((ImGui::GetContentRegionAvail().x + gap) / (cardW + gap)));
@@ -146,16 +149,19 @@ void Editor::DrawHub() {
         dl->AddText(nullptr, ImGui::GetFontSize(), {p0.x + 12, p0.y + imgH + 42}, IM_COL32(190, 190, 195, 255),
                     Loc(t.description, t.descriptionEs).c_str(), nullptr, cardW - 24);
         ImGui::EndGroup();
-        if (clicked) OpenTemplate(t);
+        if (clicked) {   // asks for a name: the game gets its own folder
+            m_newTemplate = i;
+            std::snprintf(m_newName, sizeof(m_newName), "%s", t.id == "blank" ? T("My game") : Loc(t.name, t.nameEs).c_str());
+            m_newProjectPopup = true;
+        }
         ImGui::PopID();
         ++i;
     }
     ImGui::Spacing();
-    ImGui::SeparatorText(T("Continue a game"));
+    ImGui::SeparatorText(T("Examples and loose levels"));
     auto scenes = ListAssets("scenes", {".scene.json"});
-    if (scenes.empty()) ImGui::TextDisabled("%s", T("Your saved games will appear here."));
     for (auto& s : scenes) {
-        if (ImGui::Button((std::string(ICON_FOLDER_OPEN "  ") + fs::path(s).filename().string()).c_str())) { OpenScene(s); m_showHub = false; }
+        if (ImGui::Button((std::string(ICON_FILE "  ") + fs::path(s).filename().string()).c_str())) { CloseProject(); OpenScene(s); m_showHub = false; }
         ImGui::SameLine();
     }
     ImGui::NewLine();

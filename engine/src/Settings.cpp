@@ -16,16 +16,17 @@ GraphicsSettings GraphicsSettings::Preset(int p) {
             s.ssao = false; s.aoQuality = 0; s.dof = false; s.dofQuality = 0; s.bloom = false; s.godRays = false; s.ssr = false;
             s.shadowResolution = 1024; s.shadowCascades = 2; s.softShadows = false; s.shadowDistance = 0.6f;
             s.grassDensity = 0.35f; s.grassDistance = 30.0f; s.drawDistance = 180.0f; s.lodBias = 0.6f;
-            s.particleDensity = 0.5f; s.anisotropy = 2; s.volumetricFog = false; s.textureQuality = 1; s.viewDistance = 1000.0f; break;
+            s.particleDensity = 0.5f; s.anisotropy = 2; s.volumetricFog = false; s.textureQuality = 1; s.viewDistance = 1000.0f;
+            s.cloudQuality = 1; s.dynamicResolution = true; s.dynamicTarget = 30; break;
         case 1:  // Medium
             s.renderScale = 0.75f; s.upscaler = 1; s.sharpness = 0.5f; s.ssao = false; s.aoQuality = 0; s.ssr = false;
             s.dofQuality = 0; s.shadowResolution = 1024; s.shadowCascades = 3; s.shadowDistance = 0.8f;
             s.grassDensity = 0.6f; s.grassDistance = 45.0f; s.drawDistance = 280.0f; s.lodBias = 0.8f;
-            s.particleDensity = 0.75f; s.anisotropy = 4; s.volumetricFog = false; s.viewDistance = 2000.0f; break;
+            s.particleDensity = 0.75f; s.anisotropy = 4; s.volumetricFog = false; s.viewDistance = 2000.0f; s.cloudQuality = 2; break;
         case 3:  // Ultra: everything on, still tuned to hold 60+ fps on mid-range cards (RTX 3050 class)
             s.renderScale = 1.0f; s.shadowResolution = 2048; s.shadowCascades = 4; s.aoQuality = 2; s.dofQuality = 2;
             s.ssrSurfaces = true; s.contactShadows = true; s.ssgi = true; s.grassDensity = 1.4f; s.grassDistance = 80.0f;
-            s.drawDistance = 600.0f; s.lodBias = 1.3f; s.anisotropy = 16; s.viewDistance = 8000.0f; break;
+            s.drawDistance = 600.0f; s.lodBias = 1.3f; s.anisotropy = 16; s.viewDistance = 8000.0f; s.cloudQuality = 4; break;
         default: // High
             break;
     }
@@ -39,7 +40,7 @@ GraphicsSettings GraphicsSettings::Preset(int p) {
     X(contactShadows) X(ptBounces) X(ptMaxSamples) X(bloom) X(bloomIntensity) X(godRays) \
     X(godRaysIntensity) X(dof) X(dofQuality) X(motionBlur) X(motionBlurStrength) X(filmGrain) \
     X(chromaticAberration) X(vignette) X(brightness) X(contrast) X(saturation) X(grassDensity) X(grassDistance) \
-    X(drawDistance) X(viewDistance) X(lodBias) X(particleDensity) X(foliageTranslucency) X(anisotropy) X(volumetricFog) X(textureQuality)
+    X(drawDistance) X(viewDistance) X(lodBias) X(particleDensity) X(foliageTranslucency) X(anisotropy) X(volumetricFog) X(textureQuality) X(cloudQuality) X(dynamicResolution) X(dynamicTarget) X(lensEffects)
 
 bool LoadUserSettings(GraphicsSettings& s, const std::string& path) {
     std::string text;
@@ -83,7 +84,7 @@ bool SaveUserSettings(const GraphicsSettings& s, const std::string& path) {
 const char* RenderStats::PassName(int i) {
     static const char* names[GP_Count] = {"Shadows", "Opaque", "Grass", "GI / reflections (SS)", "Ambient occlusion", "Decals + water",
                                           "Particles / sprites", "Path tracing", "TAA", "Depth of field", "Motion blur",
-                                          "Bloom + light shafts", "Composite"};
+                                          "Bloom + light shafts", "Composite", "Volumetric clouds", "Global illumination"};
     return i >= 0 && i < GP_Count ? names[i] : "";
 }
 

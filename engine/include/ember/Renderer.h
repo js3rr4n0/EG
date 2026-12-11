@@ -26,6 +26,7 @@ struct Material {
     Texture* normal = nullptr;
     Texture* orm = nullptr;          // R = ambient occlusion, G = roughness, B = metallic (glTF layout)
     glm::vec2 tiling{1.0f};
+    glm::vec2 uvOffset{0.0f};        // sprite sheets: which frame
     float metallic = 0.0f;
     float roughness = 0.7f;
     float normalStrength = 1.0f;
@@ -79,8 +80,16 @@ struct Environment {
     float dayLength = 0.0f;          // real minutes per in-game day while playing, 0 = time stands still
     int weather = 0;                 // 0 clear, 1 cloudy, 2 rain, 3 storm, 4 fog, 5 snow
     float cloudCover = 0.45f;        // 0 clear sky .. 1 overcast
+    float cloudBase = 700.0f;        // volumetric clouds: height of the cloud bottoms (metres)
+    float cloudThickness = 850.0f;   // how tall the clouds can grow
+    float cloudDensity = 1.0f;       // thin wisps (0.3) .. heavy cumulus (2)
+    float cloudSpeed = 1.0f;         // how fast the wind moves them
     float volumetric = 0.0f;         // ray-marched light scattering (sun shafts through fog / trees)
+    float heat = 0.0f;               // hot air: the picture shimmers above the ground (deserts, lava)
+    float dust = 0.0f;               // sand / dust storm: brown haze, grit on the camera lens
+    bool lensEffects = true;         // rain drops, frost, heat and mud on the camera lens while playing
     // derived each frame (not saved)
+    glm::vec4 lens{0.0f};            // what is on the lens now: x water drops, y frost, z heat shimmer, w dust
     float wetness = 0.0f, snow = 0.0f, lightning = 0.0f, night = 0.0f, rain = 0.0f;
     // underwater tint (set by the scene when the camera is below a water surface)
     float underwater = 0.0f;
@@ -145,6 +154,10 @@ struct GraphicsSettings {
     float foliageTranslucency = 1.0f;
     int anisotropy = 8;              // texture filtering 1..16
     int textureQuality = 0;          // 0 full, 1 half, 2 quarter resolution (saves video memory; applies to newly loaded textures)
+    int cloudQuality = 3;            // 0 flat painted clouds, 1-4 volumetric (ray-marched) clouds, more steps each level
+    bool dynamicResolution = false;  // lower / raise the render scale on its own to hold the FPS target
+    int dynamicTarget = 60;          // FPS the dynamic resolution aims for
+    bool lensEffects = true;         // rain drops, frost and heat shimmer on the camera
     static GraphicsSettings Preset(int p);
 };
 
@@ -190,7 +203,7 @@ struct DecalData {
 };
 
 enum GpuPass { GP_Shadows, GP_Opaque, GP_Grass, GP_RayTrace, GP_AO, GP_Effects, GP_Transparent, GP_PathTrace, GP_Taa, GP_Dof,
-               GP_MotionBlur, GP_Bloom, GP_Final, GP_Count };
+               GP_MotionBlur, GP_Bloom, GP_Final, GP_Sky, GP_GI, GP_Count };
 struct RenderStats {
     uint32_t culled = 0, instances = 0, batches = 0, shadowCascadesDrawn = 0;
     float gpuMs[GP_Count] = {};      // previous frames' GPU time per pass (timer queries)
@@ -245,6 +258,8 @@ public:
     static void SubmitParticles(Texture* texture, bool additive, bool lit, const ParticleInstance* particles, int count);
     static void SetGrass(const GrassParams* grass);   // nullptr = no grass this frame
     static void AddGrassBender(const GrassBender& b);  // characters/objects push the grass aside (max 16)
+    // Something touches the water here: rings spread out on every water surface (max 32 per frame).
+    static void AddWaterRipple(const glm::vec3& position, float radius, float strength);
     static void SetTerrainTextures(Texture* const layers[8]);  // albedo/normal x {grass, dirt, rock, moss}
 
     // Debug / editor helpers

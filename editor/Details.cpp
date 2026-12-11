@@ -207,8 +207,30 @@ bool Editor::ParamEditor(const ParamInfo& p, BehaviourParams& params) {
             changed = AssetCombo(label.c_str(), v, models);
             break;
         }
+        case ParamType::Texture: {
+            static std::vector<std::string> textures;
+            static float texRefresh = 0.0f;
+            if ((texRefresh -= ImGui::GetIO().DeltaTime) <= 0.0f) { textures = ListAssets("textures", {".png", ".jpg", ".jpeg", ".tga"}); texRefresh = 3.0f; }
+            std::string& v = text();
+            changed = AssetCombo(label.c_str(), v, textures);
+            break;
+        }
         default: {
             std::string& v = text();
+            if (p.key == "conversation") {   // pick from the Story window (several: a|b|c typed by hand)
+                changed = TextField(label.c_str(), v, T("from the Story window"));
+                if (!m_scene->dialogues.empty()) {
+                    ImGui::SameLine();
+                    if (ImGui::SmallButton(ICON_COMMENTS "##pickconv")) ImGui::OpenPopup("##convs");
+                    if (ImGui::BeginPopup("##convs")) {
+                        for (auto& d : m_scene->dialogues)
+                            if (ImGui::Selectable(d.id.c_str())) { v = v.empty() ? d.id : v + "|" + d.id; changed = true; }
+                        if (!v.empty() && ImGui::Selectable(T("(clear)"))) { v.clear(); changed = true; }
+                        ImGui::EndPopup();
+                    }
+                }
+                break;
+            }
             bool longText = p.key == "lines" || v.size() > 40;
             if (longText) {
                 ImGui::TextUnformatted(T(p.label));
@@ -329,7 +351,8 @@ static const char* kActionNames[] = {"Show a message", "Set the objective", "Pla
                                      "Turn on", "Turn off", "Move", "Rotate", "Teleport the player", "Add score", "Hurt the player",
                                      "Heal the player", "Give an item", "Win the game", "Lose the game", "Play a cinematic",
                                      "Load another level", "Push", "Spawn a copy", "Save checkpoint", "Shake the camera",
-                                     "Set on fire", "Put out fire", "Change the weather", "Change the time of day", "Take an item"};
+                                     "Set on fire", "Put out fire", "Change the weather", "Change the time of day", "Take an item",
+                                     "Start a quest", "Quest: next step", "Complete a quest", "Start a conversation", "Set a story flag"};
 static const char* kWeatherNames[] = {"Clear", "Cloudy", "Rain", "Storm", "Fog", "Snow"};
 
 bool Editor::TargetEditor(const char* id, std::string& target) {
@@ -485,6 +508,19 @@ void Editor::DetailsRules(Entity e) {
                     case RuleAction::AddScore: { int v = (int)st.value; if (ImGui::DragInt(T("Points"), &v, 0.2f, -100000, 100000)) st.value = (float)v; break; }
                     case RuleAction::DamagePlayer: case RuleAction::HealPlayer: ImGui::DragFloat(T("Amount"), &st.value, 0.5f, 0.0f, 1000.0f); break;
                     case RuleAction::GiveItem: case RuleAction::TakeItem: TextField(T("Item"), st.text, "Gold key"); break;
+                    case RuleAction::StartQuest: case RuleAction::QuestStep: case RuleAction::CompleteQuest:
+                        QuestPicker(T("Quest"), st.text, *m_scene);
+                        break;
+                    case RuleAction::StartConversation:
+                        ConversationPicker(T("Conversation"), st.text, *m_scene);
+                        TargetEditor("t", st.target);
+                        break;
+                    case RuleAction::SetFlag: {
+                        TextField(T("Flag"), st.text, "door_open");
+                        int v = (int)st.value;
+                        if (ImGui::InputInt(T("Value"), &v)) st.value = (float)v;
+                        break;
+                    }
                     case RuleAction::LoadScene: {
                         static std::vector<std::string> scenes;
                         scenes = ListAssets("scenes", {".scene.json"});

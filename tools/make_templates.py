@@ -16,7 +16,8 @@ TRIG = {n: i for i, n in enumerate(["GameStart", "PlayerTouches", "PlayerInterac
 ACT = {n: i for i, n in enumerate(["ShowMessage", "SetObjective", "PlaySound", "SpawnEffect", "Destroy", "Break", "Enable", "Disable",
                                    "Move", "Rotate", "TeleportPlayer", "AddScore", "DamagePlayer", "HealPlayer", "GiveItem", "Win",
                                    "Lose", "PlayCinematic", "LoadScene", "Push", "SpawnCopy", "Checkpoint", "ShakeCamera", "Ignite",
-                                   "Extinguish", "SetWeather", "SetTime", "TakeItem"])}
+                                   "Extinguish", "SetWeather", "SetTime", "TakeItem", "StartQuest", "QuestStep", "CompleteQuest",
+                                   "StartConversation", "SetFlag"])}
 
 
 def rule(when, steps, value=1.0, once=True, arg="", requires=""):
@@ -40,6 +41,41 @@ def beh(kind, setup=True, **params):
     if setup: b["setup"] = True
     if params: b["params"] = params
     return b
+
+
+# ---- story: conversations and quests (see engine/include/ember/Story.h)
+SACT = {"StartQuest": 0, "NextQuestStep": 1, "CompleteQuest": 2, "FailQuest": 3, "SetFlag": 4, "ClearFlag": 5, "GiveItem": 6, "TakeItem": 7,
+       "AddScore": 8, "ShowMessage": 9, "StartConversation": 10, "Win": 11, "Lose": 12}
+COND = {"Always": 0, "HasItem": 1, "FlagSet": 2, "FlagNotSet": 3, "QuestNotStarted": 4, "QuestActive": 5, "QuestDone": 6, "AtQuestStep": 7}
+CAM = {"speaker": 0, "player": 1, "wide": 2, "keep": 3}
+
+
+def act(kind, arg="", value=1):
+    return {"type": SACT[kind], "arg": arg, "value": value}
+
+
+def cond(kind, arg="", value=0):
+    return {"type": COND[kind], "arg": arg, "value": value}
+
+
+def line(text, next=-2, choices=None, actions=None, speaker="", camera="speaker"):
+    l = {"speaker": speaker, "text": text, "next": next, "camera": CAM[camera]}
+    if choices: l["choices"] = choices
+    if actions: l["actions"] = actions
+    return l
+
+
+def choice(text, next=-1, actions=None, when=None):
+    c = {"text": text, "next": next}
+    if actions: c["actions"] = actions
+    if when: c["if"] = when
+    return c
+
+
+def talk(tid, speaker, lines, when=None):
+    d = {"id": tid, "speakerName": speaker, "lines": lines}
+    if when: d["when"] = when
+    return d
 
 
 class Builder:
@@ -66,10 +102,11 @@ class Builder:
         if snap is not None: e["snap"] = {"offset": snap, "align": False}
         return e
 
-    def save(self, tid, name, env, hud, gravity=(0, -20, 0), classes=None):
+    def save(self, tid, name, env, hud, gravity=(0, -20, 0), classes=None, story=None):
         scene = {"engine": "Ember", "version": 3, "name": name, "gravity": list(gravity), "hud": hud, "environment": env,
                  "entities": self.ents}
         if classes: scene["classes"] = classes
+        if story: scene.update(story)
         d = os.path.join(ROOT, tid)
         os.makedirs(d, exist_ok=True)
         with open(os.path.join(d, "scene.json"), "w") as f:
@@ -239,12 +276,9 @@ def open_world():
 
     # ---- people, the mayor (quest giver), a weather shrine
     b.ent("Mayor", (3.5, P, -9), 200, meshRenderer={"mesh": "models/explorer.glb", "color": [0.55, 0.5, 0.75, 1]}, animator={"clip": "Idle"},
-          behaviours=[beh("NPC", name="Mayor Alva", lines="Welcome to Emberport, traveller!|Five ancient relics are hidden around the island: "
-                          "the old watchtower on the eastern hill, the snowy peak, the northern temple, the lake and the southern beach.|"
-                          "Bandits camp in the western hills - be careful.|Take a car (F), ride the horse by the west road or simply walk. Good luck!",
-                          givesItem="Island map")],
+          behaviours=[beh("NPC", name="Mayor Alva", lines="Welcome to Emberport, traveller!", conversation="mayor_done|mayor_progress|mayor_intro")],
           hair={"style": 0, "strands": 100, "length": 0.12, "color": [0.6, 0.6, 0.62]},
-          rules=[rule("PlayerInteracts", [do("SetObjective", text="Find the 5 relics (watchtower, snowy peak, temple, lake, beach)")])])
+          rules=[rule("PlayerInteracts", [do("SetObjective", text="")])])
     for i in range(12):
         a = r.uniform(0, math.tau)
         rr = r.uniform(6, 17)
@@ -353,7 +387,7 @@ def open_world():
     camera(b, (0, P + 3, 13), (-12, 180, 0), far=2000)
     b.ent("Game Rules", rules=[
         rule("GameStart", [do("ShowMessage", text="Welcome to Emberport. Talk to the mayor in the square (E).", value=6)]),
-        rule("AllCollected", [do("Win", text="You found all five relics!")]),
+        rule("AllCollected", [do("QuestStep", text="relics"), do("ShowMessage", text="All five relics found! Bring them to Mayor Alva.", value=5)]),
         rule("EveryNSeconds", [do("SetWeather", value=2), do("ShowMessage", text="Rain is coming...", value=3), do("SetWeather", value=0, delay=150)],
              value=480, once=False)])
     env = {"dayNight": True, "timeOfDay": 9.0, "dayLength": 900, "weather": 0, "cloudCover": 0.45, "volumetric": True,
@@ -364,7 +398,38 @@ def open_world():
            "windStrength": 0.7, "windDirection": [0.8, 0.6]}
     hud = {"title": "EMBERPORT ISLAND", "objective": "Talk to the mayor in the town square", "compass": True, "minimap": True, "health": True,
            "score": True, "scoreLabel": "Relics", "timer": False, "crosshair": True, "classSelect": True}
-    b.save("open_world", "Emberport Island", env, hud)
+    story = {
+        "quests": [{"id": "relics", "title": "The Five Relics", "main": True, "rewardScore": 500, "rewardItem": "Key to the city",
+                    "description": "Mayor Alva says five ancient relics are hidden around Emberport Island.",
+                    "steps": ["Find the five relics (watchtower, snowy peak, temple, lake, beach)", "Bring them back to Mayor Alva"]}],
+        "dialogues": [
+            talk("mayor_intro", "Mayor Alva", [
+                line("Welcome to Emberport, traveller! You arrived just in time.", choices=[
+                    choice("In time for what?", 1), choice("Who are you?", 2), choice("Just passing through.", 5)]),
+                line("Five ancient relics are hidden around the island: the watchtower on the eastern hill, the snowy peak, "
+                     "the northern temple, the lake and the southern beach.", next=3, camera="wide"),
+                line("Alva, mayor of this little port. Thirty years, two storms and one volcano.", next=0),
+                line("Bring all five back to me and this island will remember your name.", choices=[
+                    choice("I'll find them.", 4, [act("StartQuest", "relics"), act("GiveItem", "Island map")]),
+                    choice("What's in it for me?", 6)]),
+                line("Take this map. And mind the bandits in the western hills.", next=-1),
+                line("Then enjoy the view. Come back if you get bored.", next=-1),
+                line("Five hundred gold coins and the best room at the inn.", choices=[
+                    choice("Deal.", 4, [act("StartQuest", "relics"), act("GiveItem", "Island map"), act("SetFlag", "greedy")]),
+                    choice("I'll think about it.", 5)]),
+            ], when=cond("QuestNotStarted", "relics")),
+            talk("mayor_progress", "Mayor Alva", [
+                line("Any luck? The temple is to the north and the peak is above the clouds. Take a car if your feet hurt.", next=-1),
+            ], when=cond("AtQuestStep", "relics", 1)),
+            talk("mayor_done", "Mayor Alva", [
+                line("You found them all! Emberport owes you everything.", choices=[
+                    choice("It was nothing.", 1, [act("CompleteQuest", "relics")]),
+                    choice("Where's my gold?", 2, [act("CompleteQuest", "relics")], when=cond("FlagSet", "greedy"))]),
+                line("Here: the key to the city. The inn will never charge you again.", next=-1, actions=[act("Win", "You brought the five relics home!")]),
+                line("Ha! A deal is a deal. Five hundred coins, and the key to the city.", next=-1, actions=[act("Win", "You brought the five relics home!")]),
+            ], when=cond("AtQuestStep", "relics", 2)),
+        ]}
+    b.save("open_world", "Emberport Island", env, hud, story=story)
 
 
 # ================================================================ ADVENTURE ===
@@ -709,7 +774,203 @@ def empty2d():
     b.save("empty_2d", "Empty 2D level", env, hud, (0, -38, 0))
 
 
+def blank():
+    # truly empty: sky and light, nothing else - for people who want to start from zero
+    b = Builder(1)
+    env = {"dayNight": True, "timeOfDay": 11.0, "dayLength": 100000, "shadows": True, "drawSky": True, "clouds": True, "bloom": 0.04}
+    hud = {"title": "", "objective": "", "compass": False, "minimap": False, "health": False, "score": False, "timer": False, "crosshair": False,
+           "classSelect": False}
+    b.save("blank", "Blank", env, hud)
+
+
+# ================================================================== FIGHTING ===
+def fighting():
+    b = Builder(11)
+    r = b.rng
+    # the arena: a stone courtyard in an old harbour town at dusk
+    b.ent("Courtyard", (0, -0.5, 0), 0, (70, 1, 30), meshRenderer={"mesh": "Cube", "texture": "textures/nature/paving_albedo.png", "triplanar": True,
+          "triplanarScale": 0.45, "color": [0.82, 0.78, 0.72, 1]}, boxCollider={"halfExtents": [0.5, 0.5, 0.5], "offset": [0, 0, 0], "isTrigger": False})
+    # town behind the fighters
+    homes = [{"floors": 2, "width": 8, "depth": 6, "roof": 1, "wallMaterial": 3, "wallColor": [0.75, 0.6, 0.45, 1], "litWindows": 0.8},
+             {"floors": 3, "width": 7, "depth": 6, "roof": 2, "wallMaterial": 1, "wallColor": [0.6, 0.62, 0.66, 1], "litWindows": 0.7},
+             {"floors": 2, "width": 9, "depth": 7, "roof": 1, "wallMaterial": 2, "wallColor": [0.82, 0.74, 0.62, 1], "litWindows": 0.9}]
+    for k in range(-4, 5):
+        b.shape("House", "Building", (k * 9.5 + r.uniform(-1, 1), 0, -13 - r.uniform(0, 3)), 0, dict(r.choice(homes)))
+    for k in range(-3, 4):
+        b.shape("Street Lamp", "LampPost", (k * 7.0 + 3.5, 0, -5.5), 0, {"arms": 1},
+                pointLight={"color": [1.0, 0.7, 0.45], "intensity": 4.0, "range": 14})
+    # lanterns on strings above the square
+    for k in range(-6, 7):
+        y = 4.2 - 0.25 * math.cos(k * 0.5)
+        b.ent("Lantern", (k * 2.2, y, -3.2), 0, (0.32, 0.42, 0.32), meshRenderer={"mesh": "Sphere", "color": [1.0, 0.45, 0.2, 1],
+              "emissive": [3.0, 1.1, 0.4], "castShadows": False},
+              pointLight={"color": [1.0, 0.5, 0.25], "intensity": 1.4, "range": 5} if k % 3 == 0 else None)
+    # the crowd watching
+    for k in range(34):
+        x = r.uniform(-14, 14)
+        z = -4.6 - r.uniform(0.0, 2.2)
+        tint = [round(r.uniform(0.5, 1.1), 2), round(r.uniform(0.5, 1.0), 2), round(r.uniform(0.5, 1.1), 2), 1]
+        st = r.choice([0, 1, 2, 3])
+        b.ent("Spectator %d" % (k + 1), (x, 0, z), 180 + r.uniform(-30, 30) - x * 2.5, meshRenderer={"mesh": "models/explorer.glb", "color": tint},
+              animator={"clip": "Idle", "blendTime": 0.25, "speed": round(r.uniform(0.8, 1.2), 2)},
+              hair={"style": st, "strands": 90, "length": 0.28 if st in (1, 2) else 0.14, "color": list(r.choice(HAIR))})
+    for x in (-15, 15):
+        b.ent("Barrel", (x, 0, -2.5), r.uniform(0, 90), meshRenderer={"mesh": "Barrel"})
+        b.ent("Crate", (x + (1.2 if x < 0 else -1.2), 0.5, -2.8), r.uniform(0, 90), meshRenderer={"mesh": "Crate"})
+    # the two fighters
+    b.ent("Kaito", (-1.8, 0, 0), -90, tag="Player", meshRenderer={"mesh": "models/explorer.glb", "color": [0.55, 0.7, 1.0, 1]},
+          animator={"clip": "Idle", "blendTime": 0.1},
+          behaviours=[beh("Fighter", setup=False, control=0, name="Kaito", specialColor=[0.3, 0.6, 1.0, 1])],
+          hair={"style": 1, "strands": 150, "length": 0.3, "color": [0.06, 0.05, 0.05]})
+    b.ent("Rena", (1.8, 0, 0), 90, meshRenderer={"mesh": "models/explorer.glb", "color": [1.0, 0.55, 0.5, 1]},
+          animator={"clip": "Idle", "blendTime": 0.1},
+          behaviours=[beh("Fighter", setup=False, control=1, name="Rena", difficulty=2, specialColor=[1.0, 0.45, 0.15, 1])],
+          hair={"style": 2, "strands": 150, "length": 0.42, "color": [0.55, 0.18, 0.08]})
+    b.ent("Fight Match", (0, 0, 0), behaviours=[beh("FightMatch", setup=False, roundsToWin=2, roundTime=60)])
+    # stage lights: a warm key light in front of the fighters, a cool rim light behind them
+    b.ent("Key Light", (0, 4.0, 5.0), pointLight={"color": [1.0, 0.86, 0.72], "intensity": 7.0, "range": 16, "castShadows": True})
+    b.ent("Rim Light", (0, 3.2, -2.4), pointLight={"color": [0.55, 0.7, 1.0], "intensity": 5.0, "range": 9})
+    camera(b, (0, 1.8, 7), (-5, 0, 0), far=600, fov=40)
+    env = {"dayNight": True, "timeOfDay": 18.6, "dayLength": 0, "weather": 0, "cloudCover": 0.5, "shadows": True, "shadowDistance": 40,
+           "drawSky": True, "clouds": True, "bloom": 0.09, "godRays": 0.6, "contrast": 1.08, "saturation": 1.12, "temperature": 0.15,
+           "vignette": 0.35, "fogDensity": 0.004, "fogColor": [0.75, 0.55, 0.45], "volumetric": 0.3}
+    hud = {"title": "", "objective": "", "compass": False, "minimap": False, "health": False, "score": False, "timer": False, "crosshair": False,
+           "classSelect": False}
+    menus = {"menus": {"titleScreen": True, "title": "HARBOUR BRAWL", "subtitle": "Two fighters. One street. No rules.", "layout": 0,
+                       "buttonStyle": 1, "accent": [1.0, 0.55, 0.2, 1], "dim": 0.35, "titleSize": 110, "slowCamera": True,
+                       "titleButtons": [{"label": "Fight", "action": 0, "arg": ""}, {"label": "Settings", "action": 1, "arg": ""},
+                                        {"label": "Quit", "action": 2, "arg": ""}],
+                       "pauseButtons": [{"label": "Back to the fight", "action": 0, "arg": ""}, {"label": "Rematch", "action": 3, "arg": ""},
+                                        {"label": "Settings", "action": 1, "arg": ""}, {"label": "Quit", "action": 2, "arg": ""}]}}
+    b.save("fighting", "Harbour Brawl", env, hud, story=menus)
+
+
+# ===================================================================== HD-2D ===
+def hd2d():
+    b = Builder(21)
+    r = b.rng
+    GRASS = {"mesh": "Cube", "texture": "textures/nature/ground_grass_albedo.png", "normalMap": "textures/nature/ground_grass_normal.png",
+             "triplanar": True, "triplanarScale": 0.35, "color": [0.75, 0.9, 0.65, 1]}
+    PAVE = {"mesh": "Cube", "texture": "textures/nature/paving_albedo.png", "triplanar": True, "triplanarScale": 0.5, "color": [0.85, 0.8, 0.72, 1]}
+    BOX = {"halfExtents": [0.5, 0.5, 0.5], "offset": [0, 0, 0], "isTrigger": False}
+    b.ent("Meadow", (0, -0.5, 0), 0, (90, 1, 90), meshRenderer=GRASS, boxCollider=BOX)
+    # stone paths crossing the village
+    b.ent("Main Road", (0, 0.02, 0), 0, (3.2, 0.06, 46), meshRenderer=PAVE)
+    b.ent("Cross Road", (0, 0.025, -4), 0, (40, 0.06, 3.0), meshRenderer=PAVE)
+    b.ent("Plaza", (0, 0.03, -4), 0, (9, 0.06, 8), meshRenderer=PAVE)
+    # houses around the plaza
+    homes = [{"floors": 1, "width": 6, "depth": 5, "roof": 1, "wallMaterial": 3, "wallColor": [0.85, 0.75, 0.6, 1], "litWindows": 1.0},
+             {"floors": 2, "width": 5, "depth": 5, "roof": 1, "wallMaterial": 3, "wallColor": [0.72, 0.6, 0.48, 1], "litWindows": 1.0},
+             {"floors": 1, "width": 7, "depth": 5, "roof": 2, "wallMaterial": 2, "wallColor": [0.9, 0.85, 0.75, 1], "litWindows": 1.0}]
+    for (x, z, yaw) in [(-9, -12, 0), (8, -12.5, 0), (-10, 3, 90), (10, 4, -90), (-9, 12, 180), (9, 13, 180)]:
+        b.shape("Cottage", "Building", (x, 0, z), yaw, dict(r.choice(homes)))
+    # the old mill and its pond
+    b.shape("Old Mill", "Building", (17, 0, -20), -20, {"floors": 2, "width": 6, "depth": 6, "roof": 1, "wallMaterial": 1,
+            "wallColor": [0.6, 0.58, 0.55, 1], "litWindows": 0.6})
+    b.ent("Pond", (-14, 0.06, -18), 0, (11, 1, 8), water={"shallowColor": [0.16, 0.3, 0.3], "deepColor": [0.03, 0.08, 0.1], "clarity": 0.5,
+          "waveStrength": 0.6})
+    b.ent("Lily Pads", (-16, 0.08, -17), 30, meshRenderer={"mesh": "Lily Pads"})
+    b.ent("Lily Pads", (-11.5, 0.08, -19.5), 160, meshRenderer={"mesh": "Lily Pads"})
+    for k in range(7):
+        b.ent("Reeds", (-14 + r.uniform(-5.8, 5.8), 0, -18 + (4.3 if k % 2 else -4.3) + r.uniform(-0.3, 0.3)), r.uniform(0, 360),
+              meshRenderer={"mesh": "Seaweed", "color": [0.7, 0.9, 0.5, 1]})
+    b.ent("Fireflies", (-14, 1.2, -18), particles={"preset": "Fireflies"})
+    b.ent("Fireflies", (14, 1.2, 8), particles={"preset": "Fireflies"})
+    # the big tree in the middle of the plaza, trees and bushes around the village
+    b.ent("Old Tree", (3.2, 0, -6.5), 40, 1.6, meshRenderer={"mesh": "Tree 2"}, boxCollider={"halfExtents": [0.4, 2, 0.4], "offset": [0, 2, 0], "isTrigger": False})
+    for k in range(46):
+        a = r.uniform(0, math.tau)
+        rr = r.uniform(19, 34)
+        x, z = math.cos(a) * rr, math.sin(a) * rr
+        if abs(x) < 3 and abs(z) < 30: continue
+        b.ent("Tree", (x, 0, z), r.uniform(0, 360), r.uniform(0.8, 1.3), meshRenderer={"mesh": "Tree %d" % r.randint(1, 6)})
+    for k in range(30):
+        x, z = r.uniform(-24, 24), r.uniform(-24, 24)
+        if abs(x) < 3 or (abs(x) < 6 and abs(z + 4) < 5): continue
+        b.ent("Bush", (x, 0, z), r.uniform(0, 360), r.uniform(0.6, 1.1), meshRenderer={"mesh": "Bush %d" % r.randint(1, 3)})
+    for k in range(10):
+        b.ent("Rock", (r.uniform(-25, 25), 0, r.uniform(-25, 25)), r.uniform(0, 360), r.uniform(0.4, 0.9), meshRenderer={"mesh": "Rock %d" % r.randint(1, 6)})
+    for (x, z) in [(-4, 6), (4.5, 7), (-5, -10), (5.5, 1)]:
+        b.ent("Barrel", (x, 0, z), r.uniform(0, 90), meshRenderer={"mesh": "Barrel"})
+        b.ent("Crate", (x + 0.9, 0.5, z + 0.3), r.uniform(0, 90), meshRenderer={"mesh": "Crate"})
+    for k in range(6):
+        b.ent("Fence", (-3.2, 0, 8 + k * 2.6), 90, meshRenderer={"mesh": "Fence"})
+        b.ent("Fence", (3.2, 0, 8 + k * 2.6), 90, meshRenderer={"mesh": "Fence"})
+    # the well
+    b.ent("Well", (-3.5, 0, -1.5), 0, (1.4, 0.9, 1.4), meshRenderer={"mesh": "Cylinder", "texture": "textures/nature/stone_albedo.png",
+          "triplanar": True, "triplanarScale": 0.6}, boxCollider={"halfExtents": [0.5, 0.5, 0.5], "offset": [0, 0.5, 0], "isTrigger": False})
+    # campfire on the plaza
+    b.ent("Campfire", (1.5, 0, -1.0), 0, meshRenderer={"mesh": "Campfire"}, particles={"preset": "Fire"},
+          pointLight={"color": [1.0, 0.55, 0.25], "intensity": 4.0, "range": 9})
+    # street lamps (always lit) and the three festival lanterns (dark until lit)
+    for (x, z) in [(-2.2, 6), (2.2, -14), (-2.2, -20), (2.2, 16)]:
+        b.shape("Lamp", "LampPost", (x, 0, z), 0, {"arms": 0}, pointLight={"color": [1.0, 0.75, 0.45], "intensity": 3.0, "range": 11})
+    lanterns = [("by the well", (-5.2, -2.6)), ("by the pond", (-8.0, -16.5)), ("at the old mill", (13.0, -17.0))]
+    for i, (where, (x, z)) in enumerate(lanterns):
+        b.ent("Festival Lantern %d" % (i + 1), (x, 0, z), 0, (0.2, 2.4, 0.2), meshRenderer={"mesh": "Cylinder", "color": [0.3, 0.2, 0.12, 1]},
+              boxCollider={"halfExtents": [0.5, 0.5, 0.5], "offset": [0, 0.5, 0], "isTrigger": False},
+              rules=[rule("PlayerInteracts", [do("Enable", target="name:Lantern Glow %d" % (i + 1)), do("AddScore", value=1),
+                                              do("SpawnEffect", target="name:Lantern Glow %d" % (i + 1), text="Sparks", value=0.6),
+                                              do("PlaySound", text="sounds/fire.wav", value=0.6)],
+                          arg="E   Light the lantern", requires="Fire striker")])
+        g = b.ent("Lantern Glow %d" % (i + 1), (x, 2.55, z), 0, (0.5, 0.6, 0.5), meshRenderer={"mesh": "Sphere", "color": [1.0, 0.5, 0.25, 1],
+                  "emissive": [5.0, 2.0, 0.6], "castShadows": False}, pointLight={"color": [1.0, 0.55, 0.3], "intensity": 5.0, "range": 10})
+        g["active"] = False
+    # people (pixel art)
+    b.ent("Traveler", (0, 1.0, 4), 0, tag="Player", behaviours=[beh("PixelCharacter", setup=False, control=0, sheet="textures/sprites/traveler.png")])
+    b.ent("Elder Mira", (-1.0, 1.0, -7.5), 0, behaviours=[
+        beh("PixelCharacter", setup=False, control=2, sheet="textures/sprites/elder.png"),
+        beh("NPC", setup=False, name="Elder Mira", lines="Welcome, traveller.", conversation="elder_done|elder_wait|elder_intro",
+            lookAtPlayer=False, radius=2.6)])
+    for i, (x, z) in enumerate([(5, 3), (-6, -6), (2, 10)]):
+        b.ent("Villager %d" % (i + 1), (x, 1.0, z), 0, behaviours=[
+            beh("PixelCharacter", setup=False, control=1, sheet="textures/sprites/villager.png", wander=3.5, speed=1.6),
+            beh("NPC", setup=False, name="Villager", lookAtPlayer=False, radius=2.0,
+                lines=["The elder sits under the old tree.|Tonight is the Festival of Embers!",
+                       "Have you seen the fish in the pond? Fat as cats.|The mill has been quiet since the storm.",
+                       "Mind the fireflies, they say they are lost spirits.|Light the lanterns and they find their way home."][i])])
+    camera(b, (0, 12, 20), (-32, 0, 0), far=400, fov=26, aperture=1.4)
+    b.ent("Game Rules", rules=[
+        rule("GameStart", [do("ShowMessage", text="Talk to Elder Mira under the old tree (E)", value=6)]),
+        rule("ScoreReaches", [do("QuestStep", text="lanterns"), do("ShowMessage", text="All three lanterns are lit! Tell Elder Mira.", value=5)],
+             value=3)])
+    env = {"dayNight": True, "timeOfDay": 16.3, "dayLength": 0, "weather": 0, "cloudCover": 0.35, "shadows": True, "shadowDistance": 60, "exposure": 1.15,
+           "drawSky": True, "clouds": True, "bloom": 0.12, "godRays": 0.8, "contrast": 1.1, "saturation": 1.18, "temperature": 0.2,
+           "vignette": 0.45, "fogDensity": 0.0025, "fogColor": [0.75, 0.6, 0.55], "fogHeightFalloff": 0.08, "volumetric": 0.4}
+    hud = {"title": "", "objective": "", "compass": False, "minimap": False, "health": False, "score": True, "scoreLabel": "Lanterns",
+           "timer": False, "crosshair": False, "classSelect": False}
+    K = "keep"
+    story = {
+        "quests": [{"id": "lanterns", "title": "The Festival of Embers", "main": True, "rewardScore": 0, "rewardItem": "Old silver ring",
+                    "description": "The wind blew out the festival lanterns. Elder Mira asked you to light them again before night falls.",
+                    "steps": ["Light the three festival lanterns (well, pond, old mill)", "Tell Elder Mira"]}],
+        "dialogues": [
+            talk("elder_intro", "Elder Mira", [
+                line("Ah, a traveller! Tonight is the Festival of Embers, but the wind blew out our lanterns.", camera=K, choices=[
+                    choice("I can light them.", 1, [act("StartQuest", "lanterns"), act("GiveItem", "Fire striker")]),
+                    choice("What is the festival?", 2), choice("Goodbye.", -1)]),
+                line("Bless you. Take this fire striker. One lantern stands by the well, one by the pond and one by the old mill.", next=-1, camera=K),
+                line("Once a year we light the lanterns, so the spirits of the forest find their way home.", next=0, camera=K),
+            ], when=cond("QuestNotStarted", "lanterns")),
+            talk("elder_wait", "Elder Mira", [
+                line("The lanterns, dear. The well, the pond and the old mill.", next=-1, camera=K)], when=cond("AtQuestStep", "lanterns", 1)),
+            talk("elder_done", "Elder Mira", [
+                line("Look at them shine! The spirits will find their way tonight.", camera=K,
+                     choices=[choice("Happy festival.", 1, [act("CompleteQuest", "lanterns")])]),
+                line("Here, this ring belonged to my husband. It is yours now, traveller.", next=-1, camera=K,
+                     actions=[act("Win", "The Festival of Embers is saved!")]),
+            ], when=cond("AtQuestStep", "lanterns", 2)),
+        ]}
+    story["menus"] = {"titleScreen": True, "title": "Village of Embers", "subtitle": "A tale of lanterns and lost spirits", "layout": 1,
+                      "buttonStyle": 0, "accent": [1.0, 0.82, 0.5, 1], "dim": 0.25, "titleSize": 84, "slowCamera": True,
+                      "titleButtons": [{"label": "New journey", "action": 0, "arg": ""}, {"label": "Settings", "action": 1, "arg": ""},
+                                       {"label": "Quit", "action": 2, "arg": ""}]}
+    b.save("hd2d", "Village of Embers (HD-2D)", env, hud, story=story)
+
+
 TEMPLATES = [
+    ("blank", blank, "Blank", "En blanco", "Nothing at all: just the sky. Start from zero and add everything yourself from the Library.",
+     "Nada de nada: solo el cielo. Empieza desde cero y agrega todo tú mismo desde la Biblioteca.", ["3D", "2D"]),
     ("open_world", open_world, "Open world", "Mundo abierto",
      "A whole island: a town with streets, shops and traffic, cars and a horse, people, bandits, day/night, weather, ocean and mountains. "
      "Pick a class and hunt for 5 relics.",
@@ -718,6 +979,16 @@ TEMPLATES = [
     ("adventure", adventure, "3D adventure", "Aventura 3D",
      "Jungle ruins with a hero who climbs, glides and fights. Collect the relics to open the temple.",
      "Ruinas en la jungla con un héroe que escala, planea y pelea. Junta las reliquias para abrir el templo.", ["3D", "Third person"]),
+    ("hd2d", hd2d, "Pixel art in 3D (HD-2D)", "Pixel art en 3D (HD-2D)",
+     "Pixel-art characters in a lit 3D diorama with tilt-shift blur, like Octopath Traveler: a village at dusk, people to talk to "
+     "and a quest.",
+     "Personajes en pixel art en un diorama 3D con desenfoque tilt-shift, como Octopath Traveler: un pueblo al atardecer, gente "
+     "con quien hablar y una misión.", ["3D", "2.5D", "Pixel art"]),
+    ("fighting", fighting, "Versus fighting (2.5D)", "Peleas versus (2.5D)",
+     "Two fighters seen from the side like Street Fighter or Mortal Kombat: punches, kicks, blocks, a special move, rounds and "
+     "a computer opponent (or a second player).",
+     "Dos peleadores vistos de lado como Street Fighter o Mortal Kombat: golpes, patadas, bloqueos, un especial, rondas y un rival "
+     "de la computadora (o un segundo jugador).", ["3D", "2.5D"]),
     ("fps", fps, "First-person shooter", "Disparos en primera persona",
      "A guarded compound at dusk: guards, turrets, explosive barrels, a keycard and a locked lab.",
      "Un complejo vigilado al atardecer: guardias, torretas, barriles explosivos, una tarjeta y un laboratorio cerrado.", ["3D", "First person"]),

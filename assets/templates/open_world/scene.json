@@ -6600,8 +6600,8 @@
      "setup": true,
      "params": {
       "name": "Mayor Alva",
-      "lines": "Welcome to Emberport, traveller!|Five ancient relics are hidden around the island: the old watchtower on the eastern hill, the snowy peak, the northern temple, the lake and the southern beach.|Bandits camp in the western hills - be careful.|Take a car (F), ride the horse by the west road or simply walk. Good luck!",
-      "givesItem": "Island map"
+      "lines": "Welcome to Emberport, traveller!",
+      "conversation": "mayor_done|mayor_progress|mayor_intro"
      }
     }
    ],
@@ -6623,8 +6623,7 @@
      "do": [
       {
        "action": 1,
-       "value": 1.0,
-       "text": "Find the 5 relics (watchtower, snowy peak, temple, lake, beach)"
+       "value": 1.0
       }
      ]
     }
@@ -10728,9 +10727,14 @@
      "value": 1.0,
      "do": [
       {
-       "action": 15,
+       "action": 29,
        "value": 1.0,
-       "text": "You found all five relics!"
+       "text": "relics"
+      },
+      {
+       "action": 0,
+       "value": 5,
+       "text": "All five relics found! Bring them to Mayor Alva."
       }
      ]
     },
@@ -10756,6 +10760,227 @@
      ]
     }
    ]
+  }
+ ],
+ "quests": [
+  {
+   "id": "relics",
+   "title": "The Five Relics",
+   "main": true,
+   "rewardScore": 500,
+   "rewardItem": "Key to the city",
+   "description": "Mayor Alva says five ancient relics are hidden around Emberport Island.",
+   "steps": [
+    "Find the five relics (watchtower, snowy peak, temple, lake, beach)",
+    "Bring them back to Mayor Alva"
+   ]
+  }
+ ],
+ "dialogues": [
+  {
+   "id": "mayor_intro",
+   "speakerName": "Mayor Alva",
+   "lines": [
+    {
+     "speaker": "",
+     "text": "Welcome to Emberport, traveller! You arrived just in time.",
+     "next": -2,
+     "camera": 0,
+     "choices": [
+      {
+       "text": "In time for what?",
+       "next": 1
+      },
+      {
+       "text": "Who are you?",
+       "next": 2
+      },
+      {
+       "text": "Just passing through.",
+       "next": 5
+      }
+     ]
+    },
+    {
+     "speaker": "",
+     "text": "Five ancient relics are hidden around the island: the watchtower on the eastern hill, the snowy peak, the northern temple, the lake and the southern beach.",
+     "next": 3,
+     "camera": 2
+    },
+    {
+     "speaker": "",
+     "text": "Alva, mayor of this little port. Thirty years, two storms and one volcano.",
+     "next": 0,
+     "camera": 0
+    },
+    {
+     "speaker": "",
+     "text": "Bring all five back to me and this island will remember your name.",
+     "next": -2,
+     "camera": 0,
+     "choices": [
+      {
+       "text": "I'll find them.",
+       "next": 4,
+       "actions": [
+        {
+         "type": 0,
+         "arg": "relics",
+         "value": 1
+        },
+        {
+         "type": 6,
+         "arg": "Island map",
+         "value": 1
+        }
+       ]
+      },
+      {
+       "text": "What's in it for me?",
+       "next": 6
+      }
+     ]
+    },
+    {
+     "speaker": "",
+     "text": "Take this map. And mind the bandits in the western hills.",
+     "next": -1,
+     "camera": 0
+    },
+    {
+     "speaker": "",
+     "text": "Then enjoy the view. Come back if you get bored.",
+     "next": -1,
+     "camera": 0
+    },
+    {
+     "speaker": "",
+     "text": "Five hundred gold coins and the best room at the inn.",
+     "next": -2,
+     "camera": 0,
+     "choices": [
+      {
+       "text": "Deal.",
+       "next": 4,
+       "actions": [
+        {
+         "type": 0,
+         "arg": "relics",
+         "value": 1
+        },
+        {
+         "type": 6,
+         "arg": "Island map",
+         "value": 1
+        },
+        {
+         "type": 4,
+         "arg": "greedy",
+         "value": 1
+        }
+       ]
+      },
+      {
+       "text": "I'll think about it.",
+       "next": 5
+      }
+     ]
+    }
+   ],
+   "when": {
+    "type": 4,
+    "arg": "relics",
+    "value": 0
+   }
+  },
+  {
+   "id": "mayor_progress",
+   "speakerName": "Mayor Alva",
+   "lines": [
+    {
+     "speaker": "",
+     "text": "Any luck? The temple is to the north and the peak is above the clouds. Take a car if your feet hurt.",
+     "next": -1,
+     "camera": 0
+    }
+   ],
+   "when": {
+    "type": 7,
+    "arg": "relics",
+    "value": 1
+   }
+  },
+  {
+   "id": "mayor_done",
+   "speakerName": "Mayor Alva",
+   "lines": [
+    {
+     "speaker": "",
+     "text": "You found them all! Emberport owes you everything.",
+     "next": -2,
+     "camera": 0,
+     "choices": [
+      {
+       "text": "It was nothing.",
+       "next": 1,
+       "actions": [
+        {
+         "type": 2,
+         "arg": "relics",
+         "value": 1
+        }
+       ]
+      },
+      {
+       "text": "Where's my gold?",
+       "next": 2,
+       "actions": [
+        {
+         "type": 2,
+         "arg": "relics",
+         "value": 1
+        }
+       ],
+       "if": {
+        "type": 2,
+        "arg": "greedy",
+        "value": 0
+       }
+      }
+     ]
+    },
+    {
+     "speaker": "",
+     "text": "Here: the key to the city. The inn will never charge you again.",
+     "next": -1,
+     "camera": 0,
+     "actions": [
+      {
+       "type": 11,
+       "arg": "You brought the five relics home!",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "speaker": "",
+     "text": "Ha! A deal is a deal. Five hundred coins, and the key to the city.",
+     "next": -1,
+     "camera": 0,
+     "actions": [
+      {
+       "type": 11,
+       "arg": "You brought the five relics home!",
+       "value": 1
+      }
+     ]
+    }
+   ],
+   "when": {
+    "type": 7,
+    "arg": "relics",
+    "value": 2
+   }
   }
  ]
 }

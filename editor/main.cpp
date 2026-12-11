@@ -2,6 +2,8 @@
 //   ember_editor                          start screen (pick a template or a saved game)
 //   ember_editor scene.json               open a level
 //   ember_editor --library-thumbnails     render the Library pictures into assets/library/thumbs, then exit
+//   ember_editor --project <folder>       open a game folder
+//   ember_editor --new-game <name> <template> [parent folder]   make a new game folder from a template
 //   headless self-test: --frames N --screenshot out.ppm [--play] [--hub] [--lang es|en] [--focus Window] [--select Name] [--photo]
 #include "Editor.h"
 #include "Lang.h"
@@ -35,24 +37,33 @@ static void DumpStrings(const char* path) {   // every behaviour / shape text, f
 
 int main(int argc, char** argv) {
     using namespace ember;
-    std::string scene, shot, focus, select, lang, dump;
+    std::string scene, shot, focus, select, lang, dump, project, newName, newTemplate, newParent;
     int frames = -1;
-    bool play = false, hub = false, thumbs = false, photo = false;
+    bool testDrive = false, play = false, hub = false, thumbs = false, photo = false;
     for (int i = 1; i < argc; ++i) {
         if (!std::strcmp(argv[i], "--frames") && i + 1 < argc) frames = std::atoi(argv[++i]);
         else if (!std::strcmp(argv[i], "--screenshot") && i + 1 < argc) shot = argv[++i];
         else if (!std::strcmp(argv[i], "--play")) play = true;
         else if (!std::strcmp(argv[i], "--hub")) hub = true;
         else if (!std::strcmp(argv[i], "--photo")) photo = true;
+        else if (!std::strcmp(argv[i], "--test-drive")) testDrive = true;
         else if (!std::strcmp(argv[i], "--lang") && i + 1 < argc) lang = argv[++i];
         else if (!std::strcmp(argv[i], "--focus") && i + 1 < argc) focus = argv[++i];
         else if (!std::strcmp(argv[i], "--select") && i + 1 < argc) select = argv[++i];
         else if (!std::strcmp(argv[i], "--library-thumbnails")) thumbs = true;
+        else if (!std::strcmp(argv[i], "--project") && i + 1 < argc) project = argv[++i];
+        else if (!std::strcmp(argv[i], "--new-game") && i + 2 < argc) {
+            newName = argv[++i];
+            newTemplate = argv[++i];
+            if (i + 1 < argc && argv[i + 1][0] != '-') newParent = argv[++i];
+        }
         else if (!std::strcmp(argv[i], "--dump-strings") && i + 1 < argc) dump = argv[++i];
         else scene = argv[i];
     }
     if (!dump.empty()) { DumpStrings(dump.c_str()); return 0; }
-    if (scene.empty() && !thumbs) hub = true;   // nothing to open: show the start screen
+    if (scene.empty() && !thumbs && project.empty() && newName.empty()) hub = true;   // nothing to open: show the start screen
+    if (!project.empty() && std::filesystem::exists(project)) project = std::filesystem::absolute(project).string();
+    if (!newParent.empty()) newParent = std::filesystem::absolute(newParent).string();
 
     if (!scene.empty() && std::filesystem::exists(scene)) scene = std::filesystem::absolute(scene).string();
     UseExecutableDirectory();
@@ -79,6 +90,9 @@ int main(int argc, char** argv) {
             ed.autoFocus = focus;
             ed.autoSelect = select;
             ed.autoPhoto = photo;
+            ed.autoTestDrive = testDrive;
+            if (!project.empty()) ed.OpenGameFolder(project);
+            if (!newName.empty()) ed.NewGame(newName, newParent, newTemplate);
             ed.Run();
         }
     }

@@ -252,6 +252,42 @@ int main() {
         SceneSerializer::FromString(b, SceneSerializer::ToString(s));
         CHECK(b.Classes().size() == 1 && b.Classes()[0].name == "Paladin" && b.Classes()[0].hp == 220.0f, "custom classes saved and loaded");
     }
+    // 17. Story: conversations with answers, quests and flags survive saving and drive the game.
+    {
+        Scene s;
+        Quest q; q.id = "cat"; q.title = "Find the cat"; q.steps = {"Look around", "Bring it home"}; q.rewardScore = 50;
+        s.quests.push_back(q);
+        Dialogue d; d.id = "hello"; d.speakerName = "Ana";
+        DialogueLine l0; l0.text = "Help me?";
+        DialogueChoice yes; yes.text = "Sure"; yes.next = 1; yes.actions = {{StoryActionType::StartQuest, "cat", 1}, {StoryActionType::SetFlag, "kind", 1}};
+        DialogueChoice secret; secret.text = "Secret"; secret.next = -1; secret.condition = {StoryConditionType::HasItem, "Key", 0};
+        l0.choices = {yes, secret};
+        DialogueLine l1; l1.text = "Thanks!"; l1.next = -1;
+        d.lines = {l0, l1};
+        d.when = {StoryConditionType::QuestNotStarted, "cat", 0};
+        s.dialogues.push_back(d);
+        s.menus.titleScreen = true; s.menus.title = "Cats"; s.menus.titleButtons.push_back({"Level 2", 4, "levels/two.scene.json"});
+        Scene b;
+        SceneSerializer::FromString(b, SceneSerializer::ToString(s));
+        const Dialogue* bd = b.FindDialogue("hello");
+        CHECK(bd && bd->lines.size() == 2 && bd->lines[0].choices.size() == 2 && bd->lines[0].choices[1].condition.type == StoryConditionType::HasItem &&
+              bd->when.type == StoryConditionType::QuestNotStarted, "conversation saved and loaded");
+        CHECK(b.FindQuest("cat") && b.FindQuest("cat")->steps.size() == 2, "quest saved and loaded");
+        CHECK(b.menus.titleScreen && b.menus.title == "Cats" && b.menus.titleButtons.size() == 4 && b.menus.titleButtons[3].action == 4,
+              "menus saved and loaded");
+        b.Start();
+        CHECK(b.StartConversation("hello"), "conversation starts");
+        CHECK(b.Talk().choices.size() == 1, "answers with unmet conditions are hidden (%zu shown)", b.Talk().choices.size());
+        b.PickChoice(0);
+        CHECK(b.QuestStatus("cat") == 1 && b.Flag("kind") == 1 && b.Talk().text == "Thanks!", "an answer starts the quest and sets the flag");
+        b.ContinueTalk();
+        CHECK(!b.InDialog(), "conversation ends");
+        b.AdvanceQuest("cat");
+        CHECK(b.QuestStatus("cat") == 1 && b.QuestStep("cat") == 1, "quest moves to its second step");
+        b.AdvanceQuest("cat");
+        CHECK(b.QuestStatus("cat") == 2 && b.game.score == 50, "last step completes the quest and pays the reward");
+        CHECK(!b.Check(b.FindDialogue("hello")->when), "a finished quest blocks its intro conversation");
+    }
     std::printf(g_failed ? "\n%d test(s) failed\n" : "\nall tests passed\n", g_failed);
     return g_failed ? 1 : 0;
 }

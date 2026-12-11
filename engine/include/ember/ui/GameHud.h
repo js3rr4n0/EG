@@ -14,6 +14,7 @@ struct HudContext {
     ImFont* title = nullptr;
     WorldMap map{512, 1024.0f};
     bool mapOpen = false;
+    bool journalOpen = false;          // quest log (J)
     float elapsed = 0.0f;
     bool showHelp = true;
 };

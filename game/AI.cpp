@@ -239,20 +239,37 @@ public:
         if (dist > P("radius") || w.InDialog() || Blocked(w)) return;
         w.hudPrompt = "E   Talk to " + PS("name");
         if (!Input::KeyPressed(Key::E)) return;
-        std::vector<std::string> lines;
-        std::string all = PS("lines"), cur;
-        for (char c : all) { if (c == '|') { if (!cur.empty()) lines.push_back(cur); cur.clear(); } else cur += c; }
-        if (!cur.empty()) lines.push_back(cur);
-        w.StartDialog(PS("name"), lines);
+        // the player turns to the person
+        glm::vec3 back = -d / dist;
+        if (p.Has<ScriptComponent>()) p.Transform().rotation.y = FacingFor(p, back);
+        // a conversation from the Story window: the first one in the list whose "only when" holds
+        bool talked = false;
+        std::string ids = PS("conversation"), cur;
+        auto tryId = [&](const std::string& id) {
+            if (talked || id.empty()) return;
+            const Dialogue* dl = w.FindDialogue(id);
+            if (dl && w.Check(dl->when)) talked = w.StartConversation(id, entity);
+        };
+        for (char c : ids) { if (c == '|') { tryId(cur); cur.clear(); } else if (c != ' ') cur += c; }
+        tryId(cur);
+        if (!talked) {
+            std::vector<std::string> lines;
+            std::string all = PS("lines");
+            cur.clear();
+            for (char c : all) { if (c == '|') { if (!cur.empty()) lines.push_back(cur); cur.clear(); } else cur += c; }
+            if (!cur.empty()) lines.push_back(cur);
+            w.StartDialog(PS("name"), lines);
+        }
         if (!PS("givesItem").empty() && !w.HasItem(PS("givesItem"))) w.GiveItem(PS("givesItem"));
         w.NotifyRules(entity, RuleTrigger::PlayerInteracts, p);
     }
 };
 EMBER_BEHAVIOUR(NPC,
     BehaviourInfo("Person to talk to", "Characters",
-                  "Shows a dialogue when the player presses E nearby. Separate lines with | . Can give an item (a key, a quest object).", "talk")
+                  "Talks when the player presses E nearby: simple lines, or a conversation with answers and quests from the Story window. Can give an item.", "talk")
         .Text("name", "Name", "Villager")
         .Text("lines", "Dialogue", "Hello, traveller!|The temple is to the north.|Be careful in the jungle.", "Each | starts a new box")
+        .Text("conversation", "Conversation", "", "A conversation from the Story window (with answers and quests). Several: a|b|c, the first that is allowed plays")
         .Float("radius", "Talk distance", 2.5f, 0.5f, 10.0f)
         .Bool("lookAtPlayer", "Looks at the player", true)
         .Text("givesItem", "Gives item", "", "Optional")

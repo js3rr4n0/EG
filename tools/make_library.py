@@ -160,6 +160,23 @@ item("island", "Island + ocean", "Isla + océano", "Nature", "earth-americas",
                           "seaLevel": 0, "snowHeight": 80, "treeDensity": 0.7}), ground=False)
 item("ocean", "Ocean", "Océano", "Nature", "water", E("Ocean", water={"ocean": True, "waveHeight": 0.55, "waveLength": 18}), ground=False)
 item("lake", "Lake / pool", "Lago / piscina", "Nature", "droplet", E("Water", scale=(20, 1, 20), water={}))
+item("fish_school", "Fish school", "Banco de peces", "Nature", "fish",
+     E("Fish school", behaviours=[beh("FishSchool")]),
+     tip_en="Drop it inside a lake or the sea. They swim around and flee from the player.",
+     tip_es="Suéltalo dentro de un lago o el mar. Nadan en grupo y huyen del jugador.")
+item("seaweed", "Seaweed", "Algas", "Nature", "leaf",
+     E("Seaweed", meshRenderer={"mesh": "Seaweed"}, snap={"offset": 0.0, "align": True}),
+     tip_en="Sways under the water. Put several at the bottom of a lake.",
+     tip_es="Se mece bajo el agua. Pon varias en el fondo de un lago.")
+item("lily_pads", "Lily pads", "Nenúfares", "Nature", "seedling",
+     E("Lily pads", meshRenderer={"mesh": "Lily Pads"}, snap={"offset": 0.0, "align": False}),
+     tip_en="Floating leaves and flowers. Place them on the water surface.",
+     tip_es="Hojas y flores flotantes. Colócalas sobre el agua.")
+item("pond", "Muddy pond with life", "Estanque con vida", "Nature", "water",
+     E("Pond", scale=(14, 1, 14), water={"shallowColor": [0.2, 0.27, 0.12], "deepColor": [0.05, 0.07, 0.03], "clarity": 0.45},
+       behaviours=[beh("FishSchool", count=10, radius=4.5, depth=0.8, color=[0.75, 0.45, 0.2, 1])]),
+     tip_en="Murky green water with a school of fish. Add lily pads and seaweed from the library.",
+     tip_es="Agua verde y turbia con un banco de peces. Añade nenúfares y algas desde la biblioteca.")
 
 # ---------------------------------------------------------------------- items ---
 item("coin", "Collectible", "Coleccionable", "Items", "coins",

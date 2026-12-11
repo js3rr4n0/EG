@@ -1,5 +1,22 @@
 [
  {
+  "id": "blank",
+  "name": {
+   "en": "Blank",
+   "es": "En blanco"
+  },
+  "description": {
+   "en": "Nothing at all: just the sky. Start from zero and add everything yourself from the Library.",
+   "es": "Nada de nada: solo el cielo. Empieza desde cero y agrega todo tú mismo desde la Biblioteca."
+  },
+  "tags": [
+   "3D",
+   "2D"
+  ],
+  "scene": "templates/blank/scene.json",
+  "thumbnail": "templates/blank/thumb.png"
+ },
+ {
   "id": "open_world",
   "name": {
    "en": "Open world",
@@ -32,6 +49,41 @@
   ],
   "scene": "templates/adventure/scene.json",
   "thumbnail": "templates/adventure/thumb.png"
+ },
+ {
+  "id": "hd2d",
+  "name": {
+   "en": "Pixel art in 3D (HD-2D)",
+   "es": "Pixel art en 3D (HD-2D)"
+  },
+  "description": {
+   "en": "Pixel-art characters in a lit 3D diorama with tilt-shift blur, like Octopath Traveler: a village at dusk, people to talk to and a quest.",
+   "es": "Personajes en pixel art en un diorama 3D con desenfoque tilt-shift, como Octopath Traveler: un pueblo al atardecer, gente con quien hablar y una misión."
+  },
+  "tags": [
+   "3D",
+   "2.5D",
+   "Pixel art"
+  ],
+  "scene": "templates/hd2d/scene.json",
+  "thumbnail": "templates/hd2d/thumb.png"
+ },
+ {
+  "id": "fighting",
+  "name": {
+   "en": "Versus fighting (2.5D)",
+   "es": "Peleas versus (2.5D)"
+  },
+  "description": {
+   "en": "Two fighters seen from the side like Street Fighter or Mortal Kombat: punches, kicks, blocks, a special move, rounds and a computer opponent (or a second player).",
+   "es": "Dos peleadores vistos de lado como Street Fighter o Mortal Kombat: golpes, patadas, bloqueos, un especial, rondas y un rival de la computadora (o un segundo jugador)."
+  },
+  "tags": [
+   "3D",
+   "2.5D"
+  ],
+  "scene": "templates/fighting/scene.json",
+  "thumbnail": "templates/fighting/thumb.png"
  },
  {
   "id": "fps",

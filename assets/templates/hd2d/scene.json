@@ -1,0 +1,4234 @@
+{
+ "engine": "Ember",
+ "version": 3,
+ "name": "Village of Embers (HD-2D)",
+ "gravity": [
+  0,
+  -20,
+  0
+ ],
+ "hud": {
+  "title": "",
+  "objective": "",
+  "compass": false,
+  "minimap": false,
+  "health": false,
+  "score": true,
+  "scoreLabel": "Lanterns",
+  "timer": false,
+  "crosshair": false,
+  "classSelect": false
+ },
+ "environment": {
+  "dayNight": true,
+  "timeOfDay": 16.3,
+  "dayLength": 0,
+  "weather": 0,
+  "cloudCover": 0.35,
+  "shadows": true,
+  "shadowDistance": 60,
+  "exposure": 1.15,
+  "drawSky": true,
+  "clouds": true,
+  "bloom": 0.12,
+  "godRays": 0.8,
+  "contrast": 1.1,
+  "saturation": 1.18,
+  "temperature": 0.2,
+  "vignette": 0.45,
+  "fogDensity": 0.0025,
+  "fogColor": [
+   0.75,
+   0.6,
+   0.55
+  ],
+  "fogHeightFalloff": 0.08,
+  "volumetric": 0.4
+ },
+ "entities": [
+  {
+   "id": "1001",
+   "name": "Meadow",
+   "transform": {
+    "position": [
+     0,
+     -0.5,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     90,
+     1,
+     90
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "texture": "textures/nature/ground_grass_albedo.png",
+    "normalMap": "textures/nature/ground_grass_normal.png",
+    "triplanar": true,
+    "triplanarScale": 0.35,
+    "color": [
+     0.75,
+     0.9,
+     0.65,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1002",
+   "name": "Main Road",
+   "transform": {
+    "position": [
+     0,
+     0.02,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     3.2,
+     0.06,
+     46
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "texture": "textures/nature/paving_albedo.png",
+    "triplanar": true,
+    "triplanarScale": 0.5,
+    "color": [
+     0.85,
+     0.8,
+     0.72,
+     1
+    ]
+   }
+  },
+  {
+   "id": "1003",
+   "name": "Cross Road",
+   "transform": {
+    "position": [
+     0,
+     0.025,
+     -4
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     40,
+     0.06,
+     3.0
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "texture": "textures/nature/paving_albedo.png",
+    "triplanar": true,
+    "triplanarScale": 0.5,
+    "color": [
+     0.85,
+     0.8,
+     0.72,
+     1
+    ]
+   }
+  },
+  {
+   "id": "1004",
+   "name": "Plaza",
+   "transform": {
+    "position": [
+     0,
+     0.03,
+     -4
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     9,
+     0.06,
+     8
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "texture": "textures/nature/paving_albedo.png",
+    "triplanar": true,
+    "triplanarScale": 0.5,
+    "color": [
+     0.85,
+     0.8,
+     0.72,
+     1
+    ]
+   }
+  },
+  {
+   "id": "1005",
+   "name": "Cottage",
+   "transform": {
+    "position": [
+     -9,
+     0,
+     -12
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 1,
+     "width": 6,
+     "depth": 5,
+     "roof": 1,
+     "wallMaterial": 3,
+     "wallColor": [
+      0.85,
+      0.75,
+      0.6,
+      1
+     ],
+     "litWindows": 1.0
+    }
+   }
+  },
+  {
+   "id": "1006",
+   "name": "Cottage",
+   "transform": {
+    "position": [
+     8,
+     0,
+     -12.5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 2,
+     "width": 5,
+     "depth": 5,
+     "roof": 1,
+     "wallMaterial": 3,
+     "wallColor": [
+      0.72,
+      0.6,
+      0.48,
+      1
+     ],
+     "litWindows": 1.0
+    }
+   }
+  },
+  {
+   "id": "1007",
+   "name": "Cottage",
+   "transform": {
+    "position": [
+     -10,
+     0,
+     3
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 1,
+     "width": 7,
+     "depth": 5,
+     "roof": 2,
+     "wallMaterial": 2,
+     "wallColor": [
+      0.9,
+      0.85,
+      0.75,
+      1
+     ],
+     "litWindows": 1.0
+    }
+   }
+  },
+  {
+   "id": "1008",
+   "name": "Cottage",
+   "transform": {
+    "position": [
+     10,
+     0,
+     4
+    ],
+    "rotation": [
+     0,
+     -90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 2,
+     "width": 5,
+     "depth": 5,
+     "roof": 1,
+     "wallMaterial": 3,
+     "wallColor": [
+      0.72,
+      0.6,
+      0.48,
+      1
+     ],
+     "litWindows": 1.0
+    }
+   }
+  },
+  {
+   "id": "1009",
+   "name": "Cottage",
+   "transform": {
+    "position": [
+     -9,
+     0,
+     12
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 1,
+     "width": 7,
+     "depth": 5,
+     "roof": 2,
+     "wallMaterial": 2,
+     "wallColor": [
+      0.9,
+      0.85,
+      0.75,
+      1
+     ],
+     "litWindows": 1.0
+    }
+   }
+  },
+  {
+   "id": "1010",
+   "name": "Cottage",
+   "transform": {
+    "position": [
+     9,
+     0,
+     13
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 2,
+     "width": 5,
+     "depth": 5,
+     "roof": 1,
+     "wallMaterial": 3,
+     "wallColor": [
+      0.72,
+      0.6,
+      0.48,
+      1
+     ],
+     "litWindows": 1.0
+    }
+   }
+  },
+  {
+   "id": "1011",
+   "name": "Old Mill",
+   "transform": {
+    "position": [
+     17,
+     0,
+     -20
+    ],
+    "rotation": [
+     0,
+     -20,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 2,
+     "width": 6,
+     "depth": 6,
+     "roof": 1,
+     "wallMaterial": 1,
+     "wallColor": [
+      0.6,
+      0.58,
+      0.55,
+      1
+     ],
+     "litWindows": 0.6
+    }
+   }
+  },
+  {
+   "id": "1012",
+   "name": "Pond",
+   "transform": {
+    "position": [
+     -14,
+     0.06,
+     -18
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     11,
+     1,
+     8
+    ]
+   },
+   "water": {
+    "shallowColor": [
+     0.16,
+     0.3,
+     0.3
+    ],
+    "deepColor": [
+     0.03,
+     0.08,
+     0.1
+    ],
+    "clarity": 0.5,
+    "waveStrength": 0.6
+   }
+  },
+  {
+   "id": "1013",
+   "name": "Lily Pads",
+   "transform": {
+    "position": [
+     -16,
+     0.08,
+     -17
+    ],
+    "rotation": [
+     0,
+     30,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Lily Pads"
+   }
+  },
+  {
+   "id": "1014",
+   "name": "Lily Pads",
+   "transform": {
+    "position": [
+     -11.5,
+     0.08,
+     -19.5
+    ],
+    "rotation": [
+     0,
+     160,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Lily Pads"
+   }
+  },
+  {
+   "id": "1015",
+   "name": "Reeds",
+   "transform": {
+    "position": [
+     -14.242,
+     0,
+     -22.47
+    ],
+    "rotation": [
+     0,
+     285.35,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Seaweed",
+    "color": [
+     0.7,
+     0.9,
+     0.5,
+     1
+    ]
+   }
+  },
+  {
+   "id": "1016",
+   "name": "Reeds",
+   "transform": {
+    "position": [
+     -10.429,
+     0,
+     -13.693
+    ],
+    "rotation": [
+     0,
+     181.83,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Seaweed",
+    "color": [
+     0.7,
+     0.9,
+     0.5,
+     1
+    ]
+   }
+  },
+  {
+   "id": "1017",
+   "name": "Reeds",
+   "transform": {
+    "position": [
+     -17.062,
+     0,
+     -22.598
+    ],
+    "rotation": [
+     0,
+     133.58,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Seaweed",
+    "color": [
+     0.7,
+     0.9,
+     0.5,
+     1
+    ]
+   }
+  },
+  {
+   "id": "1018",
+   "name": "Reeds",
+   "transform": {
+    "position": [
+     -13.01,
+     0,
+     -13.958
+    ],
+    "rotation": [
+     0,
+     285.75,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Seaweed",
+    "color": [
+     0.7,
+     0.9,
+     0.5,
+     1
+    ]
+   }
+  },
+  {
+   "id": "1019",
+   "name": "Reeds",
+   "transform": {
+    "position": [
+     -17.106,
+     0,
+     -22.46
+    ],
+    "rotation": [
+     0,
+     15.24,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Seaweed",
+    "color": [
+     0.7,
+     0.9,
+     0.5,
+     1
+    ]
+   }
+  },
+  {
+   "id": "1020",
+   "name": "Reeds",
+   "transform": {
+    "position": [
+     -8.228,
+     0,
+     -13.557
+    ],
+    "rotation": [
+     0,
+     315.01,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Seaweed",
+    "color": [
+     0.7,
+     0.9,
+     0.5,
+     1
+    ]
+   }
+  },
+  {
+   "id": "1021",
+   "name": "Reeds",
+   "transform": {
+    "position": [
+     -12.656,
+     0,
+     -22.58
+    ],
+    "rotation": [
+     0,
+     118.41,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Seaweed",
+    "color": [
+     0.7,
+     0.9,
+     0.5,
+     1
+    ]
+   }
+  },
+  {
+   "id": "1022",
+   "name": "Fireflies",
+   "transform": {
+    "position": [
+     -14,
+     1.2,
+     -18
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "particles": {
+    "preset": "Fireflies"
+   }
+  },
+  {
+   "id": "1023",
+   "name": "Fireflies",
+   "transform": {
+    "position": [
+     14,
+     1.2,
+     8
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "particles": {
+    "preset": "Fireflies"
+   }
+  },
+  {
+   "id": "1024",
+   "name": "Old Tree",
+   "transform": {
+    "position": [
+     3.2,
+     0,
+     -6.5
+    ],
+    "rotation": [
+     0,
+     40,
+     0
+    ],
+    "scale": [
+     1.6,
+     1.6,
+     1.6
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 2"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.4,
+     2,
+     0.4
+    ],
+    "offset": [
+     0,
+     2,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1025",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -20.735,
+     0,
+     0.319
+    ],
+    "rotation": [
+     0,
+     342.71,
+     0
+    ],
+    "scale": [
+     0.984,
+     0.984,
+     0.984
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 2"
+   }
+  },
+  {
+   "id": "1026",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     6.946,
+     0,
+     -18.0
+    ],
+    "rotation": [
+     0,
+     58.0,
+     0
+    ],
+    "scale": [
+     1.164,
+     1.164,
+     1.164
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 4"
+   }
+  },
+  {
+   "id": "1027",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -21.703,
+     0,
+     2.092
+    ],
+    "rotation": [
+     0,
+     13.37,
+     0
+    ],
+    "scale": [
+     1.233,
+     1.233,
+     1.233
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 2"
+   }
+  },
+  {
+   "id": "1028",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     19.591,
+     0,
+     9.924
+    ],
+    "rotation": [
+     0,
+     242.57,
+     0
+    ],
+    "scale": [
+     1.201,
+     1.201,
+     1.201
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 6"
+   }
+  },
+  {
+   "id": "1029",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     0.917,
+     0,
+     -30.428
+    ],
+    "rotation": [
+     0,
+     209.08,
+     0
+    ],
+    "scale": [
+     1.165,
+     1.165,
+     1.165
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 1"
+   }
+  },
+  {
+   "id": "1030",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -25.453,
+     0,
+     -10.1
+    ],
+    "rotation": [
+     0,
+     139.68,
+     0
+    ],
+    "scale": [
+     0.971,
+     0.971,
+     0.971
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 2"
+   }
+  },
+  {
+   "id": "1031",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     19.126,
+     0,
+     -16.323
+    ],
+    "rotation": [
+     0,
+     131.48,
+     0
+    ],
+    "scale": [
+     1.026,
+     1.026,
+     1.026
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 4"
+   }
+  },
+  {
+   "id": "1032",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -10.877,
+     0,
+     23.909
+    ],
+    "rotation": [
+     0,
+     95.65,
+     0
+    ],
+    "scale": [
+     1.217,
+     1.217,
+     1.217
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 2"
+   }
+  },
+  {
+   "id": "1033",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -6.749,
+     0,
+     -33.214
+    ],
+    "rotation": [
+     0,
+     178.56,
+     0
+    ],
+    "scale": [
+     1.046,
+     1.046,
+     1.046
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 5"
+   }
+  },
+  {
+   "id": "1034",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -21.769,
+     0,
+     -15.687
+    ],
+    "rotation": [
+     0,
+     205.75,
+     0
+    ],
+    "scale": [
+     0.959,
+     0.959,
+     0.959
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 5"
+   }
+  },
+  {
+   "id": "1035",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     22.061,
+     0,
+     18.892
+    ],
+    "rotation": [
+     0,
+     225.54,
+     0
+    ],
+    "scale": [
+     1.217,
+     1.217,
+     1.217
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 3"
+   }
+  },
+  {
+   "id": "1036",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -15.949,
+     0,
+     22.963
+    ],
+    "rotation": [
+     0,
+     110.38,
+     0
+    ],
+    "scale": [
+     0.852,
+     0.852,
+     0.852
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 1"
+   }
+  },
+  {
+   "id": "1037",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     19.138,
+     0,
+     -10.036
+    ],
+    "rotation": [
+     0,
+     154.34,
+     0
+    ],
+    "scale": [
+     0.88,
+     0.88,
+     0.88
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 1"
+   }
+  },
+  {
+   "id": "1038",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -14.582,
+     0,
+     -29.023
+    ],
+    "rotation": [
+     0,
+     344.98,
+     0
+    ],
+    "scale": [
+     1.004,
+     1.004,
+     1.004
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 2"
+   }
+  },
+  {
+   "id": "1039",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     27.044,
+     0,
+     -6.685
+    ],
+    "rotation": [
+     0,
+     317.94,
+     0
+    ],
+    "scale": [
+     1.045,
+     1.045,
+     1.045
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 4"
+   }
+  },
+  {
+   "id": "1040",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -16.474,
+     0,
+     -28.645
+    ],
+    "rotation": [
+     0,
+     88.51,
+     0
+    ],
+    "scale": [
+     1.081,
+     1.081,
+     1.081
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 4"
+   }
+  },
+  {
+   "id": "1041",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     10.419,
+     0,
+     -28.781
+    ],
+    "rotation": [
+     0,
+     173.94,
+     0
+    ],
+    "scale": [
+     1.218,
+     1.218,
+     1.218
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 1"
+   }
+  },
+  {
+   "id": "1042",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     17.455,
+     0,
+     -23.004
+    ],
+    "rotation": [
+     0,
+     12.51,
+     0
+    ],
+    "scale": [
+     0.924,
+     0.924,
+     0.924
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 4"
+   }
+  },
+  {
+   "id": "1043",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     21.816,
+     0,
+     10.174
+    ],
+    "rotation": [
+     0,
+     323.69,
+     0
+    ],
+    "scale": [
+     1.292,
+     1.292,
+     1.292
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 6"
+   }
+  },
+  {
+   "id": "1044",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     18.386,
+     0,
+     22.108
+    ],
+    "rotation": [
+     0,
+     328.12,
+     0
+    ],
+    "scale": [
+     1.04,
+     1.04,
+     1.04
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 2"
+   }
+  },
+  {
+   "id": "1045",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     19.759,
+     0,
+     -14.462
+    ],
+    "rotation": [
+     0,
+     55.38,
+     0
+    ],
+    "scale": [
+     0.984,
+     0.984,
+     0.984
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 4"
+   }
+  },
+  {
+   "id": "1046",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -32.384,
+     0,
+     3.172
+    ],
+    "rotation": [
+     0,
+     171.67,
+     0
+    ],
+    "scale": [
+     0.869,
+     0.869,
+     0.869
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 5"
+   }
+  },
+  {
+   "id": "1047",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -4.961,
+     0,
+     30.118
+    ],
+    "rotation": [
+     0,
+     3.68,
+     0
+    ],
+    "scale": [
+     1.143,
+     1.143,
+     1.143
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 6"
+   }
+  },
+  {
+   "id": "1048",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     27.602,
+     0,
+     4.106
+    ],
+    "rotation": [
+     0,
+     231.79,
+     0
+    ],
+    "scale": [
+     1.226,
+     1.226,
+     1.226
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 5"
+   }
+  },
+  {
+   "id": "1049",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -25.726,
+     0,
+     13.913
+    ],
+    "rotation": [
+     0,
+     270.59,
+     0
+    ],
+    "scale": [
+     1.206,
+     1.206,
+     1.206
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 2"
+   }
+  },
+  {
+   "id": "1050",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     13.646,
+     0,
+     15.194
+    ],
+    "rotation": [
+     0,
+     33.82,
+     0
+    ],
+    "scale": [
+     0.813,
+     0.813,
+     0.813
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 4"
+   }
+  },
+  {
+   "id": "1051",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     4.521,
+     0,
+     -19.563
+    ],
+    "rotation": [
+     0,
+     42.87,
+     0
+    ],
+    "scale": [
+     0.941,
+     0.941,
+     0.941
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 3"
+   }
+  },
+  {
+   "id": "1052",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -23.164,
+     0,
+     -5.74
+    ],
+    "rotation": [
+     0,
+     177.79,
+     0
+    ],
+    "scale": [
+     0.91,
+     0.91,
+     0.91
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 2"
+   }
+  },
+  {
+   "id": "1053",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     13.28,
+     0,
+     28.963
+    ],
+    "rotation": [
+     0,
+     72.58,
+     0
+    ],
+    "scale": [
+     1.172,
+     1.172,
+     1.172
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 1"
+   }
+  },
+  {
+   "id": "1054",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -21.109,
+     0,
+     -16.141
+    ],
+    "rotation": [
+     0,
+     268.4,
+     0
+    ],
+    "scale": [
+     0.828,
+     0.828,
+     0.828
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 1"
+   }
+  },
+  {
+   "id": "1055",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -24.327,
+     0,
+     20.738
+    ],
+    "rotation": [
+     0,
+     143.26,
+     0
+    ],
+    "scale": [
+     1.083,
+     1.083,
+     1.083
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 6"
+   }
+  },
+  {
+   "id": "1056",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     3.501,
+     0,
+     33.276
+    ],
+    "rotation": [
+     0,
+     217.87,
+     0
+    ],
+    "scale": [
+     1.173,
+     1.173,
+     1.173
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 2"
+   }
+  },
+  {
+   "id": "1057",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -18.108,
+     0,
+     15.198
+    ],
+    "rotation": [
+     0,
+     324.27,
+     0
+    ],
+    "scale": [
+     0.948,
+     0.948,
+     0.948
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 5"
+   }
+  },
+  {
+   "id": "1058",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     8.625,
+     0,
+     -24.899
+    ],
+    "rotation": [
+     0,
+     206.27,
+     0
+    ],
+    "scale": [
+     1.073,
+     1.073,
+     1.073
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 1"
+   }
+  },
+  {
+   "id": "1059",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -29.979,
+     0,
+     -1.548
+    ],
+    "rotation": [
+     0,
+     348.16,
+     0
+    ],
+    "scale": [
+     0.955,
+     0.955,
+     0.955
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 6"
+   }
+  },
+  {
+   "id": "1060",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -21.51,
+     0,
+     -21.436
+    ],
+    "rotation": [
+     0,
+     68.24,
+     0
+    ],
+    "scale": [
+     1.108,
+     1.108,
+     1.108
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 3"
+   }
+  },
+  {
+   "id": "1061",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     24.071,
+     0,
+     -3.527
+    ],
+    "rotation": [
+     0,
+     114.52,
+     0
+    ],
+    "scale": [
+     1.297,
+     1.297,
+     1.297
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 1"
+   }
+  },
+  {
+   "id": "1062",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     19.429,
+     0,
+     -21.226
+    ],
+    "rotation": [
+     0,
+     225.56,
+     0
+    ],
+    "scale": [
+     1.204,
+     1.204,
+     1.204
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 4"
+   }
+  },
+  {
+   "id": "1063",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -33.189,
+     0,
+     -1.052
+    ],
+    "rotation": [
+     0,
+     244.76,
+     0
+    ],
+    "scale": [
+     1.153,
+     1.153,
+     1.153
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 4"
+   }
+  },
+  {
+   "id": "1064",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -24.692,
+     0,
+     -2.714
+    ],
+    "rotation": [
+     0,
+     144.54,
+     0
+    ],
+    "scale": [
+     0.913,
+     0.913,
+     0.913
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 1"
+   }
+  },
+  {
+   "id": "1065",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -10.362,
+     0,
+     -16.673
+    ],
+    "rotation": [
+     0,
+     99.21,
+     0
+    ],
+    "scale": [
+     1.095,
+     1.095,
+     1.095
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 4"
+   }
+  },
+  {
+   "id": "1066",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -4.241,
+     0,
+     -25.489
+    ],
+    "rotation": [
+     0,
+     85.12,
+     0
+    ],
+    "scale": [
+     0.993,
+     0.993,
+     0.993
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 4"
+   }
+  },
+  {
+   "id": "1067",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     4.553,
+     0,
+     32.402
+    ],
+    "rotation": [
+     0,
+     235.56,
+     0
+    ],
+    "scale": [
+     0.819,
+     0.819,
+     0.819
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 2"
+   }
+  },
+  {
+   "id": "1068",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -29.719,
+     0,
+     1.517
+    ],
+    "rotation": [
+     0,
+     320.57,
+     0
+    ],
+    "scale": [
+     1.19,
+     1.19,
+     1.19
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 6"
+   }
+  },
+  {
+   "id": "1069",
+   "name": "Bush",
+   "transform": {
+    "position": [
+     6.365,
+     0,
+     5.737
+    ],
+    "rotation": [
+     0,
+     263.17,
+     0
+    ],
+    "scale": [
+     0.903,
+     0.903,
+     0.903
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 3"
+   }
+  },
+  {
+   "id": "1070",
+   "name": "Bush",
+   "transform": {
+    "position": [
+     -11.415,
+     0,
+     -0.902
+    ],
+    "rotation": [
+     0,
+     179.52,
+     0
+    ],
+    "scale": [
+     0.753,
+     0.753,
+     0.753
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 2"
+   }
+  },
+  {
+   "id": "1071",
+   "name": "Bush",
+   "transform": {
+    "position": [
+     15.592,
+     0,
+     22.258
+    ],
+    "rotation": [
+     0,
+     356.12,
+     0
+    ],
+    "scale": [
+     0.603,
+     0.603,
+     0.603
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 2"
+   }
+  },
+  {
+   "id": "1072",
+   "name": "Bush",
+   "transform": {
+    "position": [
+     -14.302,
+     0,
+     18.032
+    ],
+    "rotation": [
+     0,
+     257.91,
+     0
+    ],
+    "scale": [
+     0.645,
+     0.645,
+     0.645
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 1"
+   }
+  },
+  {
+   "id": "1073",
+   "name": "Bush",
+   "transform": {
+    "position": [
+     -20.183,
+     0,
+     -9.475
+    ],
+    "rotation": [
+     0,
+     339.67,
+     0
+    ],
+    "scale": [
+     0.971,
+     0.971,
+     0.971
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 2"
+   }
+  },
+  {
+   "id": "1074",
+   "name": "Bush",
+   "transform": {
+    "position": [
+     23.184,
+     0,
+     23.56
+    ],
+    "rotation": [
+     0,
+     59.92,
+     0
+    ],
+    "scale": [
+     0.817,
+     0.817,
+     0.817
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 3"
+   }
+  },
+  {
+   "id": "1075",
+   "name": "Bush",
+   "transform": {
+    "position": [
+     -7.906,
+     0,
+     6.796
+    ],
+    "rotation": [
+     0,
+     245.39,
+     0
+    ],
+    "scale": [
+     0.73,
+     0.73,
+     0.73
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 1"
+   }
+  },
+  {
+   "id": "1076",
+   "name": "Bush",
+   "transform": {
+    "position": [
+     -8.539,
+     0,
+     -11.797
+    ],
+    "rotation": [
+     0,
+     304.33,
+     0
+    ],
+    "scale": [
+     0.677,
+     0.677,
+     0.677
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 3"
+   }
+  },
+  {
+   "id": "1077",
+   "name": "Bush",
+   "transform": {
+    "position": [
+     9.032,
+     0,
+     10.377
+    ],
+    "rotation": [
+     0,
+     56.58,
+     0
+    ],
+    "scale": [
+     0.796,
+     0.796,
+     0.796
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 2"
+   }
+  },
+  {
+   "id": "1078",
+   "name": "Bush",
+   "transform": {
+    "position": [
+     -3.03,
+     0,
+     5.62
+    ],
+    "rotation": [
+     0,
+     101.03,
+     0
+    ],
+    "scale": [
+     0.687,
+     0.687,
+     0.687
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 2"
+   }
+  },
+  {
+   "id": "1079",
+   "name": "Bush",
+   "transform": {
+    "position": [
+     5.842,
+     0,
+     -19.25
+    ],
+    "rotation": [
+     0,
+     351.06,
+     0
+    ],
+    "scale": [
+     0.708,
+     0.708,
+     0.708
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 2"
+   }
+  },
+  {
+   "id": "1080",
+   "name": "Bush",
+   "transform": {
+    "position": [
+     14.901,
+     0,
+     20.868
+    ],
+    "rotation": [
+     0,
+     253.66,
+     0
+    ],
+    "scale": [
+     0.609,
+     0.609,
+     0.609
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 3"
+   }
+  },
+  {
+   "id": "1081",
+   "name": "Bush",
+   "transform": {
+    "position": [
+     23.559,
+     0,
+     21.195
+    ],
+    "rotation": [
+     0,
+     53.24,
+     0
+    ],
+    "scale": [
+     1.086,
+     1.086,
+     1.086
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 1"
+   }
+  },
+  {
+   "id": "1082",
+   "name": "Bush",
+   "transform": {
+    "position": [
+     -6.238,
+     0,
+     -17.522
+    ],
+    "rotation": [
+     0,
+     285.02,
+     0
+    ],
+    "scale": [
+     1.011,
+     1.011,
+     1.011
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 3"
+   }
+  },
+  {
+   "id": "1083",
+   "name": "Bush",
+   "transform": {
+    "position": [
+     16.358,
+     0,
+     -9.185
+    ],
+    "rotation": [
+     0,
+     150.17,
+     0
+    ],
+    "scale": [
+     1.041,
+     1.041,
+     1.041
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 1"
+   }
+  },
+  {
+   "id": "1084",
+   "name": "Bush",
+   "transform": {
+    "position": [
+     -13.194,
+     0,
+     14.514
+    ],
+    "rotation": [
+     0,
+     303.66,
+     0
+    ],
+    "scale": [
+     1.063,
+     1.063,
+     1.063
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 1"
+   }
+  },
+  {
+   "id": "1085",
+   "name": "Bush",
+   "transform": {
+    "position": [
+     7.618,
+     0,
+     -20.495
+    ],
+    "rotation": [
+     0,
+     156.88,
+     0
+    ],
+    "scale": [
+     1.016,
+     1.016,
+     1.016
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 3"
+   }
+  },
+  {
+   "id": "1086",
+   "name": "Bush",
+   "transform": {
+    "position": [
+     -14.962,
+     0,
+     -21.137
+    ],
+    "rotation": [
+     0,
+     293.47,
+     0
+    ],
+    "scale": [
+     0.903,
+     0.903,
+     0.903
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 3"
+   }
+  },
+  {
+   "id": "1087",
+   "name": "Bush",
+   "transform": {
+    "position": [
+     8.454,
+     0,
+     -16.67
+    ],
+    "rotation": [
+     0,
+     55.25,
+     0
+    ],
+    "scale": [
+     0.744,
+     0.744,
+     0.744
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 3"
+   }
+  },
+  {
+   "id": "1088",
+   "name": "Bush",
+   "transform": {
+    "position": [
+     6.101,
+     0,
+     18.727
+    ],
+    "rotation": [
+     0,
+     25.57,
+     0
+    ],
+    "scale": [
+     0.634,
+     0.634,
+     0.634
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 3"
+   }
+  },
+  {
+   "id": "1089",
+   "name": "Bush",
+   "transform": {
+    "position": [
+     -19.289,
+     0,
+     15.759
+    ],
+    "rotation": [
+     0,
+     129.67,
+     0
+    ],
+    "scale": [
+     0.776,
+     0.776,
+     0.776
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 1"
+   }
+  },
+  {
+   "id": "1090",
+   "name": "Bush",
+   "transform": {
+    "position": [
+     -22.217,
+     0,
+     -0.237
+    ],
+    "rotation": [
+     0,
+     245.07,
+     0
+    ],
+    "scale": [
+     0.927,
+     0.927,
+     0.927
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 1"
+   }
+  },
+  {
+   "id": "1091",
+   "name": "Bush",
+   "transform": {
+    "position": [
+     -22.443,
+     0,
+     -12.831
+    ],
+    "rotation": [
+     0,
+     129.09,
+     0
+    ],
+    "scale": [
+     0.725,
+     0.725,
+     0.725
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 1"
+   }
+  },
+  {
+   "id": "1092",
+   "name": "Bush",
+   "transform": {
+    "position": [
+     9.161,
+     0,
+     10.935
+    ],
+    "rotation": [
+     0,
+     188.85,
+     0
+    ],
+    "scale": [
+     0.639,
+     0.639,
+     0.639
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 1"
+   }
+  },
+  {
+   "id": "1093",
+   "name": "Bush",
+   "transform": {
+    "position": [
+     -13.742,
+     0,
+     -22.057
+    ],
+    "rotation": [
+     0,
+     126.82,
+     0
+    ],
+    "scale": [
+     0.866,
+     0.866,
+     0.866
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 3"
+   }
+  },
+  {
+   "id": "1094",
+   "name": "Rock",
+   "transform": {
+    "position": [
+     7.129,
+     0,
+     -23.948
+    ],
+    "rotation": [
+     0,
+     132.66,
+     0
+    ],
+    "scale": [
+     0.639,
+     0.639,
+     0.639
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Rock 4"
+   }
+  },
+  {
+   "id": "1095",
+   "name": "Rock",
+   "transform": {
+    "position": [
+     15.337,
+     0,
+     20.318
+    ],
+    "rotation": [
+     0,
+     244.61,
+     0
+    ],
+    "scale": [
+     0.509,
+     0.509,
+     0.509
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Rock 6"
+   }
+  },
+  {
+   "id": "1096",
+   "name": "Rock",
+   "transform": {
+    "position": [
+     20.138,
+     0,
+     1.663
+    ],
+    "rotation": [
+     0,
+     327.05,
+     0
+    ],
+    "scale": [
+     0.885,
+     0.885,
+     0.885
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Rock 4"
+   }
+  },
+  {
+   "id": "1097",
+   "name": "Rock",
+   "transform": {
+    "position": [
+     -14.493,
+     0,
+     -1.797
+    ],
+    "rotation": [
+     0,
+     250.84,
+     0
+    ],
+    "scale": [
+     0.583,
+     0.583,
+     0.583
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Rock 3"
+   }
+  },
+  {
+   "id": "1098",
+   "name": "Rock",
+   "transform": {
+    "position": [
+     -16.332,
+     0,
+     -11.742
+    ],
+    "rotation": [
+     0,
+     9.0,
+     0
+    ],
+    "scale": [
+     0.588,
+     0.588,
+     0.588
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Rock 6"
+   }
+  },
+  {
+   "id": "1099",
+   "name": "Rock",
+   "transform": {
+    "position": [
+     -16.926,
+     0,
+     21.54
+    ],
+    "rotation": [
+     0,
+     193.04,
+     0
+    ],
+    "scale": [
+     0.841,
+     0.841,
+     0.841
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Rock 2"
+   }
+  },
+  {
+   "id": "1100",
+   "name": "Rock",
+   "transform": {
+    "position": [
+     -13.684,
+     0,
+     0.733
+    ],
+    "rotation": [
+     0,
+     102.95,
+     0
+    ],
+    "scale": [
+     0.625,
+     0.625,
+     0.625
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Rock 3"
+   }
+  },
+  {
+   "id": "1101",
+   "name": "Rock",
+   "transform": {
+    "position": [
+     20.507,
+     0,
+     -13.006
+    ],
+    "rotation": [
+     0,
+     215.77,
+     0
+    ],
+    "scale": [
+     0.576,
+     0.576,
+     0.576
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Rock 6"
+   }
+  },
+  {
+   "id": "1102",
+   "name": "Rock",
+   "transform": {
+    "position": [
+     15.749,
+     0,
+     -6.889
+    ],
+    "rotation": [
+     0,
+     47.18,
+     0
+    ],
+    "scale": [
+     0.413,
+     0.413,
+     0.413
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Rock 4"
+   }
+  },
+  {
+   "id": "1103",
+   "name": "Rock",
+   "transform": {
+    "position": [
+     22.731,
+     0,
+     12.759
+    ],
+    "rotation": [
+     0,
+     354.35,
+     0
+    ],
+    "scale": [
+     0.77,
+     0.77,
+     0.77
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Rock 6"
+   }
+  },
+  {
+   "id": "1104",
+   "name": "Barrel",
+   "transform": {
+    "position": [
+     -4,
+     0,
+     6
+    ],
+    "rotation": [
+     0,
+     9.63,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Barrel"
+   }
+  },
+  {
+   "id": "1105",
+   "name": "Crate",
+   "transform": {
+    "position": [
+     -3.1,
+     0.5,
+     6.3
+    ],
+    "rotation": [
+     0,
+     83.49,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Crate"
+   }
+  },
+  {
+   "id": "1106",
+   "name": "Barrel",
+   "transform": {
+    "position": [
+     4.5,
+     0,
+     7
+    ],
+    "rotation": [
+     0,
+     47.07,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Barrel"
+   }
+  },
+  {
+   "id": "1107",
+   "name": "Crate",
+   "transform": {
+    "position": [
+     5.4,
+     0.5,
+     7.3
+    ],
+    "rotation": [
+     0,
+     80.56,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Crate"
+   }
+  },
+  {
+   "id": "1108",
+   "name": "Barrel",
+   "transform": {
+    "position": [
+     -5,
+     0,
+     -10
+    ],
+    "rotation": [
+     0,
+     46.25,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Barrel"
+   }
+  },
+  {
+   "id": "1109",
+   "name": "Crate",
+   "transform": {
+    "position": [
+     -4.1,
+     0.5,
+     -9.7
+    ],
+    "rotation": [
+     0,
+     11.06,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Crate"
+   }
+  },
+  {
+   "id": "1110",
+   "name": "Barrel",
+   "transform": {
+    "position": [
+     5.5,
+     0,
+     1
+    ],
+    "rotation": [
+     0,
+     21.6,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Barrel"
+   }
+  },
+  {
+   "id": "1111",
+   "name": "Crate",
+   "transform": {
+    "position": [
+     6.4,
+     0.5,
+     1.3
+    ],
+    "rotation": [
+     0,
+     38.18,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Crate"
+   }
+  },
+  {
+   "id": "1112",
+   "name": "Fence",
+   "transform": {
+    "position": [
+     -3.2,
+     0,
+     8.0
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Fence"
+   }
+  },
+  {
+   "id": "1113",
+   "name": "Fence",
+   "transform": {
+    "position": [
+     3.2,
+     0,
+     8.0
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Fence"
+   }
+  },
+  {
+   "id": "1114",
+   "name": "Fence",
+   "transform": {
+    "position": [
+     -3.2,
+     0,
+     10.6
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Fence"
+   }
+  },
+  {
+   "id": "1115",
+   "name": "Fence",
+   "transform": {
+    "position": [
+     3.2,
+     0,
+     10.6
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Fence"
+   }
+  },
+  {
+   "id": "1116",
+   "name": "Fence",
+   "transform": {
+    "position": [
+     -3.2,
+     0,
+     13.2
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Fence"
+   }
+  },
+  {
+   "id": "1117",
+   "name": "Fence",
+   "transform": {
+    "position": [
+     3.2,
+     0,
+     13.2
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Fence"
+   }
+  },
+  {
+   "id": "1118",
+   "name": "Fence",
+   "transform": {
+    "position": [
+     -3.2,
+     0,
+     15.8
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Fence"
+   }
+  },
+  {
+   "id": "1119",
+   "name": "Fence",
+   "transform": {
+    "position": [
+     3.2,
+     0,
+     15.8
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Fence"
+   }
+  },
+  {
+   "id": "1120",
+   "name": "Fence",
+   "transform": {
+    "position": [
+     -3.2,
+     0,
+     18.4
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Fence"
+   }
+  },
+  {
+   "id": "1121",
+   "name": "Fence",
+   "transform": {
+    "position": [
+     3.2,
+     0,
+     18.4
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Fence"
+   }
+  },
+  {
+   "id": "1122",
+   "name": "Fence",
+   "transform": {
+    "position": [
+     -3.2,
+     0,
+     21.0
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Fence"
+   }
+  },
+  {
+   "id": "1123",
+   "name": "Fence",
+   "transform": {
+    "position": [
+     3.2,
+     0,
+     21.0
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Fence"
+   }
+  },
+  {
+   "id": "1124",
+   "name": "Well",
+   "transform": {
+    "position": [
+     -3.5,
+     0,
+     -1.5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1.4,
+     0.9,
+     1.4
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cylinder",
+    "texture": "textures/nature/stone_albedo.png",
+    "triplanar": true,
+    "triplanarScale": 0.6
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0.5,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1125",
+   "name": "Campfire",
+   "transform": {
+    "position": [
+     1.5,
+     0,
+     -1.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Campfire"
+   },
+   "particles": {
+    "preset": "Fire"
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.55,
+     0.25
+    ],
+    "intensity": 4.0,
+    "range": 9
+   }
+  },
+  {
+   "id": "1126",
+   "name": "Lamp",
+   "transform": {
+    "position": [
+     -2.2,
+     0,
+     6
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.75,
+     0.45
+    ],
+    "intensity": 3.0,
+    "range": 11
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "arms": 0
+    }
+   }
+  },
+  {
+   "id": "1127",
+   "name": "Lamp",
+   "transform": {
+    "position": [
+     2.2,
+     0,
+     -14
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.75,
+     0.45
+    ],
+    "intensity": 3.0,
+    "range": 11
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "arms": 0
+    }
+   }
+  },
+  {
+   "id": "1128",
+   "name": "Lamp",
+   "transform": {
+    "position": [
+     -2.2,
+     0,
+     -20
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.75,
+     0.45
+    ],
+    "intensity": 3.0,
+    "range": 11
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "arms": 0
+    }
+   }
+  },
+  {
+   "id": "1129",
+   "name": "Lamp",
+   "transform": {
+    "position": [
+     2.2,
+     0,
+     16
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.75,
+     0.45
+    ],
+    "intensity": 3.0,
+    "range": 11
+   },
+   "shape": {
+    "type": "LampPost",
+    "params": {
+     "arms": 0
+    }
+   }
+  },
+  {
+   "id": "1130",
+   "name": "Festival Lantern 1",
+   "transform": {
+    "position": [
+     -5.2,
+     0,
+     -2.6
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.2,
+     2.4,
+     0.2
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cylinder",
+    "color": [
+     0.3,
+     0.2,
+     0.12,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0.5,
+     0
+    ],
+    "isTrigger": false
+   },
+   "rules": [
+    {
+     "when": 2,
+     "once": true,
+     "value": 1.0,
+     "do": [
+      {
+       "action": 6,
+       "value": 1.0,
+       "target": "name:Lantern Glow 1"
+      },
+      {
+       "action": 11,
+       "value": 1
+      },
+      {
+       "action": 3,
+       "value": 0.6,
+       "target": "name:Lantern Glow 1",
+       "text": "Sparks"
+      },
+      {
+       "action": 2,
+       "value": 0.6,
+       "text": "sounds/fire.wav"
+      }
+     ],
+     "arg": "E   Light the lantern",
+     "requires": "Fire striker"
+    }
+   ]
+  },
+  {
+   "id": "1131",
+   "name": "Lantern Glow 1",
+   "transform": {
+    "position": [
+     -5.2,
+     2.55,
+     -2.6
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.5,
+     0.6,
+     0.5
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Sphere",
+    "color": [
+     1.0,
+     0.5,
+     0.25,
+     1
+    ],
+    "emissive": [
+     5.0,
+     2.0,
+     0.6
+    ],
+    "castShadows": false
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.55,
+     0.3
+    ],
+    "intensity": 5.0,
+    "range": 10
+   },
+   "active": false
+  },
+  {
+   "id": "1132",
+   "name": "Festival Lantern 2",
+   "transform": {
+    "position": [
+     -8.0,
+     0,
+     -16.5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.2,
+     2.4,
+     0.2
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cylinder",
+    "color": [
+     0.3,
+     0.2,
+     0.12,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0.5,
+     0
+    ],
+    "isTrigger": false
+   },
+   "rules": [
+    {
+     "when": 2,
+     "once": true,
+     "value": 1.0,
+     "do": [
+      {
+       "action": 6,
+       "value": 1.0,
+       "target": "name:Lantern Glow 2"
+      },
+      {
+       "action": 11,
+       "value": 1
+      },
+      {
+       "action": 3,
+       "value": 0.6,
+       "target": "name:Lantern Glow 2",
+       "text": "Sparks"
+      },
+      {
+       "action": 2,
+       "value": 0.6,
+       "text": "sounds/fire.wav"
+      }
+     ],
+     "arg": "E   Light the lantern",
+     "requires": "Fire striker"
+    }
+   ]
+  },
+  {
+   "id": "1133",
+   "name": "Lantern Glow 2",
+   "transform": {
+    "position": [
+     -8.0,
+     2.55,
+     -16.5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.5,
+     0.6,
+     0.5
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Sphere",
+    "color": [
+     1.0,
+     0.5,
+     0.25,
+     1
+    ],
+    "emissive": [
+     5.0,
+     2.0,
+     0.6
+    ],
+    "castShadows": false
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.55,
+     0.3
+    ],
+    "intensity": 5.0,
+    "range": 10
+   },
+   "active": false
+  },
+  {
+   "id": "1134",
+   "name": "Festival Lantern 3",
+   "transform": {
+    "position": [
+     13.0,
+     0,
+     -17.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.2,
+     2.4,
+     0.2
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cylinder",
+    "color": [
+     0.3,
+     0.2,
+     0.12,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0.5,
+     0
+    ],
+    "isTrigger": false
+   },
+   "rules": [
+    {
+     "when": 2,
+     "once": true,
+     "value": 1.0,
+     "do": [
+      {
+       "action": 6,
+       "value": 1.0,
+       "target": "name:Lantern Glow 3"
+      },
+      {
+       "action": 11,
+       "value": 1
+      },
+      {
+       "action": 3,
+       "value": 0.6,
+       "target": "name:Lantern Glow 3",
+       "text": "Sparks"
+      },
+      {
+       "action": 2,
+       "value": 0.6,
+       "text": "sounds/fire.wav"
+      }
+     ],
+     "arg": "E   Light the lantern",
+     "requires": "Fire striker"
+    }
+   ]
+  },
+  {
+   "id": "1135",
+   "name": "Lantern Glow 3",
+   "transform": {
+    "position": [
+     13.0,
+     2.55,
+     -17.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.5,
+     0.6,
+     0.5
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Sphere",
+    "color": [
+     1.0,
+     0.5,
+     0.25,
+     1
+    ],
+    "emissive": [
+     5.0,
+     2.0,
+     0.6
+    ],
+    "castShadows": false
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.55,
+     0.3
+    ],
+    "intensity": 5.0,
+    "range": 10
+   },
+   "active": false
+  },
+  {
+   "id": "1136",
+   "name": "Traveler",
+   "transform": {
+    "position": [
+     0,
+     1.0,
+     4
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "Player",
+   "behaviours": [
+    {
+     "type": "PixelCharacter",
+     "params": {
+      "control": 0,
+      "sheet": "textures/sprites/traveler.png"
+     }
+    }
+   ]
+  },
+  {
+   "id": "1137",
+   "name": "Elder Mira",
+   "transform": {
+    "position": [
+     -1.0,
+     1.0,
+     -7.5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "PixelCharacter",
+     "params": {
+      "control": 2,
+      "sheet": "textures/sprites/elder.png"
+     }
+    },
+    {
+     "type": "NPC",
+     "params": {
+      "name": "Elder Mira",
+      "lines": "Welcome, traveller.",
+      "conversation": "elder_done|elder_wait|elder_intro",
+      "lookAtPlayer": false,
+      "radius": 2.6
+     }
+    }
+   ]
+  },
+  {
+   "id": "1138",
+   "name": "Villager 1",
+   "transform": {
+    "position": [
+     5,
+     1.0,
+     3
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "PixelCharacter",
+     "params": {
+      "control": 1,
+      "sheet": "textures/sprites/villager.png",
+      "wander": 3.5,
+      "speed": 1.6
+     }
+    },
+    {
+     "type": "NPC",
+     "params": {
+      "name": "Villager",
+      "lookAtPlayer": false,
+      "radius": 2.0,
+      "lines": "The elder sits under the old tree.|Tonight is the Festival of Embers!"
+     }
+    }
+   ]
+  },
+  {
+   "id": "1139",
+   "name": "Villager 2",
+   "transform": {
+    "position": [
+     -6,
+     1.0,
+     -6
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "PixelCharacter",
+     "params": {
+      "control": 1,
+      "sheet": "textures/sprites/villager.png",
+      "wander": 3.5,
+      "speed": 1.6
+     }
+    },
+    {
+     "type": "NPC",
+     "params": {
+      "name": "Villager",
+      "lookAtPlayer": false,
+      "radius": 2.0,
+      "lines": "Have you seen the fish in the pond? Fat as cats.|The mill has been quiet since the storm."
+     }
+    }
+   ]
+  },
+  {
+   "id": "1140",
+   "name": "Villager 3",
+   "transform": {
+    "position": [
+     2,
+     1.0,
+     10
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "PixelCharacter",
+     "params": {
+      "control": 1,
+      "sheet": "textures/sprites/villager.png",
+      "wander": 3.5,
+      "speed": 1.6
+     }
+    },
+    {
+     "type": "NPC",
+     "params": {
+      "name": "Villager",
+      "lookAtPlayer": false,
+      "radius": 2.0,
+      "lines": "Mind the fireflies, they say they are lost spirits.|Light the lanterns and they find their way home."
+     }
+    }
+   ]
+  },
+  {
+   "id": "1141",
+   "name": "Main Camera",
+   "transform": {
+    "position": [
+     0,
+     12,
+     20
+    ],
+    "rotation": [
+     -32,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "camera": {
+    "primary": true,
+    "fov": 26,
+    "near": 0.1,
+    "far": 400,
+    "aperture": 1.4
+   }
+  },
+  {
+   "id": "1142",
+   "name": "Game Rules",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "rules": [
+    {
+     "when": 0,
+     "once": true,
+     "value": 1.0,
+     "do": [
+      {
+       "action": 0,
+       "value": 6,
+       "text": "Talk to Elder Mira under the old tree (E)"
+      }
+     ]
+    },
+    {
+     "when": 8,
+     "once": true,
+     "value": 3,
+     "do": [
+      {
+       "action": 29,
+       "value": 1.0,
+       "text": "lanterns"
+      },
+      {
+       "action": 0,
+       "value": 5,
+       "text": "All three lanterns are lit! Tell Elder Mira."
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "quests": [
+  {
+   "id": "lanterns",
+   "title": "The Festival of Embers",
+   "main": true,
+   "rewardScore": 0,
+   "rewardItem": "Old silver ring",
+   "description": "The wind blew out the festival lanterns. Elder Mira asked you to light them again before night falls.",
+   "steps": [
+    "Light the three festival lanterns (well, pond, old mill)",
+    "Tell Elder Mira"
+   ]
+  }
+ ],
+ "dialogues": [
+  {
+   "id": "elder_intro",
+   "speakerName": "Elder Mira",
+   "lines": [
+    {
+     "speaker": "",
+     "text": "Ah, a traveller! Tonight is the Festival of Embers, but the wind blew out our lanterns.",
+     "next": -2,
+     "camera": 3,
+     "choices": [
+      {
+       "text": "I can light them.",
+       "next": 1,
+       "actions": [
+        {
+         "type": 0,
+         "arg": "lanterns",
+         "value": 1
+        },
+        {
+         "type": 6,
+         "arg": "Fire striker",
+         "value": 1
+        }
+       ]
+      },
+      {
+       "text": "What is the festival?",
+       "next": 2
+      },
+      {
+       "text": "Goodbye.",
+       "next": -1
+      }
+     ]
+    },
+    {
+     "speaker": "",
+     "text": "Bless you. Take this fire striker. One lantern stands by the well, one by the pond and one by the old mill.",
+     "next": -1,
+     "camera": 3
+    },
+    {
+     "speaker": "",
+     "text": "Once a year we light the lanterns, so the spirits of the forest find their way home.",
+     "next": 0,
+     "camera": 3
+    }
+   ],
+   "when": {
+    "type": 4,
+    "arg": "lanterns",
+    "value": 0
+   }
+  },
+  {
+   "id": "elder_wait",
+   "speakerName": "Elder Mira",
+   "lines": [
+    {
+     "speaker": "",
+     "text": "The lanterns, dear. The well, the pond and the old mill.",
+     "next": -1,
+     "camera": 3
+    }
+   ],
+   "when": {
+    "type": 7,
+    "arg": "lanterns",
+    "value": 1
+   }
+  },
+  {
+   "id": "elder_done",
+   "speakerName": "Elder Mira",
+   "lines": [
+    {
+     "speaker": "",
+     "text": "Look at them shine! The spirits will find their way tonight.",
+     "next": -2,
+     "camera": 3,
+     "choices": [
+      {
+       "text": "Happy festival.",
+       "next": 1,
+       "actions": [
+        {
+         "type": 2,
+         "arg": "lanterns",
+         "value": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "speaker": "",
+     "text": "Here, this ring belonged to my husband. It is yours now, traveller.",
+     "next": -1,
+     "camera": 3,
+     "actions": [
+      {
+       "type": 11,
+       "arg": "The Festival of Embers is saved!",
+       "value": 1
+      }
+     ]
+    }
+   ],
+   "when": {
+    "type": 7,
+    "arg": "lanterns",
+    "value": 2
+   }
+  }
+ ],
+ "menus": {
+  "titleScreen": true,
+  "title": "Village of Embers",
+  "subtitle": "A tale of lanterns and lost spirits",
+  "layout": 1,
+  "buttonStyle": 0,
+  "accent": [
+   1.0,
+   0.82,
+   0.5,
+   1
+  ],
+  "dim": 0.25,
+  "titleSize": 84,
+  "slowCamera": true,
+  "titleButtons": [
+   {
+    "label": "New journey",
+    "action": 0,
+    "arg": ""
+   },
+   {
+    "label": "Settings",
+    "action": 1,
+    "arg": ""
+   },
+   {
+    "label": "Quit",
+    "action": 2,
+    "arg": ""
+   }
+  ]
+ }
+}

@@ -36,6 +36,25 @@ std::vector<Issue> Editor::Validate() {
         add(2, T("There is no player. Add a character from Library > Characters."), {}, [this] {
             for (auto& it : m_library) if (it.id == (m_camera.mode2D ? "sprite_player" : "hero")) { PlaceLibraryItem(it, {}, true); break; }
         }, T("Add a player"));
+    if (player && !player.Has<SpriteRendererComponent>()) {   // something to stand on?
+        Scene::RayHit hit;
+        glm::vec3 p = player.Transform().position;
+        if (!s.Raycast(p + glm::vec3(0, 0.5f, 0), {0, -1, 0}, 200.0f, hit, player))
+            add(2, T("The player has nothing to stand on and would fall forever."), player, [this] {
+                Entity g = m_scene->CreateEntity("Ground");
+                glm::vec3 at = m_scene->Player() ? m_scene->Player().Transform().position : glm::vec3(0.0f);
+                g.Transform().position = {at.x, at.y - 0.6f, at.z};
+                g.Transform().scale = {200, 1, 200};
+                auto& mr = g.Add<MeshRendererComponent>();
+                mr.texture = "textures/nature/ground_grass_albedo.png";
+                mr.normalMap = "textures/nature/ground_grass_normal.png";
+                mr.triplanar = true;
+                mr.triplanarScale = 0.3f;
+                g.Add<RigidBodyComponent>().type = BodyType::Static;
+                g.Add<BoxColliderComponent>();
+                Snapshot();
+            }, T("Add ground"));
+    }
     if (!s.PrimaryCamera())
         add(2, T("There is no main camera, the game would show nothing."), {}, [this] {
             Entity c = m_scene->CreateEntity("Main Camera");
@@ -192,7 +211,9 @@ bool Editor::ExportGame(const std::string& name, const std::string& folder, std:
     std::string clean;
     for (char c : name) clean += (std::isalnum((unsigned char)c) || c == ' ' || c == '-' || c == '_') ? c : '_';
     if (clean.empty()) clean = "My Game";
-    fs::path out = folder.empty() ? fs::current_path() / "exports" / clean : fs::path(folder);
+    fs::path out = !folder.empty() ? fs::path(folder)
+                   : !m_projectDir.empty() ? fs::path(m_projectDir) / "exports" / clean
+                                           : fs::path(GetExecutableDir()) / "exports" / clean;
     std::error_code ec;
     fs::create_directories(out, ec);
     if (ec) { message = ec.message(); return false; }
@@ -215,6 +236,14 @@ bool Editor::ExportGame(const std::string& name, const std::string& folder, std:
     std::string err;
     if (!CopyTree(AssetRoot(), out / "assets", err)) { message = err; return false; }
     std::string scene = m_scenePath;
+    if (!m_projectDir.empty()) {   // the game's own levels and files go on top of the engine's
+        for (auto& e : fs::directory_iterator(m_projectDir, ec)) {
+            std::string n = e.path().filename().string();
+            if (!e.is_directory() || n == "exports" || n.rfind(".", 0) == 0) continue;
+            if (!CopyTree(e.path(), out / "assets" / n, err)) { message = err; return false; }
+        }
+        scene = m_projectStart.empty() ? m_scenePath : m_projectStart;
+    }
     if (fs::path(scene).is_absolute()) {   // games open levels from their own assets folder
         fs::path rel = fs::relative(fs::path(scene), fs::absolute(AssetRoot()), ec);
         if (!ec && !rel.empty() && rel.begin()->string() != "..") scene = rel.generic_string();

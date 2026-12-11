@@ -19,14 +19,6 @@ Entity Scene::Player() {
     return {};
 }
 
-void Scene::StartDialog(const std::string& speaker, const std::vector<std::string>& lines) {
-    if (lines.empty()) return;
-    game.dialogName = speaker;
-    game.dialogLines = lines;
-    game.dialogIndex = 0;
-    game.dialogStart = game.time;
-}
-
 const std::vector<Scene::CharacterClass>& Scene::DefaultClasses() {
     static std::vector<CharacterClass> list = [] {
         std::vector<CharacterClass> v(5);
@@ -221,6 +213,18 @@ bool Scene::Damage(Entity target, float amount, const glm::vec3& from) {
     }
     if (h->scoreOnDeath) AddScore(h->scoreOnDeath);
     glm::vec3 pos = target.Transform().position;
+    // characters fall as ragdolls, thrown away from the hit, and fade out of the world a little later
+    if (h->ragdoll) {
+        glm::vec3 away = from != glm::vec3(0.0f) ? pos - from : glm::vec3(0.0f);
+        away.y = 0.0f;
+        glm::vec3 push = glm::length(away) > 1e-3f ? glm::normalize(away) * 3.5f + glm::vec3(0, 2.0f, 0) : glm::vec3(0, 1.0f, 0);
+        if (StartRagdoll(target, push)) {
+            if (auto* rb = target.TryGet<RigidBodyComponent>()) { rb->type = BodyType::Static; rb->velocity = glm::vec3(0.0f); }
+            if (auto* bc = target.TryGet<BoxColliderComponent>()) bc->isTrigger = true;   // nothing bumps into the body
+            if (h->destroyOnDeath) m_corpses.push_back({target.Handle(), game.time + 12.0f});
+            return true;
+        }
+    }
     if (!h->deathEffect.empty()) SpawnEffect(h->deathEffect, pos + glm::vec3(0, 0.5f, 0), 1.0f);
     if (h->destroyOnDeath) {
         if (target.Has<DestructibleComponent>()) Break(target, from == glm::vec3(0.0f) ? pos + glm::vec3(0, 1, 0) : from);
@@ -362,6 +366,15 @@ void Scene::DoStep(Entity self, Entity other, const RuleStep& st) {
             if (it != items.end()) items.erase(it);
             break;
         }
+        case RuleAction::StartQuest: StartQuest(st.text); break;
+        case RuleAction::QuestStep: AdvanceQuest(st.text); break;
+        case RuleAction::CompleteQuest: CompleteQuest(st.text); break;
+        case RuleAction::StartConversation: {
+            std::vector<Entity> targets = ResolveTargets(self, st.target);
+            StartConversation(st.text, targets.empty() ? self : targets.front());
+            break;
+        }
+        case RuleAction::SetFlag: SetFlag(st.text, (int)std::lround(st.value)); break;
         default: break;
     }
 }
@@ -384,9 +397,12 @@ static bool InsideBounds(entt::registry& reg, entt::entity h, const glm::vec3& p
 
 void Scene::UpdateGame(float dt) {
     game.time += dt;
-    if (game.dialogIndex >= 0 && game.time > game.dialogStart + 0.05f && (Input::KeyPressed(Key::E) || Input::KeyPressed(Key::Space) || Input::KeyPressed(Key::Enter) ||
-                                  Input::MousePressed(Mouse::Left))) {
-        if (++game.dialogIndex >= (int)game.dialogLines.size()) { game.dialogIndex = -1; game.dialogLines.clear(); }
+    UpdateTalk(dt);
+    for (size_t i = 0; i < m_corpses.size();) {   // fallen characters leave after a while
+        if (game.time >= m_corpses[i].removeAt) {
+            if (m_registry.valid(m_corpses[i].e)) DestroyEntity(Entity(m_corpses[i].e, this));
+            m_corpses.erase(m_corpses.begin() + i);
+        } else ++i;
     }
     if (game.messageTime > 0.0f) game.messageTime -= dt;
     if (game.damageFlash > 0.0f) game.damageFlash = std::max(0.0f, game.damageFlash - dt * 1.5f);

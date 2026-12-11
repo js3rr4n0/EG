@@ -1,6 +1,7 @@
 #pragma once
 #include "ember/Components.h"
 #include "ember/Renderer.h"
+#include "ember/Story.h"
 
 #include <entt/entt.hpp>
 #include <string>
@@ -9,6 +10,7 @@
 #include <memory>
 #include <algorithm>
 #include <unordered_map>
+#include <map>
 
 namespace ember {
 
@@ -111,6 +113,9 @@ public:
         glm::vec4 color{0.55f, 0.8f, 0.5f, 1.0f};
     };
     std::vector<CharacterClass> classes;          // empty = the built-in five
+    // Story: conversations with answers, quests and flags (see ember/Story.h)
+    std::vector<Dialogue> dialogues;
+    std::vector<Quest> quests;
     static const std::vector<CharacterClass>& DefaultClasses();
     const std::vector<CharacterClass>& Classes() const { return classes.empty() ? DefaultClasses() : classes; }
 
@@ -119,6 +124,22 @@ public:
         bool classSelect = false;           // "Choose your class" screen when the game starts
         std::string scoreLabel = "Score";
     } hud;
+    // Title screen and pause menu, as the game maker sets them in the editor (Game window > Menus).
+    struct MenuButton { std::string label; int action = 0; std::string arg; };   // action: 0 play / resume, 1 settings, 2 quit, 3 restart, 4 load a level (arg)
+    struct MenuSettings {
+        bool titleScreen = false;           // show the title menu before the game starts
+        std::string title, subtitle;        // empty title = the level name
+        int layout = 0;                     // 0 centred, 1 left column, 2 bottom left, 3 right column
+        int buttonStyle = 1;                // 0 plain text, 1 boxes, 2 underlined, 3 pills
+        glm::vec4 accent{0.94f, 0.78f, 0.45f, 1.0f};
+        glm::vec4 textColor{1.0f, 1.0f, 1.0f, 1.0f};
+        float dim = 0.45f;                  // darkens the world behind the menu
+        float titleSize = 72.0f;
+        bool slowCamera = true;             // title screen: the camera drifts slowly around the scene
+        std::string pauseTitle = "PAUSED";
+        std::vector<MenuButton> titleButtons{{"Play", 0, ""}, {"Settings", 1, ""}, {"Quit", 2, ""}};
+        std::vector<MenuButton> pauseButtons{{"Resume", 0, ""}, {"Restart", 3, ""}, {"Settings", 1, ""}, {"Quit", 2, ""}};
+    } menus;
 
     // World simulation: time of day, weather, fire, cloth, hair, ocean
     Environment EffectiveEnvironment() const;     // environment after time of day + weather
@@ -164,10 +185,28 @@ public:
         int collectiblesTotal = 0;          // for "3 / 10" counters
         int collectiblesTaken = 0;
         std::string nextScene;              // set by a "Load scene" rule; the app loads it
-        std::string dialogName;
-        std::vector<std::string> dialogLines;
-        int dialogIndex = -1;
-        float dialogStart = 0.0f;
+        // story progress
+        struct QuestProgress { int state = 0; int step = 0; float changed = -100.0f; };   // state: 0 not started, 1 active, 2 done, 3 failed
+        std::map<std::string, QuestProgress> questState;
+        std::map<std::string, int> flags;
+        std::string trackedQuest;                     // shown under the objective
+        struct StoryToast { std::string head, text; float time = 0.0f; };
+        std::vector<StoryToast> storyToasts;          // "NEW QUEST", "QUEST COMPLETE"
+        // versus fights (FightMatch behaviour): the HUD draws health bars, timer, rounds and banners
+        struct FightHud {
+            bool active = false;
+            std::string names[2];
+            float health[2] = {1.0f, 1.0f}, shownHealth[2] = {1.0f, 1.0f};   // 0..1, shown = the red bar that catches up
+            float meter[2] = {0.0f, 0.0f};                                     // special meter 0..1
+            int wins[2] = {0, 0}, roundsToWin = 2, round = 1;
+            float timer = 99.0f;
+            bool timed = true;
+            std::string banner, sub;                                           // "ROUND 1", "FIGHT!", "K.O."
+            float bannerTime = 0.0f;
+            int combo[2] = {0, 0};
+            float comboTime[2] = {0.0f, 0.0f};
+            std::string help;
+        } fight;
         std::string crosshair;              // set by weapons: "" none, "dot", "cross"
         int ammo = -1;                      // -1 = not shown
         float stamina = -1.0f, staminaMax = 0.0f;   // shown when max > 0 (set by the player character)
@@ -179,9 +218,45 @@ public:
     // Ray against colliders (boxes, spheres) and the terrain. Triggers are ignored.
     struct RayHit { Entity entity; glm::vec3 point{0.0f}, normal{0.0f, 1.0f, 0.0f}; float distance = 0.0f; bool terrain = false; };
     bool Raycast(const glm::vec3& origin, const glm::vec3& dir, float maxDistance, RayHit& hit, Entity ignore = {});
-    // Dialogue box shown by the player app (E / Space advances).
+    // Ragdoll: the character's skeleton goes limp and falls with physics (death, knock-outs). push = m/s.
+    bool StartRagdoll(Entity e, const glm::vec3& push = glm::vec3(0.0f));
+    bool HasRagdoll(Entity e) const;
+    void StopRagdoll(Entity e);                       // back to its animations
+    // Adds one particle to an emitter by hand (splashes, impacts) - it uses the emitter's look and lifetime.
+    void EmitParticle(Entity emitter, const glm::vec3& position, const glm::vec3& velocity = glm::vec3(0.0f));
+    // Simple talk: a few lines in a box (E / Space advances).
     void StartDialog(const std::string& speaker, const std::vector<std::string>& lines);
-    bool InDialog() const { return game.dialogIndex >= 0; }
+    // A conversation from the Story window, with answers. The speaker gets the close-up camera.
+    bool StartConversation(const std::string& id, Entity speaker = {});
+    void EndConversation();
+    bool InDialog() const { return m_talk.active; }
+    // What the HUD shows while talking.
+    struct TalkView {
+        bool active = false;
+        std::string speaker, text;
+        bool playerSpeaks = false;
+        float age = 0.0f;                             // seconds since the line appeared (typewriter)
+        std::vector<std::string> choices;
+        int selected = 0;
+        bool last = false;                            // nothing after this line
+    };
+    TalkView Talk() const;
+    void SelectChoice(int visibleIndex);              // hover
+    void PickChoice(int visibleIndex);                // click / number key
+    void ContinueTalk();                              // next line (or the selected answer)
+    // Quests and flags.
+    const Quest* FindQuest(const std::string& id) const;
+    const Dialogue* FindDialogue(const std::string& id) const;
+    void StartQuest(const std::string& id);
+    void AdvanceQuest(const std::string& id);         // the current step is done (the last step completes it)
+    void CompleteQuest(const std::string& id);
+    void FailQuest(const std::string& id);
+    int QuestStatus(const std::string& id) const;     // 0 not started, 1 active, 2 done, 3 failed
+    int QuestStep(const std::string& id) const;       // 0-based current step
+    void SetFlag(const std::string& name, int value = 1);
+    int Flag(const std::string& name) const;
+    bool Check(const StoryCondition& c) const;
+    void Run(const StoryAction& a, Entity speaker = {});
     void ShowMessage(const std::string& text, float seconds = 3.0f);
     void AddScore(int amount);
     void GiveItem(const std::string& item);
@@ -204,6 +279,23 @@ public:
     void Each(const std::function<void(Entity)>& fn);
 
 private:
+    struct TalkState {
+        bool active = false;
+        Dialogue temp;                     // lines from StartDialog
+        int dialogue = -1;                 // index into dialogues, -2 = temp
+        int line = 0;
+        entt::entity speaker = entt::null;
+        float lineStart = 0.0f, started = 0.0f, ended = -100.0f;
+        int selected = 0;
+        std::vector<int> visible;          // answers shown on this line
+        bool haveCam = false;
+        glm::vec3 camPos{0.0f}, camTarget{0.0f}, lastGamePos{0.0f}, lastGameTarget{0.0f};
+        float camFov = 60.0f, camTime = 0.0f;
+    } m_talk;
+    const DialogueLine* TalkLine() const;
+    void EnterLine(int index);
+    void UpdateTalk(float dt);
+    RenderCamera TalkCamera(const RenderCamera& game, int w, int h);
     friend class Entity;
     void StepPhysics(float dt);
     void FlushDestroyed();
@@ -224,6 +316,12 @@ private:
         int rainLoop = -1;
         entt::entity emitter = entt::null;
         int emitterKind = 0;                       // 1 rain, 2 snow
+        entt::entity nearDrops = entt::null, splash = entt::null, bounce = entt::null;   // rain detail around the camera
+        float splashAcc = 0.0f;
+        glm::vec3 camPos{0.0f};
+        glm::vec4 lens{0.0f};                      // drops, frost, heat, dust on the camera lens
+        bool camUnderwater = false, camCovered = false, camValid = false;
+        float coverTimer = 0.0f;
     } m_wx;
     struct FireState { entt::entity fx = entt::null; float dmgTimer = 0.0f, strength = 1.0f; };
     std::unordered_map<entt::entity, FireState> m_fires;
@@ -245,6 +343,9 @@ private:
     float m_shakeTime = 0.0f;
 
     struct AnimState;
+    void StepRagdoll(Entity e, Model& model, AnimState& st, float dt);
+    struct Corpse { entt::entity e; float removeAt; };
+    std::vector<Corpse> m_corpses;
     std::unordered_map<entt::entity, std::shared_ptr<AnimState>> m_anim;
     std::unique_ptr<TerrainSystem> m_terrain;
     std::shared_ptr<const std::vector<VegetationBlocker>> m_blockers;

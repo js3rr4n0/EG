@@ -108,14 +108,23 @@ bool Vec3Control(const char* label, glm::vec3& v, float reset, float speed) {
 
 std::vector<std::string> ListAssets(const std::string& sub, std::initializer_list<const char*> exts) {
     std::vector<std::string> out;
-    fs::path dir = fs::path(AssetRoot()) / sub;
-    if (!fs::exists(dir)) return out;
-    for (auto& e : fs::recursive_directory_iterator(dir)) {
-        if (!e.is_regular_file()) continue;
-        std::string name = e.path().filename().string();
-        for (auto* ext : exts)
-            if (name.size() >= std::strlen(ext) && name.compare(name.size() - std::strlen(ext), std::strlen(ext), ext) == 0)
-                out.push_back(fs::relative(e.path(), AssetRoot()).generic_string());
+    // the open game's own files first, then the engine's
+    std::vector<std::string> roots;
+    if (!ProjectRoot().empty()) roots.push_back(ProjectRoot());
+    roots.push_back(AssetRoot());
+    for (auto& root : roots) {
+        std::error_code ec;
+        fs::path dir = fs::path(root) / sub;
+        if (!fs::exists(dir, ec)) continue;
+        for (auto& e : fs::recursive_directory_iterator(dir, ec)) {
+            if (!e.is_regular_file()) continue;
+            std::string name = e.path().filename().string();
+            for (auto* ext : exts)
+                if (name.size() >= std::strlen(ext) && name.compare(name.size() - std::strlen(ext), std::strlen(ext), ext) == 0) {
+                    std::string rel = fs::relative(e.path(), root).generic_string();
+                    if (std::find(out.begin(), out.end(), rel) == out.end()) out.push_back(rel);
+                }
+        }
     }
     std::sort(out.begin(), out.end());
     return out;
@@ -167,7 +176,7 @@ Editor::Editor(Window& window, std::string startScene) : m_window(window) {
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable | ImGuiConfigFlags_NavEnableKeyboard;
-    io.IniFilename = "ember_editor_v3.ini";
+    io.IniFilename = "ember_editor_v31.ini";
     float xs = 1.0f, ys = 1.0f;
     glfwGetWindowContentScale(window.Native(), &xs, &ys);
     ApplyTheme();
@@ -243,6 +252,7 @@ void Editor::Run() {
         if (autoPlay && frame == 2) Play();
         if (frame == 3 && !autoFocus.empty()) m_pendingFocus = autoFocus;
         if (frame == 2 && autoPhoto) m_photoMode = true;
+        if (frame == 4 && autoTestDrive && Selected()) { StartTestDrive(Selected()); m_td.forceSpeed = m_td.walkSpeed; m_td.view = 2; }
         Frame(dt);
         ++frame;
         if (autoFrames > 0 && frame >= autoFrames) {
@@ -293,9 +303,11 @@ void Editor::Frame(float dt) {
     DrawGraphics();
     DrawAnimation();
     DrawCinematics();
+    DrawStory();
     DrawPopups();
     DrawExport();
     DrawHub();
+    DrawNewProjectPopup();
     RecordStep();
     TrackEdits();
 
@@ -308,6 +320,7 @@ void Editor::Frame(float dt) {
 
 void Editor::SetTitle() {
     std::string name = m_scenePath.empty() ? std::string(T("Untitled")) + " (" + m_scene->name + ")" : fs::path(m_scenePath).filename().string();
+    if (!m_projectName.empty()) name = m_projectName + " - " + name;
     m_window.SetTitle("Ember Editor 3 - " + name + (m_dirty ? " *" : "") + (m_state == State::Play ? std::string("  [") + T("PLAYING") + "]" : ""));
 }
 
@@ -388,6 +401,7 @@ void Editor::DrawDockspace() {
         ImGuiID right = ImGui::DockBuilderSplitNode(center, ImGuiDir_Right, 0.3f, nullptr, &center);
         ImGuiID bottom = ImGui::DockBuilderSplitNode(center, ImGuiDir_Down, 0.26f, nullptr, &center);
         ImGuiID leftBottom = ImGui::DockBuilderSplitNode(left, ImGuiDir_Down, 0.4f, nullptr, &left);
+        ImGui::DockBuilderDockWindow(WinName("Story").c_str(), center);
         ImGui::DockBuilderDockWindow(WinName("Viewport").c_str(), center);
         ImGui::DockBuilderDockWindow(WinName("Library").c_str(), left);
         ImGui::DockBuilderDockWindow(WinName("Scene").c_str(), leftBottom);
@@ -402,6 +416,7 @@ void Editor::DrawDockspace() {
         ImGui::DockBuilderDockWindow(WinName("Cinematics").c_str(), bottom);
         ImGui::DockBuilderDockWindow(WinName("Stats").c_str(), bottom);
         ImGui::DockBuilderFinish(id);
+        m_focusQueue.push_back("Viewport");
         m_focusQueue = {"Test", "Library", "Details"};   // the tabs shown first in each area
     }
     ImGui::DockSpace(id, {0, 0}, ImGuiDockNodeFlags_None);
@@ -413,7 +428,16 @@ void Editor::DrawMenuBar() {
     if (!ImGui::BeginMainMenuBar()) return;
     ImGui::TextColored(kAccent, ICON_FIRE " EMBER");
     if (ImGui::BeginMenu(T("File"))) {
-        if (ImGui::MenuItem((std::string(ICON_WAND_MAGIC_SPARKLES "  ") + T("New game...")).c_str())) m_showHub = true;
+        if (ImGui::MenuItem((std::string(ICON_WAND_MAGIC_SPARKLES "  ") + T("New game...")).c_str())) { m_showHub = true; m_projectsScanned = false; }
+        if (ImGui::MenuItem((std::string(ICON_FOLDER_OPEN "  ") + T("Open a game...")).c_str())) { m_showHub = true; m_projectsScanned = false; }
+        if (!m_projectDir.empty()) {
+            if (ImGui::MenuItem((std::string(ICON_FLAG "  ") + T("Make this the first level")).c_str(), nullptr, m_projectStart == m_scenePath, !m_scenePath.empty())) {
+                m_projectStart = m_scenePath;
+                SaveProjectFiles();
+            }
+            ImGui::TextDisabled("%s %s", ICON_FOLDER, m_projectDir.c_str());
+        }
+        ImGui::Separator();
         if (ImGui::MenuItem((std::string(ICON_FILE "  ") + T("Empty level")).c_str(), "Ctrl+N")) NewScene();
         if (ImGui::MenuItem((std::string(ICON_FOLDER_OPEN "  ") + T("Open...")).c_str(), "Ctrl+O")) m_openScenePopup = true;
         if (ImGui::MenuItem((std::string(ICON_FLOPPY_DISK "  ") + T("Save")).c_str(), "Ctrl+S")) SaveScene();
@@ -553,7 +577,8 @@ void Editor::DrawViewport(float dt) {
     if (m_gizmoOp == ToolSculpt && (!m_scene->Terrain() || m_state != State::Edit)) m_gizmoOp = ToolMove;
 
     // --- camera controls (edit mode) ---
-    if (m_state == State::Edit && m_viewportHovered) {
+    if (m_td.active) UpdateTestDrive(dt);
+    else if (m_state == State::Edit && m_viewportHovered) {
         if (m_camera.mode2D) {
             float unitsPerPixel = m_camera.orthoSize / m_viewportSize.y;
             if (ImGui::IsMouseDown(ImGuiMouseButton_Right) || ImGui::IsMouseDown(ImGuiMouseButton_Middle))
@@ -597,7 +622,7 @@ void Editor::DrawViewport(float dt) {
     if (m_state == State::Play) {
         if (m_photoMode) m_scene->paused = true;   // photo mode: the game holds still
         if (!ptRecording) m_scene->Update(dt);
-        if (m_hud.mapOpen) m_scene->paused = true;
+        if (m_hud.mapOpen || m_hud.journalOpen) m_scene->paused = true;
     } else if (m_previewAnimation && !m_photoMode && !ptRecording) m_scene->AnimatePreview(dt);
 
     RenderCamera cam;
@@ -705,13 +730,14 @@ void Editor::DrawViewport(float dt) {
     // --- game HUD while testing ---
     ImDrawList* dl = ImGui::GetWindowDrawList();
     if (m_state == State::Play && m_testHud) {
-        if (m_viewportFocused && Input::KeyPressed(Key::M) && m_scene->hud.minimap) m_hud.mapOpen = !m_hud.mapOpen;
+        if (m_viewportFocused && Input::KeyPressed(Key::M) && m_scene->hud.minimap && !m_scene->InDialog()) m_hud.mapOpen = !m_hud.mapOpen;
+        if (m_viewportFocused && Input::KeyPressed(Key::J) && !m_scene->quests.empty() && !m_scene->InDialog()) m_hud.journalOpen = !m_hud.journalOpen;
         ui::HudAction act = ui::GameHud(*m_scene, m_hud, {m_viewportPos.x, m_viewportPos.y}, {m_viewportSize.x, m_viewportSize.y}, dt, m_viewportFocused);
         if (act == ui::HudAction::Restart) Restart();
         else if (act == ui::HudAction::Quit) Stop();
         static bool wasOpen = false;
-        if (wasOpen && !m_hud.mapOpen) m_scene->paused = false;
-        wasOpen = m_hud.mapOpen;
+        if (wasOpen && !m_hud.mapOpen && !m_hud.journalOpen) m_scene->paused = false;
+        wasOpen = m_hud.mapOpen || m_hud.journalOpen;
     }
 
     // --- overlay text ---
@@ -1002,6 +1028,9 @@ void Editor::DrawPopups() {
     ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, {0.5f, 0.5f});
     if (ImGui::BeginPopupModal(WinName("Open").c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
         ImGui::SeparatorText(T("Your levels"));
+        if (!m_projectDir.empty())
+            for (auto& sc : ListAssets("levels", {".scene.json"}))
+                if (ImGui::Selectable((std::string(ICON_FILE "  ") + sc).c_str(), false, 0, {420, 0})) { OpenScene(sc); ImGui::CloseCurrentPopup(); }
         for (auto& sc : ListAssets("scenes", {".scene.json"}))
             if (ImGui::Selectable((std::string(ICON_FILE "  ") + sc).c_str(), false, 0, {420, 0})) { OpenScene(sc); ImGui::CloseCurrentPopup(); }
         ImGui::SeparatorText(T("Templates"));
@@ -1016,7 +1045,7 @@ void Editor::DrawPopups() {
     }
     ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, {0.5f, 0.5f});
     if (ImGui::BeginPopupModal(WinName("Save as").c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-        ImGui::TextUnformatted(T("File name (inside the assets folder):"));
+        ImGui::TextUnformatted(m_projectDir.empty() ? T("File name (inside the assets folder):") : T("Level file (inside your game's folder):"));
         ImGui::SetNextItemWidth(400);
         ImGui::InputText("##path", m_pathBuf, sizeof(m_pathBuf));
         if (ImGui::Button((std::string(ICON_FLOPPY_DISK "  ") + T("Save")).c_str(), {140, 0})) { SaveSceneAs(m_pathBuf); ImGui::CloseCurrentPopup(); }
@@ -1099,6 +1128,7 @@ void Editor::DrawAnimation() {
     ImGui::Checkbox(T("Loop"), &an.loop); ImGui::SameLine();
     ImGui::Checkbox(T("In place (no root motion)"), &an.inPlace);
     ImGui::SliderFloat(T("Blend time"), &an.blendTime, 0.0f, 1.0f);
+    DrawAnimationTester(e, model);
     ImGui::Columns(1);
     ImGui::End();
 }
@@ -1357,7 +1387,14 @@ void Editor::OpenScene(const std::string& path) {
 void Editor::SaveScene() {
     if (m_state == State::Play) { EMBER_WARN("Stop the game before saving"); return; }
     if (m_scenePath.empty()) { m_saveAsPopup = true; return; }
-    if (SceneSerializer::Save(*m_scene, (fs::path(AssetRoot()) / m_scenePath).string())) { m_dirty = false; SetTitle(); }
+    fs::path root = m_projectDir.empty() ? fs::path(AssetRoot()) : fs::path(m_projectDir);   // a game saves into its own folder
+    std::error_code ec;
+    fs::create_directories((root / m_scenePath).parent_path(), ec);
+    if (SceneSerializer::Save(*m_scene, (root / m_scenePath).string())) {
+        m_dirty = false;
+        SaveProjectFiles();
+        SetTitle();
+    }
 }
 
 void Editor::SaveSceneAs(const std::string& path) {
@@ -1368,11 +1405,13 @@ void Editor::SaveSceneAs(const std::string& path) {
 
 void Editor::Play() {
     if (m_state == State::Play) return;
+    StopTestDrive();
     m_playSnapshot = SceneSerializer::ToString(*m_scene);
     m_state = State::Play;
     m_scene->paused = false;
     m_scene->timeScale = m_timeScale;
     m_hud.mapOpen = false;
+    m_hud.journalOpen = false;
     m_hud.elapsed = 0.0f;
     m_hud.map.Invalidate();
     if (m_playFromCamera && !m_camera.mode2D) {

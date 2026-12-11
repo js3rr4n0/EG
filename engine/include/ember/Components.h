@@ -45,6 +45,8 @@ struct MeshRendererComponent {
     std::string normalMap;
     std::string ormMap;                // R = AO, G = roughness, B = metallic
     glm::vec2 tiling{1.0f};
+    glm::vec2 uvOffset{0.0f};          // sprite sheets: shifts the texture (frame of an animation)
+    bool pixelArt = false;             // sharp pixels (no smoothing) for pixel-art textures
     float metallic = 0.0f;
     float roughness = 0.6f;
     float normalStrength = 1.0f;
@@ -405,6 +407,7 @@ struct HealthComponent {
     std::string deathEffect = "Debris Dust";
     float invulnerableTime = 0.6f;  // seconds of protection after a hit
     int onDeath = 0;                // players: 0 respawn at the last checkpoint, 1 game over
+    bool ragdoll = true;            // animated characters go limp and fall (removed a few seconds later)
     float damageScale = 1.0f;       // runtime: < 1 while blocking
     // runtime
     float invulnerable = 0.0f;
@@ -422,7 +425,7 @@ enum class RuleTrigger {
 enum class RuleAction {
     ShowMessage = 0, SetObjective, PlaySound, SpawnEffect, Destroy, Break, Enable, Disable, Move, Rotate, TeleportPlayer,
     AddScore, DamagePlayer, HealPlayer, GiveItem, Win, Lose, PlayCinematic, LoadScene, Push, SpawnCopy, Checkpoint,
-    ShakeCamera, Ignite, Extinguish, SetWeather, SetTime, TakeItem, Count
+    ShakeCamera, Ignite, Extinguish, SetWeather, SetTime, TakeItem, StartQuest, QuestStep, CompleteQuest, StartConversation, SetFlag, Count
 };
 struct RuleStep {
     RuleAction action = RuleAction::ShowMessage;

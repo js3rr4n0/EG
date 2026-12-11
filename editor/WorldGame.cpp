@@ -2,6 +2,7 @@
 #include "Editor.h"
 #include "Icons.h"
 #include "Lang.h"
+#include "ember/ui/GameMenu.h"
 
 #include <imgui.h>
 #include <glm/gtc/type_ptr.hpp>
@@ -64,6 +65,13 @@ void Editor::DrawWorld() {
         ImGui::EndCombo();
     }
     ImGui::SliderFloat(T("Clouds"), &env.cloudCover, 0.0f, 1.0f);
+    if (ImGui::TreeNode(T("Cloud shape"))) {
+        ImGui::SliderFloat(T("Cloud height"), &env.cloudBase, 150.0f, 3000.0f, "%.0f m");
+        ImGui::SliderFloat(T("Cloud thickness"), &env.cloudThickness, 100.0f, 2500.0f, "%.0f m");
+        ImGui::SliderFloat(T("Cloud density"), &env.cloudDensity, 0.1f, 3.0f);
+        ImGui::SliderFloat(T("Cloud speed"), &env.cloudSpeed, 0.0f, 6.0f);
+        ImGui::TreePop();
+    }
     ImGui::SliderFloat(T("Wind"), &env.windStrength, 0.0f, 3.0f);
     float windAngle = glm::degrees(std::atan2(env.windDirection.y, env.windDirection.x));
     if (ImGui::SliderFloat(T("Wind direction"), &windAngle, -180.0f, 180.0f, "%.0f deg"))
@@ -71,6 +79,13 @@ void Editor::DrawWorld() {
     ImGui::SliderFloat(T("Fog"), &env.fogDensity, 0.0f, 0.03f, "%.4f", ImGuiSliderFlags_Logarithmic);
     ImGui::SliderFloat(T("Fog near the ground"), &env.fogHeightFalloff, 0.0f, 0.3f);
     ImGui::SliderFloat(T("Light rays through fog"), &env.volumetric, 0.0f, 1.0f);
+    ImGui::SliderFloat(T("Hot air shimmer"), &env.heat, 0.0f, 1.0f);
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("The picture wobbles like over hot sand or asphalt. Fires do it on their own up close."));
+    ImGui::SliderFloat(T("Dust storm"), &env.dust, 0.0f, 1.0f);
+    ImGui::Checkbox(T("Camera lens effects"), &env.lensEffects);
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("%s", T("While playing: rain drops gather and run down the lens, frost creeps in from the corners in the snow, "
+                                  "the lens is soaked after leaving the water and dust sticks to it in a storm."));
     ImGui::Checkbox(T("Shadows"), &env.shadows);
 
     ImGui::SeparatorText(T("Camera look"));
@@ -121,6 +136,8 @@ void Editor::DrawGame() {
     ImGui::Checkbox(T("Score"), &h.score); ImGui::SameLine(200);
     ImGui::Checkbox(T("Timer"), &h.timer);
     if (h.score) Text(T("Score name"), h.scoreLabel, "Coins, Relics, Kills...");
+
+    DrawMenusEditor();
 
     ImGui::SeparatorText(T("Character classes"));
     ImGui::Checkbox(T("'Choose your class' screen at the start"), &h.classSelect);
@@ -189,6 +206,68 @@ void Editor::DrawGame() {
     }
     ImGui::PopItemWidth();
     ImGui::End();
+}
+
+// Title screen and pause menu: what they say, how they look, which buttons and what each one does, with a preview.
+void Editor::DrawMenusEditor() {
+    ImGui::SeparatorText(T("Menus"));
+    auto& m = m_scene->menus;
+    static int which = 0;   // 0 title screen, 1 pause menu
+    ImGui::Checkbox(T("Title screen when the game starts"), &m.titleScreen);
+    ComboT(T("Edit"), &which, {"Title screen", "Pause menu"});
+    if (which == 0) {
+        Text(T("Title"), m.title, m_scene->name.c_str());
+        Text(T("Subtitle"), m.subtitle, T("Press Play to begin"));
+        ImGui::Checkbox(T("Camera drifts slowly behind the title"), &m.slowCamera);
+    } else {
+        Text(T("Title"), m.pauseTitle, "PAUSED");
+    }
+    ComboT(T("Layout"), &m.layout, {"Centred", "Left column", "Bottom left", "Right column"});
+    ComboT(T("Buttons"), &m.buttonStyle, {"Plain text", "Boxes", "Underlined", "Pills"});
+    ImGui::ColorEdit3(T("Accent colour"), &m.accent.x);
+    ImGui::ColorEdit3(T("Text colour"), &m.textColor.x);
+    ImGui::SliderFloat(T("Darken the world"), &m.dim, 0.0f, 0.95f);
+    ImGui::SliderFloat(T("Title size"), &m.titleSize, 24.0f, 140.0f, "%.0f");
+    auto& list = which == 0 ? m.titleButtons : m.pauseButtons;
+    static std::vector<std::string> levels;
+    static float refresh = 0.0f;
+    if ((refresh -= ImGui::GetIO().DeltaTime) <= 0.0f) { levels = ListAssets(m_projectDir.empty() ? "scenes" : "levels", {".scene.json"}); refresh = 3.0f; }
+    int remove = -1, up = -1;
+    for (size_t i = 0; i < list.size(); ++i) {
+        auto& b = list[i];
+        ImGui::PushID((int)i);
+        char buf[128];
+        std::snprintf(buf, sizeof(buf), "%s", b.label.c_str());
+        ImGui::SetNextItemWidth(150.0f);
+        if (ImGui::InputText("##label", buf, sizeof(buf))) b.label = buf;
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(150.0f);
+        const char* acts[] = {T(which == 0 ? "Start the game" : "Back to the game"), T("Settings"), T("Quit"), T("Restart the level"), T("Load a level")};
+        if (ImGui::BeginCombo("##act", acts[glm::clamp(b.action, 0, 4)])) {
+            for (int k = 0; k < 5; ++k) if (ImGui::Selectable(acts[k], k == b.action)) b.action = k;
+            ImGui::EndCombo();
+        }
+        if (b.action == 4) { ImGui::SameLine(); ImGui::SetNextItemWidth(160.0f); AssetCombo("##lvl", b.arg, levels); }
+        ImGui::SameLine();
+        if (i > 0 && ImGui::SmallButton(ICON_ARROW_UP)) up = (int)i;
+        ImGui::SameLine();
+        if (ImGui::SmallButton(ICON_XMARK)) remove = (int)i;
+        ImGui::PopID();
+    }
+    if (remove >= 0) list.erase(list.begin() + remove);
+    if (up > 0) std::swap(list[up], list[up - 1]);
+    if (list.size() < 8 && ImGui::SmallButton((std::string(ICON_PLUS "  ") + T("Add a button")).c_str())) list.push_back({T("New button"), 1, ""});
+    // live preview
+    ImGui::TextDisabled("%s", T("Preview"));
+    float pw = ImGui::GetContentRegionAvail().x, ph = pw * 9.0f / 16.0f;
+    ImGui::BeginChild("##menupreview", {pw, ph}, ImGuiChildFlags_Borders);
+    ImVec2 p0 = ImGui::GetCursorScreenPos();
+    ImGui::GetWindowDrawList()->AddRectFilledMultiColor(p0, {p0.x + pw, p0.y + ph}, IM_COL32(60, 80, 110, 255), IM_COL32(60, 80, 110, 255),
+                                                        IM_COL32(110, 90, 70, 255), IM_COL32(110, 90, 70, 255));
+    static ui::MenuState preview;
+    preview.time = 10.0f;
+    ui::GameMenu(*m_scene, which == 0, preview, ImGui::GetFont(), ImGui::GetFont(), p0, {pw, ph}, 0.0f, false, ImGui::GetWindowDrawList());
+    ImGui::EndChild();
 }
 
 } // namespace editor

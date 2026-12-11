@@ -2,11 +2,15 @@
 //   ember_player [scene.json] [--preset 0..3] [--fullscreen] [--width W --height H]
 //   headless capture: --frames N --screenshot out.ppm [--camera x y z yaw pitch] [--dt seconds] [--record folder]
 //   --photo: after 30 frames switch to the path traced photo mode (each later frame adds one sample)
+//   --talk <conversation> <person>: start a conversation from the Story window after 30 frames (testing)
+//   --pick 1,0,2: with --talk, every 30 frames pick that answer (0 = continue to the next line)
+//   --journal: open the quest log just before the last frame (screenshots)
 //   In game: P = photo mode (path traced still picture), F12 = screenshot, F9 = record video
 #include <ember/Ember.h>
 #include <ember/GpuSelect.h>
 #include <ember/ui/SettingsMenu.h>
 #include <ember/ui/GameHud.h>
+#include <ember/ui/GameMenu.h>
 #include <glad/gl.h>
 #include <GLFW/glfw3.h>
 #include <imgui.h>
@@ -86,6 +90,8 @@ int main(int argc, char** argv) {
     const char* screenshot = nullptr;
     bool useCam = false, fullscreen = false, forceFull = false, noHud = false, photo = false;
     int photoAt = -1;
+    std::string talkId, talkWith, picks;
+    int openJournalAt = -1;
     float camArgs[5] = {0, 0, 0, 0, 0};
     for (int i = 1; i < argc; ++i) {
         if (!std::strcmp(argv[i], "--width") && i + 1 < argc) width = std::atoi(argv[++i]);
@@ -101,6 +107,9 @@ int main(int argc, char** argv) {
         else if (!std::strcmp(argv[i], "--fullscreen")) forceFull = true;
         else if (!std::strcmp(argv[i], "--nohud")) noHud = true;
         else if (!std::strcmp(argv[i], "--photo")) photoAt = 30;
+        else if (!std::strcmp(argv[i], "--talk") && i + 2 < argc) { talkId = argv[++i]; talkWith = argv[++i]; }
+        else if (!std::strcmp(argv[i], "--pick") && i + 1 < argc) picks = argv[++i];
+        else if (!std::strcmp(argv[i], "--journal")) openJournalAt = 1;
         else if (!std::strcmp(argv[i], "--camera") && i + 5 < argc) {
             useCam = true;
             for (int k = 0; k < 5; ++k) camArgs[k] = (float)std::atof(argv[++i]);
@@ -187,6 +196,8 @@ int main(int argc, char** argv) {
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
         window.SwapBuffers();
     };
+    bool inTitle = false, showSettings = false;   // title screen (Game > Menus in the editor), settings page of the menus
+    ui::MenuState titleMenu, pauseMenu;
     auto loadScene = [&](const std::string& path) {
         scene.Stop();
         std::string title = gameName.empty() ? "Ember" : gameName;
@@ -213,6 +224,9 @@ int main(int argc, char** argv) {
         currentScene = path;
         window.SetTitle(gameName.empty() ? scene.name + " - Ember" : gameName);
         gameHud.mapOpen = false;
+        gameHud.journalOpen = false;
+        inTitle = scene.menus.titleScreen;
+        titleMenu = ui::MenuState();
         gameHud.elapsed = 0.0f;
         gameHud.map.Invalidate();
         scene.Start();
@@ -265,8 +279,10 @@ int main(int argc, char** argv) {
             static bool escWas = false;
             bool escNow = glfwGetKey(window.Native(), GLFW_KEY_ESCAPE) == GLFW_PRESS;
             if (escNow && !escWas) {
-                if (gameHud.mapOpen) gameHud.mapOpen = false;
-                else { paused = !paused; Input::SetCursorLocked(!paused && !headless); }
+                if (showSettings) showSettings = false;
+                else if (inTitle) {}
+                else if (gameHud.mapOpen || gameHud.journalOpen) { gameHud.mapOpen = false; gameHud.journalOpen = false; }
+                else { paused = !paused; pauseMenu = ui::MenuState(); Input::SetCursorLocked(!paused && !headless); }
             }
             escWas = escNow;
         }
@@ -276,10 +292,11 @@ int main(int argc, char** argv) {
             ui::ApplyDisplay(window, Renderer::Settings());
         }
         if (Input::KeyPressed(Key::F3)) hud.overlay = (hud.overlay + 1) % 3;
-        if (Input::KeyPressed(Key::M) && !paused && scene.hud.minimap) gameHud.mapOpen = !gameHud.mapOpen;
+        if (Input::KeyPressed(Key::M) && !paused && scene.hud.minimap && !scene.InDialog()) gameHud.mapOpen = !gameHud.mapOpen;
+        if (Input::KeyPressed(Key::J) && !paused && !scene.quests.empty() && !scene.InDialog()) gameHud.journalOpen = !gameHud.journalOpen;
+        bool wantMouse = inTitle || scene.game.result != 0 || scene.game.choosingClass || (scene.InDialog() && !scene.Talk().choices.empty());
         {
-            static bool menuScreen = false;   // result / class screens need the mouse
-            bool wantMouse = scene.game.result != 0 || scene.game.choosingClass;
+            static bool menuScreen = false;   // result / class screens and answers in a conversation use the mouse
             if (wantMouse && Input::CursorLocked()) Input::SetCursorLocked(false);
             if (!wantMouse && menuScreen && !paused && !headless) Input::SetCursorLocked(true);
             menuScreen = wantMouse;
@@ -302,6 +319,22 @@ int main(int argc, char** argv) {
             toastTime = photo ? 4.0f : 0.0f;
         }
         if (photoAt >= 0 && frameCount == photoAt) { photo = true; Renderer::ResetPathTrace(); }   // --photo: after the world settles
+        if (!talkId.empty() && frameCount == 30) {   // test: walk up to the person and talk
+            Entity who = scene.FindByName(talkWith);
+            if (Entity pl = scene.Player(); pl && who) {
+                glm::vec3 ahead = who.Transform().position + glm::vec3(1.2f, 0.0f, 1.6f);
+                pl.Transform().position = ahead;
+                if (pl.Has<RigidBodyComponent>()) pl.Get<RigidBodyComponent>().velocity = glm::vec3(0.0f);
+            }
+            scene.StartConversation(talkId, who);
+        }
+        if (openJournalAt > 0 && frameCount == (maxFrames > 2 ? maxFrames - 2 : 1)) gameHud.journalOpen = true;
+        if (!talkId.empty() && frameCount > 30 && (frameCount - 30) % 30 == 0) {   // --pick 1,0,2: answers (0 = just continue)
+            size_t k = (size_t)(frameCount - 30) / 30 - 1;
+            std::vector<int> list;
+            for (size_t a = 0; a < picks.size(); ++a) if (picks[a] >= '0' && picks[a] <= '9') list.push_back(picks[a] - '0');
+            if (k < list.size()) { if (list[k] > 0) scene.PickChoice(list[k] - 1); else scene.ContinueTalk(); }
+        }
         Renderer::PathTracing().enabled = photo;
         if (Input::KeyPressed(Key::F9)) {
             if (recorder.Recording()) {
@@ -314,11 +347,12 @@ int main(int argc, char** argv) {
                 toastTime = 2.0f;
             }
         }
-        if (!paused && !headless && !Input::CursorLocked() && Input::MousePressed(Mouse::Left)) Input::SetCursorLocked(true);
+        if (!paused && !headless && !wantMouse && !Input::CursorLocked() && Input::MousePressed(Mouse::Left)) Input::SetCursorLocked(true);
 
-        Input::SetEnabled(!paused && !inCinematic && !scene.ActiveCinematic());
-        scene.paused = paused || gameHud.mapOpen || photo;
+        Input::SetEnabled(!paused && !inTitle && !inCinematic && !scene.ActiveCinematic());
+        scene.paused = paused || inTitle || gameHud.mapOpen || gameHud.journalOpen || photo;
         scene.Update(dt);
+        if (inTitle) scene.AnimatePreview(dt);   // the world stays alive behind the title (idle animations, fire, water)
         int w = window.Width(), h = window.Height();
         Framebuffer::BindDefault(w, h);
         if (useCam) {
@@ -328,6 +362,11 @@ int main(int argc, char** argv) {
             rc.view = glm::inverse(glm::translate(glm::mat4(1.0f), rc.position) * glm::toMat4(q));
             rc.projection = glm::perspective(glm::radians(62.0f), (float)w / std::max(h, 1), 0.1f, 900.0f);
             rc.farClip = 900.0f;
+            scene.Render(rc, w, h);
+        } else if (inTitle && scene.menus.slowCamera) {   // title screen: the camera turns slowly over the world
+            RenderCamera rc = scene.CameraFor(scene.PrimaryCamera(), w, h);
+            float a = std::sin(elapsed * 0.08f) * glm::radians(9.0f);
+            rc.view = glm::rotate(glm::mat4(1.0f), a, glm::vec3(0, 1, 0)) * rc.view;
             scene.Render(rc, w, h);
         } else {
             scene.Render(w, h);
@@ -362,13 +401,13 @@ int main(int argc, char** argv) {
                 dl->AddRectFilled({w * 0.5f - ts.x * 0.5f - 16, h - 22.0f},
                                   {w * 0.5f - ts.x * 0.5f - 16 + (ts.x + 32) * samples / (float)target, h - 20.0f}, IM_COL32(255, 160, 60, 255));
         }
-        if (!noHud && !photo) {
+        if (!noHud && !photo && !inTitle) {
             ui::HudAction act = ui::GameHud(scene, gameHud, {0, 0}, {(float)w, (float)h}, dt, !headless);
             if (act == ui::HudAction::Restart) loadScene(currentScene);
             if (act == ui::HudAction::Quit) window.Close();
         }
         DrawCinematicOverlay(hud, scene, w, h);
-        if (!noHud && !photo && !scene.ActiveCinematic()) ui::PerformanceOverlay(hud.overlay, fps, cpuMs);
+        if (!noHud && !photo && !inTitle && !scene.ActiveCinematic() && (!scene.game.fight.active || hud.overlay == 2)) ui::PerformanceOverlay(hud.overlay, fps, cpuMs);
         if (recorder.Recording()) {
             auto* dl = ImGui::GetForegroundDrawList();
             if (std::fmod(elapsed, 1.0f) < 0.6f) dl->AddCircleFilled({30, (float)h - 30}, 8, IM_COL32(230, 40, 40, 255));
@@ -378,24 +417,43 @@ int main(int argc, char** argv) {
             toastTime -= dt;
             ImGui::GetForegroundDrawList()->AddText(hud.text, 17.0f, {20, 120}, IM_COL32(255, 255, 255, (int)(230 * std::min(1.0f, toastTime))), toast.c_str());
         }
-        if (paused && !noHud) {
-            ImGui::GetBackgroundDrawList()->AddRectFilled({0, 0}, {(float)w, (float)h}, IM_COL32(0, 0, 0, 120));
+        auto menuAction = [&](const Scene::MenuButton& btn) {
+            switch (btn.action) {
+                case 0: inTitle = false; paused = false; Input::SetCursorLocked(!headless); break;
+                case 1: showSettings = true; break;
+                case 2: window.Close(); break;
+                case 3: paused = false; inTitle = false; loadScene(currentScene); break;
+                case 4: {
+                    std::string path = std::filesystem::exists(btn.arg) ? btn.arg : AssetPath(btn.arg);
+                    paused = false;
+                    loadScene(path);
+                    break;
+                }
+                default: break;
+            }
+        };
+        if ((paused || inTitle) && !noHud && showSettings) {
+            ImGui::GetBackgroundDrawList()->AddRectFilled({0, 0}, {(float)w, (float)h}, IM_COL32(0, 0, 0, 140));
             ImGui::SetNextWindowPos({w * 0.5f, h * 0.5f}, ImGuiCond_Always, {0.5f, 0.5f});
             ImGui::SetNextWindowSize({std::min(820.0f, w * 0.9f), std::min(640.0f, h * 0.88f)});
-            ImGui::Begin("Paused", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove);
+            ImGui::Begin("Settings", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove);
             ImGui::PushFont(hud.title, 30.0f);
-            ImGui::TextColored({0.95f, 0.8f, 0.5f, 1}, "PAUSED");
+            ImGui::TextColored({0.95f, 0.8f, 0.5f, 1}, "SETTINGS");
             ImGui::PopFont();
-            ImGui::Spacing();
-            if (ImGui::Button("Resume", {-1, 38})) { paused = false; Input::SetCursorLocked(true); }
             ImGui::Spacing();
             ImGui::BeginChild("##opts", {0, -48});
             ui::SettingsMenu(&window);
             ImGui::EndChild();
             if (ImGui::Button("Save settings", {260, 34})) { SaveUserSettings(Renderer::Settings()); toast = "Settings saved"; toastTime = 2.0f; }
             ImGui::SameLine();
-            if (ImGui::Button("Quit game", {-1, 34})) window.Close();
+            if (ImGui::Button("Back", {-1, 34})) showSettings = false;
             ImGui::End();
+        } else if (inTitle && !noHud) {
+            int pick = ui::GameMenu(scene, true, titleMenu, hud.text, hud.title, {0, 0}, {(float)w, (float)h}, dt, !headless);
+            if (pick >= 0 && pick < (int)scene.menus.titleButtons.size()) menuAction(scene.menus.titleButtons[pick]);
+        } else if (paused && !noHud) {
+            int pick = ui::GameMenu(scene, false, pauseMenu, hud.text, hud.title, {0, 0}, {(float)w, (float)h}, dt, !headless);
+            if (pick >= 0 && pick < (int)scene.menus.pauseButtons.size()) menuAction(scene.menus.pauseButtons[pick]);
         }
         ImGui::Render();
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());

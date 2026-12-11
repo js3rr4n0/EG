@@ -23,6 +23,8 @@ layout(std140) uniform Frame {
   vec4 uWindDir;      // xy direction, z strength, w time
   vec4 uWeather;      // x wetness, y snow, z lightning, w night
   vec4 uSkyParams;    // x cloud cover, y underwater, z rain
+  vec4 uClouds;       // x base height, y thickness, z volumetric on, w density
+  vec4 uCloudDrift;   // xy wind offset (metres), z slow change, w unused
 };
 )";
 
@@ -41,6 +43,29 @@ float VNoise(vec2 p) {
   return mix(mix(Hash12(i), Hash12(i + vec2(1,0)), u.x), mix(Hash12(i + vec2(0,1)), Hash12(i + vec2(1,1)), u.x), u.y);
 }
 float FbmN(vec2 p) { return VNoise(p) * 0.5 + VNoise(p * 2.03) * 0.25 + VNoise(p * 4.01) * 0.125 + VNoise(p * 8.1) * 0.0625; }
+// Raindrop rings: every cell of two rotated grids holds one drop that lands, spreads as a ring and fades.
+// Returns xy surface slope and z a tiny splash highlight.
+vec3 RainRings(vec2 p, float t, float amount) {
+  vec3 acc = vec3(0.0);
+  for (int l = 0; l < 3; ++l) {
+    float sc = l == 0 ? 1.7 : l == 1 ? 2.6 : 3.7;
+    float an = float(l) * 2.1;
+    mat2 rot = mat2(cos(an), sin(an), -sin(an), cos(an));
+    vec2 q = rot * p * sc + float(l) * 13.7;
+    vec2 cell = floor(q);
+    float h = Hash12(cell + float(l) * 31.0);
+    if (h > amount * 0.9 + 0.05) continue;
+    float ph = fract(t * (0.9 + 0.5 * h) + h * 7.0);
+    vec2 c = cell + 0.5 + (vec2(Hash12(cell + 3.1), Hash12(cell + 7.7)) - 0.5) * 0.3;
+    vec2 dv = q - c;
+    float d = length(dv);
+    float x = (d - ph * 0.4) * 30.0;
+    float env = (1.0 - ph) * (1.0 - ph) * (1.0 - smoothstep(2.0, 3.14, abs(x)));
+    acc.xy += (transpose(rot) * (dv / max(d, 1e-3))) * cos(x) * env * 0.5;
+    acc.z += (1.0 - smoothstep(0.0, 0.06, d)) * (1.0 - smoothstep(0.0, 0.12, ph));
+  }
+  return acc;
+}
 
 vec3 SkyColor(vec3 dir) {
   float t = clamp(dir.y, 0.0, 1.0);
@@ -107,10 +132,23 @@ vec3 Brdf(vec3 N, vec3 V, vec3 L, vec3 albedo, float metallic, float rough) {
 }
 
 // Full lighting: sun (+shadows), point lights, sky ambient + reflections, translucency.
+// Shadows of the volumetric clouds: where the sun ray crosses the cloud layer, read the weather map.
+uniform sampler2D uCloudMap;
+float CloudShadow(vec3 world) {
+  if (uClouds.z < 0.5) return 1.0;
+  vec3 L = normalize(-uSunDir.xyz);
+  if (L.y < 0.03) return 1.0;
+  vec3 p = world + L * ((uClouds.x + uClouds.y * 0.25 - world.y) / L.y);
+  vec4 wm = texture(uCloudMap, (p.xz + uCloudDrift.xy) / 20000.0);
+  float cover = clamp(uSkyParams.x, 0.0, 1.0);
+  float C = clamp(wm.r + (cover - 0.45) * 1.3, 0.0, 1.0);
+  return 1.0 - smoothstep(0.45, 0.75, C) * clamp(uClouds.w, 0.0, 1.5) * 0.6;
+}
+
 vec3 Shade(vec3 world, vec3 N, vec3 albedo, float metallic, float rough, float ao, float transl, float viewDepth) {
   vec3 V = normalize(uCamPos.xyz - world);
   vec3 L = normalize(-uSunDir.xyz);
-  float sh = ShadowFactor(world, N, viewDepth);
+  float sh = ShadowFactor(world, N, viewDepth) * CloudShadow(world);
   vec3 color = Brdf(N, V, L, albedo, metallic, rough) * uSunColor.rgb * sh * PI;
   if (transl > 0.0) {
     // light through thin leaves / blades: wrapped back-lighting + a forward lobe when looking toward the sun
@@ -183,7 +221,7 @@ uniform mat4 uBones[96];
 #endif
 layout(location=5) in mat4 iModel;
 layout(location=9) in vec4 iTint;
-uniform vec2 uTiling;
+uniform vec2 uTiling, uUVOffset;
 uniform float uWind;
 out vec3 vWorld; out vec3 vNormal; out vec2 vUV; out vec4 vTint; out float vViewDepth;
 void main() {
@@ -206,7 +244,7 @@ void main() {
 #endif
   vWorld = w.xyz;
   vNormal = normalize(transpose(inverse(mat3(iModel))) * n);
-  vUV = aUV * uTiling;
+  vUV = aUV * uTiling + uUVOffset;
   vTint = iTint;
   vViewDepth = -(uView * w).z;
   gl_Position = uViewProj * w;
@@ -346,6 +384,21 @@ void main() {
     float wet = uWeather.x * smoothstep(-0.2, 0.6, N.y) * (1.0 - metal);
     base.rgb *= mix(1.0, 0.55, wet);
     rough = mix(rough, 0.12, wet * 0.85);
+    // puddles gather on flat ground; raindrops ring on them
+    float flatness = smoothstep(0.92, 0.985, N.y);
+    if (flatness > 0.0) {
+      float puddle = smoothstep(0.52, 0.62, FbmN(vWorld.xz * 0.22) + (1.0 - ao) * 0.15) * flatness * clamp(uWeather.x * 1.4 - 0.25, 0.0, 1.0);
+      if (puddle > 0.0) {
+        base.rgb *= mix(1.0, 0.6, puddle);
+        rough = mix(rough, 0.02, puddle);
+        if (uSkyParams.z > 0.0 && vViewDepth < 30.0) {
+          vec3 rr = RainRings(vWorld.xz, uCamPos.w, clamp(uSkyParams.z, 0.0, 1.0));
+          N = normalize(mix(N, normalize(vec3(0.0, 1.0, 0.0) + vec3(-rr.x, 0.0, -rr.y) * 0.8), puddle * (1.0 - smoothstep(18.0, 30.0, vViewDepth))));
+        } else {
+          N = normalize(mix(N, vec3(0.0, 1.0, 0.0), puddle));
+        }
+      }
+    }
   }
   if (uWeather.y > 0.0) {
     float snowMask = smoothstep(0.35, 0.8, N.y + (FbmN(vWorld.xz * 1.3) - 0.5) * 0.4) * uWeather.y;
@@ -372,7 +425,7 @@ uniform mat4 uBones[96];
 #endif
 layout(location=5) in mat4 iModel;
 uniform mat4 uLightVP;
-uniform vec2 uTiling;
+uniform vec2 uTiling, uUVOffset;
 uniform float uWind;
 out vec2 vUV;
 void main() {
@@ -386,7 +439,7 @@ void main() {
   float h = max(aPos.y, 0.0); float t = uCamPos.w; float phase = dot(w.xz, vec2(0.07, 0.11));
   w.xyz += vec3(sin(t * 1.3 + phase), 0.0, cos(t * 1.1 + phase * 1.3)) * sqrt(h) * 0.05 * uWind * uFogColor.w;
 #endif
-  vUV = aUV * uTiling;
+  vUV = aUV * uTiling + uUVOffset;
   gl_Position = uLightVP * w;
 }
 )";
@@ -407,6 +460,7 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
 )";
 static const char* kSkyFS = R"(
 in vec2 vNdc; out vec4 FragColor;
+uniform sampler2D uCloudTex;   // volumetric clouds (rgb light, a transmittance), quarter resolution
 void main() {
   vec4 w = uInvViewProj * vec4(vNdc, 1.0, 1.0);
   vec3 dir = normalize(w.xyz / w.w - uCamPos.xyz);
@@ -427,7 +481,10 @@ void main() {
     c += vec3(0.3, 0.35, 0.5) * pow(sun, 60.0) * 0.4 * night;
   }
   c += uSunColor.rgb * (pow(sun, 1200.0) * 40.0 + pow(sun, 16.0) * 0.25 + pow(sun, 3.0) * 0.05) * (1.0 - night) * (1.0 - cover * 0.8);
-  if (cover > 0.0 && dir.y > 0.0) {
+  if (uClouds.z > 0.5) {
+    vec4 cl = texture(uCloudTex, gl_FragCoord.xy * uScreen.zw);
+    c = c * cl.a + cl.rgb;
+  } else if (cover > 0.0 && dir.y > 0.0) {
     vec2 uv = dir.xz / (dir.y + 0.12) * 0.6 + uWindDir.xy * uCamPos.w * 0.004 * (1.0 + uWindDir.z);
     float thr = mix(0.78, 0.08, cover);
     float cl = smoothstep(thr, thr + 0.35, FbmN(uv * 1.5) * 0.7 + FbmN(uv * 5.0) * 0.3);
@@ -437,6 +494,94 @@ void main() {
   }
   c += vec3(0.6, 0.65, 0.9) * uWeather.z * 0.8;   // lightning
   FragColor = vec4(SafeColor(c), 1.0);
+}
+)";
+
+// --------------------------------------------------------- volumetric clouds ----
+// Ray-marched through a slab of sky (uClouds.x .. +uClouds.y metres) at quarter resolution. Shapes come from
+// a tileable 3D Perlin-Worley texture, where clouds grow from a weather map that the wind moves.
+static const char* kCloudsFS = R"(
+in vec2 vNdc; out vec4 FragColor;
+uniform sampler3D uCloudNoise;
+uniform sampler2D uCloudMap;
+uniform int uSteps;
+uniform float uJitter;
+float Remap(float v, float a, float b, float c, float d) { return c + (v - a) / max(b - a, 1e-4) * (d - c); }
+float HG(float c, float g) { float g2 = g * g; return (1.0 - g2) / (12.566 * pow(max(1.0 + g2 - 2.0 * g * c, 1e-4), 1.5)); }
+float Density(vec3 p, bool detail) {
+  float h = (p.y - uClouds.x) / uClouds.y;
+  if (h <= 0.0 || h >= 1.0) return 0.0;
+  vec2 wp = p.xz + uCloudDrift.xy;
+  vec4 wm = texture(uCloudMap, wp / 20000.0);
+  float cover = clamp(uSkyParams.x, 0.0, 1.0);
+  float topH = mix(0.35, 1.0, wm.g) * mix(0.75, 1.0, cover);
+  float grad = smoothstep(0.0, 0.1, h) * (1.0 - smoothstep(topH * 0.5, topH, h));   // flat bottoms, round tops
+  vec3 sp = vec3(wp.x, p.y + uCloudDrift.z, wp.y);
+  float shape = textureLod(uCloudNoise, sp / 3000.0, 0.0).r;
+  float C = clamp(wm.r + (cover - 0.45) * 1.3, 0.0, 1.0);   // local coverage: weather map + the sky's cloudiness
+  float d = (shape * grad - (1.0 - C)) / max(C, 0.15);
+  if (d <= 0.0) return 0.0;
+  if (detail) {
+    vec3 det = textureLod(uCloudNoise, sp / 640.0 + vec3(0.0, uCamPos.w * 0.002, 0.0), 0.0).gba;
+    float dn = dot(det, vec3(0.625, 0.25, 0.125));
+    d = Remap(d, dn * mix(0.45, 0.2, h), 1.0, 0.0, 1.0);   // wispy, eroded edges
+  }
+  return clamp(d, 0.0, 1.0) * uClouds.w * (0.6 + wm.b * 0.8);
+}
+void main() {
+  vec4 w = uInvViewProj * vec4(vNdc, 1.0, 1.0);
+  vec3 dir = normalize(w.xyz / w.w - uCamPos.xyz);
+  vec3 ro = uCamPos.xyz;
+  float bottom = uClouds.x, top = uClouds.x + uClouds.y;
+  float t0, t1;
+  if (abs(dir.y) < 1e-4) {
+    if (ro.y < bottom || ro.y > top) { FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }
+    t0 = 0.0; t1 = 30000.0;
+  } else {
+    float ta = (bottom - ro.y) / dir.y, tb = (top - ro.y) / dir.y;
+    t0 = max(min(ta, tb), 0.0); t1 = max(ta, tb);
+  }
+  t1 = min(t1, t0 + 14000.0);
+  if (t1 <= t0 || t0 > 45000.0) { FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }
+  int steps = uSteps;
+  float ds = (t1 - t0) / float(steps);
+  float t = t0 + ds * fract(Hash12(gl_FragCoord.xy) + uJitter);
+  vec3 L = normalize(-uSunDir.xyz);
+  float cosT = dot(dir, L);
+  float phase = mix(HG(cosT, 0.65), HG(cosT, -0.2), 0.35);
+  float night = uWeather.w;
+  vec3 sunC = uSunColor.rgb;
+  float storm = smoothstep(0.65, 1.0, uSkyParams.x);
+  vec3 ambTop = uSkyTop.rgb * mix(1.3, 0.7, storm), ambBottom = uSkyHorizon.rgb * mix(0.55, 0.35, storm);
+  const float sigma = 0.045;
+  float T = 1.0;
+  vec3 S = vec3(0.0);
+  for (int i = 0; i < 128; ++i) {
+    if (i >= steps || T < 0.015) break;
+    vec3 p = ro + dir * t;
+    float d = Density(p, true);
+    if (d > 0.001) {
+      float od = 0.0;   // optical depth toward the sun
+      float ls = uClouds.y * 0.06;
+      for (int k = 1; k <= 5; ++k) {
+        float fk = float(k);
+        od += Density(p + L * ls * fk * fk * 0.6, false) * ls * (2.0 * fk - 1.0) * 0.6;
+      }
+      float beer = exp(-od * sigma);
+      float powder = 1.0 - exp(-od * sigma * 2.0 - d * 0.6);
+      float h = (p.y - bottom) / uClouds.y;
+      vec3 light = sunC * (beer * phase * 12.0 * mix(0.6, 1.0, powder) + beer * 0.08) + mix(ambBottom, ambTop, h) * (0.55 + 0.6 * h);
+      float ext = d * sigma;
+      float Tr = exp(-ext * ds);
+      S += T * light * (1.0 - Tr);
+      T *= Tr;
+    }
+    t += ds;
+  }
+  // far clouds melt into the horizon haze; lightning lights them from inside
+  float haze = exp(-t0 / 26000.0);
+  S += vec3(0.6, 0.65, 0.9) * uWeather.z * 1.5 * (1.0 - T);
+  FragColor = vec4(SafeColor(S * haze), mix(1.0, T, haze));
 }
 )";
 
@@ -569,9 +714,34 @@ void main() {
   gl_Position = uViewProj * w;
 }
 )";
+// Interactive water: wave equation on a height field around the camera (r = now, g = before).
+static const char* kRippleFS = R"(
+in vec2 vUV; out vec4 FragColor;
+uniform sampler2D uPrev;
+uniform vec2 uShift;
+uniform vec4 uDrops[32];   // xy uv, z radius (uv), w strength
+uniform int uDropCount;
+vec2 At(vec2 uv) { return (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) ? vec2(0.0) : texture(uPrev, uv).rg; }
+void main() {
+  vec2 ts = 1.0 / vec2(textureSize(uPrev, 0));
+  vec2 uv = vUV + uShift;
+  vec2 c = At(uv);
+  float n = At(uv + vec2(ts.x, 0.0)).r + At(uv - vec2(ts.x, 0.0)).r + At(uv + vec2(0.0, ts.y)).r + At(uv - vec2(0.0, ts.y)).r;
+  float h = (n * 0.5 - c.g) * 0.982;   // spread + calm down
+  for (int i = 0; i < 32; ++i) {
+    if (i >= uDropCount) break;
+    vec2 d = (vUV - uDrops[i].xy) / uDrops[i].z;
+    h += uDrops[i].w * exp(-dot(d, d) * 2.0) * 0.25;
+  }
+  vec2 e = min(vUV, 1.0 - vUV);
+  h *= smoothstep(0.0, 0.04, min(e.x, e.y));   // the area's edges absorb the waves
+  FragColor = vec4(clamp(h, -2.0, 2.0), c.r, 0.0, 1.0);
+}
+)";
 static const char* kWaterFS = R"(
 in vec3 vWorld; in float vWaveH; out vec4 FragColor;
-uniform sampler2D uSceneColor, uSceneDepth;
+uniform sampler2D uSceneColor, uSceneDepth, uRipples;
+uniform vec4 uRippleArea;   // xy corner (world xz), z size, w on
 uniform vec3 uShallow, uDeep; uniform float uClarity, uWaves; uniform int uSSR;
 uniform int uOcean; uniform vec4 uOceanP;
 float LinearDepth(float d) { return uProj[3][2] / ((d * 2.0 - 1.0) + uProj[2][2]); }
@@ -590,13 +760,34 @@ vec3 WaveNormal(vec2 p, float t) {
 void main() {
   float t = uCamPos.w;
   vec3 N = WaveNormal(vWorld.xz, t);
-  float foam = 0.0;
+  float foam = 0.0, splash = 0.0;
+  if (uSkyParams.z > 0.0) {
+    float camDist = length(uCamPos.xyz - vWorld);
+    float near = 1.0 - smoothstep(15.0, 45.0, camDist);
+    if (near > 0.0) {
+      vec3 rr = RainRings(vWorld.xz, t, clamp(uSkyParams.z, 0.0, 1.0));
+      N = normalize(N + vec3(-rr.x, 0.0, -rr.y) * near * min(uSkyParams.z, 1.0));
+      splash = rr.z * near;
+    }
+  }
+  if (uRippleArea.w > 0.5) {   // rings from characters, objects and rain
+    vec2 ruv = (vWorld.xz - uRippleArea.xy) / uRippleArea.z;
+    if (ruv.x > 0.0 && ruv.y > 0.0 && ruv.x < 1.0 && ruv.y < 1.0) {
+      vec2 ts = 1.0 / vec2(textureSize(uRipples, 0));
+      float hx = texture(uRipples, ruv + vec2(ts.x, 0.0)).r - texture(uRipples, ruv - vec2(ts.x, 0.0)).r;
+      float hz = texture(uRipples, ruv + vec2(0.0, ts.y)).r - texture(uRipples, ruv - vec2(0.0, ts.y)).r;
+      vec2 e = min(ruv, 1.0 - ruv);
+      float fade = smoothstep(0.0, 0.08, min(e.x, e.y));
+      N = normalize(N + vec3(-hx, 0.0, -hz) * 2.5 * fade);
+      foam += clamp(abs(texture(uRipples, ruv).r) * 0.6 - 0.15, 0.0, 0.35) * fade;
+    }
+  }
   if (uOcean == 1) {
     vec2 grad;
     OceanH(vWorld.xz, t, uOceanP.x, uOceanP.y, uWindDir.xy, grad);
     vec3 big = normalize(vec3(-grad.x, 1.0, -grad.y));
     N = normalize(big + vec3(N.x, 0.0, N.z) * 0.6);
-    foam = smoothstep(uOceanP.x * 0.35, uOceanP.x * 0.75, vWaveH) * smoothstep(0.35, 0.75, FbmN(vWorld.xz * 0.35 + t * 0.2));
+    foam = max(foam, smoothstep(uOceanP.x * 0.35, uOceanP.x * 0.75, vWaveH) * smoothstep(0.35, 0.75, FbmN(vWorld.xz * 0.35 + t * 0.2)));
   }
   vec3 V = normalize(uCamPos.xyz - vWorld);
   if (!gl_FrontFacing) N = -N;
@@ -639,8 +830,7 @@ void main() {
   vec3 col = mix(water, refl, fres) + uSunColor.rgb * spec;
   col = mix(col, vec3(0.75), (1.0 - smoothstep(0.0, 0.12, depth)) * 0.25);   // soft shoreline
   col = mix(col, (uSunColor.rgb * 0.5 + uAmbient.rgb) * 0.9, foam * 0.7);             // wave crests
-  // rain drops on the surface
-  if (uSkyParams.z > 0.0) col += vec3(0.05) * uSkyParams.z * step(0.985, Hash12(floor(vWorld.xz * 6.0) + floor(t * 6.0)));
+  col += (uSunColor.rgb * 0.3 + uAmbient.rgb) * splash * 0.35;   // tiny crown where a drop just landed
   FragColor = vec4(SafeColor(ApplyFog(col, vWorld)), 1.0);
 }
 )";
@@ -1123,14 +1313,89 @@ uniform sampler2D uHdr, uBloom, uRays;
 uniform float uBloomStr, uExposure, uContrast, uSaturation, uTemperature, uVignette, uGrain, uChroma, uTime;
 uniform vec3 uWater;
 uniform int uTonemap, uHasBloom, uHasRays;
+uniform vec4 uLens;   // what is on the camera lens: x water drops, y frost, z heat shimmer, w dust
 vec3 ACES(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
 vec3 SoftTone(vec3 x) { x = max(x, 0.0); vec3 y = x / (1.0 + x * 0.9); return pow(y, vec3(0.95)); }
+vec2 Hash22(vec2 p) { return vec2(Hash12(p), Hash12(p + 17.31)); }
+// Drops resting on the lens: each cell may hold one that appears, sits and dries. xy bend, z coverage
+vec3 LensDrops(vec2 q, float t, float amount) {
+  vec2 id = floor(q), f = fract(q) - 0.5;
+  vec2 h = Hash22(id);
+  if (h.x > amount) return vec3(0.0);
+  float life = fract(t * (0.04 + 0.05 * h.y) + h.y * 5.0);
+  float r = (0.12 + 0.22 * Hash12(id + 9.1)) * smoothstep(0.0, 0.03, life) * (1.0 - smoothstep(0.5, 1.0, life));
+  vec2 d = f - (Hash22(id + 3.7) - 0.5) * 0.45;
+  d.y *= 1.12;
+  float m = smoothstep(r, r * 0.8, length(d));
+  return vec3(-d / max(r, 1e-3) * m, m);
+}
+// Heavier drops that run down the lens in jerks, leaving a trail of droplets and a clear path. w: clear path
+vec4 LensRunners(vec2 q, float t, float amount) {
+  float col = floor(q.x);
+  float h = Hash12(vec2(col, 3.3));
+  if (h > amount * 0.75) return vec4(0.0);
+  float x = fract(q.x) - 0.5 - (h - 0.5) * 0.5 + sin(q.y * 1.7 + h * 20.0) * 0.08;
+  float tt = t * (0.35 + 0.4 * h) + h * 31.0;
+  float slide = floor(tt) + smoothstep(0.35, 1.0, fract(tt));   // sticks, then slides
+  float span = 9.0;
+  float headY = span + 1.0 - fract(slide * 0.11 + h * 7.0) * (span + 3.0);
+  float dy = q.y - headY;
+  float r = 0.11 + 0.05 * h;
+  float head = smoothstep(r, r * 0.75, length(vec2(x, dy * 0.8)));
+  float trail = smoothstep(0.0, 0.1, dy) * (1.0 - smoothstep(0.5, 2.5, dy));
+  float cell = floor(dy * 5.0);
+  vec2 dd = vec2(x, (fract(dy * 5.0) - 0.5) / 5.0);
+  float tr = smoothstep(0.045, 0.025, length(dd)) * trail * step(0.35, Hash12(vec2(col, cell)));
+  vec2 bend = -vec2(x, dy * 0.8) / r * head - dd / 0.045 * tr * 0.6;
+  return vec4(bend, max(head, tr), smoothstep(r * 1.2, r * 0.5, abs(x)) * trail);
+}
+vec3 Blur5(vec2 uv, float px) {
+  vec2 ts = px / vec2(textureSize(uHdr, 0));
+  return (SafeColor(texture(uHdr, uv).rgb) + SafeColor(texture(uHdr, uv + vec2(ts.x, ts.y)).rgb) + SafeColor(texture(uHdr, uv - vec2(ts.x, ts.y)).rgb) +
+          SafeColor(texture(uHdr, uv + vec2(ts.x, -ts.y)).rgb) + SafeColor(texture(uHdr, uv + vec2(-ts.x, ts.y)).rgb)) * 0.2;
+}
 void main() {
-  vec3 c = SafeColor(texture(uHdr, vUV).rgb);
+  vec2 uv = vUV;
+  float asp = uScreen.x / max(uScreen.y, 1.0);
+  float dropMask = 0.0, fogged = 0.0, frost = 0.0;
+  vec2 bendSum = vec2(0.0);
+  if (uLens.z > 0.01) {   // heat shimmer: the air wobbles, strongest low in the picture
+    float k = uLens.z * (1.0 - smoothstep(0.15, 0.8, vUV.y) * 0.65);
+    uv += (vec2(VNoise(vec2(vUV.x * 28.0, vUV.y * 46.0 - uTime * 3.2)), VNoise(vec2(vUV.x * 28.0 + 7.0, vUV.y * 46.0 - uTime * 2.7))) - 0.5) * 0.007 * k;
+  }
+  if (uLens.x > 0.01) {   // water on the lens
+    vec2 q = vec2(vUV.x * asp, vUV.y);
+    vec3 a = LensDrops(q * 7.0, uTime, uLens.x * 0.8);
+    vec3 b = LensDrops(q * 14.0 + 3.7, uTime * 1.3, uLens.x * 0.9);
+    vec4 r = LensRunners(q * vec2(9.0, 9.0), uTime, uLens.x);
+    bendSum = a.xy * a.z + b.xy * b.z * 0.7 + r.xy;
+    dropMask = max(max(a.z, b.z), r.z);
+    uv += bendSum * 0.03;
+    fogged = uLens.x * 0.55 * (1.0 - dropMask) * (1.0 - r.w);
+  }
+  if (uLens.y > 0.01) {   // frost creeping in from the edges
+    vec2 dc = (vUV - 0.5) * vec2(asp, 1.0);
+    float edge = length(dc) / length(vec2(asp, 1.0) * 0.5);
+    float n = FbmN(vUV * vec2(asp, 1.0) * 7.0);
+    frost = smoothstep(1.02 - uLens.y * 0.85, 1.14 - uLens.y * 0.85, edge + (n - 0.5) * 0.45);
+    uv += (vec2(VNoise(vUV * 140.0), VNoise(vUV * 140.0 + 5.0)) - 0.5) * 0.02 * frost;
+  }
+  vec3 c = SafeColor(texture(uHdr, uv).rgb);
+  if (fogged + frost > 0.01) c = mix(c, Blur5(uv, 3.0 + 4.0 * frost), clamp(fogged + frost, 0.0, 1.0));
+  if (dropMask > 0.0) {   // a drop shows the world bent and a little darker, with a bright glint at its top
+    float rim = smoothstep(0.45, 0.95, length(bendSum));
+    float glint = pow(max(dot(normalize(bendSum + 1e-4), vec2(-0.5, -0.85)), 0.0), 18.0) * rim * dropMask;
+    c = c * (1.0 - dropMask * 0.06 - rim * dropMask * 0.12) + glint * 0.3 * (0.5 + dot(c, vec3(0.33)));
+  }
+  if (frost > 0.0) {
+    float l = dot(c, vec3(0.33));
+    float crystal = 1.0 - smoothstep(0.0, 0.12, abs(VNoise(vUV * vec2(asp, 1.0) * 55.0) - 0.5) * 2.0);
+    c = mix(c, vec3(0.78, 0.86, 0.95) * (l * 0.6 + 0.35), frost * 0.5) + crystal * frost * 0.08 * (l + 0.3);
+  }
   if (uChroma > 0.0) {   // lens chromatic aberration, stronger toward the corners
     vec2 d = (vUV - 0.5) * uChroma * 0.012;
-    c.r = SafeColor(texture(uHdr, vUV - d).rgb).r;
-    c.b = SafeColor(texture(uHdr, vUV + d).rgb).b;
+    c.r = SafeColor(texture(uHdr, uv - d).rgb).r;
+    c.b = SafeColor(texture(uHdr, uv + d).rgb).b;
   }
   if (uHasBloom == 1) c += SafeColor(texture(uBloom, vUV).rgb) * uBloomStr;
   if (uHasRays == 1) c += SafeColor(texture(uRays, vUV).rgb);
@@ -1149,6 +1414,14 @@ void main() {
   c = (c - 0.5) * uContrast + 0.5;
   vec2 d = vUV - 0.5;
   c *= 1.0 - uVignette * dot(d, d) * 2.2;
+  if (uLens.w > 0.01) {   // dust storm: everything goes sandy, grit sticks to the lens
+    float l = dot(c, vec3(0.3, 0.5, 0.2));
+    c = mix(c, vec3(0.78, 0.63, 0.45) * (l * 0.7 + 0.3), uLens.w * 0.35);
+    vec2 q = vUV * vec2(asp, 1.0) * 60.0;
+    vec2 g = fract(q) - 0.5 - (Hash22(floor(q)) - 0.5) * 0.6;
+    float grit = smoothstep(0.2, 0.02, length(g)) * step(1.0 - uLens.w * 0.06, Hash12(floor(q) + 4.2));
+    c = mix(c, vec3(0.45, 0.36, 0.26) * (l + 0.15), grit * 0.4);
+  }
   if (uGrain > 0.0) {   // film grain, strongest in the mid-tones
     float n = Hash12(gl_FragCoord.xy + fract(uTime * 7.31) * 913.0) - 0.5;
     float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -1203,19 +1476,19 @@ namespace ember::shaders {
 // ------------------------------------------------------------------ SSAO ----
 static const char* kSsaoFS = R"(
 in vec2 vUV; out vec4 FragColor;
-uniform sampler2D uDepth; uniform mat4 uInvProj; uniform float uRadius, uIntensity, uFrameRot; uniform vec2 uTexel; uniform int uSamples;
+uniform sampler2D uDepth, uGNormal; uniform mat4 uInvProj; uniform float uRadius, uIntensity, uFrameRot; uniform vec2 uTexel; uniform int uSamples;
 vec3 ViewPos(vec2 uv) { float d = texture(uDepth, uv).r; vec4 p = uInvProj * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); return p.xyz / p.w; }
 void main() {
   float d = texture(uDepth, vUV).r;
-  if (d >= 1.0) { FragColor = vec4(1.0); return; }
+  vec4 gn = texture(uGNormal, vUV);
+  if (d >= 1.0 || gn.a <= 0.0) { FragColor = vec4(1.0); return; }   // sky and unlit things get no AO
   vec3 P = ViewPos(vUV);
-  vec3 px = ViewPos(vUV + vec2(uTexel.x, 0)) - P, nx = P - ViewPos(vUV - vec2(uTexel.x, 0));
-  vec3 py = ViewPos(vUV + vec2(0, uTexel.y)) - P, ny = P - ViewPos(vUV - vec2(0, uTexel.y));
-  vec3 dx = abs(px.z) < abs(nx.z) ? px : nx, dy = abs(py.z) < abs(ny.z) ? py : ny;
-  vec3 N = SafeNorm(cross(dx, dy), vec3(0, 0, 1));
+  // smooth, normal-mapped normal from the G-buffer (depth derivatives are noisy on grass and leaves)
+  vec3 N = SafeNorm(mat3(uView) * (gn.xyz * 2.0 - 1.0), vec3(0, 0, 1));
   float rnd = (Hash12(gl_FragCoord.xy) + uFrameRot) * 6.2831;
   vec3 T = SafeNorm(vec3(cos(rnd), sin(rnd), 0.0) - N * dot(vec3(cos(rnd), sin(rnd), 0.0), N), vec3(1, 0, 0));
   vec3 B = cross(N, T);
+  float radius = uRadius * clamp(-P.z * 0.08, 0.35, 1.0);   // smaller near the camera: no big dark halos
   float occ = 0.0;
   int S = uSamples;
   for (int i = 0; i < 32; ++i) {
@@ -1224,38 +1497,54 @@ void main() {
     float r = sqrt(fi / float(S));
     float a = fi * 2.39996;
     vec3 h = vec3(cos(a) * r, sin(a) * r, sqrt(max(0.0, 1.0 - r * r)));
-    float scale = mix(0.15, 1.0, (fi / float(S)) * (fi / float(S)));
-    vec3 s = P + (T * h.x + B * h.y + N * h.z) * uRadius * scale;
+    float scale = mix(0.1, 1.0, (fi / float(S)) * (fi / float(S)));
+    vec3 s = P + (T * h.x + B * h.y + N * h.z) * radius * scale + N * 0.02;
     vec4 c = uProj * vec4(s, 1.0);
     vec2 suv = c.xy / c.w * 0.5 + 0.5;
+    if (suv.x < 0.0 || suv.y < 0.0 || suv.x > 1.0 || suv.y > 1.0) continue;
     float sz = ViewPos(suv).z;
-    float range = smoothstep(0.0, 1.0, uRadius / max(abs(P.z - sz), 1e-3));
-    occ += (sz >= s.z + 0.03 - P.z * 0.0025 ? 1.0 : 0.0) * range;   // bias grows with distance (depth precision)
+    float diff = sz - s.z;
+    float bias = 0.04 - P.z * 0.003;
+    // only nearby occluders count; things far in front (a pole in front of a wall) fade out smoothly
+    float range = 1.0 - smoothstep(radius * 0.5, radius * 1.5, abs(P.z - sz));
+    occ += smoothstep(bias, bias * 3.0, diff) * range;
   }
-  float ao = clamp(1.0 - occ / float(S) * uIntensity, 0.0, 1.0);
-  ao = mix(ao, 1.0, smoothstep(70.0, 150.0, -P.z));   // far away the depth buffer is too coarse for AO
+  float ao = 1.0 - occ / float(S) * uIntensity;
+  ao = clamp(ao, 0.0, 1.0);
+  ao = mix(ao, 1.0, smoothstep(50.0, 110.0, -P.z));   // far away the depth buffer is too coarse for AO
   if (!(ao >= 0.0 && ao <= 1.0)) ao = 1.0;
   FragColor = vec4(ao, ao, ao, 1.0);
 }
 )";
-// depth-aware blur + multiply onto the HDR image (blend: dst * src)
+// Depth- and normal-aware blur, then darkens only the AMBIENT light (not the sunlit parts): outputs the
+// ambient light that is blocked, subtracted from the image with reverse-subtract blending.
 static const char* kSsaoApplyFS = R"(
 in vec2 vUV; out vec4 FragColor;
-uniform sampler2D uAO, uDepth; uniform vec2 uTexel;
+uniform sampler2D uAO, uDepth, uGNormal, uGAlbedo; uniform vec2 uTexel;
 float Lin(float d) { return uProj[3][2] / ((d * 2.0 - 1.0) + uProj[2][2]); }
 void main() {
-  float z = Lin(texture(uDepth, vUV).r);
+  vec4 gn = texture(uGNormal, vUV);
+  float dc = texture(uDepth, vUV).r;
+  if (gn.a <= 0.0 || dc >= 1.0) { FragColor = vec4(0.0); return; }
+  vec3 N = normalize(gn.xyz * 2.0 - 1.0);
+  float z = Lin(dc);
   float sum = 0.0, wsum = 0.0;
   for (int x = -2; x <= 2; ++x) for (int y = -2; y <= 2; ++y) {
     vec2 o = vec2(x, y) * uTexel;
-    float zs = Lin(texture(uDepth, vUV + o * 0.5).r);
-    float w = exp(-abs(zs - z) / max(z * 0.05, 0.05));
+    vec2 uv = vUV + o * 0.5;
+    float zs = Lin(texture(uDepth, uv).r);
+    vec3 ns = texture(uGNormal, uv).xyz * 2.0 - 1.0;
+    float w = exp(-abs(zs - z) / max(z * 0.03, 0.03)) * pow(max(dot(N, ns), 0.0), 8.0) + 1e-4;
     sum += texture(uAO, vUV + o).r * w;
     wsum += w;
   }
   float ao = clamp(sum / max(wsum, 1e-4), 0.0, 1.0);
   if (!(ao >= 0.0)) ao = 1.0;
-  FragColor = vec4(vec3(ao), 1.0);
+  vec4 ga = texture(uGAlbedo, vUV);
+  vec3 albedo = ga.rgb * ga.rgb;
+  vec3 irr = uAmbient.rgb * mix(0.55, 1.25, N.y * 0.5 + 0.5) + uSkyTop.rgb * 0.08 * max(N.y, 0.0);
+  vec3 ambient = albedo * (1.0 - ga.a) * irr * uSkyTop.w;
+  FragColor = vec4(SafeColor(ambient * (1.0 - ao) * 0.9), 1.0);
 }
 )";
 
