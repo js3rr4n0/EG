@@ -335,7 +335,7 @@ void Editor::DrawGameData() {
     if (!ImGui::Begin(WinName("Game data").c_str(), nullptr, ImGuiWindowFlags_NoFocusOnAppearing)) { ImGui::End(); return; }
     Scene& s = *m_scene;
     ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyle().Colors[ImGuiCol_TextDisabled]);
-    ImGui::TextWrapped("%s", T("Things the whole game shares: the kinds of items, teams and damage types, and the calendar."));
+    ImGui::TextWrapped("%s", T("Things the whole game shares: items, teams and damage types, kinds of growth, your HUD pieces and the calendar."));
     ImGui::PopStyleColor();
     if (ImGui::BeginTabBar("##gamedata")) {
         if (ImGui::BeginTabItem((std::string(ICON_BOX_OPEN "  ") + T("Items")).c_str())) {
@@ -412,6 +412,14 @@ void Editor::DrawGameData() {
         }
         if (ImGui::BeginTabItem((std::string(ICON_BOLT "  ") + T("Combat")).c_str())) {
             GameDataCombat();
+            ImGui::EndTabItem();
+        }
+        if (ImGui::BeginTabItem((std::string(ICON_SEEDLING "  ") + T("Growth")).c_str())) {
+            GameDataGrowth();
+            ImGui::EndTabItem();
+        }
+        if (ImGui::BeginTabItem((std::string(ICON_DISPLAY "  ") + T("HUD")).c_str())) {
+            GameDataHud();
             ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem((std::string(ICON_CLOCK "  ") + T("Calendar")).c_str())) {

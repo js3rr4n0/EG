@@ -281,9 +281,10 @@ void Editor::DrawMenusEditor() {
         if (ImGui::InputText("##label", buf, sizeof(buf))) b.label = buf;
         ImGui::SameLine();
         ImGui::SetNextItemWidth(150.0f);
-        const char* acts[] = {T(which == 0 ? "Start the game" : "Back to the game"), T("Settings"), T("Quit"), T("Restart the level"), T("Load a level")};
-        if (ImGui::BeginCombo("##act", acts[glm::clamp(b.action, 0, 4)])) {
-            for (int k = 0; k < 5; ++k) if (ImGui::Selectable(acts[k], k == b.action)) b.action = k;
+        const char* acts[] = {T(which == 0 ? "Start the game" : "Back to the game"), T("Settings"), T("Quit"), T("Restart the level"), T("Load a level"),
+                              T("Save the game"), T("Load the saved game")};
+        if (ImGui::BeginCombo("##act", acts[glm::clamp(b.action, 0, 6)])) {
+            for (int k = 0; k < 7; ++k) if (ImGui::Selectable(acts[k], k == b.action)) b.action = k;
             ImGui::EndCombo();
         }
         if (b.action == 4) { ImGui::SameLine(); ImGui::SetNextItemWidth(160.0f); AssetCombo("##lvl", b.arg, levels); }

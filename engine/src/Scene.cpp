@@ -273,7 +273,7 @@ void Scene::Start() {
         m_talk = TalkState();
         m_corpses.clear();
         game.godMode = god;
-        game.choosingClass = hud.classSelect;
+        game.choosingClass = hud.classSelect && !m_restoring;
         if (Entity p = Player()) { game.checkpoint = p.Transform().position + glm::vec3(0, 0.2f, 0); game.hasCheckpoint = true; }
         for (auto [h, sc] : m_registry.view<ScriptComponent>().each())
             if (sc.Has("Collectible")) ++game.collectiblesTotal;
@@ -291,6 +291,7 @@ void Scene::Start() {
     for (auto h : m_registry.view<ScriptComponent>()) scripted.push_back(h);
     for (auto h : scripted)
         if (m_registry.valid(h)) EnsureScript(this, h, m_registry.get<ScriptComponent>(h));
+    if (m_restoring) return;   // a loaded game goes on: no intro, no "when the game starts" rules again
     for (auto [h, c] : m_registry.view<CinematicComponent>().each())
         if (c.playOnStart) { PlayCinematic({h, this}); break; }
     std::vector<entt::entity> ruled;
@@ -320,6 +321,7 @@ void Scene::Stop() {
 
 void Scene::Update(float dt) {
     if (!m_running || paused) return;
+    if (!m_pendingLoad.empty()) ApplyLoad();   // a saved game replaces the level before anything moves
     UpdateShapes();
     hudPrompt.clear();
     dt = std::min(dt, 0.1f) * timeScale;

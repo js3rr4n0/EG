@@ -178,6 +178,9 @@ private:
     void DetailsCombat(Entity e);                                    // team, resistances, abilities, levels (3.4)
     void GameDataCombat();                                           // the Combat tab of Game data
     void DetailsAI(Entity e);                                        // brain: states and rules (3.5)
+    void DetailsChanges(Entity e);                                   // growth and forms (3.5)
+    void GameDataGrowth();                                           // Game data tabs (3.5)
+    void GameDataHud();
     const std::vector<std::string>& EntityNames();
 
     // actions

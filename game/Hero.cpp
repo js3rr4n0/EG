@@ -168,7 +168,7 @@ public:
         const ClassStats& K = Stats();
         bool blocked = Blocked(w);
         Entity cam = w.PrimaryCamera();
-        bool ownCamera = PB("controlCamera") && cam && !(cam.Has<ScriptComponent>() && cam.Get<ScriptComponent>().Has("OrbitCamera"));
+        bool ownCamera = PB("controlCamera") && cam && !(cam.Has<ScriptComponent>() && cam.Get<ScriptComponent>().Has("OrbitCamera")) && !CameraRigged(w);
         float camYaw = cam ? cam.Transform().rotation.y : 0.0f;
         glm::vec3 fwd = YawForward(camYaw), right = glm::cross(fwd, glm::vec3(0, 1, 0));
         glm::vec3 move = blocked ? glm::vec3(0.0f) : fwd * Input::AxisVertical() + right * Input::AxisHorizontal();
@@ -294,7 +294,7 @@ public:
 
         // ---- movement
         float target = 0.0f;
-        float speedMul = K.speed * (blocking || aiming ? 0.45f : 1.0f) * (attackTimer > 0.0f ? 0.25f : 1.0f);
+        float speedMul = K.speed * World().SpeedMultiplier(entity) * (blocking || aiming ? 0.45f : 1.0f) * (attackTimer > 0.0f ? 0.25f : 1.0f);
         bool running = wantRun && !blocking && !aiming;
         if (dodgeTimer > 0.0f) {
             m.speed = 7.5f;
@@ -509,7 +509,7 @@ public:
                 if (auto* hero = FindBehaviour<ThirdPersonCharacter>(rider, t)) hero->UpdateGear(w);
             if (!Blocked(w) && Input::KeyPressed(Key::F) && std::abs(speed) < 3.0f) { Exit(); return; }
             if (std::abs(speed) < 3.0f && !Blocked(w)) w.hudPrompt = "F   Get off";
-            if (Entity cam = w.PrimaryCamera()) rig.Chase(w, cam, entity, yaw, P("cameraHeight"), P("cameraDistance"), dt);
+            if (Entity cam = OwnCamera(w)) rig.Chase(w, cam, entity, yaw, P("cameraHeight"), P("cameraDistance"), dt);
         }
     }
     float jumpTimer = 0.0f;

@@ -1,5 +1,5 @@
-// Farming (Stardew Valley style), on top of the 3.3 building blocks:
-//   FarmField - a patch of ground split in tiles: till it, water it, plant seeds, crops grow one stage per watered day.
+// Farming (Stardew Valley style), on top of the 3.3 and 3.5 building blocks:
+//   FarmField - a patch of ground split in tiles: till it, water it, plant seeds; the crops are objects with Growth.
 //   Farmer    - on the player: the tool bar (hoe, watering can, seeds, hands), the tile in front highlighted, click to use.
 // Seeds and crops are items (Game data > Items: their prices), a Shop sells and buys them, sleeping is an Interaction
 // ("Sleep spot" or "Bed" preset) and the days and seasons are the Calendar (Game data > Calendar).
@@ -14,16 +14,6 @@ using namespace ember::game;
 
 namespace {
 
-struct CropInfo { const char* name; int daysPerStage; int sell; int seedPrice; bool regrows; };
-const CropInfo kCrops[] = {
-    {"Turnip", 1, 35, 20, false},
-    {"Potato", 2, 70, 30, false},
-    {"Tomato", 2, 45, 50, true},
-    {"Corn", 2, 60, 40, true},
-    {"Pumpkin", 3, 260, 90, false},
-};
-const int kCropCount = 5;
-
 int CountItem(Scene& w, const std::string& item) { return (int)std::count(w.game.items.begin(), w.game.items.end(), item); }
 bool TakeOne(Scene& w, const std::string& item) {
     auto it = std::find(w.game.items.begin(), w.game.items.end(), item);
@@ -32,27 +22,91 @@ bool TakeOne(Scene& w, const std::string& item) {
     return true;
 }
 
+// The five crops of older versions as kinds of growth (Game data > Growth). A farm without any gets these.
+void DefaultCrops(Scene& w, bool seasons) {
+    struct C { const char* name; float days; bool regrows; };
+    const C crops[] = {{"Turnip", 1, false}, {"Potato", 2, false}, {"Tomato", 2, true}, {"Corn", 2, true}, {"Pumpkin", 3, false}};
+    for (auto& c : crops) {
+        if (w.FindGrowth(c.name)) continue;
+        GrowthDef d;
+        d.name = c.name;
+        d.perStage = c.days;
+        d.needsWater = true;
+        if (seasons) d.seasons = {"Spring", "Summer", "Fall"};
+        d.seed = std::string(c.name) + " seeds";
+        d.harvest = c.name;
+        d.regrowTo = c.regrows ? 2 : -1;
+        for (int k = 0; k < 4; ++k) { GrowthStage st; st.mesh = std::string("Crop ") + c.name + " " + std::to_string(k); d.stages.push_back(st); }
+        w.growthDefs.push_back(d);
+    }
+}
+
 }   // namespace
 
-
-
+// The crops are objects with Growth (the engine grows them each day they were watered); the field keeps the tiles
+// (grass, tilled, watered) and writes them into its settings, so a saved game keeps the farm as it was.
 class FarmField : public Script {
 public:
-    struct Tile { int state = 0; int crop = -1, stage = 0, growDays = 0; bool watered = false; Entity soil, plant; };   // state 0 grass, 1 tilled
+    struct Tile { int state = 0; bool watered = false; std::string kind; Entity soil, plant; };   // state 0 grass, 1 tilled
     std::vector<Tile> tiles;
     int cols = 1, rows = 1, lastDay = -1;
     float size = 1.0f;
 
     void OnCreate() override {
+        Scene& w = World();
         cols = std::max(1, PI("columns"));
         rows = std::max(1, PI("rows"));
         size = P("tile");
         tiles.assign(cols * rows, Tile());
-        lastDay = World().game.day;
-        for (int i = 0; i < (int)tiles.size(); ++i) if (PB("startTilled")) { tiles[i].state = 1; Refresh(i); }
+        lastDay = w.game.day;
+        bool anySeed = false;
+        for (auto& g : w.growthDefs) anySeed |= !g.seed.empty();
+        if (!anySeed) DefaultCrops(w, PB("seasons"));
+        std::vector<std::pair<int, int>> stages;
+        if (!Restore(stages))
+            for (int i = 0; i < (int)tiles.size(); ++i) if (PB("startTilled")) tiles[i].state = 1;
+        for (int i = 0; i < (int)tiles.size(); ++i) Refresh(i);
+        for (auto& [i, st] : stages) if (tiles[i].plant) {   // crops of a saved game
+            auto& g = tiles[i].plant.Get<GrowthComponent>();
+            g.stage = st >> 8;
+            g.progress = (float)(st & 0xff);
+            g.watered = tiles[i].watered;
+            w.SetGrowthStage(tiles[i].plant, g.stage);
+            g.progress = (float)(st & 0xff);
+        }
     }
     void OnDestroy() override {
         for (auto& t : tiles) { if (t.soil) World().DestroyEntity(t.soil); if (t.plant) World().DestroyEntity(t.plant); }
+    }
+    // the tiles as text in the behaviour's settings: "state watered stage progress kind;" per tile
+    void Persist() {
+        if (!slot) return;
+        std::string out;
+        for (auto& t : tiles) {
+            int stage = 0, progress = 0;
+            if (t.plant && t.plant.Has<GrowthComponent>()) { stage = t.plant.Get<GrowthComponent>().stage; progress = (int)t.plant.Get<GrowthComponent>().progress; }
+            out += std::to_string(t.state) + " " + (t.watered ? "1" : "0") + " " + std::to_string(stage) + " " + std::to_string(progress) + " " +
+                   (t.kind.empty() ? "-" : t.kind) + ";";
+        }
+        slot->params.text["tiles"] = out;
+    }
+    bool Restore(std::vector<std::pair<int, int>>& stages) {
+        if (!slot || !slot->params.text.count("tiles")) return false;
+        std::stringstream all(slot->params.text.at("tiles"));
+        std::string one;
+        int i = 0;
+        while (std::getline(all, one, ';') && i < (int)tiles.size()) {
+            std::stringstream ts(one);
+            int state = 0, watered = 0, stage = 0, progress = 0;
+            std::string kind;
+            ts >> state >> watered >> stage >> progress;
+            std::getline(ts >> std::ws, kind);
+            tiles[i].state = state;
+            tiles[i].watered = watered != 0;
+            if (kind != "-" && !kind.empty()) { tiles[i].kind = kind; stages.push_back({i, (stage << 8) | std::min(progress, 255)}); }
+            ++i;
+        }
+        return i == (int)tiles.size();
     }
     glm::vec3 Centre(int i) {
         auto& tr = Transform();
@@ -71,7 +125,7 @@ public:
         if (cx < 0 || cz < 0 || cx >= cols || cz >= rows || std::abs(d.y) > 2.0f) return -1;
         return cz * cols + cx;
     }
-    // the look of a tile: soil (dry / wet) and the plant at its stage
+    // the look of a tile: soil (dry / wet); the crop is an object with Growth
     void Refresh(int i) {
         Scene& w = World();
         auto& t = tiles[i];
@@ -88,47 +142,47 @@ public:
             t.soil.Transform().scale = glm::vec3(size * 0.94f, 0.06f, size * 0.94f);
         }
         if (t.soil) t.soil.Get<MeshRendererComponent>().color = t.watered ? glm::vec4(0.2f, 0.13f, 0.08f, 1) : glm::vec4(0.5f, 0.34f, 0.2f, 1);
-        if (t.crop >= 0) {
-            if (!t.plant) {
-                t.plant = w.CreateEntity("__crop");
-                t.plant.Get<TagComponent>().tag = "__internal";
-                t.plant.Add<MeshRendererComponent>();
-                t.plant.Transform().position = c + glm::vec3(0, 0.05f, 0);
-                t.plant.Transform().rotation.y = (float)((i * 73) % 360);
-            }
-            t.plant.Get<MeshRendererComponent>().mesh = std::string("Crop ") + kCrops[t.crop].name + " " + std::to_string(t.stage);
-        } else if (t.plant) {
+        if (t.plant && !t.plant.Valid()) { t.plant = {}; t.kind.clear(); }   // harvested for good
+        if (!t.kind.empty() && !t.plant) {
+            t.plant = w.CreateEntity("__crop");
+            t.plant.Add<MeshRendererComponent>();
+            t.plant.Transform().position = c + glm::vec3(0, 0.05f, 0);
+            t.plant.Transform().rotation.y = (float)((i * 73) % 360);
+            auto& g = t.plant.Add<GrowthComponent>();
+            g.kind = t.kind;
+            g.watered = t.watered;
+            w.SetGrowthStage(t.plant, 0);
+        } else if (t.kind.empty() && t.plant) {
             w.DestroyEntity(t.plant);
             t.plant = {};
         }
+        if (t.plant) t.plant.Get<GrowthComponent>().watered = t.watered;
     }
-    void Grow(Scene& w) {
+    void NewMorning(Scene& w) {   // the engine grew the crops; the soil dries (or rain and sprinklers water it)
         bool rain = w.environment.weather == 2 || w.environment.weather == 3;
-        bool winter = w.SeasonName() == "Winter" && w.calendar.enabled && PB("seasons");
         for (int i = 0; i < (int)tiles.size(); ++i) {
-            auto& t = tiles[i];
-            if (t.crop >= 0 && (t.watered || rain) && !winter && t.stage < 3) {
-                if (++t.growDays >= kCrops[t.crop].daysPerStage) { t.growDays = 0; ++t.stage; }
-            }
-            t.watered = (rain || PB("sprinklers")) && t.state == 1;
+            tiles[i].watered = (rain || PB("sprinklers")) && tiles[i].state == 1;
             Refresh(i);
         }
+        Persist();
     }
     void OnUpdate(float) override {
         Scene& w = World();
-        while (lastDay < w.game.day) { ++lastDay; Grow(w); }
+        if (lastDay < w.game.day) { lastDay = w.game.day; NewMorning(w); }
     }
     // what the farmer's tool does here. Returns a short text for the prompt, and acts if `act`.
     std::string Use(int i, const std::string& tool, bool act) {
         Scene& w = World();
         auto& t = tiles[i];
-        if (t.crop >= 0 && t.stage == 3) {   // any tool harvests a ripe crop
-            if (!act) return std::string("Harvest the ") + kCrops[t.crop].name;
-            w.GiveItem(kCrops[t.crop].name);
-            w.SpawnEffect("Falling Leaves", Centre(i) + glm::vec3(0, 0.3f, 0), 0.3f);
-            Audio::Play("sounds/coin.wav", 0.6f);
-            if (kCrops[t.crop].regrows) t.stage = 2, t.growDays = 0; else t.crop = -1, t.stage = 0;
-            Refresh(i);
+        if (t.plant && !t.plant.Valid()) { t.plant = {}; t.kind.clear(); }
+        if (t.plant && w.IsRipe(t.plant)) {   // any tool harvests a ripe crop
+            if (!act) return "Harvest the " + t.kind;
+            if (w.Harvest(t.plant, w.Player())) {
+                Audio::Play("sounds/coin.wav", 0.6f);
+                if (!t.plant.Valid()) { t.plant = {}; t.kind.clear(); }
+                Refresh(i);
+                Persist();
+            }
             return "";
         }
         if (tool == "Hoe") {
@@ -138,6 +192,7 @@ public:
             w.SpawnEffect("Debris Dust", Centre(i), 0.4f);
             Audio::Play("sounds/land.wav", 0.5f);
             Refresh(i);
+            Persist();
             return "";
         }
         if (tool == "Watering can") {
@@ -146,18 +201,17 @@ public:
             t.watered = true;
             w.SpawnEffect("Splash", Centre(i) + glm::vec3(0, 0.2f, 0), 0.4f);
             Refresh(i);
+            Persist();
             return "";
         }
-        for (int k = 0; k < kCropCount; ++k) {
-            if (tool != std::string(kCrops[k].name) + " seeds") continue;
-            if (t.state != 1 || t.crop >= 0) return "";
+        if (const GrowthDef* d = w.GrowthForSeed(tool)) {
+            if (t.state != 1 || !t.kind.empty()) return "";
             if (CountItem(w, tool) == 0) return act ? "" : "No seeds left: buy some at the shop";
-            if (!act) return std::string("Plant ") + kCrops[k].name;
+            if (!act) return "Plant " + d->name;
             TakeOne(w, tool);
-            t.crop = k;
-            t.stage = 0;
-            t.growDays = 0;
+            t.kind = d->name;
             Refresh(i);
+            Persist();
             Audio::Play("sounds/coin.wav", 0.25f);
             return "";
         }
@@ -166,13 +220,14 @@ public:
 };
 EMBER_BEHAVIOUR(FarmField,
     BehaviourInfo("Farm field", "World",
-                  "A field split in tiles. With the Farmer tools: hoe to till, water, plant seeds, harvest. Watered crops grow one "
-                  "stage every day (sleep in a bed to start a new day).", "seedling")
+                  "A field split in tiles. With the Farmer tools: hoe to till, water, plant seeds, harvest. The crops are kinds of "
+                  "Growth (Game data > Growth: stages, days, seasons, seed and harvest items); watered ones grow every day (sleep "
+                  "to start a new day).", "seedling")
         .Int("columns", "Columns", 8, 1, 40)
         .Int("rows", "Rows", 6, 1, 40)
         .Float("tile", "Tile size", 1.0f, 0.5f, 3.0f, "Metres")
         .Bool("startTilled", "Starts tilled", false)
-        .Bool("seasons", "Nothing grows in winter", true)
+        .Bool("seasons", "Nothing grows in winter", true, "For the five crops it brings when Game data has none")
         .Bool("sprinklers", "Sprinklers", false, "Every tile is watered each morning"))
 
 class Farmer : public Script {
@@ -197,10 +252,8 @@ public:
 
     void Tools(Scene& w) {
         tools = {"Hoe", "Watering can"};
-        for (int k = 0; k < kCropCount; ++k) {   // the seeds in the bag (items named "<crop> seeds")
-            std::string seed = std::string(kCrops[k].name) + " seeds";
-            if (CountItem(w, seed) > 0) tools.push_back(seed);
-        }
+        for (auto& g : w.growthDefs)   // the seeds in the bag (the seed items of Game data > Growth)
+            if (!g.seed.empty() && CountItem(w, g.seed) > 0 && std::find(tools.begin(), tools.end(), g.seed) == tools.end()) tools.push_back(g.seed);
         tools.push_back("Hands");
         w.game.toolbar.clear();
         for (auto& t : tools) {

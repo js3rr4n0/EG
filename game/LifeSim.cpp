@@ -300,7 +300,7 @@ public:
     }
 
     void UpdateCamera(Scene& w, float dt) {
-        Entity cam = w.PrimaryCamera();
+        Entity cam = OwnCamera(w);
         if (!cam) return;
         auto& tf = Transform();
         if (!camInit) { focus = tf.position; camDist = P("cameraDistance"); camInit = true; }

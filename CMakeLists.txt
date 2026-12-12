@@ -92,5 +92,5 @@ endif()
 # ---- Tests (headless) --------------------------------------------------------
 enable_testing()
 add_executable(ember_tests tests/engine_tests.cpp)
-target_link_libraries(ember_tests PRIVATE ember_game)
+target_link_libraries(ember_tests PRIVATE ember_game ember_ui)
 add_test(NAME engine_tests COMMAND ember_tests WORKING_DIRECTORY $<TARGET_FILE_DIR:ember_tests>)

@@ -1,3 +1,5 @@
+#include "ember/ui/GameHud.h"
+#include <filesystem>
 // Headless engine tests (no window / GPU needed): physics, triggers, scripts, serialization.
 #include <ember/Ember.h>
 #include <cmath>
@@ -538,6 +540,69 @@ int main() {
         Entity bg = b.FindByName("Guard");
         CHECK(bg && bg.TryGet<BrainComponent>() && bg.Get<BrainComponent>().states.size() == 3 && bg.Get<BrainComponent>().states[1].next.size() == 2 &&
               bg.Get<BrainComponent>().states[2].onEnter.size() == 1, "brains saved and loaded");
+    }
+    {   // 22. 3.5 growth stages, forms, saving and loading, HUD text
+        Scene s;
+        GrowthDef wheat; wheat.name = "Wheat"; wheat.perStage = 1; wheat.needsWater = true; wheat.harvest = "Wheat"; wheat.harvestCount = 2; wheat.regrowTo = 1;
+        for (int k = 0; k < 3; ++k) { GrowthStage st; st.scale = 0.4f + 0.3f * k; wheat.stages.push_back(st); }
+        GrowthDef egg; egg.name = "Egg"; egg.byTime = true; egg.perStage = 0.5f;
+        for (int k = 0; k < 2; ++k) { GrowthStage st; st.mesh = k ? "Capsule" : "Sphere"; egg.stages.push_back(st); }
+        s.growthDefs = {wheat, egg};
+        Entity p = s.CreateEntity("Hero");
+        p.Get<TagComponent>().tag = "Player";
+        auto& hp = p.Add<HealthComponent>(); hp.hp = hp.maxHp = 100; hp.ragdoll = false;
+        p.Add<StatsComponent>().stats.push_back({"Mana", 50.0f, 0.0f, 100.0f, 0.0f});
+        auto& fc = p.Add<FormsComponent>();
+        FormDef wolf; wolf.name = "Wolf"; wolf.key = ""; wolf.scale = 1.5f; wolf.speed = 1.6f; wolf.duration = 1.0f; wolf.cooldown = 0.0f;
+        wolf.costStat = "Mana"; wolf.cost = 20; wolf.replaceAbilities = true;
+        AbilityDef bite; bite.name = "Bite"; wolf.abilities = {bite};
+        fc.forms.push_back(wolf);
+        AbilityDef punch; punch.name = "Punch";
+        p.Add<AbilitiesComponent>().list.push_back(punch);
+        Entity plant = s.CreateEntity("Wheat 1");
+        plant.Transform().scale = glm::vec3(2.0f);
+        plant.Add<MeshRendererComponent>();
+        plant.Add<GrowthComponent>().kind = "Wheat";
+        Entity e = s.CreateEntity("Egg 1");
+        e.Add<MeshRendererComponent>();
+        e.Add<GrowthComponent>().kind = "Egg";
+        s.Start();
+        s.Update(1.0f / 60.0f);
+        CHECK(std::abs(plant.Transform().scale.x - 0.8f) < 0.01f, "the first stage's size (%.2f)", plant.Transform().scale.x);
+        s.GrowAll(1.0f);
+        CHECK(plant.Get<GrowthComponent>().stage == 0, "dry: it does not grow");
+        s.Water(plant);
+        s.GrowAll(1.0f);
+        s.Water(plant);
+        s.GrowAll(1.0f);
+        CHECK(s.IsRipe(plant) && std::abs(plant.Transform().scale.x - 2.0f) < 0.01f, "watered days: ripe at the last stage");
+        CHECK(s.Harvest(plant, p) && s.CountItem(p, "Wheat") == 2 && plant.Get<GrowthComponent>().stage == 1, "harvest: 2 wheat, grows back to stage 2");
+        for (int i = 0; i < 40; ++i) s.Update(1.0f / 60.0f);
+        CHECK(e.Get<GrowthComponent>().stage == 1 && e.Get<MeshRendererComponent>().mesh == "Capsule", "growth by time changes the model");
+        CHECK(s.ChangeForm(p, 0) && s.FormOf(p) == 0 && std::abs(p.Transform().scale.x - 1.5f) < 0.01f && std::abs(s.GetStat(p, "Mana") - 30.0f) < 0.01f &&
+              p.Get<AbilitiesComponent>().list[0].name == "Bite" && std::abs(s.SpeedMultiplier(p) - 1.6f) < 0.01f, "a form: size, cost, abilities, speed");
+        s.game.score = 77;
+        s.game.flags["met_king"] = 1;
+        s.SetFlag("met_king", 1);
+        std::filesystem::remove_all("saves");
+        CHECK(s.SaveGame("test") && s.HasSave("test"), "saved");
+        CHECK(s.FormOf(p) == 0, "still in its form after saving");
+        for (int i = 0; i < 90; ++i) s.Update(1.0f / 60.0f);
+        CHECK(s.FormOf(p) == -1 && std::abs(p.Transform().scale.x - 1.0f) < 0.01f && p.Get<AbilitiesComponent>().list[0].name == "Punch", "the form runs out");
+        s.game.score = 1;
+        s.Harvest(plant, p);
+        s.DestroyEntity(e);
+        CHECK(s.LoadGame("test"), "loading");
+        s.Update(1.0f / 60.0f);
+        Entity lp = s.Player();
+        Entity lplant = s.FindByName("Wheat 1");
+        CHECK(s.game.score == 77 && s.Flag("met_king") == 1 && lp && s.CountItem(lp, "Wheat") == 2 && s.FindByName("Egg 1") &&
+              lplant && lplant.Get<GrowthComponent>().stage == 1 && std::abs(s.GetStat(lp, "Mana") - 30.0f) < 0.01f &&
+              std::abs(lp.Transform().scale.x - 1.0f) < 0.01f, "the loaded game is the saved one (score %d)", s.game.score);
+        s.hud.elements.push_back({});
+        CHECK(ui::FillHudText(s, "Gold {score}, mana {stat:Mana}/{max:Mana}, wheat {item:Wheat}") == "Gold 77, mana 30/100, wheat 2",
+              "HUD text: %s", ui::FillHudText(s, "Gold {score}, mana {stat:Mana}/{max:Mana}, wheat {item:Wheat}").c_str());
+        std::filesystem::remove_all("saves");
     }
     std::printf(g_failed ? "\n%d test(s) failed\n" : "\nall tests passed\n", g_failed);
     return g_failed ? 1 : 0;

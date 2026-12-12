@@ -425,7 +425,8 @@ enum class RuleTrigger {
     GameStart = 0, PlayerTouches, PlayerInteracts, KeyPressed, EveryNSeconds, AfterNSeconds, Dies, Destroyed,
     ScoreReaches, AllCollected, AnythingTouches, PlayerLeaves,
     StatEmpty, StatBelow, NewDay, TimeReaches, ActionDone, ItemUsed,   // 3.3: stats, calendar, interactions, items
-    LevelUp, GetsHit, Count                                             // 3.4: progression, combat
+    LevelUp, GetsHit,                                                   // 3.4: progression, combat
+    Grows, ChangesForm, Count                                           // 3.5: growth stage reached, form changed
 };
 enum class RuleAction {
     ShowMessage = 0, SetObjective, PlaySound, SpawnEffect, Destroy, Break, Enable, Disable, Move, Rotate, TeleportPlayer,
@@ -433,7 +434,7 @@ enum class RuleAction {
     ShakeCamera, Ignite, Extinguish, SetWeather, SetTime, TakeItem, StartQuest, QuestStep, CompleteQuest, StartConversation, SetFlag,
     ChangeStat, SetStat, SleepUntil, SkipTime, OpenShop, OpenInventory,   // 3.3
     Hurt, GiveXP, UseAbility, SetTeam,                                    // 3.4
-    SetBrainState, Count                                                  // 3.5
+    SetBrainState, Harvest, Water, ChangeForm, SaveGame, LoadGame, Count  // 3.5
 };
 struct RuleStep {
     RuleAction action = RuleAction::ShowMessage;

@@ -294,7 +294,8 @@ void Scene::NotifyRules(Entity e, RuleTrigger trigger, Entity other, const std::
     auto* rc = e.TryGet<RulesComponent>();
     if (!rc) return;
     bool filtered = trigger == RuleTrigger::StatEmpty || trigger == RuleTrigger::NewDay || trigger == RuleTrigger::ActionDone ||
-                    trigger == RuleTrigger::ItemUsed || trigger == RuleTrigger::LevelUp || trigger == RuleTrigger::GetsHit;   // the rule's text narrows it down (which stat, season, action, item, level, damage type)
+                    trigger == RuleTrigger::ItemUsed || trigger == RuleTrigger::LevelUp || trigger == RuleTrigger::GetsHit ||
+                    trigger == RuleTrigger::Grows || trigger == RuleTrigger::ChangesForm;   // the rule's text narrows it down (which stat, season, action, item, level, damage type)
     for (size_t i = 0; i < rc->rules.size(); ++i) {
         Rule& r = rc->rules[i];
         if (r.trigger != trigger) continue;
@@ -429,6 +430,23 @@ void Scene::DoStep(Entity self, Entity other, const RuleStep& st) {
             }
             break;
         }
+        case RuleAction::Harvest: {   // the target is harvested by "Whatever touched it" (or the player)
+            std::vector<Entity> ts = st.target.empty() ? std::vector<Entity>{self} : targets();
+            for (auto& t : ts) Harvest(t, other.Valid() ? other : Player());
+            break;
+        }
+        case RuleAction::Water: {
+            std::vector<Entity> ts = st.target.empty() ? std::vector<Entity>{self} : targets();
+            for (auto& t : ts) Water(t);
+            break;
+        }
+        case RuleAction::ChangeForm: {   // text: the form's name, empty = back to normal
+            std::vector<Entity> ts = st.target.empty() ? std::vector<Entity>{self} : targets();
+            for (auto& t : ts) ChangeForm(t, st.text.empty() ? -1 : FindForm(t, st.text));
+            break;
+        }
+        case RuleAction::SaveGame: SaveGame(st.text.empty() ? "slot1" : st.text); break;
+        case RuleAction::LoadGame: LoadGame(st.text.empty() ? "slot1" : st.text); break;
         case RuleAction::SetBrainState: {   // text: the state's name
             std::vector<Entity> ts = st.target.empty() ? std::vector<Entity>{self} : targets();
             for (auto& t : ts) SetBrainState(t, st.text);
@@ -469,6 +487,7 @@ void Scene::UpdateGame(float dt) {
     UpdateSystems(dt);
     UpdateCombat(dt);
     UpdateBrains(dt);
+    UpdateChanges(dt);
     for (size_t i = 0; i < m_corpses.size();) {   // fallen characters leave after a while
         if (game.time >= m_corpses[i].removeAt) {
             if (m_registry.valid(m_corpses[i].e)) DestroyEntity(Entity(m_corpses[i].e, this));

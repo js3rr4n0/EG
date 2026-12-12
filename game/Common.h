@@ -48,6 +48,14 @@ inline bool GroundBelow(Scene& w, const glm::vec3& p, float maxDrop, float& y, E
     return false;
 }
 
+// A "Camera rig" behaviour on the camera (3.5) takes over the view: characters and vehicles then leave the camera
+// alone and move relative to wherever it looks. OwnCamera is the camera a controller may drive (none when rigged).
+inline bool CameraRigged(Scene& w) {
+    Entity cam = w.PrimaryCamera();
+    return cam && cam.Has<ScriptComponent>() && cam.Get<ScriptComponent>().Has("CameraView");
+}
+inline Entity OwnCamera(Scene& w) { return CameraRigged(w) ? Entity() : w.PrimaryCamera(); }
+
 // Camera helpers: every player behaviour drives the primary camera with one of these.
 struct CameraRig {
     float yaw = 0.0f, pitch = -12.0f, distance = 4.5f;

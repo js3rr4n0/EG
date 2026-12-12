@@ -481,6 +481,10 @@ int main(int argc, char** argv) {
                     loadScene(path);
                     break;
                 }
+                case 5: scene.SaveGame(btn.arg.empty() ? "slot1" : btn.arg); break;   // stays in the menu, "Game saved" shows
+                case 6:
+                    if (scene.LoadGame(btn.arg.empty() ? "slot1" : btn.arg)) { paused = false; inTitle = false; Input::SetCursorLocked(!headless); }
+                    break;
                 default: break;
             }
         };

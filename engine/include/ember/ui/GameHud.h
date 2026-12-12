@@ -24,5 +24,10 @@ enum class HudAction { None, Restart, Quit };
 // Draws into the given rectangle (whole window in a game, the viewport in the editor).
 HudAction GameHud(Scene& scene, HudContext& ctx, ImVec2 origin, ImVec2 size, float dt, bool interactive = true);
 
+// The game maker's own HUD pieces (Game data > HUD). `selected` gets an outline (the editor's preview).
+void DrawHudElements(Scene& scene, ImDrawList* dl, ImFont* text, ImFont* title, ImVec2 origin, ImVec2 size, int selected = -1);
+// "{score}", "{stat:Mana}"... filled in with the values of now.
+std::string FillHudText(Scene& scene, const std::string& text);
+
 } // namespace ui
 } // namespace ember

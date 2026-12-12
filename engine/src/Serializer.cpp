@@ -374,6 +374,87 @@ static void BrainFromJson(Entity e, const json& je) {
     }
 }
 
+// ------------------------------------------------------- growth and forms (3.5) ---
+static void ChangesEntityToJson(Entity e, json& je) {
+    if (auto* g = e.TryGet<GrowthComponent>()) je["growth"] = {{"kind", g->kind}, {"stage", g->stage}, {"progress", g->progress}, {"watered", g->watered}};
+    if (auto* f = e.TryGet<FormsComponent>()) {
+        json list = json::array();
+        for (auto& d : f->forms) {
+            json jd = {{"name", d.name}, {"key", d.key}, {"scale", d.scale}, {"speed", d.speed}, {"duration", d.duration}, {"cooldown", d.cooldown},
+                       {"effect", d.effect}};
+            if (!d.mesh.empty()) jd["mesh"] = d.mesh;
+            if (d.tint) jd["color"] = d.color;
+            if (d.replaceAbilities) {
+                json ab = json::array();
+                for (auto& a : d.abilities) ab.push_back(AbilityToJson(a));
+                jd["abilities"] = ab;
+            }
+            if (!d.stats.empty()) jd["stats"] = ChangesToJson(d.stats);
+            if (!d.costStat.empty()) { jd["costStat"] = d.costStat; jd["cost"] = d.cost; }
+            if (!d.sound.empty()) jd["sound"] = d.sound;
+            list.push_back(jd);
+        }
+        je["forms"] = {{"list", list}, {"playerKeys", f->playerKeys}};
+    }
+}
+static void ChangesEntityFromJson(Entity e, const json& je) {
+    if (je.contains("growth")) {
+        auto& g = e.GetOrAdd<GrowthComponent>();
+        auto& j = je["growth"];
+        Read(j, "kind", g.kind); Read(j, "stage", g.stage); Read(j, "progress", g.progress); Read(j, "watered", g.watered);
+    }
+    if (je.contains("forms")) {
+        auto& f = e.GetOrAdd<FormsComponent>();
+        f.forms.clear();
+        Read(je["forms"], "playerKeys", f.playerKeys);
+        for (auto& jd : je["forms"].value("list", json::array())) {
+            FormDef d;
+            Read(jd, "name", d.name); Read(jd, "key", d.key); Read(jd, "mesh", d.mesh); Read(jd, "scale", d.scale); Read(jd, "speed", d.speed);
+            Read(jd, "duration", d.duration); Read(jd, "cooldown", d.cooldown); Read(jd, "effect", d.effect); Read(jd, "costStat", d.costStat);
+            Read(jd, "cost", d.cost); Read(jd, "sound", d.sound);
+            if (jd.contains("color")) { Read(jd, "color", d.color); d.tint = true; }
+            if (jd.contains("abilities")) { d.replaceAbilities = true; for (auto& ja : jd["abilities"]) d.abilities.push_back(AbilityFromJson(ja)); }
+            if (jd.contains("stats")) d.stats = ChangesFromJson(jd["stats"]);
+            f.forms.push_back(d);
+        }
+    }
+}
+static void GrowthSceneToJson(Scene& scene, json& root) {
+    json defs = json::array();
+    for (auto& d : scene.growthDefs) {
+        json stages = json::array();
+        for (auto& st : d.stages) {
+            json js = {{"scale", st.scale}};
+            if (!st.mesh.empty()) js["mesh"] = st.mesh;
+            if (st.tint) js["color"] = st.color;
+            stages.push_back(js);
+        }
+        json jd = {{"name", d.name}, {"stages", stages}, {"perStage", d.perStage}, {"byTime", d.byTime}, {"needsWater", d.needsWater},
+                   {"harvestCount", d.harvestCount}, {"regrowTo", d.regrowTo}};
+        if (!d.seasons.empty()) jd["seasons"] = d.seasons;
+        if (!d.seed.empty()) jd["seed"] = d.seed;
+        if (!d.harvest.empty()) jd["harvest"] = d.harvest;
+        defs.push_back(jd);
+    }
+    if (!defs.empty()) root["growth"] = defs;
+}
+static void GrowthSceneFromJson(Scene& scene, const json& root) {
+    scene.growthDefs.clear();
+    for (auto& jd : root.value("growth", json::array())) {
+        GrowthDef d;
+        Read(jd, "name", d.name); Read(jd, "perStage", d.perStage); Read(jd, "byTime", d.byTime); Read(jd, "needsWater", d.needsWater);
+        Read(jd, "harvestCount", d.harvestCount); Read(jd, "regrowTo", d.regrowTo); Read(jd, "seasons", d.seasons); Read(jd, "seed", d.seed);
+        Read(jd, "harvest", d.harvest);
+        for (auto& js : jd.value("stages", json::array())) {
+            GrowthStage st;
+            Read(js, "mesh", st.mesh); Read(js, "scale", st.scale);
+            if (js.contains("color")) { Read(js, "color", st.color); st.tint = true; }
+            d.stages.push_back(st);
+        }
+        scene.growthDefs.push_back(d);
+    }
+}
+
 static json EntityToJson(Entity e) {
     json je;
     auto& tag = e.Get<TagComponent>();
@@ -518,6 +599,7 @@ static json EntityToJson(Entity e) {
     SystemsToJson(e, je);
     CombatToJson(e, je);
     BrainToJson(e, je);
+    ChangesEntityToJson(e, je);
     return je;
 }
 
@@ -607,6 +689,19 @@ std::string SceneSerializer::ToString(Scene& scene) {
     root["hud"] = {{"title", scene.hudTitle}, {"objective", scene.hudObjective}, {"compass", scene.hud.compass},
                    {"minimap", scene.hud.minimap}, {"health", scene.hud.health}, {"score", scene.hud.score}, {"timer", scene.hud.timer},
                    {"crosshair", scene.hud.crosshair}, {"scoreLabel", scene.hud.scoreLabel}, {"classSelect", scene.hud.classSelect}};
+    if (!scene.hud.elements.empty()) {
+        json els = json::array();
+        for (auto& el : scene.hud.elements) {
+            json je = {{"type", el.type}, {"anchor", el.anchor}, {"offset", el.offset}, {"size", el.size}, {"color", el.color}, {"back", el.back},
+                       {"fontSize", el.fontSize}};
+            if (el.type == 0) je["text"] = el.text;
+            if (el.type == 1) { je["stat"] = el.stat; je["text"] = el.text; }
+            if (el.type == 2) je["image"] = el.image;
+            if (!el.showIf.empty()) je["showIf"] = el.showIf;
+            els.push_back(je);
+        }
+        root["hud"]["elements"] = els;
+    }
     if (!scene.classes.empty()) {
         json list = json::array();
         for (auto& c : scene.classes)
@@ -640,6 +735,7 @@ std::string SceneSerializer::ToString(Scene& scene) {
     auto& env = scene.environment;
     SystemsSceneToJson(scene, root);
     CombatSceneToJson(scene, root);
+    GrowthSceneToJson(scene, root);
     root["environment"] = {
         {"skyTop", env.skyTop}, {"skyHorizon", env.skyHorizon}, {"ambient", env.ambient},
         {"sunDirection", env.sunDirection}, {"sunColor", env.sunColor}, {"sunIntensity", env.sunIntensity},
@@ -868,6 +964,7 @@ static Entity EntityFromJson(Scene& scene, const json& je, bool keepId) {
     SystemsFromJson(e, je);
     CombatFromJson(e, je);
     BrainFromJson(e, je);
+    ChangesEntityFromJson(e, je);
     return e;
 }
 
@@ -910,6 +1007,7 @@ bool SceneSerializer::FromString(Scene& scene, const std::string& text) {
         }
         SystemsSceneFromJson(scene, root);
         CombatSceneFromJson(scene, root);
+        GrowthSceneFromJson(scene, root);
         scene.quests.clear();
         for (auto& jq : root.value("quests", json::array())) {
             Quest q;
@@ -924,6 +1022,13 @@ bool SceneSerializer::FromString(Scene& scene, const std::string& text) {
             Read(j, "compass", scene.hud.compass); Read(j, "minimap", scene.hud.minimap); Read(j, "health", scene.hud.health);
             Read(j, "score", scene.hud.score); Read(j, "timer", scene.hud.timer); Read(j, "crosshair", scene.hud.crosshair);
             Read(j, "scoreLabel", scene.hud.scoreLabel); Read(j, "classSelect", scene.hud.classSelect);
+            for (auto& je : j.value("elements", json::array())) {
+                Scene::HudSettings::Element el;
+                Read(je, "type", el.type); Read(je, "text", el.text); Read(je, "stat", el.stat); Read(je, "image", el.image);
+                Read(je, "anchor", el.anchor); Read(je, "offset", el.offset); Read(je, "size", el.size); Read(je, "color", el.color);
+                Read(je, "back", el.back); Read(je, "fontSize", el.fontSize); Read(je, "showIf", el.showIf);
+                scene.hud.elements.push_back(el);
+            }
         }
         if (root.contains("environment")) {
             auto& j = root["environment"];

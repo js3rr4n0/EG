@@ -442,6 +442,7 @@ int Scene::DayOfSeason() const { return (std::max(game.day, 1) - 1) % std::max(1
 void Scene::NewDay() {
     game.day += 1;
     if (calendar.enabled) game.season = SeasonName();
+    GrowAll(1.0f);
     NotifyAllRules(RuleTrigger::NewDay, DayOfSeason() == 1 ? SeasonName() : std::string());
 }
 

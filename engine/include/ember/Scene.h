@@ -5,6 +5,7 @@
 #include "ember/Systems.h"
 #include "ember/Combat.h"
 #include "ember/AI.h"
+#include "ember/Growth.h"
 
 #include <entt/entt.hpp>
 #include <string>
@@ -138,6 +139,21 @@ public:
         bool compass = true, minimap = true, health = true, score = true, timer = false, crosshair = true;
         bool classSelect = false;           // "Choose your class" screen when the game starts
         std::string scoreLabel = "Score";
+        // Your own pieces on screen (Game data > HUD, 3.5): text with values in it, bars for stats, pictures and panels.
+        struct Element {
+            int type = 0;                   // 0 text, 1 bar, 2 picture, 3 panel
+            std::string text = "Gold: {score}";   // {score} {money} {level} {xp} {day} {season} {time} {stat:Mana} {max:Mana} {item:Apple} {flag:x} {form} {state}
+            std::string stat = "Health";    // bars: a stat of the player, or "Object name/Stat"
+            std::string image;              // pictures: an image file
+            int anchor = 0;                 // 0 top left, 1 top, 2 top right, 3 left, 4 middle, 5 right, 6 bottom left, 7 bottom, 8 bottom right
+            glm::vec2 offset{24.0f, 24.0f}; // from that corner / edge, in pixels at 1600 x 900
+            glm::vec2 size{260.0f, 22.0f};
+            glm::vec4 color{1.0f, 0.85f, 0.45f, 1.0f};
+            glm::vec4 back{0.0f, 0.0f, 0.0f, 0.55f};
+            float fontSize = 26.0f;
+            std::string showIf;             // only while this flag is set ("" = always)
+        };
+        std::vector<Element> elements;
     } hud;
     // Title screen and pause menu, as the game maker sets them in the editor (Game window > Menus).
     struct MenuButton { std::string label; int action = 0; std::string arg; };   // action: 0 play / resume, 1 settings, 2 quit, 3 restart, 4 load a level (arg)
@@ -153,7 +169,8 @@ public:
         bool slowCamera = true;             // title screen: the camera drifts slowly around the scene
         std::string pauseTitle = "PAUSED";
         std::vector<MenuButton> titleButtons{{"Play", 0, ""}, {"Settings", 1, ""}, {"Quit", 2, ""}};
-        std::vector<MenuButton> pauseButtons{{"Resume", 0, ""}, {"Restart", 3, ""}, {"Settings", 1, ""}, {"Quit", 2, ""}};
+        // actions: 0 start / resume, 1 settings, 2 quit, 3 restart, 4 load a level (arg), 5 save the game, 6 load the saved game (arg = slot)
+        std::vector<MenuButton> pauseButtons{{"Resume", 0, ""}, {"Save", 5, ""}, {"Load", 6, ""}, {"Restart", 3, ""}, {"Settings", 1, ""}, {"Quit", 2, ""}};
     } menus;
 
     // World simulation: time of day, weather, fire, cloth, hair, ocean
@@ -423,6 +440,27 @@ public:
     float InteractionScore(Entity user, const InteractionDef& d, float distance) const;
     bool ChooseInteraction(Entity user, Entity& object, int& action, bool asPlayer = false);
 
+    // ------------------------------------------------------ growth and forms (Growth.h) ---
+    std::vector<GrowthDef> growthDefs;                 // kinds of growth (Game data > Growth)
+    const GrowthDef* FindGrowth(const std::string& name) const;
+    const GrowthDef* GrowthForSeed(const std::string& seedItem) const;
+    void GrowAll(float days);                          // a new day calls it (rain waters everything)
+    bool IsRipe(Entity e) const;
+    bool Harvest(Entity plant, Entity by);             // gives its harvest to `by`, then grows back or is gone
+    void Water(Entity plant);
+    void SetGrowthStage(Entity e, int stage);
+    bool ChangeForm(Entity e, int form);               // -1 = back to normal
+    int FindForm(Entity e, const std::string& name) const;
+    int FormOf(Entity e) const;
+    float SpeedMultiplier(Entity e) const;             // of its form: movement controllers multiply their speed by it
+    // ------------------------------------------------------------- saving (SaveGame.cpp) ---
+    // Everything in the level (objects with all their components, the time and weather) and the progress (score,
+    // items, flags, quests, day). Behaviours start again from their settings (some keep their state in them).
+    bool SaveGame(const std::string& slot = "slot1");
+    bool LoadGame(const std::string& slot = "slot1");  // happens at the start of the next update
+    bool HasSave(const std::string& slot = "slot1") const;
+    static std::string SavePath(const std::string& slot);
+
     // Resolve a rule target ("" self, "@player", "name:X", "tag:Y").
     std::vector<Entity> ResolveTargets(Entity self, const std::string& target);
 
@@ -506,6 +544,12 @@ private:
     void UpdateSystems(float dt);
     void UpdateCombat(float dt);
     void UpdateBrains(float dt);
+    void UpdateChanges(float dt);                      // growth by time, forms running out, form keys
+    void ShowGrowthStage(Entity e, GrowthComponent& g);
+    bool ChangeFormImpl(Entity e, int form, bool quiet);
+    void ApplyLoad();
+    std::string m_pendingLoad;
+    bool m_restoring = false;
     void BrainEnter(Entity e, BrainComponent& b, int state);
     bool BrainMove(Entity e, BrainComponent& b, const glm::vec3& target, float speed, float stopDist, float dt);
     void BrainStop(Entity e, BrainComponent& b);

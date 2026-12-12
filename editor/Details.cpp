@@ -349,7 +349,7 @@ static const char* kTriggerNames[] = {"When the game starts", "When the player t
                                       "When anything touches it", "When the player leaves it", "When a stat runs out",
                                       "When a stat drops below", "When a new day starts", "When the clock reaches",
                                       "When an action is done here", "When an item is used", "When it reaches a level",
-                                      "When it gets hit"};
+                                      "When it gets hit", "When it grows", "When it changes form"};
 static const char* kActionNames[] = {"Show a message", "Set the objective", "Play a sound", "Spawn an effect", "Destroy", "Break",
                                      "Turn on", "Turn off", "Move", "Rotate", "Teleport the player", "Add score", "Hurt the player",
                                      "Heal the player", "Give an item", "Win the game", "Lose the game", "Play a cinematic",
@@ -358,7 +358,7 @@ static const char* kActionNames[] = {"Show a message", "Set the objective", "Pla
                                      "Start a quest", "Quest: next step", "Complete a quest", "Start a conversation", "Set a story flag",
                                      "Change a stat", "Set a stat", "Sleep until (next day)", "Skip time", "Open a shop", "Open the bag",
                                      "Hurt (damage type)", "Give experience", "Use an ability", "Change team",
-                                     "Change the brain's state"};
+                                     "Change the brain's state", "Harvest", "Water", "Change form", "Save the game", "Load the saved game"};
 static const char* kWeatherNames[] = {"Clear", "Cloudy", "Rain", "Storm", "Fog", "Snow"};
 
 bool Editor::TargetEditor(const char* id, std::string& target) {
@@ -521,6 +521,19 @@ bool Editor::StepsEditor(const char* id, std::vector<RuleStep>& steps) {
                 TargetEditor("t", st.target);
                 TextField(T("State"), st.text, "Fight, Flee, Home...");
                 break;
+            case RuleAction::Harvest:
+            case RuleAction::Water:
+                TargetEditor("t", st.target);
+                if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Something with Growth (This object = this one). The harvest goes to Whatever touched it, or the player."));
+                break;
+            case RuleAction::ChangeForm:
+                TargetEditor("t", st.target);
+                TextField(T("Form"), st.text, T("empty = back to normal"));
+                break;
+            case RuleAction::SaveGame:
+            case RuleAction::LoadGame:
+                TextField(T("Slot"), st.text, "slot1");
+                break;
             default: break;
         }
         ImGui::SliderFloat(T("Wait first"), &st.delay, 0.0f, 30.0f, st.delay > 0.0f ? "%.1f s" : T("no"));
@@ -580,6 +593,8 @@ void Editor::DetailsRules(Entity e) {
                 case RuleTrigger::ItemUsed: TextField(T("Item"), r.arg, T("empty = any")); break;
                 case RuleTrigger::LevelUp: TextField(T("Level"), r.arg, T("empty = every level")); break;
                 case RuleTrigger::GetsHit: TextField(T("Damage type"), r.arg, T("empty = any")); break;
+                case RuleTrigger::Grows: TextField(T("Stage"), r.arg, T("empty = any, ripe, or a number")); break;
+                case RuleTrigger::ChangesForm: TextField(T("Form"), r.arg, T("empty = any")); break;
                 case RuleTrigger::PlayerTouches: case RuleTrigger::AnythingTouches: case RuleTrigger::PlayerLeaves: {
                     bool trigger = (e.Has<BoxColliderComponent>() && e.Get<BoxColliderComponent>().isTrigger) ||
                                    (e.Has<SphereColliderComponent>() && e.Get<SphereColliderComponent>().isTrigger);
@@ -1025,6 +1040,7 @@ void Editor::DrawDetails() {
     DetailsSystems(e);
     DetailsCombat(e);
     DetailsAI(e);
+    DetailsChanges(e);
     DetailsComponents(e);
 
     // add more
@@ -1052,6 +1068,12 @@ void Editor::DrawDetails() {
         item(ICON_HAND_POINTER, "Interactions", e.Has<InteractableComponent>(), [&] { e.Add<InteractableComponent>(); });
         item(ICON_BOX_OPEN, "Inventory", e.Has<InventoryComponent>(), [&] { e.Add<InventoryComponent>(); });
         item(ICON_STORE, "Shop", e.Has<ShopComponent>(), [&] { e.Add<ShopComponent>(); });
+        ImGui::SeparatorText(T("Changes"));
+        item(ICON_SEEDLING, "Growth", e.Has<GrowthComponent>(), [&] {
+            auto& g = e.Add<GrowthComponent>();
+            if (!m_scene->growthDefs.empty()) g.kind = m_scene->growthDefs[0].name;
+        });
+        item(ICON_WAND_MAGIC_SPARKLES, "Forms", e.Has<FormsComponent>(), [&] { e.Add<FormsComponent>(); });
         ImGui::SeparatorText(T("AI"));
         item(ICON_ROBOT, "Brain (AI)", e.Has<BrainComponent>(), [&] {
             auto& b = e.Add<BrainComponent>();

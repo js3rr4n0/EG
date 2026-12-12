@@ -30,7 +30,7 @@ public:
         glm::vec3 move = blocked ? glm::vec3(0.0f) : fwd * Input::AxisVertical() + right * Input::AxisHorizontal();
         bool running = !blocked && Input::KeyDown(Key::LeftShift);
         float target = 0.0f;
-        if (glm::length(move) > 0.01f) { move = glm::normalize(move); target = running ? P("runSpeed") : P("walkSpeed"); }
+        if (glm::length(move) > 0.01f) { move = glm::normalize(move); target = (running ? P("runSpeed") : P("walkSpeed")) * World().SpeedMultiplier(entity); }
         float accel = rb->grounded || m.swimming ? 14.0f : 3.0f;
         glm::vec3 hv(rb->velocity.x, 0, rb->velocity.z);
         hv += (move * target - hv) * std::min(1.0f, accel * dt);
@@ -53,7 +53,7 @@ public:
         float sp = glm::length(hv);
         if (rb->grounded && sp > 0.5f) bob += dt * sp * 1.9f;
         float bobAmt = PB("headBob") ? 0.035f * std::min(sp / 4.0f, 1.0f) : 0.0f;
-        if (Entity cam = w.PrimaryCamera()) {
+        if (Entity cam = OwnCamera(w)) {
             cam.Transform().position = tf.position + glm::vec3(0, P("eyeHeight") + std::sin(bob * 2.0f) * bobAmt, 0) + right * std::cos(bob) * bobAmt;
             cam.Transform().rotation = {pitch, yaw, 0.0f};
         }
@@ -94,12 +94,12 @@ public:
         float level;
         UpdateWaterAndLanding(w, entity, *rb, m, dt, true, level);
         // movement is relative to the screen (camera yaw)
-        float camYaw = P("cameraYaw");
+        float camYaw = CameraRigged(w) && w.PrimaryCamera() ? w.PrimaryCamera().Transform().rotation.y : P("cameraYaw");
         glm::vec3 fwd = YawForward(camYaw), right = glm::cross(fwd, glm::vec3(0, 1, 0));
         glm::vec3 move = blocked ? glm::vec3(0.0f) : fwd * Input::AxisVertical() + right * Input::AxisHorizontal();
         bool running = !blocked && Input::KeyDown(Key::LeftShift);
         float target = 0.0f;
-        if (glm::length(move) > 0.01f) { move = glm::normalize(move); target = running ? P("runSpeed") : P("speed"); }
+        if (glm::length(move) > 0.01f) { move = glm::normalize(move); target = (running ? P("runSpeed") : P("speed")) * World().SpeedMultiplier(entity); }
         m.speed += (target - m.speed) * std::min(1.0f, 12.0f * dt);
         glm::vec3 vel = glm::length(move) > 0.01f ? move * m.speed : YawForward(facing) * m.speed;
         rb->velocity.x = vel.x;
@@ -124,7 +124,7 @@ public:
         else if (m.speed > 0.4f) PlayAnim(entity, {"Walk", "Run"}, m.speed / std::max(P("speed"), 0.1f));
         else PlayAnim(entity, {"Idle", "Survey"});
         // camera: above and behind, looking down
-        if (cam) {
+        if (cam && !CameraRigged(w)) {
             float angle = glm::radians(P("cameraAngle"));
             float h = P("cameraHeight");
             glm::vec3 back = -YawForward(camYaw) * (h / std::tan(angle));
@@ -191,7 +191,7 @@ public:
         bool blocked = Blocked(w);
         float x = blocked ? 0.0f : Input::AxisHorizontal();
         bool running = !blocked && Input::KeyDown(Key::LeftShift);
-        float target = x * (running ? P("runSpeed") : P("speed"));
+        float target = x * (running ? P("runSpeed") : P("speed")) * World().SpeedMultiplier(entity);
         float accel = rb->grounded ? 18.0f : 9.0f * P("airControl");
         rb->velocity.x += (target - rb->velocity.x) * std::min(1.0f, accel * dt);
         if (x != 0.0f) facing = x > 0.0f ? 1.0f : -1.0f;
@@ -212,7 +212,7 @@ public:
         if (!rb->grounded) PlayAnim(entity, {"Jump", "Fall", "Idle"});
         else if (std::abs(rb->velocity.x) > 0.5f) PlayAnim(entity, {std::abs(rb->velocity.x) > P("speed") * 1.1f ? "Run" : "Walk", "Walk"});
         else PlayAnim(entity, {"Idle"});
-        if (Entity cam = w.PrimaryCamera(); cam && PB("controlCamera")) {
+        if (Entity cam = OwnCamera(w); cam && PB("controlCamera")) {
             auto* cc = cam.TryGet<CameraComponent>();
             glm::vec3 want = tf.position + glm::vec3(facing * P("lookAhead"), P("cameraHeight"), 0.0f);
             want.z = cc && cc->orthographic ? cam.Transform().position.z : tf.position.z + P("cameraDistance");
@@ -328,7 +328,7 @@ public:
         if (driving) {
             if (!solo && !Blocked(w) && Input::KeyPressed(Key::F) && std::abs(speed) < 4.0f) { Exit(); return; }
             if (!solo && std::abs(speed) < 4.0f && !Blocked(w)) w.hudPrompt = "F   Get out";
-            if (Entity cam = w.PrimaryCamera()) rig.Chase(w, cam, entity, yaw, P("cameraHeight"), P("cameraDistance"), dt);
+            if (Entity cam = OwnCamera(w)) rig.Chase(w, cam, entity, yaw, P("cameraHeight"), P("cameraDistance"), dt);
         }
         lastPos = tf.position;
     }
@@ -366,6 +366,69 @@ EMBER_BEHAVIOUR(Vehicle,
             bc.halfExtents = {0.95f, 0.55f, 2.1f};
             bc.offset = {0, 0.6f, 0};
         }))
+
+// ============================================================== camera rig ===
+// The view on its own (3.5): put it on the camera and pick how it looks at its target (the player by default). Any
+// character or vehicle then only moves - and moves relative to this view - so a platformer can have a top-down view,
+// a hero an isometric one, and so on.
+class CameraView : public Script {
+public:
+    CameraRig rig;
+    glm::vec3 pos{0.0f};
+    float pitch = 0.0f, yawOffset = 0.0f;
+    bool init = false;
+    void OnUpdate(float dt) override {
+        Scene& w = World();
+        Entity target = PS("target").empty() ? w.Player() : w.FindByName(PS("target"));
+        if (!target) return;
+        auto& cam = Transform();
+        glm::vec3 tp = target.Transform().position;
+        float dist = P("distance"), height = P("height"), angle = P("angle"), yaw = P("yaw");
+        int mode = PI("mode");
+        if (mode == 0 || mode == 1) {   // behind / over the shoulder: orbit with the mouse, pulls in at walls
+            rig.Orbit(w, entity, target, height, dt, P("mouseSensitivity"), 1.2f, std::max(dist * 2.0f, 4.0f), mode == 1 ? 0.75f : 0.0f);
+            if (!init) { rig.distance = dist; init = true; }
+            return;
+        }
+        if (mode == 5) {   // through the target's eyes
+            if (!w.game.choice.open && !w.InDialog() && Input::CursorLocked()) pitch = glm::clamp(pitch - Input::MouseDelta().y * P("mouseSensitivity"), -80.0f, 80.0f);
+            cam.position = tp + glm::vec3(0, height, 0);
+            cam.rotation = {pitch, target.Transform().rotation.y, 0.0f};
+            return;
+        }
+        glm::vec3 want;
+        glm::vec3 rot;
+        if (mode == 2 || mode == 3) {   // top-down / isometric: from above at an angle
+            float a = glm::radians(std::clamp(angle, 5.0f, 89.0f));
+            glm::vec3 back = -YawForward(yaw) * (dist * std::cos(a));
+            want = tp + glm::vec3(0, height * 0.5f + dist * std::sin(a), 0) + back;
+            rot = {-angle, yaw, 0.0f};
+        } else if (mode == 4) {   // side view (2D games)
+            want = tp + glm::vec3(0, height, dist);
+            rot = {-angle * 0.2f, 0.0f, 0.0f};
+        } else {   // fixed: stays where it is, turns to look at the target
+            want = init ? pos : cam.position;
+            glm::vec3 d = tp + glm::vec3(0, height * 0.5f, 0) - want;
+            rot = {glm::degrees(std::atan2(d.y, glm::length(glm::vec2(d.x, d.z)))), YawOf(d), 0.0f};
+        }
+        if (!init) { pos = want; init = true; }
+        pos = glm::mix(pos, want, Damp(P("follow"), dt));
+        cam.position = pos;
+        cam.rotation = rot;
+    }
+};
+EMBER_BEHAVIOUR(CameraView,
+    BehaviourInfo("Camera rig", "Cameras",
+                  "Put it on the camera to choose the view yourself: behind, over the shoulder, top-down, isometric, side view, "
+                  "through the eyes or fixed. Characters and vehicles then leave the camera alone and move relative to it.", "video")
+        .Choice("mode", "View", "Behind (mouse orbits)|Over the shoulder|Top-down|Isometric|Side view (2D)|Through the eyes|Fixed (turns to look)", 0)
+        .Text("target", "Target", "", "Empty = the player")
+        .Float("distance", "Distance", 6.0f, 0.5f, 100.0f)
+        .Float("height", "Height", 1.6f, 0.0f, 50.0f)
+        .Float("angle", "Angle", 55.0f, 5.0f, 89.0f, "Top-down and isometric: how steeply it looks down")
+        .Float("yaw", "Turn", 0.0f, -180.0f, 180.0f, "Top-down and isometric: which way is up on screen (isometric: 45)")
+        .Float("follow", "Follow speed", 8.0f, 0.5f, 30.0f)
+        .Float("mouseSensitivity", "Mouse sensitivity", 0.12f, 0.02f, 0.5f))
 
 // ============================================================ legacy names ===
 // Scenes made with 1.x / 2.x keep working; these are hidden from the picker.
