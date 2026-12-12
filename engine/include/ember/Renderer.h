@@ -45,11 +45,19 @@ struct Material {
     float seaLevel = -10000.0f;      // internal (terrain): beaches
     float snowHeight = 0.0f;         // internal (terrain): snow-capped peaks
     glm::vec4 terrainCut{0.0f};      // internal (terrain): x,z centre, w radius; y 1 = cut inside (horizon), 2 = cut outside (chunks)
+    // 3.7 per-object style
+    float toon = 0.0f;               // > 0: cel shading with this many light bands
+    float rim = 0.0f;                // rim light strength
+    glm::vec3 rimColor{1.0f};
+    float outline = 0.0f;            // outline width (pixels at 1080p), 0 = none
+    glm::vec3 outlineColor{0.0f};
     bool operator==(const Material& o) const;
 };
 
 // Names of the art styles (Environment::style), in order. "None" first.
 const std::vector<const char*>& ArtStyleNames();
+// The last error compiling a custom post shader (Environment::postShader), "" when it compiled.
+const std::string& PostShaderError();
 
 struct Environment {
     glm::vec3 skyTop{0.32f, 0.52f, 0.85f};
@@ -97,6 +105,13 @@ struct Environment {
     float styleAmount = 1.0f;        // 0..1 mixes with the normal picture
     float stylePixel = 4.0f;         // pixel styles: size of a pixel on screen
     float styleOutline = 1.0f;       // outline width (cel, comic, sketch, blueprint)
+    // 3.7: more looks on top, one after another
+    struct StyleLayer { int style = 0; float amount = 1.0f; };
+    std::vector<StyleLayer> styleLayers;   // more art styles over the first one (VHS over pixel art, comic over noir...)
+    std::string lut;                 // colour grading: a .cube file or a PNG strip (N*N x N), "" = none
+    float lutAmount = 1.0f;
+    std::string postShader;          // your own GLSL effect file (vec3 Effect(vec2 uv)), "" = none
+    glm::vec4 postParams{0.5f};      // its four values (uParams), 0..1 sliders in the editor
     // derived each frame (not saved)
     glm::vec4 lens{0.0f};            // what is on the lens now: x water drops, y frost, z heat shimmer, w dust
     float wetness = 0.0f, snow = 0.0f, lightning = 0.0f, night = 0.0f, rain = 0.0f;

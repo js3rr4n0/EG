@@ -774,6 +774,16 @@ static bool IsPrimitive(const std::string& n) {
     return n.size() > 4 && n.compare(n.size() - 4, 4, ".obj") == 0;
 }
 
+// the object's own style (3.7) on any material, its own or the model's
+static void StyleFrom(const MeshRendererComponent& mr, Material& m) {
+    if (mr.unlit || mr.shading == 2) m.unlit = true;
+    m.toon = mr.shading == 1 ? (float)std::clamp(mr.toonBands, 2, 8) : 0.0f;
+    m.rim = mr.rim;
+    m.rimColor = mr.rimColor;
+    m.outline = mr.outline;
+    m.outlineColor = mr.outlineColor;
+}
+
 static Material MaterialFrom(const MeshRendererComponent& mr) {
     Material m;
     m.color = mr.color;
@@ -789,12 +799,13 @@ static Material MaterialFrom(const MeshRendererComponent& mr) {
     m.emissive = mr.emissive;
     m.alphaCutoff = mr.alphaCutoff;
     m.doubleSided = mr.doubleSided;
-    m.unlit = mr.unlit;
+    m.unlit = mr.unlit || mr.shading == 2;
     m.triplanar = mr.triplanar;
     m.triplanarScale = mr.triplanarScale;
     m.moss = mr.moss;
     m.wind = mr.wind;
     m.translucency = mr.translucency;
+    StyleFrom(mr, m);
     return m;
 }
 
@@ -1126,7 +1137,7 @@ void Scene::Render(const RenderCamera& camera, int w, int h) {
             if (!primitive && sm.material >= 0 && sm.material < (int)model->materials.size()) {
                 mat = model->materials[sm.material].material;
                 mat.emissive += mr.emissive;
-                if (mr.unlit) mat.unlit = true;
+                StyleFrom(mr, mat);
             }
             if (sm.mesh->Skinned()) {
                 static std::vector<glm::mat4> bind;

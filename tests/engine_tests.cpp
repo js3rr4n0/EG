@@ -622,6 +622,26 @@ int main() {
         s.UseLanguage("en");
         ForgetGameTexts(nullptr);
     }
+    {   // 24. 3.7 per-object style, screen effects, fonts
+        Scene s;
+        Entity e = s.CreateEntity("Toon hero");
+        auto& mr = e.Add<MeshRendererComponent>();
+        mr.shading = 1; mr.toonBands = 4; mr.rim = 0.5f; mr.rimColor = {1, 0.5f, 0}; mr.outline = 3.0f; mr.outlineColor = {0.1f, 0.1f, 0.2f};
+        s.environment.styleLayers.push_back({11, 0.7f});
+        s.environment.lut = "luts/vivid.png"; s.environment.lutAmount = 0.5f;
+        s.environment.postShader = "effects/scanlines.glsl"; s.environment.postParams = {0.1f, 0.2f, 0.3f, 0.4f};
+        s.hud.font = "fonts/Fredoka.ttf"; s.hud.titleFont = "fonts/Bangers.ttf";
+        Scene b;
+        CHECK(SceneSerializer::FromString(b, SceneSerializer::ToString(s)), "loads back");
+        Entity be = b.FindByName("Toon hero");
+        auto& bm = be.Get<MeshRendererComponent>();
+        CHECK(bm.shading == 1 && bm.toonBands == 4 && std::abs(bm.rim - 0.5f) < 1e-4f && bm.outline == 3.0f && bm.outlineColor.z > 0.19f,
+              "the object's style is saved");
+        CHECK(b.environment.styleLayers.size() == 1 && b.environment.styleLayers[0].style == 11 && b.environment.lut == "luts/vivid.png" &&
+              std::abs(b.environment.lutAmount - 0.5f) < 1e-4f && b.environment.postShader == "effects/scanlines.glsl" &&
+              std::abs(b.environment.postParams.w - 0.4f) < 1e-4f, "style layers, colour table and shader are saved");
+        CHECK(b.hud.font == "fonts/Fredoka.ttf" && b.hud.titleFont == "fonts/Bangers.ttf", "fonts are saved");
+    }
     SetGameTexts(nullptr);
     SetGameLanguage("en");
     std::printf(g_failed ? "\n%d test(s) failed\n" : "\nall tests passed\n", g_failed);

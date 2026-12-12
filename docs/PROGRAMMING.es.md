@@ -154,6 +154,13 @@ w.ShowMessage(std::string(GT("Not enough")) + " " + GT(stat));   // GT: el texto
 if (GameLanguage() == "es") { /* ... */ }
 if (Input::PadPressed(GLFW_GAMEPAD_BUTTON_X)) { /* botones crudos; los botones también pulsan teclas (Ajustes > Controles) */ }
 glm::vec2 stick = Input::PadStick(1);                           // stick derecho, -1..1
+// estilo por objeto y efectos de pantalla (3.7)
+auto& mr = hero.Get<MeshRendererComponent>();
+mr.shading = 1; mr.toonBands = 3; mr.outline = 2.5f; mr.rim = 0.4f;   // toon, contorno de tinta (px), luz de borde
+w.environment.styleLayers.push_back({11, 1.0f});                       // VHS sobre el estilo artístico principal
+w.environment.lut = "luts/teal-orange.png";                            // o un archivo .cube
+w.environment.postShader = "effects/scanlines.glsl";                   // vec3 Effect(vec2 uv) - mira effects/README.txt
+w.hud.font = "fonts/Fredoka.ttf";
 ```
 
 Los textos nuevos del motor que ven los jugadores pasan por `GT("...")`; `python3 tools/make_game_lang.py` lista los que no tienen español (agrégalos a `tools/game_lang_es.py`).

@@ -7,6 +7,30 @@ Pick a starting template, drag objects in from the Library, give them behaviours
 
 ![Start screen with templates](docs/v3-hub-en.jpg)
 
+## What's new in 3.7
+
+Style per object and screen effects that stack: any look, and several looks in one game.
+
+- **Each object has its own style** (*Details > Looks*): *Shading* realistic, toon (the light in 2-8 flat steps, the colour kept) or flat (no light); a *rim light* in any colour (heroes stand out, ghosts glow); an *ink outline* in pixels that stays the same width at any distance. A cartoon hero in a realistic world, outlined things to pick up, a glowing ghost - on models, shapes and buildings.
+- **Styles stack** (*World > Art style > On top*): any of the 17 art styles over the first one, each with its own strength - a VHS tape over pixel art, comic dots over noir, a CRT over anything.
+- **Colour tables (LUT)**: colour grading like films from a `.cube` file (Resolve, Premiere, Photoshop export them) or a PNG strip. 10 come with the engine in `luts/` (warm film, teal and orange, bleach bypass, moonlight, faded vintage, vivid, pastel...); paint over `luts/neutral.png` in any photo editor to make your own.
+- **Your own shader**: a GLSL file with one function, `vec3 Effect(vec2 uv)`, that can read the picture (`Screen`), the distance (`Depth`), the time and four sliders from the editor. It reloads when you save the file; if it doesn't compile, the error shows in the editor and the game is drawn without it. 7 examples in `effects/` (scan lines, posterize, edge glow, under water, RGB split, depth fade, kaleidoscope).
+- **Your own fonts** for the HUD, menus and messages (*Game > Menus > Text font / Title font*), any `.ttf`. 7 free fonts come with the engine: Fredoka, Bangers, Cinzel, Press Start 2P, VT323, Orbitron, Creepster.
+- New template **Cartoon village**: the living village with toon shading and outlines on every character, house and tree, a warm rim light on the hero, a vivid colour table and rounded fonts.
+
+| One object at a time: realistic, toon + outline + rim, toon ball, flat + rim; edge glow shader | Cartoon village |
+|---|---|
+| ![Per-object styles](docs/v37-objects.jpg) | ![Cartoon village](docs/v37-cartoon.jpg) |
+| **Looks in the editor** | **Comic + VHS + warm film LUT + scan lines** |
+| ![Looks](docs/v37-editor-en.jpg) | ![Stacked styles](docs/v37-stack.jpg) |
+
+### Honest notes for 3.7
+
+- Toon shading works on the sun, the sky light and lamps; it doesn't change shadows' softness or reflections. The path-traced photo mode draws every object realistic.
+- Outlines are the object drawn again a few pixels bigger behind itself ("inverted hull"): smooth models get clean lines, boxes with hard corners can show small gaps at the corners. They aren't drawn in orthographic (2D / top-down orthographic) views.
+- A player who picks an art style in *Settings* replaces the game's look, layers included.
+- Custom shaders are GLSL 3.30 fragment code run over the whole picture; they can't change single objects (use *Looks* for that).
+
 ## What's new in 3.6
 
 A polish update: games in Spanish, gamepads, and loose ends from the last three versions tied up.
@@ -338,7 +362,7 @@ tests/    headless engine tests
 ## Credits
 
 Built with [GLFW](https://www.glfw.org), [glad](https://github.com/Dav1dde/glad), [GLM](https://github.com/g-truc/glm), [EnTT](https://github.com/skypjack/entt), [Dear ImGui](https://github.com/ocornut/imgui), [ImGuizmo](https://github.com/CedricGuillemet/ImGuizmo), [cgltf](https://github.com/jkuhlmann/cgltf), [ufbx](https://github.com/ufbx/ufbx), [miniaudio](https://miniaud.io), [stb](https://github.com/nothings/stb), [nlohmann/json](https://github.com/nlohmann/json).
-Fonts: Roboto and Montserrat (SIL Open Font License), Font Awesome Free icons (SIL OFL 1.1 / CC BY 4.0, see `assets/fonts/FontAwesome-LICENSE.txt`). Fox model: see `assets/models/CREDITS.txt`.
+Fonts: Roboto, Montserrat, Fredoka, Bangers, Cinzel, Press Start 2P, VT323, Orbitron and Creepster (SIL Open Font License, each with its `-OFL.txt` in `assets/fonts`), Font Awesome Free icons (SIL OFL 1.1 / CC BY 4.0, see `assets/fonts/FontAwesome-LICENSE.txt`). Fox model: see `assets/models/CREDITS.txt`.
 
 ## License
 

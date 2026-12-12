@@ -277,6 +277,10 @@ void Editor::Run() {
 void Editor::Frame(float dt) {
     // the game's own texts: in the game's language while testing, in the editor's language otherwise (HUD previews)
     ui::ApplyControls(Renderer::Settings());
+    if (m_scene) {   // the game's own fonts (3.7)
+        m_hud.text = ui::GameFont(m_scene->hud.font, m_fontHudText);
+        m_hud.title = ui::GameFont(m_scene->hud.titleFont, m_fontHudTitle);
+    }
     if (m_scene) m_scene->UseLanguage(m_scene->Running() ? m_scene->gameLanguage : (CurrentLanguage() == Language::Spanish ? "es" : "en"));
     m_lastStats = Stats();
     Stats() = {};

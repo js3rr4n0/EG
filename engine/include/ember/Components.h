@@ -62,6 +62,13 @@ struct MeshRendererComponent {
     float wind = 0.0f;
     float translucency = 0.0f;
     bool useModelMaterials = true;     // imported/procedural models keep their own materials (tinted by color)
+    // style of this object (3.7): mix a cartoon hero into a realistic world, outline what can be picked up...
+    int shading = 0;                   // 0 realistic, 1 toon (cel bands), 2 flat (no light; same as unlit)
+    int toonBands = 3;                 // toon: how many steps of light
+    float rim = 0.0f;                  // 0..1 glow along the edges seen against the camera (rim light)
+    glm::vec3 rimColor{1.0f};
+    float outline = 0.0f;              // outline width in pixels at 1080p (0 = none)
+    glm::vec3 outlineColor{0.0f};
     float cutAbove = 1e9f;             // runtime, not saved: hides everything above this height (cut-away walls)
     int front = 0;                     // which way the model faces: 0 auto (glTF/FBX: +Z), 1 -Z, 2 +Z
     // True if the visible model has to be turned 180 degrees so it looks where the object goes (-Z).

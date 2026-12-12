@@ -226,6 +226,7 @@ int main(int argc, char** argv) {
     ui::HudContext gameHud;
     gameHud.text = hud.text;
     gameHud.title = hud.title;
+    ImFont* engineText = hud.text, *engineTitle = hud.title;   // the game's own fonts replace these (3.7)
     std::string currentScene = scenePath;
 
     // ---- loading screen: models, textures and the ground around the player are ready before play ----
@@ -330,6 +331,8 @@ int main(int argc, char** argv) {
     int frames = 0, frameCount = 0;
     while (!window.ShouldClose()) {
         ui::ApplyControls(Renderer::Settings());
+        hud.text = gameHud.text = ui::GameFont(scene.hud.font, engineText);
+        hud.title = gameHud.title = ui::GameFont(scene.hud.titleFont, engineTitle);
         scene.UseLanguage(Renderer::Settings().language.empty() ? scene.gameLanguage : Renderer::Settings().language);
         auto frameStart = std::chrono::steady_clock::now();
         window.PollEvents();

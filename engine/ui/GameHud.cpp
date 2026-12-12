@@ -4,6 +4,9 @@
 #include "ember/GameText.h"
 #include "ember/Script.h"
 #include "ember/Window.h"
+#include "ember/Core.h"
+#include <filesystem>
+#include <map>
 
 #include <cfloat>
 #include <cmath>
@@ -619,6 +622,22 @@ static void DrawCombatHud(Scene& s, HudContext& ctx, ImDrawList* dl, ImVec2 o, f
 }
 
 // ------------------------------------------------------------ HUD designer (3.5) ---
+ImFont* GameFont(const std::string& path, ImFont* fallback) {
+    if (path.empty()) return fallback;
+    static std::map<std::string, ImFont*> loaded;
+    auto it = loaded.find(path);
+    if (it != loaded.end()) return it->second ? it->second : fallback;
+    std::string full = AssetPath(path);
+    ImFont* f = nullptr;
+    if (std::filesystem::exists(full)) {
+        ImFontConfig cfg;
+        cfg.OversampleH = 2;
+        f = ImGui::GetIO().Fonts->AddFontFromFileTTF(full.c_str(), 18.0f, &cfg);   // sizes are dynamic (ImGui 1.92+)
+    }
+    loaded[path] = f;
+    return f ? f : fallback;
+}
+
 std::string FillHudText(Scene& s, const std::string& text) {
     std::string out;
     Entity p = s.Player();

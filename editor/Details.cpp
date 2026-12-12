@@ -713,9 +713,23 @@ void Editor::DetailsComponents(Entity e) {
         ImGui::SliderFloat(T("Invulnerable after a hit"), &c.invulnerableTime, 0.0f, 3.0f, "%.1f s");
         if (e.Get<TagComponent>().tag == "Player") ComboT(T("When the player dies"), &c.onDeath, {"Respawn at the last checkpoint", "Game over"});
     });
+    auto StyleControls = [&](MeshRendererComponent& c) {
+        // this object's own style (3.7)
+        int sh = c.unlit ? 2 : c.shading;
+        if (ComboT(T("Shading"), &sh, {"Realistic", "Toon", "Flat (no light)"})) { c.shading = sh; c.unlit = sh == 2; }
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Toon: the light in a few flat steps, like a cartoon. Flat: its colour as it is, no light or shadow."));
+        if (c.shading == 1) ImGui::SliderInt(T("Light steps"), &c.toonBands, 2, 8);
+        ImGui::SliderFloat(T("Rim light"), &c.rim, 0.0f, 2.0f, c.rim <= 0.0f ? T("None") : "%.2f");
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("A glow along its edges: heroes stand out, ghosts and magic look alive."));
+        if (c.rim > 0.0f) ImGui::ColorEdit3(T("Rim colour"), glm::value_ptr(c.rimColor), ImGuiColorEditFlags_NoInputs);
+        ImGui::SliderFloat(T("Outline"), &c.outline, 0.0f, 8.0f, c.outline <= 0.0f ? T("None") : "%.1f px");
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("An ink line around the object, the same width at any distance. For characters, things to pick up, cartoons."));
+        if (c.outline > 0.0f) ImGui::ColorEdit3(T("Outline colour"), glm::value_ptr(c.outlineColor), ImGuiColorEditFlags_NoInputs);
+    };
     ComponentSection<MeshRendererComponent>(e, ICON_PALETTE, T("Looks"), [&](MeshRendererComponent& c) {
         if (e.Has<ShapeComponent>()) {
             ImGui::ColorEdit4(T("Tint"), glm::value_ptr(c.color));
+            StyleControls(c);
             ImGui::Checkbox(T("Casts shadows"), &c.castShadows);
             return;
         }
@@ -753,8 +767,7 @@ void Editor::DetailsComponents(Entity e) {
             }
         }
         ImGui::ColorEdit3(T("Glow"), glm::value_ptr(c.emissive), ImGuiColorEditFlags_HDR | ImGuiColorEditFlags_Float);
-        ImGui::Checkbox(T("Unlit"), &c.unlit);
-        ImGui::SameLine();
+        StyleControls(c);
         ImGui::Checkbox(T("Casts shadows"), &c.castShadows);
         ComboT(T("Model faces"), &c.front, {"Automatic", "-Z (Ember)", "+Z (glTF / Blender)"});
         if (model && !model->clips.empty() && !e.Has<AnimatorComponent>()) {

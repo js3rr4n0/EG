@@ -152,6 +152,13 @@ w.ShowMessage(std::string(GT("Not enough")) + " " + GT(stat));   // GT: the text
 if (GameLanguage() == "es") { /* ... */ }
 if (Input::PadPressed(GLFW_GAMEPAD_BUTTON_X)) { /* raw buttons; buttons also press keys (Settings > Controls) */ }
 glm::vec2 stick = Input::PadStick(1);                           // right stick, -1..1
+// style per object and screen effects (3.7)
+auto& mr = hero.Get<MeshRendererComponent>();
+mr.shading = 1; mr.toonBands = 3; mr.outline = 2.5f; mr.rim = 0.4f;   // toon, ink outline (px), rim light
+w.environment.styleLayers.push_back({11, 1.0f});                       // VHS over the main art style
+w.environment.lut = "luts/teal-orange.png";                            // or a .cube file
+w.environment.postShader = "effects/scanlines.glsl";                   // vec3 Effect(vec2 uv) - see effects/README.txt
+w.hud.font = "fonts/Fredoka.ttf";
 ```
 
 New player-facing texts in the engine go through `GT("...")`; `python3 tools/make_game_lang.py` lists the ones without Spanish (add them to `tools/game_lang_es.py`).

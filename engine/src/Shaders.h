@@ -223,6 +223,9 @@ layout(location=5) in mat4 iModel;
 layout(location=9) in vec4 iTint;
 uniform vec2 uTiling, uUVOffset;
 uniform float uWind;
+#ifdef OUTLINE
+uniform float uOutline;   // pixels at 1080p
+#endif
 out vec3 vWorld; out vec3 vNormal; out vec2 vUV; out vec4 vTint; out float vViewDepth;
 void main() {
   vec4 p = vec4(aPos, 1.0);
@@ -248,6 +251,12 @@ void main() {
   vTint = iTint;
   vViewDepth = -(uView * w).z;
   gl_Position = uViewProj * w;
+#ifdef OUTLINE
+  // inverted hull: the back faces pushed out along the normal on screen, a few pixels wide at any distance
+  vec4 cn = uViewProj * vec4(vNormal, 0.0);
+  vec2 dir = length(cn.xy) > 1e-5 ? normalize(cn.xy) : vec2(0.0);
+  gl_Position.xy += dir * uOutline * (uScreen.y / 1080.0) * 2.0 / uScreen.xy * gl_Position.w;
+#endif
 }
 )";
 
@@ -262,6 +271,8 @@ uniform vec4 uColor; uniform vec3 uEmissive;
 uniform float uMetallic, uRoughness, uNormalStrength, uAlphaCutoff, uMossAmount, uTranslucency, uTriScale;
 uniform int uHasNormal, uHasORM, uUnlit, uDoubleSided, uNightGlow;
 uniform float uCutAbove;
+uniform float uToon, uRim;      // 3.7: cel bands (0 = off), rim light
+uniform vec3 uRimColor, uOutlineColor;
 vec3 Emission() { return uNightGlow == 1 ? uEmissive * smoothstep(0.15, 0.7, uWeather.w) : uEmissive; }
 #ifdef TERRAIN
 uniform sampler2D uLayerA[4];
@@ -285,6 +296,10 @@ vec3 TriNormal(sampler2D tex, vec3 p, vec3 w, vec3 N) {
 
 void main() {
   if (vWorld.y > uCutAbove) discard;
+#ifdef OUTLINE
+  FragColor = vec4(ToLinear(uOutlineColor), 1.0); GNormal = vec4(0.0); GAlbedo = vec4(0.0); GEmissive = vec4(0.0);
+  return;
+#endif
   vec3 N = SafeNorm(vNormal, vec3(0, 1, 0));
   if (uDoubleSided == 1 && !gl_FrontFacing) N = -N;
   vec4 base;
@@ -355,7 +370,11 @@ void main() {
   #ifdef ALPHA_TEST
   if (base.a < uAlphaCutoff) discard;
   #endif
-  if (uUnlit == 1) { FragColor = vec4(SafeColor(base.rgb + Emission()), 1.0); GNormal = vec4(0.0); GAlbedo = vec4(0.0); GEmissive = vec4(0.0); return; }
+  if (uUnlit == 1) {
+    vec3 plain = base.rgb + Emission();
+    if (uRim > 0.0) plain += ToLinear(uRimColor) * uRim * pow(1.0 - max(dot(N, normalize(uCamPos.xyz - vWorld)), 0.0), 3.0);
+    FragColor = vec4(SafeColor(plain), 1.0); GNormal = vec4(0.0); GAlbedo = vec4(0.0); GEmissive = vec4(0.0); return;
+  }
   if (uHasORM == 1) {
     #ifdef TRIPLANAR
     vec3 orm = Tri(uORM, tp, tw).rgb;
@@ -407,7 +426,20 @@ void main() {
     base.rgb = mix(base.rgb, vec3(0.92, 0.95, 1.0), snowMask);
     rough = mix(rough, 0.7, snowMask);
   }
-  vec3 color = Shade(vWorld, N, base.rgb, metal, rough, ao, uTranslucency, vViewDepth) + Emission();
+  vec3 color = Shade(vWorld, N, base.rgb, metal, rough, ao, uTranslucency, vViewDepth);
+  if (uToon > 0.0) {   // cel shading: the light on this surface in a few flat steps, the colour kept
+    vec3 lw = vec3(0.2126, 0.7152, 0.0722);
+    float la = max(dot(base.rgb, lw), 1e-3);
+    float ref = max(dot(uSunColor.rgb + uAmbient.rgb * uSkyTop.w, lw), 1e-3);   // a fully lit surface
+    float lit = dot(color, lw) / (la * ref);                                     // 0 dark .. 1 full light
+    float steps = lit * uToon;
+    float q = floor(steps) + smoothstep(0.4, 0.6, fract(steps));              // soft edge between bands, no jaggies
+    float shade = clamp(q / uToon, 0.15, 1.0);
+    float spec = smoothstep(1.12, 1.2, lit) * 0.3;                             // one crisp highlight
+    color = base.rgb * ref * (shade + spec);
+  }
+  if (uRim > 0.0) color += ToLinear(uRimColor) * uRim * pow(1.0 - max(dot(N, normalize(uCamPos.xyz - vWorld)), 0.0), 3.0);
+  color += Emission();
   color = ApplyFog(color, vWorld);
   FragColor = vec4(SafeColor(color), 1.0);
   GNormal = vec4(N * 0.5 + 0.5, clamp(rough, 0.02, 1.0));
@@ -1508,6 +1540,7 @@ void main() {
   }
   if (uHasBloom == 1) c += SafeColor(texture(uBloom, pixelStyle ? uv : vUV).rgb) * uBloomStr;
   if (uHasRays == 1) c += SafeColor(texture(uRays, vUV).rgb);
+#ifndef STACK_PASS
   if (uSkyParams.y > 0.5) {   // under water: absorb red, tint, darken
     float lum = dot(c, vec3(0.3, 0.5, 0.2));
     c = mix(c * vec3(0.35, 0.7, 0.85), uWater * (0.3 + lum), 0.55) + uWater * 0.08;
@@ -1516,6 +1549,9 @@ void main() {
   if (uTonemap == 1) c = ACES(c);
   else if (uTonemap == 2) c = SoftTone(c);
   c = pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2));
+#else
+  c = clamp(c, 0.0, 1.0);   // a style layer over the finished picture (already in display colours)
+#endif
   // grading (in display space)
   c *= vec3(1.0 + uTemperature * 0.1, 1.0, 1.0 - uTemperature * 0.1);
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -1659,6 +1695,47 @@ void main() {
   FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
 }
 )";
+// Colour grading with a look-up table (3.7): a strip of N tiles of N x N (red across a tile, green down, blue tile by tile).
+static const char* kGradeFS = R"(
+in vec2 vUV; out vec4 FragColor;
+uniform sampler2D uSrc, uLut;
+uniform float uLutSize, uAmount;
+vec3 Lut(vec3 c) {
+  float n = uLutSize;
+  float b = c.b * (n - 1.0);
+  float b0 = floor(b), b1 = min(b0 + 1.0, n - 1.0);
+  float x = c.r * (n - 1.0) + 0.5, y = (c.g * (n - 1.0) + 0.5) / n;
+  vec3 a = textureLod(uLut, vec2((b0 * n + x) / (n * n), y), 0.0).rgb;
+  vec3 d = textureLod(uLut, vec2((b1 * n + x) / (n * n), y), 0.0).rgb;
+  return mix(a, d, b - b0);
+}
+void main() {
+  vec3 c = clamp(texture(uSrc, vUV).rgb, 0.0, 1.0);
+  FragColor = vec4(mix(c, Lut(c), uAmount), 1.0);
+}
+)";
+
+// Your own effect (3.7): the file holds  vec3 Effect(vec2 uv) { ... }  and can use these.
+static const char* kCustomHead = R"(
+in vec2 vUV; out vec4 FragColor;
+uniform sampler2D uSrc, uDepthTex;
+uniform float uTime;
+uniform vec2 uResolution;
+uniform vec4 uParams;            // the four sliders in the editor, 0..1
+uniform vec3 uDepthParams;       // near, far, orthographic
+vec3 Screen(vec2 uv) { return texture(uSrc, uv).rgb; }   // the picture so far
+float Depth(vec2 uv) {                                     // metres from the camera
+  float d = texture(uDepthTex, uv).r;
+  if (uDepthParams.z > 0.5) return uDepthParams.x + d * (uDepthParams.y - uDepthParams.x);
+  float z = d * 2.0 - 1.0;
+  return 2.0 * uDepthParams.x * uDepthParams.y / max(uDepthParams.y + uDepthParams.x - z * (uDepthParams.y - uDepthParams.x), 1e-4);
+}
+#line 1
+)";
+static const char* kCustomMain = R"(
+void main() { FragColor = vec4(clamp(Effect(vUV), 0.0, 1.0), 1.0); }
+)";
+
 // Final: FXAA at internal resolution + upscale (bilinear / sharpened CAS-style / nearest)
 static const char* kFinalFS = R"(
 in vec2 vUV; out vec4 FragColor;

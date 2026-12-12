@@ -6,6 +6,7 @@
 #include "CloudNoise.h"
 
 #include <glad/gl.h>
+#include <filesystem>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/type_ptr.hpp>
@@ -33,7 +34,8 @@ bool Material::operator==(const Material& o) const {
            metallic == o.metallic && roughness == o.roughness && normalStrength == o.normalStrength && emissive == o.emissive &&
            alphaCutoff == o.alphaCutoff && doubleSided == o.doubleSided && unlit == o.unlit && triplanar == o.triplanar &&
            triplanarScale == o.triplanarScale && moss == o.moss && wind == o.wind && translucency == o.translucency && terrain == o.terrain &&
-           seaLevel == o.seaLevel && snowHeight == o.snowHeight && nightGlow == o.nightGlow && terrainCut == o.terrainCut && cutAbove == o.cutAbove;
+           seaLevel == o.seaLevel && snowHeight == o.snowHeight && nightGlow == o.nightGlow && terrainCut == o.terrainCut && cutAbove == o.cutAbove &&
+           toon == o.toon && rim == o.rim && rimColor == o.rimColor && outline == o.outline && outlineColor == o.outlineColor;
 }
 
 // ============================================================== state =======
@@ -68,7 +70,7 @@ struct SpriteVertex { glm::vec3 pos; glm::vec4 color; glm::vec2 uv; float tex; }
 static constexpr int kMaxSprites = 4096;
 static constexpr int kMaxLines = 65536;
 
-enum Variant { V_SKINNED = 1, V_ALPHA = 2, V_TRIPLANAR = 4, V_TERRAIN = 8, V_WIND = 16 };
+enum Variant { V_SKINNED = 1, V_ALPHA = 2, V_TRIPLANAR = 4, V_TERRAIN = 8, V_WIND = 16, V_OUTLINE = 32 };
 
 struct RendererData {
     GraphicsSettings settings;
@@ -108,7 +110,13 @@ struct RendererData {
     uint32_t particleVao = 0, particleQuad = 0, particleInst = 0;
     size_t particleCap = 0;
     std::unique_ptr<ShadowMap> shadow;
-    std::unique_ptr<RenderTarget> hdr, depthCopy, colorCopy, rays, ldr;
+    std::unique_ptr<RenderTarget> hdr, depthCopy, colorCopy, rays, ldr, ldr2;
+    // 3.7 screen effects: style layers, LUT grading, the game's own shader
+    std::unique_ptr<Shader> stylePass, grade, custom;
+    std::shared_ptr<Texture> lut;
+    std::string lutPath, customPath, customError;
+    int lutSize = 0, customCheck = 0;
+    long long customStamp = 0;
     std::vector<std::unique_ptr<RenderTarget>> bloom;
     uint32_t ubo = 0, emptyVao = 0, spriteVao = 0, spriteVbo = 0, spriteIbo = 0, lineVao = 0, lineVbo = 0;
     Mesh* planeMesh = nullptr;
@@ -163,6 +171,7 @@ struct RendererData {
     std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
 };
 static RendererData* R = nullptr;
+const std::string& PostShaderError() { static std::string none; return R ? R->customError : none; }
 
 static glm::vec3 Lin(const glm::vec3& c) { return glm::pow(glm::max(c, glm::vec3(0.0f)), glm::vec3(2.2f)); }
 
@@ -187,6 +196,7 @@ static std::vector<std::string> Defines(int v) {
     if (v & V_TRIPLANAR) d.push_back("TRIPLANAR");
     if (v & V_TERRAIN) d.push_back("TERRAIN");
     if (v & V_WIND) d.push_back("WIND");
+    if (v & V_OUTLINE) d.push_back("OUTLINE");
     return d;
 }
 
@@ -242,6 +252,8 @@ void Renderer::Init(int shadowMapSize) {
     R->bloomUp = Make(kFullscreenVS, kBloomUpFS, "bloomUp");
     R->godRays = Make(kFullscreenVS, kGodRaysFS, "godRays");
     R->composite = Make(kFullscreenVS, kCompositeFS, "composite");
+    R->stylePass = Make(kFullscreenVS, kCompositeFS, "stylePass", {"STACK_PASS"});
+    R->grade = Make(kFullscreenVS, kGradeFS, "grade");
     R->final = Make(kFullscreenVS, kFinalFS, "final");
     R->ssao = Make(kFullscreenVS, kSsaoFS, "ssao");
     R->ssaoApply = Make(kFullscreenVS, kSsaoApplyFS, "ssaoApply");
@@ -328,6 +340,7 @@ void Renderer::Init(int shadowMapSize) {
     R->colorCopy = std::make_unique<RenderTarget>(16, 16, TextureFormat::RGBA16F, false);
     R->rays = std::make_unique<RenderTarget>(16, 16, TextureFormat::RGBA16F, false);
     R->ldr = std::make_unique<RenderTarget>(16, 16, TextureFormat::RGBA8, false);
+    R->ldr2 = std::make_unique<RenderTarget>(16, 16, TextureFormat::RGBA8, false);
     for (int i = 0; i < 6; ++i) R->bloom.push_back(std::make_unique<RenderTarget>(16, 16, TextureFormat::RGBA16F, false));
     glGenVertexArrays(1, &R->emptyVao);
 
@@ -616,6 +629,10 @@ static void BindMaterial(Shader& s, const Material& m) {
     s.Set("uDoubleSided", m.doubleSided ? 1 : 0);
     s.Set("uNightGlow", m.nightGlow ? 1 : 0);
     s.Set("uCutAbove", m.cutAbove);
+    s.Set("uToon", m.toon);
+    s.Set("uRim", m.rim);
+    s.Set("uRimColor", m.rimColor);
+    s.Set("uOutlineColor", m.outlineColor);
     if (m.terrain) { s.Set("uSeaLevel", m.seaLevel); s.Set("uSnowHeight", m.snowHeight); s.Set("uTerrainCut", m.terrainCut); }
 }
 
@@ -1081,6 +1098,42 @@ void Renderer::EndScene() {
         InstanceData inst{sk.model, glm::vec4(1)};
         Mesh::UploadInstances(&inst, 1);
         sk.mesh->DrawInstanced(1);
+    }
+    {   // per-object outlines (3.7): the back faces again, pushed out a few pixels - only the rim shows behind the object
+        bool any = false;
+        for (int bi : order) if (R->materials[R->batches[bi].material].outline > 0.0f) { any = true; break; }
+        for (auto& sk : R->skinned) if (R->materials[sk.material].outline > 0.0f) { any = true; break; }
+        if (any && !cam.orthographic) {
+            glEnable(GL_CULL_FACE);
+            glCullFace(GL_FRONT);
+            for (int bi : order) {
+                auto& b = R->batches[bi];
+                const Material& m = R->materials[b.material];
+                if (m.outline <= 0.0f) continue;
+                int n = Gather(b, true, noCull, boxVis);
+                if (!n) continue;
+                Shader& s = MeshShader(VariantOf(m, false) | V_OUTLINE);
+                s.Bind();
+                BindMaterial(s, m);
+                s.Set("uOutline", m.outline);
+                Mesh::UploadInstances(R->scratch.data(), n);
+                b.mesh->DrawInstanced(n);
+            }
+            for (auto& sk : R->skinned) {
+                const Material& m = R->materials[sk.material];
+                if (m.outline <= 0.0f || !SphereVisible(glm::vec3(sk.sphere), sk.sphere.w)) continue;
+                Shader& s = MeshShader(VariantOf(m, true) | V_OUTLINE);
+                s.Bind();
+                BindMaterial(s, m);
+                s.Set("uOutline", m.outline);
+                s.SetArray("uBones", sk.bones.data(), (int)std::min<size_t>(sk.bones.size(), 96));
+                InstanceData inst{sk.model, glm::vec4(1)};
+                Mesh::UploadInstances(&inst, 1);
+                sk.mesh->DrawInstanced(1);
+            }
+            glCullFace(GL_BACK);
+            lastVariant = -1;
+        }
     }
     glEnable(GL_CULL_FACE);
     PassBegin(GP_Grass);
@@ -1676,12 +1729,100 @@ void Renderer::EndScene() {
     }
     DrawFullscreen();
 
+    // ---- 6b. More looks on top (3.7): style layers, LUT grading, the game's own shader ------
+    RenderTarget* picture = R->ldr.get();
+    auto nextTarget = [&]() {
+        RenderTarget* t = picture == R->ldr.get() ? R->ldr2.get() : R->ldr.get();
+        t->Resize(sceneW, sceneH);
+        t->Bind();
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, picture->Color());
+        return t;
+    };
+    for (auto& layer : env.styleLayers) {
+        int st = std::clamp(layer.style, 0, (int)ArtStyleNames().size() - 1);
+        if (st <= 0 || layer.amount <= 0.0f || set.artStyle >= 0) continue;   // a player's chosen style replaces the game's look
+        RenderTarget* t = nextTarget();
+        Shader& s = *R->stylePass;
+        s.Bind();
+        s.Set("uHdr", 0);
+        s.Set("uHasBloom", 0); s.Set("uHasRays", 0); s.Set("uBloomStr", 0.0f);
+        s.Set("uExposure", 1.0f); s.Set("uTonemap", 0); s.Set("uContrast", 1.0f); s.Set("uSaturation", 1.0f); s.Set("uTemperature", 0.0f);
+        s.Set("uVignette", 0.0f); s.Set("uGrain", 0.0f); s.Set("uChroma", 0.0f); s.Set("uTime", now); s.Set("uLens", glm::vec4(0.0f));
+        glActiveTexture(GL_TEXTURE3); glBindTexture(GL_TEXTURE_2D, R->depthCopy->Depth());
+        glActiveTexture(GL_TEXTURE4); glBindTexture(GL_TEXTURE_2D, R->hdr->Color(1));
+        s.Set("uStyleDepth", 3); s.Set("uStyleNormal", 4);
+        s.Set("uStyle", st);
+        s.Set("uStyleAmount", layer.amount);
+        s.Set("uStylePixel", std::max(1.0f, env.stylePixel * R->inH / 1080.0f));
+        s.Set("uStyleOutline", std::max(0.5f, env.styleOutline * std::max(1.0f, R->inH / 1080.0f)));
+        s.Set("uDepthParams", glm::vec3(cam.nearClip, cam.farClip, cam.orthographic ? 1.0f : 0.0f));
+        DrawFullscreen();
+        picture = t;
+    }
+    if (env.lut != R->lutPath) {   // colour grading table
+        R->lutPath = env.lut;
+        R->lut = env.lut.empty() ? nullptr : Texture::LoadLut(env.lut, R->lutSize);
+    }
+    if (R->lut && env.lutAmount > 0.0f) {
+        RenderTarget* t = nextTarget();
+        R->grade->Bind();
+        R->lut->Bind(1);
+        R->grade->Set("uSrc", 0);
+        R->grade->Set("uLut", 1);
+        R->grade->Set("uLutSize", (float)R->lutSize);
+        R->grade->Set("uAmount", std::clamp(env.lutAmount, 0.0f, 1.0f));
+        DrawFullscreen();
+        picture = t;
+    }
+    {   // the game's own effect: compiled when the file changes (checked twice a second)
+        bool check = env.postShader != R->customPath || (++R->customCheck % 30) == 0;
+        if (check) {
+            long long stamp = 0;
+            std::error_code ec;
+            if (!env.postShader.empty()) {
+                auto t = std::filesystem::last_write_time(AssetPath(env.postShader), ec);
+                if (!ec) stamp = (long long)t.time_since_epoch().count();
+            }
+            if (env.postShader != R->customPath || stamp != R->customStamp) {
+                R->customPath = env.postShader;
+                R->customStamp = stamp;
+                R->custom.reset();
+                R->customError.clear();
+                std::string body;
+                if (!env.postShader.empty()) {
+                    if (!ReadTextFile(AssetPath(env.postShader), body)) R->customError = "Could not read " + env.postShader;
+                    else {
+                        Shader::ClearError();
+                        auto sh = Make(kFullscreenVS, std::string(kCustomHead) + body + kCustomMain, "custom effect");
+                        if (sh->Valid()) R->custom = std::move(sh);
+                        else R->customError = Shader::LastError().empty() ? "The shader did not compile" : Shader::LastError();
+                    }
+                }
+            }
+        }
+        if (R->custom) {
+            RenderTarget* t = nextTarget();
+            Shader& s = *R->custom;
+            s.Bind();
+            glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, R->depthCopy->Depth());
+            s.Set("uSrc", 0);
+            s.Set("uDepthTex", 1);
+            s.Set("uTime", now);
+            s.Set("uResolution", glm::vec2((float)sceneW, (float)sceneH));
+            s.Set("uParams", env.postParams);
+            s.Set("uDepthParams", glm::vec3(cam.nearClip, cam.farClip, cam.orthographic ? 1.0f : 0.0f));
+            DrawFullscreen();
+            picture = t;
+        }
+    }
+
     // ---- 7. Final: FXAA + upscale into the caller's framebuffer ------------------
     glBindFramebuffer(GL_FRAMEBUFFER, R->prevFbo);
     glViewport(prevViewport[0], prevViewport[1], prevViewport[2], prevViewport[3]);
     R->final->Bind();
     glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, R->ldr->Color());
+    glBindTexture(GL_TEXTURE_2D, picture->Color());
     int styleNow = set.artStyle >= 0 ? set.artStyle : env.style;
     bool pixel = set.upscaler == 2 || cam.orthographic || (styleNow >= 1 && styleNow <= 4);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, pixel ? GL_NEAREST : GL_LINEAR);

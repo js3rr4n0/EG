@@ -139,6 +139,7 @@ public:
         bool compass = true, minimap = true, health = true, score = true, timer = false, crosshair = true;
         bool classSelect = false;           // "Choose your class" screen when the game starts
         std::string scoreLabel = "Score";
+        std::string font, titleFont;        // 3.7: your own fonts (.ttf in assets/fonts) for the HUD and menus, "" = the engine's
         // Your own pieces on screen (Game data > HUD, 3.5): text with values in it, bars for stats, pictures and panels.
         struct Element {
             int type = 0;                   // 0 text, 1 bar, 2 picture, 3 panel

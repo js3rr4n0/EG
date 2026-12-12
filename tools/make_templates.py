@@ -1397,7 +1397,7 @@ def action_rpg():
 # 3.5 systems together: villagers with a daily routine and shy foxes (brains), a dog that follows you and fights,
 # apple trees that grow back (growth), a beast form on T (forms), your own HUD pieces, a save stone and an isometric
 # camera rig over a third-person hero.
-def village():
+def village(toon=False):
     b = Builder(55)
     r = b.rng
     GRASS = {"mesh": "Cube", "texture": "textures/nature/ground_grass_albedo.png", "normalMap": "textures/nature/ground_grass_normal.png",
@@ -1490,6 +1490,29 @@ def village():
               "T: forma de bestia   E: recoger manzanas, usar la piedra de guardado   Esc: guardar / cargar",
           "Bite": "Mordisco", "Beast": "Bestia", "Save stone": "Piedra de guardado", "Save the game": "Guardar la partida",
           "Load the saved game": "Cargar la partida guardada", "Pick apples": "Recoger manzanas"}
+    if toon:   # 3.7: the same village drawn as a cartoon - per-object toon shading and outlines, a colour table, fonts
+        for e in b.ents:
+            mr = e.get("meshRenderer")
+            if not mr or e["name"] in ("Meadow", "Square", "Home", "Work"): continue
+            mr["shading"] = 1
+            mr["toonBands"] = 3
+            mr["outline"] = 1.5 if e["name"].startswith("Tree") or e["name"].startswith("Apple tree") else 2.2
+            mr["outlineColor"] = [0.08, 0.06, 0.05]
+        for e in b.ents:
+            if "shape" in e:
+                e.setdefault("meshRenderer", {"mesh": "Cube"})
+                e["meshRenderer"].update({"shading": 1, "toonBands": 3, "outline": 2.0, "outlineColor": [0.08, 0.06, 0.05]})
+        h["meshRenderer"]["rim"] = 0.35
+        h["meshRenderer"]["rimColor"] = [1.0, 0.85, 0.55]
+        env.update({"saturation": 1.2, "contrast": 1.08, "bloom": 0.06, "godRays": 0.3, "vignette": 0.12, "lut": "luts/vivid.png",
+                    "lutAmount": 0.6, "cloudCover": 0.25})
+        hud["title"] = "SUNNY HOLLOW"
+        hud["font"] = "fonts/Fredoka.ttf"
+        hud["titleFont"] = "fonts/Bangers.ttf"
+        es.update({"Sunny Hollow": "Valle Soleado", "SUNNY HOLLOW": "VALLE SOLEADO"})
+        b.save("cartoon_village", "Sunny Hollow", env, hud, extra={"combat": combat_settings(teams, lock=False), "items": items, "growth": growth,
+                                                                   "translations": {"es": es}})
+        return
     b.save("village", "Hollow Glen", env, hud, extra={"combat": combat_settings(teams, lock=False), "items": items, "growth": growth,
                                                       "translations": {"es": es}})
 
@@ -1726,6 +1749,12 @@ TEMPLATES = [
      "Aldeanos con rutina diaria y zorros tímidos (cerebros de IA), un perro que te sigue y pelea, manzanos que vuelven a dar fruto, "
      "una forma de bestia con T, tus propias piezas de HUD, una piedra que guarda la partida y una cámara isométrica.",
      ["3D", "Life sim", "Third person"]),
+    ("cartoon_village", lambda: village(toon=True), "Cartoon village", "Pueblo de caricatura",
+     "The living village drawn as a cartoon: every character, house and tree has toon shading and an ink outline, the hero a warm "
+     "rim light, a vivid colour table and rounded fonts. Shows how to mix styles object by object (World > Art style, Looks > Shading).",
+     "El pueblo vivo dibujado como caricatura: cada personaje, casa y árbol tiene sombreado toon y contorno de tinta, el héroe una luz "
+     "de borde cálida, una tabla de color viva y letras redondeadas. Muestra cómo mezclar estilos objeto por objeto (Mundo > Estilo artístico, "
+     "Apariencia > Sombreado).", ["3D", "Stylized", "Third person"]),
     ("action_rpg", action_rpg, "Action RPG", "RPG de acción",
      "Fight in real time with abilities on keys (sword, fireball, heal...), mana, levels that unlock new abilities, lock-on (Tab), "
      "weaknesses, and four teams: your knights, bandits, wolves that attack everyone and peaceful villagers.",

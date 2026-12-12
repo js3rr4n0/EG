@@ -33,6 +33,8 @@ void DrawHudElements(Scene& scene, ImDrawList* dl, ImFont* text, ImFont* title, 
                      std::vector<std::pair<ImVec2, ImVec2>>* rects = nullptr);
 // "{score}", "{stat:Mana}"... filled in with the values of now.
 std::string FillHudText(Scene& scene, const std::string& text);
+// A .ttf from assets (loaded once, kept), or fallback when the path is empty or the file is missing (3.7).
+ImFont* GameFont(const std::string& path, ImFont* fallback);
 
 } // namespace ui
 } // namespace ember

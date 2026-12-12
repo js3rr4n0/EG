@@ -7,6 +7,30 @@ Elige una plantilla, arrastra objetos desde la Biblioteca, dales comportamientos
 
 ![Pantalla de inicio con plantillas](docs/v3-hub-es.jpg)
 
+## Novedades de la 3.7
+
+Estilo por objeto y efectos de pantalla que se apilan: cualquier aspecto, y varios aspectos en un mismo juego.
+
+- **Cada objeto tiene su propio estilo** (*Detalles > Apariencia*): *Sombreado* realista, toon (la luz en 2-8 pasos planos, conservando el color) o plano (sin luz); una *luz de borde* del color que quieras (los héroes resaltan, los fantasmas brillan); un *contorno de tinta* en píxeles que mantiene el mismo ancho a cualquier distancia. Un héroe de caricatura en un mundo realista, cosas para recoger con contorno, un fantasma que brilla - en modelos, formas y edificios.
+- **Los estilos se apilan** (*Mundo > Estilo artístico > Encima*): cualquiera de los 17 estilos artísticos sobre el primero, cada uno con su fuerza - una cinta VHS sobre pixel art, puntos de cómic sobre noir, un CRT sobre lo que sea.
+- **Tablas de color (LUT)**: etalonaje como en el cine desde un archivo `.cube` (Resolve, Premiere y Photoshop los exportan) o una tira PNG. Vienen 10 con el motor en `luts/` (película cálida, verde azulado y naranja, bleach bypass, luz de luna, vintage desvaído, vivo, pastel...); pinta sobre `luts/neutral.png` en cualquier editor de fotos para hacer la tuya.
+- **Tu propio shader**: un archivo GLSL con una función, `vec3 Effect(vec2 uv)`, que puede leer la imagen (`Screen`), la distancia (`Depth`), el tiempo y cuatro deslizadores del editor. Se recarga cuando guardas el archivo; si no compila, el error aparece en el editor y el juego se dibuja sin él. 7 ejemplos en `effects/` (líneas de escaneo, posterizar, brillo de bordes, bajo el agua, separación RGB, desvanecer con la distancia, caleidoscopio).
+- **Tus propias fuentes** para el HUD, los menús y los mensajes (*Juego > Menús > Fuente del texto / Fuente de los títulos*), cualquier `.ttf`. Vienen 7 fuentes libres con el motor: Fredoka, Bangers, Cinzel, Press Start 2P, VT323, Orbitron, Creepster.
+- Nueva plantilla **Pueblo de caricatura**: el pueblo vivo con sombreado toon y contornos en cada personaje, casa y árbol, una luz de borde cálida en el héroe, una tabla de color viva y letras redondeadas.
+
+| Un objeto a la vez: realista, toon + contorno + borde, bola toon, plano + borde; shader de brillo de bordes | Pueblo de caricatura |
+|---|---|
+| ![Estilos por objeto](docs/v37-objects.jpg) | ![Pueblo de caricatura](docs/v37-cartoon.jpg) |
+| **Apariencia en el editor** | **Cómic + VHS + LUT de película cálida + líneas de escaneo** |
+| ![Apariencia](docs/v37-editor-es.jpg) | ![Estilos apilados](docs/v37-stack.jpg) |
+
+### Notas honestas de la 3.7
+
+- El sombreado toon funciona con el sol, la luz del cielo y las lámparas; no cambia la suavidad de las sombras ni los reflejos. El modo foto con path tracing dibuja todos los objetos realistas.
+- Los contornos son el objeto dibujado otra vez unos píxeles más grande detrás de sí mismo ("casco invertido"): los modelos suaves dan líneas limpias, las cajas con esquinas duras pueden mostrar pequeños huecos en las esquinas. No se dibujan en vistas ortográficas (2D / desde arriba ortográfica).
+- Si un jugador elige un estilo artístico en *Ajustes*, reemplaza el aspecto del juego, capas incluidas.
+- Los shaders propios son código de fragmento GLSL 3.30 que corre sobre toda la imagen; no pueden cambiar objetos sueltos (para eso está *Apariencia*).
+
 ## Novedades de la 3.6
 
 Una actualización de pulido: juegos en español, mandos y cabos sueltos de las tres versiones anteriores atados.
@@ -338,7 +362,7 @@ tests/    pruebas del motor sin ventana
 ## Créditos
 
 Hecho con [GLFW](https://www.glfw.org), [glad](https://github.com/Dav1dde/glad), [GLM](https://github.com/g-truc/glm), [EnTT](https://github.com/skypjack/entt), [Dear ImGui](https://github.com/ocornut/imgui), [ImGuizmo](https://github.com/CedricGuillemet/ImGuizmo), [cgltf](https://github.com/jkuhlmann/cgltf), [ufbx](https://github.com/ufbx/ufbx), [miniaudio](https://miniaud.io), [stb](https://github.com/nothings/stb), [nlohmann/json](https://github.com/nlohmann/json).
-Fuentes: Roboto y Montserrat (SIL Open Font License), íconos Font Awesome Free (SIL OFL 1.1 / CC BY 4.0, ver `assets/fonts/FontAwesome-LICENSE.txt`). Modelo del zorro: ver `assets/models/CREDITS.txt`.
+Fuentes: Roboto, Montserrat, Fredoka, Bangers, Cinzel, Press Start 2P, VT323, Orbitron y Creepster (SIL Open Font License, cada una con su `-OFL.txt` en `assets/fonts`), íconos Font Awesome Free (SIL OFL 1.1 / CC BY 4.0, ver `assets/fonts/FontAwesome-LICENSE.txt`). Modelo del zorro: ver `assets/models/CREDITS.txt`.
 
 ## Licencia
 

@@ -307,7 +307,7 @@ void Editor::GameDataHud() {
     dl->AddRectFilledMultiColor(a, {a.x + w, a.y + h}, IM_COL32(70, 100, 130, 255), IM_COL32(70, 100, 130, 255), IM_COL32(60, 80, 60, 255), IM_COL32(60, 80, 60, 255));
     dl->PushClipRect(a, {a.x + w, a.y + h}, true);
     std::vector<std::pair<ImVec2, ImVec2>> rects;
-    ui::DrawHudElements(s, dl, m_fontHudText, m_fontHudTitle, a, {w, h}, sel, &rects);
+    ui::DrawHudElements(s, dl, ui::GameFont(s.hud.font, m_fontHudText), ui::GameFont(s.hud.titleFont, m_fontHudTitle), a, {w, h}, sel, &rects);
     dl->PopClipRect();
     // click a piece to pick it, drag it to move it (3.6)
     ImGui::InvisibleButton("##hudpreview", {w, h});

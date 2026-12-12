@@ -472,6 +472,11 @@ static json EntityToJson(Entity e) {
                               {"doubleSided", c->doubleSided}, {"unlit", c->unlit}, {"castShadows", c->castShadows},
                               {"triplanar", c->triplanar}, {"triplanarScale", c->triplanarScale}, {"moss", c->moss},
                               {"wind", c->wind}, {"translucency", c->translucency}, {"useModelMaterials", c->useModelMaterials}, {"front", c->front}};
+    if (auto* c = e.TryGet<MeshRendererComponent>(); c && (c->shading || c->rim > 0.0f || c->outline > 0.0f)) {
+        auto& j = je["meshRenderer"];
+        j["shading"] = c->shading; j["toonBands"] = c->toonBands; j["rim"] = c->rim; j["rimColor"] = c->rimColor;
+        j["outline"] = c->outline; j["outlineColor"] = c->outlineColor;
+    }
     if (auto* c = e.TryGet<SpriteRendererComponent>())
         je["spriteRenderer"] = {{"color", c->color}, {"texture", c->texture}, {"order", c->order},
                                 {"flipX", c->flipX}, {"pixelArt", c->pixelArt}, {"uvRect", c->uvRect}};
@@ -700,6 +705,8 @@ std::string SceneSerializer::ToString(Scene& scene) {
     root["hud"] = {{"title", scene.hudTitle}, {"objective", scene.hudObjective}, {"compass", scene.hud.compass},
                    {"minimap", scene.hud.minimap}, {"health", scene.hud.health}, {"score", scene.hud.score}, {"timer", scene.hud.timer},
                    {"crosshair", scene.hud.crosshair}, {"scoreLabel", scene.hud.scoreLabel}, {"classSelect", scene.hud.classSelect}};
+    if (!scene.hud.font.empty()) root["hud"]["font"] = scene.hud.font;
+    if (!scene.hud.titleFont.empty()) root["hud"]["titleFont"] = scene.hud.titleFont;
     if (!scene.hud.elements.empty()) {
         json els = json::array();
         for (auto& el : scene.hud.elements) {
@@ -761,6 +768,13 @@ std::string SceneSerializer::ToString(Scene& scene) {
         {"cloudDensity", env.cloudDensity}, {"cloudSpeed", env.cloudSpeed}, {"heat", env.heat}, {"dust", env.dust},
         {"lensEffects", env.lensEffects}, {"style", env.style}, {"styleAmount", env.styleAmount}, {"stylePixel", env.stylePixel},
         {"styleOutline", env.styleOutline}};
+    if (!env.styleLayers.empty()) {
+        json layers = json::array();
+        for (auto& l : env.styleLayers) layers.push_back({{"style", l.style}, {"amount", l.amount}});
+        root["environment"]["styleLayers"] = layers;
+    }
+    if (!env.lut.empty()) { root["environment"]["lut"] = env.lut; root["environment"]["lutAmount"] = env.lutAmount; }
+    if (!env.postShader.empty()) { root["environment"]["postShader"] = env.postShader; root["environment"]["postParams"] = env.postParams; }
 
     json entities = json::array();
     scene.Each([&](Entity e) { entities.push_back(EntityToJson(e)); });
@@ -797,6 +811,8 @@ static Entity EntityFromJson(Scene& scene, const json& je, bool keepId) {
         Read(j, "triplanarScale", c.triplanarScale); Read(j, "moss", c.moss); Read(j, "wind", c.wind);
         Read(j, "translucency", c.translucency); Read(j, "useModelMaterials", c.useModelMaterials);
         Read(j, "front", c.front);
+        Read(j, "shading", c.shading); Read(j, "toonBands", c.toonBands); Read(j, "rim", c.rim); Read(j, "rimColor", c.rimColor);
+        Read(j, "outline", c.outline); Read(j, "outlineColor", c.outlineColor);
     }
     if (je.contains("spriteRenderer")) {
         auto& j = je["spriteRenderer"]; auto& c = e.Add<SpriteRendererComponent>();
@@ -1039,6 +1055,7 @@ bool SceneSerializer::FromString(Scene& scene, const std::string& text) {
             Read(j, "compass", scene.hud.compass); Read(j, "minimap", scene.hud.minimap); Read(j, "health", scene.hud.health);
             Read(j, "score", scene.hud.score); Read(j, "timer", scene.hud.timer); Read(j, "crosshair", scene.hud.crosshair);
             Read(j, "scoreLabel", scene.hud.scoreLabel); Read(j, "classSelect", scene.hud.classSelect);
+            scene.hud.font = j.value("font", std::string()); scene.hud.titleFont = j.value("titleFont", std::string());
             for (auto& je : j.value("elements", json::array())) {
                 Scene::HudSettings::Element el;
                 Read(je, "type", el.type); Read(je, "text", el.text); Read(je, "stat", el.stat); Read(je, "image", el.image);
@@ -1068,6 +1085,11 @@ bool SceneSerializer::FromString(Scene& scene, const std::string& text) {
             Read(j, "heat", env.heat); Read(j, "dust", env.dust); Read(j, "lensEffects", env.lensEffects);
             Read(j, "style", env.style); Read(j, "styleAmount", env.styleAmount); Read(j, "stylePixel", env.stylePixel);
             Read(j, "styleOutline", env.styleOutline);
+            env.styleLayers.clear();
+            if (j.contains("styleLayers") && j["styleLayers"].is_array())
+                for (auto& l : j["styleLayers"]) env.styleLayers.push_back({l.value("style", 0), l.value("amount", 1.0f)});
+            env.lut = j.value("lut", std::string()); env.lutAmount = j.value("lutAmount", 1.0f);
+            env.postShader = j.value("postShader", std::string()); Read(j, "postParams", env.postParams);
         }
         for (auto& je : root.value("entities", json::array())) EntityFromJson(scene, je, true);
     } catch (const std::exception& ex) {

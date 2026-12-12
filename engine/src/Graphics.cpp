@@ -10,6 +10,8 @@
 
 #define STB_IMAGE_IMPLEMENTATION
 #include <stb_image.h>
+#include <cstdio>
+#include <sstream>
 
 namespace ember {
 
@@ -26,6 +28,10 @@ static std::string Inject(const std::string& src, const std::vector<std::string>
     return head + body;
 }
 
+static std::string g_shaderError;
+const std::string& Shader::LastError() { return g_shaderError; }
+void Shader::ClearError() { g_shaderError.clear(); }
+
 static uint32_t Compile(GLenum type, const std::string& src, const char* name, bool& ok) {
     uint32_t s = glCreateShader(type);
     const char* c = src.c_str();
@@ -37,6 +43,7 @@ static uint32_t Compile(GLenum type, const std::string& src, const char* name, b
         char log[4096];
         glGetShaderInfoLog(s, sizeof(log), nullptr, log);
         EMBER_ERROR("Shader '%s' (%s) failed:\n%s", name, type == GL_VERTEX_SHADER ? "vs" : "fs", log);
+        g_shaderError = log;
         ok = false;
     }
     return s;
@@ -338,6 +345,48 @@ std::shared_ptr<Texture> Texture::Load(const std::string& path, bool pixelArt) {
     auto tex = MakeScaled(w, h, data, pixelArt);
     stbi_image_free(data);
     return tex;
+}
+
+std::shared_ptr<Texture> Texture::LoadLut(const std::string& path, int& size) {
+    size = 0;
+    std::string ext = path.size() > 5 ? path.substr(path.size() - 5) : path;
+    std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
+    std::vector<uint8_t> px;
+    int n = 0;
+    if (ext == ".cube") {   // Adobe / Resolve text format: LUT_3D_SIZE n, then n^3 lines "r g b" (red fastest)
+        std::string text;
+        if (!ReadTextFile(AssetPath(path), text)) { EMBER_WARN("Could not read LUT '%s'", path.c_str()); return nullptr; }
+        std::istringstream in(text);
+        std::string line;
+        std::vector<float> v;
+        while (std::getline(in, line)) {
+            if (line.empty() || line[0] == '#') continue;
+            if (line.rfind("LUT_3D_SIZE", 0) == 0) { n = std::atoi(line.c_str() + 11); continue; }
+            if (!std::isdigit((unsigned char)line[0]) && line[0] != '-' && line[0] != '.') continue;
+            float r, g, b;
+            if (std::sscanf(line.c_str(), "%f %f %f", &r, &g, &b) == 3) { v.push_back(r); v.push_back(g); v.push_back(b); }
+        }
+        if (n < 2 || n > 128 || (int)v.size() < n * n * n * 3) { EMBER_WARN("LUT '%s' is not a 3D .cube table", path.c_str()); return nullptr; }
+        px.assign((size_t)n * n * n * 4, 255);
+        for (int b = 0; b < n; ++b)
+            for (int g = 0; g < n; ++g)
+                for (int r = 0; r < n; ++r) {
+                    const float* c = &v[((size_t)b * n * n + g * n + r) * 3];
+                    uint8_t* o = &px[((size_t)g * n * n + b * n + r) * 4];
+                    for (int k = 0; k < 3; ++k) o[k] = (uint8_t)std::clamp((int)std::lround(c[k] * 255.0f), 0, 255);
+                }
+    } else {   // a picture: N*N wide, N tall (the common "neutral LUT" strips, 256 x 16 or 1024 x 32)
+        int w, h, c;
+        stbi_set_flip_vertically_on_load(0);
+        uint8_t* data = stbi_load(AssetPath(path).c_str(), &w, &h, &c, 4);
+        if (!data) { EMBER_WARN("Could not load LUT '%s'", path.c_str()); return nullptr; }
+        if (w != h * h) { stbi_image_free(data); EMBER_WARN("LUT '%s' must be N*N x N pixels (256 x 16, 1024 x 32...)", path.c_str()); return nullptr; }
+        n = h;
+        px.assign(data, data + (size_t)w * h * 4);
+        stbi_image_free(data);
+    }
+    size = n;
+    return std::make_shared<Texture>(n * n, n, TextureFormat::RGBA8, true, px.data());
 }
 
 std::shared_ptr<Texture> Texture::LoadFromMemory(const uint8_t* bytes, size_t size, const std::string& name) {

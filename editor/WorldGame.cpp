@@ -8,6 +8,7 @@
 #include <glm/gtc/type_ptr.hpp>
 
 #include <algorithm>
+#include <filesystem>
 #include <cstring>
 
 namespace editor {
@@ -133,6 +134,53 @@ void Editor::DrawWorld() {
             ImGui::SliderFloat(T("Style strength"), &env.styleAmount, 0.0f, 1.0f, "%.2f");
             if (st >= 1 && st <= 4) ImGui::SliderFloat(T("Pixel size"), &env.stylePixel, 1.0f, 16.0f, "%.0f");
             if (st == 5 || st == 6 || st == 7 || st == 8 || st == 16) ImGui::SliderFloat(T("Outline width"), &env.styleOutline, 0.5f, 4.0f, "%.1f");
+        }
+        // 3.7: more styles on top, a colour table, your own shader
+        ImGui::SeparatorText(T("On top"));
+        int removeLayer = -1;
+        for (size_t i = 0; i < env.styleLayers.size(); ++i) {
+            auto& L = env.styleLayers[i];
+            ImGui::PushID((int)i + 100);
+            int ls = std::clamp(L.style, 0, 17);
+            ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.5f);
+            if (ImGui::BeginCombo("##ls", T(styles[ls]))) {
+                for (int k = 1; k < 18; ++k) {
+                    if (ImGui::Selectable(T(styles[k]), k == ls)) L.style = k;
+                    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T(styleTips[k]));
+                }
+                ImGui::EndCombo();
+            }
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - 34.0f);
+            ImGui::SliderFloat("##la", &L.amount, 0.0f, 1.0f, "%.2f");
+            ImGui::SameLine();
+            if (ImGui::SmallButton(ICON_XMARK)) removeLayer = (int)i;
+            ImGui::PopID();
+        }
+        if (removeLayer >= 0) env.styleLayers.erase(env.styleLayers.begin() + removeLayer);
+        if (ImGui::SmallButton((std::string(ICON_PLUS "  ") + T("Add a style on top")).c_str())) env.styleLayers.push_back({11, 1.0f});
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Styles stack: a VHS tape over pixel art, comic dots over noir, a CRT over anything."));
+        static std::vector<std::string> luts, effects;
+        static float again = 0.0f;
+        if ((again -= ImGui::GetIO().DeltaTime) <= 0.0f) {
+            luts = ListAssets("luts", {".png", ".cube"});
+            effects = ListAssets("effects", {".glsl", ".frag"});
+            again = 2.0f;
+        }
+        AssetCombo(T("Colour table (LUT)"), env.lut, luts);
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Colour grading like films: a .cube file (Resolve, Premiere, Photoshop) or a PNG strip. Paint over luts/neutral.png in any photo editor to make your own."));
+        if (!env.lut.empty()) ImGui::SliderFloat(T("Colour table strength"), &env.lutAmount, 0.0f, 1.0f, "%.2f");
+        AssetCombo(T("Your own shader"), env.postShader, effects);
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("A GLSL file with vec3 Effect(vec2 uv). See effects/README.txt. It reloads when you save it."));
+        if (!env.postShader.empty()) {
+            const std::string& err = PostShaderError();
+            if (!err.empty()) {
+                ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.45f, 0.35f, 1.0f));
+                ImGui::TextWrapped("%s", err.c_str());
+                ImGui::PopStyleColor();
+            }
+            const char* vals[] = {"Value 1", "Value 2", "Value 3", "Value 4"};
+            for (int k = 0; k < 4; ++k) ImGui::SliderFloat(T(vals[k]), &env.postParams[k], 0.0f, 1.0f, "%.2f");
         }
     }
 
@@ -267,6 +315,26 @@ void Editor::DrawMenusEditor() {
     ImGui::ColorEdit3(T("Text colour"), &m.textColor.x);
     ImGui::SliderFloat(T("Darken the world"), &m.dim, 0.0f, 0.95f);
     ImGui::SliderFloat(T("Title size"), &m.titleSize, 24.0f, 140.0f, "%.0f");
+    {   // the game's own fonts for menus and the HUD (3.7)
+        static std::vector<std::string> fonts;
+        static float again = 0.0f;
+        if ((again -= ImGui::GetIO().DeltaTime) <= 0.0f) {
+            fonts.clear();
+            for (auto& f : ListAssets("fonts", {".ttf", ".otf"})) if (f.find("FontAwesome") == std::string::npos) fonts.push_back(f);
+            again = 3.0f;
+        }
+        auto fontCombo = [&](const char* label, std::string& value) {
+            std::string shown = value.empty() ? std::string(T("The engine's")) : std::filesystem::path(value).stem().string();
+            if (ImGui::BeginCombo(label, shown.c_str())) {
+                if (ImGui::Selectable(T("The engine's"), value.empty())) value.clear();
+                for (auto& f : fonts) if (ImGui::Selectable(std::filesystem::path(f).stem().string().c_str(), f == value)) value = f;
+                ImGui::EndCombo();
+            }
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("For the HUD, the menus and messages. Put more .ttf fonts in the fonts folder."));
+        };
+        fontCombo(T("Text font"), m_scene->hud.font);
+        fontCombo(T("Title font"), m_scene->hud.titleFont);
+    }
     auto& list = which == 0 ? m.titleButtons : m.pauseButtons;
     static std::vector<std::string> levels;
     static float refresh = 0.0f;
@@ -306,7 +374,8 @@ void Editor::DrawMenusEditor() {
                                                         IM_COL32(110, 90, 70, 255), IM_COL32(110, 90, 70, 255));
     static ui::MenuState preview;
     preview.time = 10.0f;
-    ui::GameMenu(*m_scene, which == 0, preview, ImGui::GetFont(), ImGui::GetFont(), p0, {pw, ph}, 0.0f, false, ImGui::GetWindowDrawList());
+    ui::GameMenu(*m_scene, which == 0, preview, ui::GameFont(m_scene->hud.font, ImGui::GetFont()), ui::GameFont(m_scene->hud.titleFont, ImGui::GetFont()),
+                 p0, {pw, ph}, 0.0f, false, ImGui::GetWindowDrawList());
     ImGui::EndChild();
 }
 

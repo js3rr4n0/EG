@@ -34,6 +34,8 @@ public:
     void Set(const char* name, const glm::mat3& v);
     uint32_t Id() const { return m_id; }
     bool Valid() const { return m_ok; }
+    static const std::string& LastError();   // the compiler's message for the last shader that failed
+    static void ClearError();
 private:
     int Loc(const char* name);
     uint32_t m_id = 0;
@@ -89,6 +91,8 @@ public:
     ~Texture();
     static std::shared_ptr<Texture> Load(const std::string& path, bool pixelArt = false);
     static std::shared_ptr<Texture> LoadFromMemory(const uint8_t* bytes, size_t size, const std::string& debugName);
+    // Colour look-up table (3.7): a .cube file or a PNG strip of N tiles of N x N. size = N.
+    static std::shared_ptr<Texture> LoadLut(const std::string& path, int& size);
     void Bind(int slot = 0) const;
     void Update(const void* data);   // same size/format
     glm::vec4 Average() const;       // mean colour (smallest mip level), cached

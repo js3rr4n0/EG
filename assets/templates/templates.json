@@ -69,6 +69,24 @@
   "thumbnail": "templates/village/thumb.png"
  },
  {
+  "id": "cartoon_village",
+  "name": {
+   "en": "Cartoon village",
+   "es": "Pueblo de caricatura"
+  },
+  "description": {
+   "en": "The living village drawn as a cartoon: every character, house and tree has toon shading and an ink outline, the hero a warm rim light, a vivid colour table and rounded fonts. Shows how to mix styles object by object (World > Art style, Looks > Shading).",
+   "es": "El pueblo vivo dibujado como caricatura: cada personaje, casa y árbol tiene sombreado toon y contorno de tinta, el héroe una luz de borde cálida, una tabla de color viva y letras redondeadas. Muestra cómo mezclar estilos objeto por objeto (Mundo > Estilo artístico, Apariencia > Sombreado)."
+  },
+  "tags": [
+   "3D",
+   "Stylized",
+   "Third person"
+  ],
+  "scene": "templates/cartoon_village/scene.json",
+  "thumbnail": "templates/cartoon_village/thumb.png"
+ },
+ {
   "id": "action_rpg",
   "name": {
    "en": "Action RPG",
