@@ -37,50 +37,7 @@ struct ResistancesComponent {
     float armor = 0.0f;                // taken off every hit (before the multiplier)
 };
 
-// --------------------------------------------------------------- abilities ---
-enum class AbilityKind {
-    Melee = 0,      // hits what is in front, within range and a wide arc
-    Shot,           // instant hit along the aim (rifles, lasers, lightning)
-    Projectile,     // something that flies (arrows, rockets, fireballs, grenades with gravity)
-    Area,           // everything around the user (stomp, nova, healing circle with negative damage)
-    Self,           // only changes the user's stats (heal, drink, focus)
-    Dash,           // a quick move along the aim; hurts what it passes through when it has damage
-    Count
-};
-const char* AbilityKindName(AbilityKind k);
-
-struct AbilityDef {
-    std::string name = "Attack";
-    int kind = 0;                      // AbilityKind
-    std::string key = "Mouse Left";    // "", "Mouse Left", "Mouse Right", "Mouse Middle" or a key: Q, R, F, 1, Shift...
-    bool hold = false;                 // repeats while the key is held (automatic guns)
-    float damage = 20.0f;              // negative heals whoever it hits
-    std::string damageType = "Physical";
-    float range = 2.2f;                // reach, shot range or dash distance
-    float radius = 0.0f;               // area size; explosion size for shots and projectiles (0 none)
-    float cooldown = 0.5f;             // seconds before it can be used again
-    std::string costStat;              // stat it spends (Mana, Stamina...), empty = free
-    float cost = 0.0f;
-    int ammo = 0;                      // uses before it runs out (0 = never); refilled by the Refill ability action
-    std::string needsItem;             // the user must carry it (arrows, bombs)...
-    bool usesItem = false;             // ...and each use takes one
-    int minLevel = 1;                  // unlocked at this level (Progression)
-    std::string needsFlag;             // or when this story flag is set
-    float speed = 30.0f;               // projectiles
-    float gravity = 0.0f;
-    float size = 0.2f;
-    glm::vec3 color{1.0f, 0.75f, 0.3f};
-    float knockback = 4.0f;
-    std::vector<StatChange> selfStats;     // to the user (heals, buffs, stamina)
-    std::vector<StatChange> targetStats;   // to everything it hits (drains, poison)
-    std::string anim = "Attack";
-    std::string effect;                // on the user when used (Fire, Sparks...)
-    std::string hitEffect = "Sparks";  // where it hits
-    std::string sound;
-    // turn-based battles
-    float power = 1.0f;                // multiplies attack (melee) or magic (everything else)
-    bool realTime = true, turnBased = true;
-};
+// abilities: AbilityKind and AbilityDef are in Systems.h (items can give them, 3.8)
 struct AbilitiesComponent {
     std::vector<AbilityDef> list;
     bool playerKeys = true;            // the player uses them with their keys
@@ -103,6 +60,8 @@ struct ProjectileComponent {
     float knockback = 4.0f;
     std::string hitEffect = "Sparks";
     std::vector<StatChange> targetStats;
+    std::string status;                // 3.8: given to what it hits
+    float statusChance = 1.0f;
 };
 
 // ------------------------------------------------------------- progression ---

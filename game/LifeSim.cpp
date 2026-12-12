@@ -255,7 +255,7 @@ public:
 
     // clicks: the floor walks there, anything with Interactions opens a menu (also while busy: it replaces what you do)
     void HandleMouse(Scene& w) {
-        if (w.game.choice.open || w.InDialog() || w.game.result != 0 || (bool)w.ActiveCinematic()) return;
+        if (w.game.choice.open || w.game.bag.open || w.InDialog() || w.game.result != 0 || (bool)w.ActiveCinematic()) return;
         glm::vec3 point(0.0f);
         Entity e;
         bool any = Pick(w, e, point);
@@ -304,7 +304,7 @@ public:
         if (!cam) return;
         auto& tf = Transform();
         if (!camInit) { focus = tf.position; camDist = P("cameraDistance"); camInit = true; }
-        bool menu = w.game.choice.open || w.InDialog();
+        bool menu = w.game.choice.open || w.game.bag.open || w.InDialog();
         if (!menu) {
             if (Input::KeyPressed(Key::Q)) camYawGoal += 45.0f;
             if (Input::KeyPressed(Key::E)) camYawGoal -= 45.0f;

@@ -132,7 +132,8 @@ int main(int argc, char** argv) {
     bool sceneGiven = false;
     int width = 1600, height = 900, maxFrames = -1, preset = -1;
     std::vector<std::string> overrides;
-    std::string dumpTexts, settingsTab;
+    std::string dumpTexts, settingsTab, give;
+    bool openBag = false;
     float fixedDt = 1.0f / 60.0f;
     const char* recordTo = nullptr;
     bool startPaused = false;
@@ -150,6 +151,8 @@ int main(int argc, char** argv) {
         else if (!std::strcmp(argv[i], "--dt") && i + 1 < argc) fixedDt = (float)std::atof(argv[++i]);
         else if (!std::strcmp(argv[i], "--record") && i + 1 < argc) recordTo = argv[++i];
         else if (!std::strcmp(argv[i], "--paused")) startPaused = true;
+        else if (!std::strcmp(argv[i], "--give") && i + 1 < argc) give = argv[++i];   // testing: "Sword,Potion,Potion"
+        else if (!std::strcmp(argv[i], "--bag")) openBag = true;
         else if (!std::strcmp(argv[i], "--overlay") && i + 1 < argc) startOverlay = std::atoi(argv[++i]);
         else if (!std::strcmp(argv[i], "--screenshot") && i + 1 < argc) screenshot = argv[++i];
         else if (!std::strcmp(argv[i], "--preset") && i + 1 < argc) preset = std::atoi(argv[++i]);
@@ -285,6 +288,12 @@ int main(int argc, char** argv) {
         gameHud.elapsed = 0.0f;
         gameHud.map.Invalidate();
         scene.Start();
+        for (size_t a = 0, b; a < give.size(); a = b + 1) {   // --give
+            b = give.find(',', a);
+            if (b == std::string::npos) b = give.size();
+            if (b > a) scene.GiveItem(give.substr(a, b - a));
+        }
+        if (openBag) scene.OpenBag();
         // the ground streams in around the camera: render (hidden) until it settles
         bool terrain = false;
         for (auto [e, tc] : scene.Registry().view<TerrainComponent>().each()) { (void)tc; terrain = true; }
@@ -352,6 +361,7 @@ int main(int argc, char** argv) {
             if (escNow && !escWas) {
                 if (showSettings) showSettings = false;
                 else if (scene.game.choice.open) scene.CloseChoiceMenu();
+                else if (scene.game.bag.open) scene.game.bag.open = false;
                 else if (inTitle) {}
                 else if (gameHud.mapOpen || gameHud.journalOpen) { gameHud.mapOpen = false; gameHud.journalOpen = false; }
                 else { paused = !paused; pauseMenu = ui::MenuState(); Input::SetCursorLocked(!paused && !headless); }
@@ -366,7 +376,7 @@ int main(int argc, char** argv) {
         if (Input::KeyPressed(Key::F3)) hud.overlay = (hud.overlay + 1) % 3;
         if (Input::KeyPressed(Key::M) && !paused && scene.hud.minimap && !scene.InDialog()) gameHud.mapOpen = !gameHud.mapOpen;
         if (Input::KeyPressed(Key::J) && !paused && !scene.quests.empty() && !scene.InDialog()) gameHud.journalOpen = !gameHud.journalOpen;
-        bool wantMouse = inTitle || scene.game.battle.menuOpen || scene.game.choice.open || scene.game.freeMouse || scene.game.result != 0 || scene.game.choosingClass || (scene.InDialog() && !scene.Talk().choices.empty());
+        bool wantMouse = inTitle || scene.game.battle.menuOpen || scene.game.choice.open || scene.game.bag.open || scene.game.freeMouse || scene.game.result != 0 || scene.game.choosingClass || (scene.InDialog() && !scene.Talk().choices.empty());
         {
             static bool menuScreen = false;   // result / class screens and answers in a conversation use the mouse
             if (wantMouse && Input::CursorLocked()) Input::SetCursorLocked(false);

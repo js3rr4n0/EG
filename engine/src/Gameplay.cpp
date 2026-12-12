@@ -446,6 +446,22 @@ void Scene::DoStep(Entity self, Entity other, const RuleStep& st) {
             for (auto& t : ts) ChangeForm(t, st.text.empty() ? -1 : FindForm(t, st.text));
             break;
         }
+        case RuleAction::GiveStatus: {   // text: the status effect, value: seconds (0 = its own)
+            std::vector<Entity> ts = st.target.empty() ? std::vector<Entity>{self} : targets();
+            for (auto& t : ts) ApplyStatus(t, st.text, self, st.value > 0.0f ? st.value : -1.0f);
+            break;
+        }
+        case RuleAction::CureStatus: {   // text: which one, empty = all
+            std::vector<Entity> ts = st.target.empty() ? std::vector<Entity>{self} : targets();
+            for (auto& t : ts) RemoveStatus(t, st.text);
+            break;
+        }
+        case RuleAction::OpenCrafting: OpenCrafting(st.text); break;
+        case RuleAction::Equip: {        // text: the item (it must be in the bag)
+            std::vector<Entity> ts = st.target.empty() ? std::vector<Entity>{Player()} : targets();
+            for (auto& t : ts) Equip(t, st.text);
+            break;
+        }
         case RuleAction::SaveGame: SaveGame(st.text.empty() ? "slot1" : st.text); break;
         case RuleAction::LoadGame: LoadGame(st.text.empty() ? "slot1" : st.text); break;
         case RuleAction::SetBrainState: {   // text: the state's name
@@ -485,6 +501,8 @@ void Scene::UpdateGame(float dt) {
     game.time += dt;
     UpdateTalk(dt);
     UpdateChoiceMenu();
+    UpdateBag();
+    UpdateRPG(dt);
     UpdateSystems(dt);
     UpdateCombat(dt);
     UpdateBrains(dt);

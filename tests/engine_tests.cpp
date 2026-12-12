@@ -642,6 +642,47 @@ int main() {
               std::abs(b.environment.postParams.w - 0.4f) < 1e-4f, "style layers, colour table and shader are saved");
         CHECK(b.hud.font == "fonts/Fredoka.ttf" && b.hud.titleFont == "fonts/Bangers.ttf", "fonts are saved");
     }
+    {   // 25. 3.8 equipment, status effects, crafting
+        Scene s;
+        ItemDef sword; sword.name = "Iron sword"; sword.slot = "Weapon"; sword.damage = 5; sword.bonuses = {{"Mana", 20}, {"Health", 30}};
+        AbilityDef slash; slash.name = "Slash"; sword.abilities = {slash};
+        ItemDef ring; ring.name = "Fire ring"; ring.slot = "Ring"; ring.armor = 3; ring.speed = 0.2f; ring.status = "Burning";
+        ItemDef herb; herb.name = "Herb";
+        ItemDef potion; potion.name = "Potion"; potion.usable = true; potion.stats = {{"Health", 20}};
+        s.itemDefs = {sword, ring, herb, potion};
+        RecipeDef r; r.result = "Potion"; r.needs = {{"Herb", 2}}; s.recipes = {r};
+        Entity p = s.CreateEntity("Hero");
+        p.Get<TagComponent>().tag = "Player";
+        auto& hp = p.Add<HealthComponent>(); hp.hp = hp.maxHp = 100; hp.ragdoll = false; hp.invulnerableTime = 0.0f;
+        p.Add<StatsComponent>().stats.push_back({"Mana", 50.0f, 0.0f, 100.0f, 0.0f});
+        s.Start();
+        s.game.items = {"Iron sword", "Fire ring", "Herb", "Herb", "Herb"};
+        CHECK(s.Equip(p, "Iron sword") && s.Equip(p, "Fire ring"), "wears a sword and a ring");
+        CHECK(s.CountItem("Iron sword") == 0 && s.EquippedIn(p, "Weapon") == "Iron sword", "the sword left the bag for the hand");
+        CHECK(std::abs(s.StatMax(p, "Mana") - 120.0f) < 0.01f && std::abs(p.Get<HealthComponent>().maxHp - 130.0f) < 0.01f, "bonuses raise the most");
+        CHECK(p.Has<AbilitiesComponent>() && p.Get<AbilitiesComponent>().list.size() == 1, "the sword gives its slash");
+        CHECK(s.EquipDamage(p) == 5.0f && s.EquipArmor(p) == 3.0f && std::abs(s.SpeedMultiplier(p) - 1.2f) < 0.01f, "damage, armour and speed");
+        std::string saved = SceneSerializer::ToString(s);
+        CHECK(!s.ApplyStatus(p, "Burning"), "the fire ring protects from burning");
+        CHECK(s.ApplyStatus(p, "Poison") && s.HasStatus(p, "Poison"), "poisoned");
+        float before = p.Get<HealthComponent>().hp;
+        for (int i = 0; i < 70; ++i) s.Update(1.0f / 30.0f);
+        CHECK(p.Get<HealthComponent>().hp < before - 3.0f, "poison hurts each second (%.1f -> %.1f)", before, p.Get<HealthComponent>().hp);
+        CHECK(s.ApplyStatus(p, "Stun") && s.Stunned(p) && s.SpeedMultiplier(p) == 0.0f && !s.CanUseAbility(p, 0), "stunned: no moving, no abilities");
+        s.RemoveStatus(p, "");
+        CHECK(!s.HasStatus(p, ""), "cured");
+        CHECK(s.Unequip(p, "Weapon") && s.CountItem("Iron sword") == 1 && std::abs(s.StatMax(p, "Mana") - 100.0f) < 0.01f &&
+              p.Get<AbilitiesComponent>().list.empty(), "taking it off gives everything back");
+        CHECK(s.Craft(p, 0) && s.CountItem("Potion") == 1 && s.CountItem("Herb") == 1 && !s.Craft(p, 0), "crafting uses the herbs once");
+        // a saved game: bonuses are saved without the items and come back once
+        Scene b;
+        CHECK(SceneSerializer::FromString(b, saved), "loads back");
+        b.Start();
+        b.Update(1.0f / 30.0f);
+        Entity bp = b.FindByName("Hero");
+        CHECK(std::abs(b.StatMax(bp, "Mana") - 120.0f) < 0.01f && bp.Get<AbilitiesComponent>().list.size() == 1 && b.EquippedIn(bp, "Ring") == "Fire ring",
+              "worn items come back once (max %.0f, %d abilities)", b.StatMax(bp, "Mana"), (int)bp.Get<AbilitiesComponent>().list.size());
+    }
     SetGameTexts(nullptr);
     SetGameLanguage("en");
     std::printf(g_failed ? "\n%d test(s) failed\n" : "\nall tests passed\n", g_failed);

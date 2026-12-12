@@ -177,6 +177,10 @@ private:
     void DetailsSystems(Entity e);                                   // stats, interactions, inventory, shop
     void DrawGameData();                                             // items and calendar of the whole game
     void DetailsCombat(Entity e);                                    // team, resistances, abilities, levels (3.4)
+    bool AbilityList(std::vector<AbilityDef>& list);                 // 3.8: shared by objects and worn items
+    bool StatusCombo(const char* label, std::string& status, const char* none);
+    void GameDataStatus();                                           // 3.8 status effects tab
+    void GameDataCrafting();                                         // 3.8 recipes tab
     void GameDataCombat();                                           // the Combat tab of Game data
     void DetailsAI(Entity e);                                        // brain: states and rules (3.5)
     void DetailsChanges(Entity e);                                   // growth and forms (3.5)

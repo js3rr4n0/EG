@@ -404,6 +404,29 @@ void Editor::DrawGameData() {
                     Note(T("And does:"));
                     StepsEditor("##use", d.onUse);
                 }
+                // equipment (3.8)
+                ImGui::SeparatorText(T("Worn"));
+                ImGui::PushItemWidth(-130.0f);
+                if (ImGui::BeginCombo(T("Slot"), d.slot.empty() ? T("Not worn") : T(d.slot.c_str()))) {
+                    if (ImGui::Selectable(T("Not worn"), d.slot.empty())) d.slot.clear();
+                    for (const char* n : EquipSlotNames()) if (ImGui::Selectable(T(n), d.slot == n)) d.slot = n;
+                    ImGui::EndCombo();
+                }
+                if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Things to wear: weapons, shields, helmets, armour, gloves, boots, necklaces, rings. Players put them on in the bag (key I)."));
+                if (!d.slot.empty()) {
+                    ImGui::DragFloat(T("Damage"), &d.damage, 0.2f, -1000.0f, 1000.0f, "%+.0f");
+                    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Added to every hit of the wearer's abilities"));
+                    ImGui::DragFloat(T("Armour"), &d.armor, 0.1f, -1000.0f, 1000.0f, "%.0f");
+                    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Taken off every hit"));
+                    float sp = d.speed * 100.0f;
+                    if (ImGui::DragFloat(T("Speed"), &sp, 0.5f, -90.0f, 200.0f, "%+.0f%%")) d.speed = sp / 100.0f;
+                    StatusCombo(T("Protects from"), d.status, T("(none)"));
+                    ImGui::PopItemWidth();
+                    Note(T("While worn, the most of these stats goes up:"));
+                    ChangesEditor("##bon", d.bonuses, "Add a stat");
+                    Note(T("And the wearer can use (a sword's slash, a staff's fireball):"));
+                    AbilityList(d.abilities);
+                } else ImGui::PopItemWidth();
                 ImGui::Spacing();
                 if (ImGui::Button((std::string(ICON_CLONE "  ") + T("Copy")).c_str())) {
                     ItemDef c = d;
@@ -461,6 +484,14 @@ void Editor::DrawGameData() {
             Note(T("Time runs with World > Day length. Rules: \"When a new day starts\", \"When the clock reaches\"; actions: \"Sleep until\", \"Skip time\"."));
             ImGui::EndTabItem();
         }
+        if (ImGui::BeginTabItem((std::string(ICON_FLASK "  ") + T("Status effects")).c_str(), nullptr, TabFlag("Status effects"))) {
+            GameDataStatus();
+            ImGui::EndTabItem();
+        }
+        if (ImGui::BeginTabItem((std::string(ICON_HAMMER "  ") + T("Crafting")).c_str(), nullptr, TabFlag("Crafting"))) {
+            GameDataCrafting();
+            ImGui::EndTabItem();
+        }
         if (ImGui::BeginTabItem((std::string(ICON_LANGUAGE "  ") + T("Translations")).c_str(), nullptr, TabFlag("Translations"))) {
             GameDataTranslations();
             ImGui::EndTabItem();
@@ -468,6 +499,117 @@ void Editor::DrawGameData() {
         ImGui::EndTabBar();
     }
     ImGui::End();
+}
+
+// ------------------------------------------------------------ status effects (3.8) ---
+[[maybe_unused]] const char* kRpgTexts[] = {"Weapon", "Shield", "Head", "Body", "Hands", "Feet", "Neck", "Ring", "Poison", "Burning", "Bleeding",
+    "Regeneration", "Slow", "Haste", "Stun", "Frozen", "Weakness", "Strength", "Mana flow", "Has a status effect", "Workbench",
+    "Alchemy table", "Forge", "Craft", "Add a stat"};
+void Editor::GameDataStatus() {
+    Scene& s = *m_scene;
+    Note(T("Effects that last a while: poison, burning, slow, haste, stun... Abilities give them to what they hit, items and rules give them, worn items protect from them. The ready-made ones work without adding them; add one here to change it."));
+    static int sel = 0;
+    sel = std::min(sel, (int)s.statusDefs.size() - 1);
+    ImGui::BeginChild("##slist", {0, 150}, ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeY);
+    for (int i = 0; i < (int)s.statusDefs.size(); ++i) {
+        auto& d = s.statusDefs[i];
+        ImGui::ColorButton(("##c" + std::to_string(i)).c_str(), ImVec4(d.color.r, d.color.g, d.color.b, 1), ImGuiColorEditFlags_NoTooltip, {12, 12});
+        ImGui::SameLine();
+        if (ImGui::Selectable((d.name + "##" + std::to_string(i)).c_str(), sel == i)) sel = i;
+    }
+    ImGui::EndChild();
+    if (ImGui::Button((std::string(ICON_PLUS "  ") + T("Add")).c_str())) ImGui::OpenPopup("##spre");
+    if (ImGui::BeginPopup("##spre")) {
+        for (auto& p : StatusPresets()) {
+            bool have = false;
+            for (auto& d : s.statusDefs) have |= d.name == p.name;
+            if (ImGui::MenuItem(T(p.name.c_str()), nullptr, false, !have)) { s.statusDefs.push_back(p); sel = (int)s.statusDefs.size() - 1; Snapshot(); }
+        }
+        ImGui::Separator();
+        if (ImGui::MenuItem(T("Your own"))) {
+            StatusDef d;
+            d.name = "Effect " + std::to_string(s.statusDefs.size() + 1);
+            d.damagePerSecond = 0.0f;
+            s.statusDefs.push_back(d);
+            sel = (int)s.statusDefs.size() - 1;
+            Snapshot();
+        }
+        ImGui::EndPopup();
+    }
+    if (sel < 0 || sel >= (int)s.statusDefs.size()) return;
+    auto& d = s.statusDefs[sel];
+    ImGui::Separator();
+    ImGui::PushItemWidth(-160.0f);
+    TextField(T("Name"), d.name);
+    ImGui::ColorEdit3(T("Colour"), glm::value_ptr(d.color));
+    ImGui::DragFloat(T("Lasts"), &d.duration, 0.1f, 0.1f, 600.0f, "%.1f s");
+    ImGui::DragFloat(T("Damage per second"), &d.damagePerSecond, 0.1f, -1000.0f, 1000.0f, "%.1f");
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Negative heals (regeneration)"));
+    if (d.damagePerSecond != 0.0f && ImGui::BeginCombo(T("Damage type"), T(d.damageType.c_str()))) {
+        for (auto& t : s.combat.damageTypes) if (ImGui::Selectable(T(t.c_str()), t == d.damageType)) d.damageType = t;
+        ImGui::EndCombo();
+    }
+    ImGui::DragFloat(T("Movement"), &d.speed, 0.01f, 0.0f, 5.0f, "x%.2f");
+    ImGui::DragFloat(T("Hits it gives"), &d.damageDealt, 0.01f, 0.0f, 10.0f, "x%.2f");
+    ImGui::DragFloat(T("Hits it gets"), &d.damageTaken, 0.01f, 0.0f, 10.0f, "x%.2f");
+    ImGui::Checkbox(T("Stunned (can't move or attack)"), &d.stun);
+    if (ImGui::BeginCombo(T("Effect while it lasts"), d.effect.empty() ? T("(none)") : d.effect.c_str())) {
+        if (ImGui::Selectable(T("(none)"), d.effect.empty())) d.effect.clear();
+        for (auto& p : ParticlePresets()) if (ImGui::Selectable(p.c_str(), p == d.effect)) d.effect = p;
+        ImGui::EndCombo();
+    }
+    ImGui::PopItemWidth();
+    Note(T("Other stats each second:"));
+    ChangesEditor("##sps", d.perSecond, "Add a stat change");
+    if (ImGui::Button((std::string(ICON_TRASH "  ") + T("Delete")).c_str())) { s.statusDefs.erase(s.statusDefs.begin() + sel); Snapshot(); }
+}
+
+// ------------------------------------------------------------ crafting (3.8) ---
+void Editor::GameDataCrafting() {
+    Scene& s = *m_scene;
+    Note(T("Recipes turn items into other items. Without a station they are made from the bag (rule action \"Open crafting\" with no station); with one, only at it: give a workbench an interaction whose effect is \"Open crafting\" with that station."));
+    int remove = -1;
+    for (size_t i = 0; i < s.recipes.size(); ++i) {
+        auto& r = s.recipes[i];
+        ImGui::PushID((int)i);
+        ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.13f, 0.15f, 0.18f, 1.0f));
+        ImGui::BeginChild("##rc", {0, 0}, ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeY);
+        ImGui::PushItemWidth(-130.0f);
+        ItemCombo(T("Makes"), r.result, s);
+        ImGui::DragInt(T("How many"), &r.count, 0.1f, 1, 999);
+        TextField(T("Station"), r.station, T("empty = anywhere"));
+        TextField(T("Known when flag"), r.needsFlag, T("empty = always"));
+        ImGui::PopItemWidth();
+        ImGui::TextDisabled("%s", T("Uses:"));
+        int rm = -1;
+        for (size_t k = 0; k < r.needs.size(); ++k) {
+            ImGui::PushID((int)k);
+            ImGui::SetNextItemWidth(60.0f);
+            ImGui::DragInt("##n", &r.needs[k].count, 0.1f, 1, 999);
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(std::max(80.0f, ImGui::GetContentRegionAvail().x - 30.0f));
+            ItemCombo("##i", r.needs[k].item, s);
+            ImGui::SameLine();
+            if (ImGui::SmallButton(ICON_XMARK)) rm = (int)k;
+            ImGui::PopID();
+        }
+        if (rm >= 0) r.needs.erase(r.needs.begin() + rm);
+        if (ImGui::SmallButton((std::string(ICON_PLUS "  ") + T("Add an ingredient")).c_str()))
+            r.needs.push_back({s.itemDefs.empty() ? std::string("Item") : s.itemDefs[0].name, 1});
+        ImGui::SameLine();
+        if (ImGui::SmallButton((std::string(ICON_TRASH "  ") + T("Delete")).c_str())) remove = (int)i;
+        ImGui::EndChild();
+        ImGui::PopStyleColor();
+        ImGui::PopID();
+    }
+    if (remove >= 0) { s.recipes.erase(s.recipes.begin() + remove); Snapshot(); }
+    if (ImGui::Button((std::string(ICON_PLUS "  ") + T("New recipe")).c_str())) {
+        RecipeDef r;
+        r.result = s.itemDefs.empty() ? std::string("Item") : s.itemDefs[0].name;
+        r.needs.clear();
+        s.recipes.push_back(r);
+        Snapshot();
+    }
 }
 
 // ------------------------------------------------------------ translations (3.6) ---

@@ -159,6 +159,132 @@ const char* MultiplierWord(float m) {
 
 }   // namespace
 
+bool Editor::StatusCombo(const char* label, std::string& status, const char* none) {
+    bool changed = false;
+    std::vector<std::string> names;
+    for (auto& d : m_scene->statusDefs) names.push_back(d.name);
+    for (auto& d : StatusPresets()) if (std::find(names.begin(), names.end(), d.name) == names.end()) names.push_back(d.name);
+    if (ImGui::BeginCombo(label, status.empty() ? none : T(status.c_str()))) {
+        if (ImGui::Selectable(none, status.empty())) { status.clear(); changed = true; }
+        for (auto& n : names) if (ImGui::Selectable(T(n.c_str()), n == status)) { status = n; changed = true; }
+        ImGui::EndCombo();
+    }
+    return changed;
+}
+
+// The list of abilities of an object, a form or a worn item (3.8: shared). True when abilities were added, removed or moved.
+bool Editor::AbilityList(std::vector<AbilityDef>& list) {
+    Scene& s = *m_scene;
+    bool changed = false;
+    int remove = -1, moveUp = -1;
+    for (size_t i = 0; i < list.size(); ++i) {
+        auto& a = list[i];
+        ImGui::PushID((int)i);
+        ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.13f, 0.15f, 0.18f, 1.0f));
+        ImGui::BeginChild("##ab", {0, 0}, ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeY);
+        int kind = std::clamp(a.kind, 0, (int)AbilityKind::Count - 1);
+        std::string head = a.name + "   (" + T(AbilityKindName((AbilityKind)kind)) + (a.key.empty() ? "" : ", " + a.key) + ")";
+        bool node = ImGui::TreeNodeEx("##n", ImGuiTreeNodeFlags_DefaultOpen * (list.size() < 3), "%s", head.c_str());
+        float right = ImGui::GetContentRegionAvail().x;
+        if (i > 0) {
+            ImGui::SameLine(right - 30);
+            if (ImGui::SmallButton(ICON_ARROW_UP)) moveUp = (int)i;
+        }
+        ImGui::SameLine(right - 4);
+        if (ImGui::SmallButton(ICON_TRASH)) remove = (int)i;
+        if (node) {
+            ImGui::PushItemWidth(-150.0f);
+            TextField(T("Name"), a.name);
+            if (ImGui::BeginCombo(T("Kind"), T(AbilityKindName((AbilityKind)kind)))) {
+                for (int k = 0; k < (int)AbilityKind::Count; ++k) {
+                    if (ImGui::Selectable(T(AbilityKindName((AbilityKind)k)), k == kind)) a.kind = k;
+                    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T(kKindHelp[k]));
+                }
+                ImGui::EndCombo();
+            }
+            KeyCombo(T("Key"), a.key);
+            ImGui::SameLine();
+            ImGui::Checkbox(T("hold"), &a.hold);
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Keeps going while the key is held (automatic guns)"));
+            AbilityKind k = (AbilityKind)kind;
+            if (k != AbilityKind::Self) {
+                ImGui::DragFloat(T("Damage"), &a.damage, 0.5f, -10000.0f, 10000.0f, "%.0f");
+                if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Negative heals whoever it hits"));
+                TypeCombo(T("Damage type"), a.damageType, s);
+            }
+            if (k != AbilityKind::Self && k != AbilityKind::Area) ImGui::DragFloat(k == AbilityKind::Dash ? T("Distance") : T("Range"), &a.range, 0.1f, 0.3f, 1000.0f, "%.1f m");
+            if (k == AbilityKind::Area || k == AbilityKind::Shot || k == AbilityKind::Projectile)
+                ImGui::DragFloat(k == AbilityKind::Area ? T("Radius") : T("Explosion radius"), &a.radius, 0.1f, 0.0f, 50.0f, a.radius > 0.0f ? "%.1f m" : T("none"));
+            ImGui::DragFloat(T("Cooldown"), &a.cooldown, 0.02f, 0.0f, 120.0f, "%.2f s");
+            ImGui::SetNextItemWidth(110.0f);
+            TextField("##cost", a.costStat, T("Mana, Stamina..."));
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(70.0f);
+            ImGui::DragFloat(T("Cost"), &a.cost, 0.2f, 0.0f, 10000.0f, "%.0f");
+            ImGui::DragInt(T("Ammo"), &a.ammo, 0.2f, 0, 9999, a.ammo > 0 ? "%d" : T("endless"));
+            if (ImGui::BeginCombo(T("Needs item"), a.needsItem.empty() ? T("(none)") : a.needsItem.c_str())) {
+                if (ImGui::Selectable(T("(none)"), a.needsItem.empty())) a.needsItem.clear();
+                for (auto& d : s.itemDefs) if (ImGui::Selectable(d.name.c_str(), d.name == a.needsItem)) a.needsItem = d.name;
+                ImGui::EndCombo();
+            }
+            if (!a.needsItem.empty()) { ImGui::SameLine(); ImGui::Checkbox(T("uses one"), &a.usesItem); }
+            ImGui::DragInt(T("Unlocks at level"), &a.minLevel, 0.1f, 1, 100);
+            TextField(T("Or when flag is set"), a.needsFlag, T("empty = always"));
+            if (k == AbilityKind::Projectile) {
+                ImGui::DragFloat(T("Speed"), &a.speed, 0.2f, 1.0f, 300.0f, "%.0f m/s");
+                ImGui::DragFloat(T("Gravity"), &a.gravity, 0.01f, 0.0f, 3.0f, "%.2f");
+                ImGui::DragFloat(T("Size"), &a.size, 0.005f, 0.02f, 3.0f, "%.2f m");
+            }
+            if (k == AbilityKind::Projectile || k == AbilityKind::Shot) ImGui::ColorEdit3(T("Colour"), glm::value_ptr(a.color));
+            if (k != AbilityKind::Self) ImGui::DragFloat(T("Knockback"), &a.knockback, 0.1f, 0.0f, 50.0f, "%.1f");
+            TextField(T("Animation"), a.anim, "Attack, Cast, Punch...");
+            EffectCombo(T("Effect when used"), a.effect);
+            if (k != AbilityKind::Self) EffectCombo(T("Effect where it hits"), a.hitEffect);
+            TextField(T("Sound"), a.sound, "sounds/...");
+            ImGui::PopItemWidth();
+            Note(T("Changes the user's stats when used:"));
+            Changes("##self", a.selfStats, "Add a stat change");
+            if (k != AbilityKind::Self) {
+                Note(T("Changes the stats of what it hits:"));
+                Changes("##tgt", a.targetStats, "Add a stat change");
+                ImGui::PushItemWidth(-150.0f);
+                StatusCombo(T("Status effect it gives"), a.status, T("(none)"));
+                if (!a.status.empty()) ImGui::SliderFloat(T("Chance"), &a.statusChance, 0.05f, 1.0f, "%.2f");
+                ImGui::PopItemWidth();
+            }
+            if (!a.fromItem.empty()) ImGui::TextDisabled("%s %s", T("Given by"), a.fromItem.c_str());
+            ImGui::Checkbox(T("Real time"), &a.realTime);
+            ImGui::SameLine();
+            ImGui::Checkbox(T("Turn-based battles"), &a.turnBased);
+            if (a.turnBased) {
+                ImGui::SameLine();
+                ImGui::SetNextItemWidth(80.0f);
+                ImGui::DragFloat(T("Power"), &a.power, 0.02f, 0.1f, 10.0f, "x%.2f");
+                if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("In battles: multiplies attack (melee) or magic (the rest)"));
+            }
+            ImGui::TreePop();
+        }
+        ImGui::EndChild();
+        ImGui::PopStyleColor();
+        ImGui::PopID();
+    }
+    if (remove >= 0) { list.erase(list.begin() + remove); changed = true; Snapshot(); }
+    if (moveUp > 0) { std::swap(list[moveUp], list[moveUp - 1]); changed = true; Snapshot(); }
+    if (ImGui::Button((std::string(ICON_PLUS "  ") + T("Add ability")).c_str())) ImGui::OpenPopup("##apreset");
+    if (ImGui::BeginPopup("##apreset")) {
+        for (auto& p : AbilityPresets())
+            if (ImGui::MenuItem(T(p.name))) { list.push_back(p.make()); changed = true; Snapshot(); }
+        if (ImGui::BeginMenu(T("For turn-based battles"))) {
+            for (auto& a : BattleSkills()) if (ImGui::MenuItem(T(a.name.c_str()))) { list.push_back(a); Snapshot(); }
+            ImGui::EndMenu();
+        }
+        ImGui::Separator();
+        if (ImGui::MenuItem(T("Your own"))) { list.push_back(Ab("Ability", AbilityKind::Melee, "", 10, 2.0f, 0.5f)); Snapshot(); }
+        ImGui::EndPopup();
+    }
+    return changed;
+}
+
 // ============================================================ Details ===
 void Editor::DetailsCombat(Entity e) {
     Scene& s = *m_scene;
@@ -221,109 +347,32 @@ void Editor::DetailsCombat(Entity e) {
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("What it can do in a fight: swords, guns, arrows, spells, heals, dashes. The player uses them with their keys; chasers and turrets on their own; turn-based battles list them as skills."));
         if (open) {
             ImGui::Checkbox(T("The player uses them with their keys"), &ac->playerKeys);
-            int remove = -1, moveUp = -1;
-            for (size_t i = 0; i < ac->list.size(); ++i) {
-                auto& a = ac->list[i];
-                ImGui::PushID((int)i);
-                ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.13f, 0.15f, 0.18f, 1.0f));
-                ImGui::BeginChild("##ab", {0, 0}, ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeY);
-                int kind = std::clamp(a.kind, 0, (int)AbilityKind::Count - 1);
-                std::string head = a.name + "   (" + T(AbilityKindName((AbilityKind)kind)) + (a.key.empty() ? "" : ", " + a.key) + ")";
-                bool node = ImGui::TreeNodeEx("##n", ImGuiTreeNodeFlags_DefaultOpen * (ac->list.size() < 3), "%s", head.c_str());
-                float right = ImGui::GetContentRegionAvail().x;
-                if (i > 0) {
-                    ImGui::SameLine(right - 30);
-                    if (ImGui::SmallButton(ICON_ARROW_UP)) moveUp = (int)i;
-                }
-                ImGui::SameLine(right - 4);
-                if (ImGui::SmallButton(ICON_TRASH)) remove = (int)i;
-                if (node) {
-                    ImGui::PushItemWidth(-150.0f);
-                    TextField(T("Name"), a.name);
-                    if (ImGui::BeginCombo(T("Kind"), T(AbilityKindName((AbilityKind)kind)))) {
-                        for (int k = 0; k < (int)AbilityKind::Count; ++k) {
-                            if (ImGui::Selectable(T(AbilityKindName((AbilityKind)k)), k == kind)) a.kind = k;
-                            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T(kKindHelp[k]));
-                        }
-                        ImGui::EndCombo();
-                    }
-                    KeyCombo(T("Key"), a.key);
-                    ImGui::SameLine();
-                    ImGui::Checkbox(T("hold"), &a.hold);
-                    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Keeps going while the key is held (automatic guns)"));
-                    AbilityKind k = (AbilityKind)kind;
-                    if (k != AbilityKind::Self) {
-                        ImGui::DragFloat(T("Damage"), &a.damage, 0.5f, -10000.0f, 10000.0f, "%.0f");
-                        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Negative heals whoever it hits"));
-                        TypeCombo(T("Damage type"), a.damageType, s);
-                    }
-                    if (k != AbilityKind::Self && k != AbilityKind::Area) ImGui::DragFloat(k == AbilityKind::Dash ? T("Distance") : T("Range"), &a.range, 0.1f, 0.3f, 1000.0f, "%.1f m");
-                    if (k == AbilityKind::Area || k == AbilityKind::Shot || k == AbilityKind::Projectile)
-                        ImGui::DragFloat(k == AbilityKind::Area ? T("Radius") : T("Explosion radius"), &a.radius, 0.1f, 0.0f, 50.0f, a.radius > 0.0f ? "%.1f m" : T("none"));
-                    ImGui::DragFloat(T("Cooldown"), &a.cooldown, 0.02f, 0.0f, 120.0f, "%.2f s");
-                    ImGui::SetNextItemWidth(110.0f);
-                    TextField("##cost", a.costStat, T("Mana, Stamina..."));
-                    ImGui::SameLine();
-                    ImGui::SetNextItemWidth(70.0f);
-                    ImGui::DragFloat(T("Cost"), &a.cost, 0.2f, 0.0f, 10000.0f, "%.0f");
-                    ImGui::DragInt(T("Ammo"), &a.ammo, 0.2f, 0, 9999, a.ammo > 0 ? "%d" : T("endless"));
-                    if (ImGui::BeginCombo(T("Needs item"), a.needsItem.empty() ? T("(none)") : a.needsItem.c_str())) {
-                        if (ImGui::Selectable(T("(none)"), a.needsItem.empty())) a.needsItem.clear();
-                        for (auto& d : s.itemDefs) if (ImGui::Selectable(d.name.c_str(), d.name == a.needsItem)) a.needsItem = d.name;
-                        ImGui::EndCombo();
-                    }
-                    if (!a.needsItem.empty()) { ImGui::SameLine(); ImGui::Checkbox(T("uses one"), &a.usesItem); }
-                    ImGui::DragInt(T("Unlocks at level"), &a.minLevel, 0.1f, 1, 100);
-                    TextField(T("Or when flag is set"), a.needsFlag, T("empty = always"));
-                    if (k == AbilityKind::Projectile) {
-                        ImGui::DragFloat(T("Speed"), &a.speed, 0.2f, 1.0f, 300.0f, "%.0f m/s");
-                        ImGui::DragFloat(T("Gravity"), &a.gravity, 0.01f, 0.0f, 3.0f, "%.2f");
-                        ImGui::DragFloat(T("Size"), &a.size, 0.005f, 0.02f, 3.0f, "%.2f m");
-                    }
-                    if (k == AbilityKind::Projectile || k == AbilityKind::Shot) ImGui::ColorEdit3(T("Colour"), glm::value_ptr(a.color));
-                    if (k != AbilityKind::Self) ImGui::DragFloat(T("Knockback"), &a.knockback, 0.1f, 0.0f, 50.0f, "%.1f");
-                    TextField(T("Animation"), a.anim, "Attack, Cast, Punch...");
-                    EffectCombo(T("Effect when used"), a.effect);
-                    if (k != AbilityKind::Self) EffectCombo(T("Effect where it hits"), a.hitEffect);
-                    TextField(T("Sound"), a.sound, "sounds/...");
-                    ImGui::PopItemWidth();
-                    Note(T("Changes the user's stats when used:"));
-                    Changes("##self", a.selfStats, "Add a stat change");
-                    if (k != AbilityKind::Self) {
-                        Note(T("Changes the stats of what it hits:"));
-                        Changes("##tgt", a.targetStats, "Add a stat change");
-                    }
-                    ImGui::Checkbox(T("Real time"), &a.realTime);
-                    ImGui::SameLine();
-                    ImGui::Checkbox(T("Turn-based battles"), &a.turnBased);
-                    if (a.turnBased) {
-                        ImGui::SameLine();
-                        ImGui::SetNextItemWidth(80.0f);
-                        ImGui::DragFloat(T("Power"), &a.power, 0.02f, 0.1f, 10.0f, "x%.2f");
-                        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("In battles: multiplies attack (melee) or magic (the rest)"));
-                    }
-                    ImGui::TreePop();
-                }
-                ImGui::EndChild();
-                ImGui::PopStyleColor();
-                ImGui::PopID();
-            }
-            if (remove >= 0) { ac->list.erase(ac->list.begin() + remove); ac->cooldown.clear(); ac->ammo.clear(); Snapshot(); }
-            if (moveUp > 0) { std::swap(ac->list[moveUp], ac->list[moveUp - 1]); ac->cooldown.clear(); ac->ammo.clear(); Snapshot(); }
-            if (ImGui::Button((std::string(ICON_PLUS "  ") + T("Add ability")).c_str())) ImGui::OpenPopup("##apreset");
-            if (ImGui::BeginPopup("##apreset")) {
-                for (auto& p : AbilityPresets())
-                    if (ImGui::MenuItem(T(p.name))) { ac->list.push_back(p.make()); ac->cooldown.clear(); ac->ammo.clear(); Snapshot(); }
-                if (ImGui::BeginMenu(T("For turn-based battles"))) {
-                    for (auto& a : BattleSkills()) if (ImGui::MenuItem(T(a.name.c_str()))) { ac->list.push_back(a); Snapshot(); }
-                    ImGui::EndMenu();
-                }
-                ImGui::Separator();
-                if (ImGui::MenuItem(T("Your own"))) { ac->list.push_back(Ab("Ability", AbilityKind::Melee, "", 10, 2.0f, 0.5f)); Snapshot(); }
-                ImGui::EndPopup();
-            }
+            if (AbilityList(ac->list)) { ac->cooldown.clear(); ac->ammo.clear(); }
             if (ImGui::SmallButton((std::string(ICON_TRASH "  ") + T("Remove abilities")).c_str())) { e.Remove<AbilitiesComponent>(); Snapshot(); }
         }
+    }
+    // ---------------------------------------------------------------- equipment (3.8)
+    if (auto* eq = e.TryGet<EquipmentComponent>()) {
+        bool open = ImGui::CollapsingHeader((std::string(ICON_USER_NINJA "  ") + T("Equipment") + "###equip").c_str(), ImGuiTreeNodeFlags_DefaultOpen);
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("What it wears: bonuses, damage, armour and abilities of each item (Game data > Items > Worn). The player changes theirs in the bag."));
+        if (open) {
+            ImGui::PushItemWidth(-110.0f);
+            for (const char* slot : EquipSlotNames()) {
+                std::string& worn = eq->slots[slot];
+                if (ImGui::BeginCombo(T(slot), worn.empty() ? "-" : worn.c_str())) {
+                    if (ImGui::Selectable("-", worn.empty())) worn.clear();
+                    for (auto& d : s.itemDefs) if (d.slot == slot && ImGui::Selectable(d.name.c_str(), d.name == worn)) worn = d.name;
+                    ImGui::EndCombo();
+                }
+            }
+            for (auto it = eq->slots.begin(); it != eq->slots.end();) it = it->second.empty() ? eq->slots.erase(it) : std::next(it);
+            ImGui::PopItemWidth();
+            if (ImGui::SmallButton((std::string(ICON_TRASH "  ") + T("Remove equipment")).c_str())) { e.Remove<EquipmentComponent>(); Snapshot(); }
+        }
+    }
+    if (auto* st = e.TryGet<StatusComponent>(); st && !st->list.empty() && s.Running()) {
+        ImGui::SeparatorText(T("Status effects"));
+        for (auto& a : st->list) ImGui::BulletText("%s  %.1f s", T(a.name.c_str()), a.timeLeft);
     }
     // ---------------------------------------------------------------- progression
     if (auto* pc = e.TryGet<ProgressionComponent>()) {

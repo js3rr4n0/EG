@@ -123,11 +123,13 @@ static std::vector<StoryCondition> ConditionsFromJson(const json& j) {
     }
     return out;
 }
+static json AbilityToJson(const AbilityDef& a);   // below (items can give abilities, 3.8)
+static AbilityDef AbilityFromJson(const json& j);
 static void SystemsToJson(Entity e, json& je) {
     if (auto* c = e.TryGet<StatsComponent>()) {
         json list = json::array();
         for (auto& st : c->stats)
-            list.push_back({{"name", st.name}, {"value", st.value}, {"min", st.min}, {"max", st.max}, {"perSecond", st.perSecond},
+            list.push_back({{"name", st.name}, {"value", st.value}, {"min", st.min}, {"max", st.max - st.bonus}, {"perSecond", st.perSecond},
                             {"color", st.color}, {"hud", st.hud}});
         je["stats"] = {{"list", list}, {"showMood", c->showMood}};
     }
@@ -156,6 +158,16 @@ static void SystemsToJson(Entity e, json& je) {
         }
         je["interactable"] = {{"name", c->name}, {"actions", acts}, {"range", c->range}, {"spot", c->spot}, {"oneAtATime", c->oneAtATime},
                               {"holdsUser", c->holdsUser}};
+    }
+    if (auto* c = e.TryGet<EquipmentComponent>()) {   // 3.8
+        json slots = json::object();
+        for (auto& [slot, item] : c->slots) if (!item.empty()) slots[slot] = item;
+        je["equipment"] = slots;
+    }
+    if (auto* c = e.TryGet<StatusComponent>(); c && !c->list.empty()) {
+        json list = json::array();
+        for (auto& a : c->list) list.push_back({a.name, a.timeLeft});
+        je["status"] = list;
     }
 }
 static void SystemsFromJson(Entity e, const json& je) {
@@ -199,6 +211,18 @@ static void SystemsFromJson(Entity e, const json& je) {
             c.actions.push_back(d);
         }
     }
+    if (je.contains("equipment") && je["equipment"].is_object()) {
+        auto& c = e.GetOrAdd<EquipmentComponent>();
+        c.slots.clear();
+        c.applied.clear();
+        for (auto& [slot, item] : je["equipment"].items()) if (item.is_string()) c.slots[slot] = item.get<std::string>();
+    }
+    if (je.contains("status") && je["status"].is_array()) {
+        auto& c = e.GetOrAdd<StatusComponent>();
+        c.list.clear();
+        for (auto& a : je["status"])
+            if (a.is_array() && a.size() >= 2) { StatusComponent::Active s; s.name = a[0].get<std::string>(); s.timeLeft = a[1].get<float>(); s.tick = 1.0f; c.list.push_back(s); }
+    }
 }
 static void SystemsSceneToJson(Scene& scene, json& root) {
     if (!scene.itemDefs.empty()) {
@@ -210,9 +234,49 @@ static void SystemsSceneToJson(Scene& scene, json& root) {
             if (!d.icon.empty()) jd["icon"] = d.icon;
             if (!d.stats.empty()) jd["stats"] = ChangesToJson(d.stats);
             if (!d.onUse.empty()) jd["onUse"] = StepsToJson(d.onUse);
+            if (!d.slot.empty()) {   // equipment (3.8)
+                jd["slot"] = d.slot;
+                if (!d.bonuses.empty()) jd["bonuses"] = ChangesToJson(d.bonuses);
+                if (d.damage) jd["damage"] = d.damage;
+                if (d.armor) jd["armor"] = d.armor;
+                if (d.speed) jd["speed"] = d.speed;
+                if (!d.status.empty()) jd["immuneTo"] = d.status;
+                if (!d.abilities.empty()) {
+                    json ab = json::array();
+                    for (auto& a : d.abilities) ab.push_back(AbilityToJson(a));
+                    jd["abilities"] = ab;
+                }
+            }
             list.push_back(jd);
         }
         root["items"] = list;
+    }
+    if (!scene.statusDefs.empty()) {
+        json list = json::array();
+        for (auto& d : scene.statusDefs) {
+            json jd = {{"name", d.name}, {"color", d.color}, {"duration", d.duration}};
+            if (d.damagePerSecond) { jd["damagePerSecond"] = d.damagePerSecond; jd["damageType"] = d.damageType; }
+            if (!d.perSecond.empty()) jd["perSecond"] = ChangesToJson(d.perSecond);
+            if (d.speed != 1.0f) jd["speed"] = d.speed;
+            if (d.damageDealt != 1.0f) jd["damageDealt"] = d.damageDealt;
+            if (d.damageTaken != 1.0f) jd["damageTaken"] = d.damageTaken;
+            if (d.stun) jd["stun"] = true;
+            if (!d.effect.empty()) jd["effect"] = d.effect;
+            list.push_back(jd);
+        }
+        root["statusEffects"] = list;
+    }
+    if (!scene.recipes.empty()) {
+        json list = json::array();
+        for (auto& r : scene.recipes) {
+            json needs = json::array();
+            for (auto& n : r.needs) needs.push_back({n.item, n.count});
+            json jr = {{"result", r.result}, {"count", r.count}, {"needs", needs}};
+            if (!r.station.empty()) jr["station"] = r.station;
+            if (!r.needsFlag.empty()) jr["needsFlag"] = r.needsFlag;
+            list.push_back(jr);
+        }
+        root["recipes"] = list;
     }
     auto& c = scene.calendar;
     root["calendar"] = {{"enabled", c.enabled}, {"daysPerSeason", c.daysPerSeason}, {"seasons", c.seasons}, {"wakeUpHour", c.wakeUpHour},
@@ -226,7 +290,29 @@ static void SystemsSceneFromJson(Scene& scene, const json& root) {
         Read(jd, "consumed", d.consumed); Read(jd, "color", d.color); Read(jd, "description", d.description); Read(jd, "icon", d.icon);
         if (jd.contains("stats")) d.stats = ChangesFromJson(jd["stats"]);
         if (jd.contains("onUse")) d.onUse = StepsFromJson(jd["onUse"]);
+        Read(jd, "slot", d.slot); Read(jd, "damage", d.damage); Read(jd, "armor", d.armor); Read(jd, "speed", d.speed);
+        Read(jd, "immuneTo", d.status);
+        if (jd.contains("bonuses")) d.bonuses = ChangesFromJson(jd["bonuses"]);
+        for (auto& ja : jd.value("abilities", json::array())) d.abilities.push_back(AbilityFromJson(ja));
         scene.itemDefs.push_back(d);
+    }
+    scene.statusDefs.clear();
+    for (auto& jd : root.value("statusEffects", json::array())) {
+        StatusDef d;
+        Read(jd, "name", d.name); Read(jd, "color", d.color); Read(jd, "duration", d.duration); Read(jd, "damagePerSecond", d.damagePerSecond);
+        Read(jd, "damageType", d.damageType); Read(jd, "speed", d.speed); Read(jd, "damageDealt", d.damageDealt);
+        Read(jd, "damageTaken", d.damageTaken); Read(jd, "stun", d.stun); Read(jd, "effect", d.effect);
+        if (jd.contains("perSecond")) d.perSecond = ChangesFromJson(jd["perSecond"]);
+        scene.statusDefs.push_back(d);
+    }
+    scene.recipes.clear();
+    for (auto& jr : root.value("recipes", json::array())) {
+        RecipeDef r;
+        Read(jr, "result", r.result); Read(jr, "count", r.count); Read(jr, "station", r.station); Read(jr, "needsFlag", r.needsFlag);
+        r.needs.clear();
+        for (auto& n : jr.value("needs", json::array()))
+            if (n.is_array() && n.size() >= 2) r.needs.push_back({n[0].get<std::string>(), n[1].get<int>()});
+        scene.recipes.push_back(r);
     }
     scene.calendar = CalendarSettings();
     if (root.contains("calendar")) {
@@ -258,6 +344,7 @@ static json AbilityToJson(const AbilityDef& a) {
     if (a.power != 1.0f) j["power"] = a.power;
     if (!a.realTime) j["realTime"] = false;
     if (!a.turnBased) j["turnBased"] = false;
+    if (!a.status.empty()) { j["status"] = a.status; j["statusChance"] = a.statusChance; }
     return j;
 }
 static AbilityDef AbilityFromJson(const json& j) {
@@ -269,6 +356,7 @@ static AbilityDef AbilityFromJson(const json& j) {
     Read(j, "gravity", a.gravity); Read(j, "size", a.size); Read(j, "color", a.color); Read(j, "knockback", a.knockback);
     Read(j, "anim", a.anim); Read(j, "effect", a.effect); Read(j, "hitEffect", a.hitEffect); Read(j, "sound", a.sound);
     Read(j, "power", a.power); Read(j, "realTime", a.realTime); Read(j, "turnBased", a.turnBased);
+    Read(j, "status", a.status); Read(j, "statusChance", a.statusChance);
     if (j.contains("selfStats")) a.selfStats = ChangesFromJson(j["selfStats"]);
     if (j.contains("targetStats")) a.targetStats = ChangesFromJson(j["targetStats"]);
     return a;
@@ -282,7 +370,7 @@ static void CombatToJson(Entity e, json& je) {
     }
     if (auto* c = e.TryGet<AbilitiesComponent>()) {
         json list = json::array();
-        for (auto& a : c->list) list.push_back(AbilityToJson(a));
+        for (auto& a : c->list) if (a.fromItem.empty()) list.push_back(AbilityToJson(a));   // worn items give theirs again
         je["abilities"] = {{"list", list}, {"playerKeys", c->playerKeys}};
     }
     if (auto* c = e.TryGet<ProgressionComponent>()) {
@@ -509,7 +597,7 @@ static json EntityToJson(Entity e) {
         je["behaviours"] = list;
     }
     if (auto* c = e.TryGet<HealthComponent>())
-        je["health"] = {{"hp", c->hp}, {"maxHp", c->maxHp}, {"destroyOnDeath", c->destroyOnDeath}, {"scoreOnDeath", c->scoreOnDeath},
+        je["health"] = {{"hp", c->hp}, {"maxHp", c->maxHp - c->equipBonus}, {"destroyOnDeath", c->destroyOnDeath}, {"scoreOnDeath", c->scoreOnDeath},
                         {"deathEffect", c->deathEffect}, {"invulnerableTime", c->invulnerableTime}, {"onDeath", c->onDeath},
                         {"ragdoll", c->ragdoll}};
     if (auto* c = e.TryGet<RulesComponent>()) {

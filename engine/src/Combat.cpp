@@ -9,6 +9,7 @@
 #include "ember/Window.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <cmath>
 
 namespace ember {
@@ -91,8 +92,12 @@ bool Scene::Hurt(Entity target, float amount, const std::string& type, Entity at
     float mult = healing ? 1.0f : DamageMultiplier(target, type);
     float a = amount;
     if (!healing) {
-        if (auto* r = target.TryGet<ResistancesComponent>()) a = std::max(0.0f, a - r->armor);
+        float armor = EquipArmor(target);
+        if (auto* r = target.TryGet<ResistancesComponent>()) armor += r->armor;
+        a = std::max(0.0f, a - armor);
         a *= mult;
+        // status effects (3.8): weakness / strength on the attacker, shields / frozen on the target
+        a *= DamageTakenMultiplier(target) * (attacker.Valid() ? DamageDealtMultiplier(attacker) : 1.0f);
     }
     if (h && !h->dead) {
         bool lands = healing || a < 0.0f || h->invulnerable <= 0.0f;
@@ -205,6 +210,7 @@ bool Scene::CanUseAbility(Entity user, int index, std::string* whyNot) const {
     EnsureRuntime(*c);
     const AbilityDef& a = c->list[index];
     if (auto* h = user.TryGet<HealthComponent>(); h && h->dead) return fail("");
+    if (Stunned(user)) return fail("");
     if (a.minLevel > 1 && LevelOf(user) < a.minLevel) return fail(GT(a.name) + " " + GT("unlocks at level") + " " + std::to_string(a.minLevel));
     if (!a.needsFlag.empty() && !Flag(a.needsFlag)) return fail(GT(a.name) + " " + GT("is locked"));
     if (c->cooldown[index] > 0.0f) return fail("");
@@ -297,14 +303,18 @@ void Scene::HitWith(Entity user, Entity target, const AbilityDef& a, const glm::
     std::string team = TeamOf(user);
     if (!Affects(team, target, healing)) return;
     glm::vec3 tp = target.Transform().position;
+    float dmg = a.damage > 0.0f ? a.damage + EquipDamage(user) : a.damage;   // worn weapons add to every hit (3.8)
     if (target.Has<HealthComponent>()) {
-        if (std::abs(a.damage) > 1e-4f) Hurt(target, a.damage * scale, a.damageType, user, from);
+        if (std::abs(dmg) > 1e-4f) Hurt(target, dmg * scale, a.damageType, user, from);
     } else if (!healing && a.damage > 0.0f && target.Has<DestructibleComponent>()) {
         Break(target, from + glm::normalize(tp - from + glm::vec3(1e-4f)) * 0.5f, 6.0f);
         return;
     } else if (a.targetStats.empty()) return;
     if (!target.Valid()) return;
     for (auto& sc : a.targetStats) ChangeStat(target, sc.stat, sc.amount * scale);
+    if (!a.status.empty() && target.Valid() && (a.statusChance >= 1.0f || (float)(std::rand() % 10000) / 10000.0f < a.statusChance))
+        ApplyStatus(target, a.status, user);
+    if (!target.Valid()) return;
     if (!healing && a.knockback > 0.0f)
         if (auto* rb = target.TryGet<RigidBodyComponent>(); rb && rb->type == BodyType::Dynamic) {
             glm::vec3 away = tp - from;
@@ -371,6 +381,8 @@ void Scene::DoAbility(Entity user, const AbilityDef& a, const glm::vec3& origin,
         auto& p = b.Add<ProjectileComponent>();
         p.damage = a.damage;
         p.type = a.damageType;
+        p.status = a.status;
+        p.statusChance = a.statusChance;
         p.attacker = user.Handle();
         p.team = TeamOf(user);
         p.velocity = dir * a.speed;
@@ -442,6 +454,8 @@ void Scene::UpdateProjectiles(float dt) {
         a.knockback = p.knockback;
         a.hitEffect = p.hitEffect;
         a.targetStats = p.targetStats;
+        a.status = p.status;
+        a.statusChance = p.statusChance;
         glm::vec3 at = hit.point;
         Entity user = attacker;
         if (!user.Valid()) {   // the shooter is gone: hit on behalf of nobody, but keep the team

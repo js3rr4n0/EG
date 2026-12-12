@@ -6,6 +6,7 @@
 #include "ember/Combat.h"
 #include "ember/AI.h"
 #include "ember/Growth.h"
+#include "ember/RPG.h"
 
 #include <entt/entt.hpp>
 #include <string>
@@ -259,6 +260,16 @@ public:
         entt::entity lockTarget = entt::null;
         std::vector<DamagePopup> popups;
         bool abilityKeysTaken = false;                // a controller uses the mouse buttons itself this frame (bow aiming...)
+        // 3.8 the inventory screen (OpenBag): items in a grid, the equipment, what is selected
+        struct Bag {
+            bool open = false;
+            int selected = 0;                         // grid cell; -1 - n = equipment slot n
+            float openedAt = 0.0f;
+            std::string message;                      // "Can't use that here"
+            float messageTime = 0.0f;
+            int hover = -1000, clicked = -1000;       // the HUD's mouse: a cell or slot under it / clicked (-1000 none)
+            bool doubleClicked = false;
+        } bag;
         // turn-based battles (Battler behaviour): what the HUD shows, and what the player clicked
         struct BattleHud {
             bool active = false;
@@ -460,7 +471,33 @@ public:
     bool ChangeForm(Entity e, int form);               // -1 = back to normal
     int FindForm(Entity e, const std::string& name) const;
     int FormOf(Entity e) const;
-    float SpeedMultiplier(Entity e) const;             // of its form: movement controllers multiply their speed by it
+    float SpeedMultiplier(Entity e) const;             // form, status effects and equipment: movement controllers multiply by it
+    // ----------------------------------------------------------- RPG systems (RPG.h, 3.8) ---
+    std::vector<StatusDef> statusDefs;                 // kinds of status effects (Game data > Status effects)
+    std::vector<RecipeDef> recipes;                    // what can be crafted (Game data > Crafting)
+    // Equipment: wearing takes the item from the bag (the player's game.items, or an Inventory); the old one goes back.
+    bool Equip(Entity e, const std::string& item);
+    bool Unequip(Entity e, const std::string& slot);
+    std::string EquippedIn(Entity e, const std::string& slot) const;
+    float EquipDamage(Entity e) const;                 // added to its hits
+    float EquipArmor(Entity e) const;
+    // Status effects
+    const StatusDef* FindStatus(const std::string& name) const;
+    bool ApplyStatus(Entity e, const std::string& name, Entity source = {}, float duration = -1.0f);   // false: immune or unknown
+    void RemoveStatus(Entity e, const std::string& name);   // "" = all of them
+    bool HasStatus(Entity e, const std::string& name) const;
+    bool Stunned(Entity e) const;
+    float DamageDealtMultiplier(Entity e) const;
+    float DamageTakenMultiplier(Entity e) const;
+    // Crafting
+    bool CanCraft(Entity e, const RecipeDef& r) const;
+    bool Craft(Entity e, int recipe);                  // takes the ingredients, gives the result
+    void OpenCrafting(const std::string& station);     // the recipes of that station ("" = the ones made anywhere)
+    void OpenBag();                                    // the inventory screen (key I): items, equipment, use / wear
+    std::vector<std::string> BagItems() const;         // the player's items, one per kind, in the order they came
+    bool BagHasEquipment() const;                      // the game has things to wear: the screen shows the slots
+    void BagActivate(int cell);                        // use / wear a cell, take off a slot (-1 - n)
+    void UpdateBag();
     // ------------------------------------------------------------- saving (SaveGame.cpp) ---
     // Everything in the level (objects with all their components, the time and weather) and the progress (score,
     // items, flags, quests, day). Behaviours start again from their settings (some keep their state in them).
@@ -553,6 +590,7 @@ private:
     void UpdateCombat(float dt);
     void UpdateBrains(float dt);
     void UpdateChanges(float dt);                      // growth by time, forms running out, form keys
+    void UpdateRPG(float dt);                          // equipment bonuses, status effects ticking
     void ShowGrowthStage(Entity e, GrowthComponent& g);
     bool ChangeFormImpl(Entity e, int form, bool quiet);
     void ApplyLoad();

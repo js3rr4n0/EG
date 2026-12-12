@@ -7,6 +7,29 @@ Elige una plantilla, arrastra objetos desde la Biblioteca, dales comportamientos
 
 ![Pantalla de inicio con plantillas](docs/v3-hub-es.jpg)
 
+## Novedades de la 3.8
+
+Sistemas de RPG, hechos de piezas como todo lo demás: cualquier cosa puede llevar equipo, recibir estados alterados y fabricar.
+
+- **Equipo**. Cualquier objeto se puede poner en una ranura (*Datos del juego > Objetos > Puesto*: arma, escudo, cabeza, cuerpo, manos, pies, cuello, anillo). Mientras se lleva suma daño a cada golpe, quita armadura a cada golpe recibido, hace más rápido a quien lo lleva, sube el máximo de cualquier estadística (Vida +25, Maná +20...), da habilidades (el tajo de una espada, la bola de fuego de un bastón) y puede proteger de un estado alterado (un anillo de fuego: no te quemas). Los personajes también llevan cosas (*Equipo* en Detalles).
+- **Estados alterados**: veneno, quemadura, sangrado, regeneración, lentitud, prisa, aturdido, congelado, debilidad, fuerza, escudo, flujo de maná - o los tuyos (*Datos del juego > Estados alterados*): daño o curación por segundo de cualquier tipo, otras estadísticas por segundo, velocidad, daño que da y recibe, aturdimiento y partículas mientras dura. Las habilidades se los dan a lo que golpean (con una probabilidad), los objetos y las reglas los dan y los curan (*Dar un estado alterado*, *Curar un estado alterado*) y los cerebros reaccionan a ellos (*Tiene un estado alterado*). Brillan sobre quien los tiene y aparecen con sus segundos restantes sobre la barra de vida.
+- **Fabricación** (*Datos del juego > Fabricación*): las recetas convierten objetos en otros objetos, desde la bolsa o solo en una estación (*Abrir la fabricación* con el nombre de la estación: banco de trabajo, mesa de alquimia, forja - las tres están en la Biblioteca).
+- **La bolsa** (tecla I) ahora es una pantalla: los objetos en una cuadrícula con su imagen o color, lo que llevas en cada ranura, vida, estadísticas, daño, armadura y estados alterados, y lo que hace lo seleccionado. Con ratón (doble clic), teclado o mando.
+- La plantilla **RPG de acción** lo tiene todo: un cofre con espada y armadura, hierbas para recoger, una mesa de alquimia que hace pociones y antídotos, un mercader que vende botas y un anillo de fuego, lobos que envenenan, bolas de fuego que queman, un golpe al suelo que aturde y hielo que ralentiza. Viene traducida al español.
+- Las tiendas también muestran sus textos en español.
+
+| La bolsa | Fabricar en una estación |
+|---|---|
+| ![Bolsa](docs/v38-bag-es.jpg) | ![Fabricación](docs/v38-crafting.jpg) |
+| **Objetos que se ponen, en el editor** | |
+| ![Objetos](docs/v38-items-es.jpg) | |
+
+### Notas honestas de la 3.8
+
+- Lo que llevas puesto todavía no se ve en el modelo del personaje (no aparece la espada en la mano); todos sus efectos sí funcionan.
+- Aturdido impide moverse y usar habilidades; un jugador aturdido todavía puede saltar.
+- El daño por segundo atraviesa la armadura (la armadura para golpes, no veneno), pero las resistencias cuentan (una criatura de hielo se quema el doble).
+
 ## Novedades de la 3.7
 
 Estilo por objeto y efectos de pantalla que se apilan: cualquier aspecto, y varios aspectos en un mismo juego.

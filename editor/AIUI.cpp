@@ -241,13 +241,13 @@ void Editor::DetailsAI(Entity e) {
                     ImGui::EndCombo();
                 }
                 BrainCondition c = (BrainCondition)when;
-                if (c == BrainCondition::StatBelow || c == BrainCondition::StatAbove || c == BrainCondition::FlagSet) {
+                if (c == BrainCondition::StatBelow || c == BrainCondition::StatAbove || c == BrainCondition::FlagSet || c == BrainCondition::HasStatus) {
                     ImGui::SameLine();
                     ImGui::SetNextItemWidth(80.0f);
-                    TextField("##a", rule.arg, c == BrainCondition::FlagSet ? "flag" : "Hunger");
+                    TextField("##a", rule.arg, c == BrainCondition::FlagSet ? "flag" : c == BrainCondition::HasStatus ? "Poison" : "Hunger");
                 }
                 if (c != BrainCondition::Always && c != BrainCondition::SeesFoe && c != BrainCondition::FlagSet && c != BrainCondition::Arrived &&
-                    c != BrainCondition::GetsHit) {
+                    c != BrainCondition::GetsHit && c != BrainCondition::HasStatus) {
                     ImGui::SameLine();
                     ImGui::SetNextItemWidth(55.0f);
                     ImGui::DragFloat("##v", &rule.value, 0.1f, 0.0f, 1000.0f, "%.0f");

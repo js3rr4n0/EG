@@ -400,6 +400,174 @@ static void DrawChoiceMenu(Scene& s, HudContext& ctx, ImDrawList* dl, ImVec2 o, 
     Text(dl, ctx.text, 15 * sc, {x0, y0 + h - 28 * sc}, IM_COL32(200, 200, 200, 200), hint.c_str());
 }
 
+// ------------------------------------------------------------------ the bag (3.8) ---
+// Items in a grid, what is worn, the player's stats and status effects, and what the selected thing does.
+static std::string Signed(float v) {
+    char b[32];
+    std::snprintf(b, sizeof(b), "%s%g", v >= 0.0f ? "+" : "", std::round(v * 10.0f) / 10.0f);
+    return b;
+}
+static std::string ChangesText(const std::vector<StatChange>& v) {
+    std::string s;
+    for (auto& c : v) if (std::abs(c.amount) > 1e-3f) s += (s.empty() ? "" : "   ") + Signed(c.amount) + " " + GT(c.stat);
+    return s;
+}
+static void ItemIcon(ImDrawList* dl, HudContext& ctx, const ItemDef* d, const std::string& name, ImVec2 a, ImVec2 b, float sc) {
+    float pad = 7 * sc;
+    if (d && !d->icon.empty())
+        if (auto tex = Assets::GetTexture(d->icon)) {
+            dl->AddImage(ImTextureRef((ImTextureID)(intptr_t)tex->Id()), {a.x + pad, a.y + pad}, {b.x - pad, b.y - pad});
+            return;
+        }
+    glm::vec3 c = d ? d->color : glm::vec3(0.7f);
+    ImVec2 m((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f);
+    float r = (b.x - a.x) * 0.3f;
+    dl->AddCircleFilled(m, r, IM_COL32((int)(c.r * 255), (int)(c.g * 255), (int)(c.b * 255), 235), 24);
+    dl->AddCircle(m, r, IM_COL32(255, 255, 255, 90), 24, 1.5f);
+    std::string letter = GT(name).substr(0, 1);
+    ImVec2 ls = Measure(ctx.title, 24 * sc, letter.c_str());
+    dl->AddText(ctx.title, 24 * sc, {m.x - ls.x * 0.5f, m.y - ls.y * 0.5f}, IM_COL32(20, 20, 25, 230), letter.c_str());
+}
+
+static void DrawBag(Scene& s, HudContext& ctx, ImDrawList* dl, ImVec2 o, float W, float H, bool interactive) {
+    auto& b = s.game.bag;
+    Entity player = s.Player();
+    float sc = std::max(0.7f, std::min(1.25f, H / 900.0f));
+    auto items = s.BagItems();
+    bool equip = s.BagHasEquipment();
+    const auto& slotNames = EquipSlotNames();
+    const int cols = 6;
+    int cells = std::max(24, ((int)items.size() + cols - 1) / cols * cols);
+    float cell = 72 * sc, gap = 8 * sc;
+    float gridW = cols * cell + (cols - 1) * gap, leftW = equip ? 270 * sc : 0.0f, infoW = 300 * sc;
+    float pw = std::min(W - 20.0f, leftW + gridW + infoW + 4 * 26 * sc), ph = std::min(H - 20.0f, 640 * sc);
+    ImVec2 p0(o.x + (W - pw) * 0.5f, o.y + (H - ph) * 0.5f), p1(p0.x + pw, p0.y + ph);
+    dl->AddRectFilled(o, {o.x + W, o.y + H}, IM_COL32(0, 0, 0, 120));
+    dl->AddRectFilled(p0, p1, IM_COL32(12, 14, 20, 240), 12.0f);
+    dl->AddRect(p0, p1, IM_COL32(240, 205, 130, 170), 12.0f, 0, 1.5f);
+    Text(dl, ctx.title, 30 * sc, {p0.x + 26 * sc, p0.y + 16 * sc}, kGold, "Bag");
+    {   // money
+        std::string m = std::to_string(s.Money(player)) + (s.hud.scoreLabel.empty() ? "" : " " + GT(s.hud.scoreLabel));
+        ImVec2 ms = Measure(ctx.title, 22 * sc, m.c_str());
+        dl->AddText(ctx.title, 22 * sc, {p1.x - ms.x - 26 * sc, p0.y + 22 * sc}, IM_COL32(255, 220, 120, 255), m.c_str());
+    }
+    ImVec2 m = ImGui::GetIO().MousePos;
+    bool moved = ImGui::GetIO().MouseDelta.x != 0.0f || ImGui::GetIO().MouseDelta.y != 0.0f;
+    bool mouse = interactive && !Input::CursorLocked();
+    b.hover = -1000;
+    auto pick = [&](int id, ImVec2 a, ImVec2 z) {
+        if (!mouse || m.x < a.x || m.x > z.x || m.y < a.y || m.y > z.y) return;
+        if (moved) b.hover = id;
+        if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) { b.clicked = id; b.doubleClicked = false; }
+        if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) { b.clicked = id; b.doubleClicked = true; }
+    };
+    float top = p0.y + 66 * sc;
+    float x = p0.x + 26 * sc;
+    // ---- what is worn, stats, status effects
+    if (equip) {
+        Text(dl, ctx.text, 15 * sc, {x, top - 4 * sc}, IM_COL32(190, 195, 210, 220), "Equipment");
+        float rowH = 34 * sc;
+        for (int k = 0; k < (int)slotNames.size(); ++k) {
+            ImVec2 a(x, top + 18 * sc + k * rowH), z(x + leftW - 20 * sc, a.y + rowH - 4 * sc);
+            bool sel = b.selected == -1 - k;
+            std::string worn = s.EquippedIn(player, slotNames[k]);
+            dl->AddRectFilled(a, z, sel ? IM_COL32(240, 205, 130, 200) : IM_COL32(255, 255, 255, 14), 6.0f);
+            AddT(dl, ctx.text, 14 * sc, {a.x + 8 * sc, a.y + 8 * sc}, sel ? IM_COL32(40, 30, 10, 255) : IM_COL32(170, 175, 190, 220), slotNames[k]);
+            std::string shown = worn.empty() ? std::string("-") : GT(worn);
+            dl->AddText(ctx.title, 17 * sc, {a.x + 86 * sc, a.y + 6 * sc}, sel ? IM_COL32(25, 18, 5, 255) : (worn.empty() ? IM_COL32(110, 110, 120, 200) : kWhite),
+                        shown.c_str());
+            pick(-1 - k, a, z);
+        }
+        float sy = top + 26 * sc + slotNames.size() * rowH;
+        auto line = [&](const std::string& t, ImU32 col) { dl->AddText(ctx.text, 15 * sc, {x, sy}, col, t.c_str()); sy += 21 * sc; };
+        if (auto* h = player ? player.TryGet<HealthComponent>() : nullptr)
+            line(std::string(GT("Health")) + "  " + std::to_string((int)std::ceil(h->hp)) + " / " + std::to_string((int)h->maxHp), IM_COL32(255, 140, 130, 240));
+        if (auto* st = player ? player.TryGet<StatsComponent>() : nullptr)
+            for (auto& v : st->stats)
+                if (v.hud) line(GT(v.name) + "  " + std::to_string((int)v.value) + " / " + std::to_string((int)v.max),
+                                IM_COL32((int)(v.color.r * 255), (int)(v.color.g * 255), (int)(v.color.b * 255), 240));
+        float dmg = s.EquipDamage(player), arm = s.EquipArmor(player);
+        if (dmg != 0.0f) line(std::string(GT("Damage")) + "  " + Signed(dmg), IM_COL32(255, 200, 150, 230));
+        if (arm != 0.0f) line(std::string(GT("Armor")) + "  " + Signed(arm), IM_COL32(180, 210, 255, 230));
+        if (auto* sc2 = player ? player.TryGet<StatusComponent>() : nullptr)
+            for (auto& a : sc2->list)
+                if (const StatusDef* d = s.FindStatus(a.name))
+                    line(GT(a.name) + "  " + std::to_string((int)std::ceil(a.timeLeft)) + "s",
+                         IM_COL32((int)(d->color.r * 255), (int)(d->color.g * 255), (int)(d->color.b * 255), 240));
+        x += leftW;
+    }
+    // ---- the grid
+    for (int i = 0; i < cells; ++i) {
+        int c = i % cols, r = i / cols;
+        ImVec2 a(x + c * (cell + gap), top + 18 * sc + r * (cell + gap)), z(a.x + cell, a.y + cell);
+        if (z.y > p1.y - 50 * sc) break;
+        bool sel = b.selected == i;
+        dl->AddRectFilled(a, z, IM_COL32(255, 255, 255, sel ? 40 : 14), 8.0f);
+        dl->AddRect(a, z, sel ? kGold : IM_COL32(255, 255, 255, 40), 8.0f, 0, sel ? 2.5f : 1.0f);
+        if (i < (int)items.size()) {
+            const ItemDef* d = s.FindItemDef(items[i]);
+            ItemIcon(dl, ctx, d, items[i], a, z, sc);
+            int n = s.CountItem(items[i]);
+            if (n > 1) {
+                std::string t = "x" + std::to_string(n);
+                ImVec2 ts = Measure(ctx.text, 14 * sc, t.c_str());
+                dl->AddText(ctx.text, 14 * sc, {z.x - ts.x - 6 * sc, z.y - ts.y - 4 * sc}, kWhite, t.c_str());
+            }
+            if (d && !d->slot.empty()) dl->AddCircleFilled({a.x + 9 * sc, a.y + 9 * sc}, 3.5f * sc, IM_COL32(180, 210, 255, 230));   // can be worn
+        }
+        pick(i, a, z);
+    }
+    x += gridW + 26 * sc;
+    // ---- what the selected thing is
+    std::string name;
+    bool worn = false;
+    if (b.selected >= 0 && b.selected < (int)items.size()) name = items[b.selected];
+    else if (b.selected < 0 && -1 - b.selected < (int)slotNames.size()) { name = s.EquippedIn(player, slotNames[-1 - b.selected]); worn = true; }
+    float iy = top + 14 * sc, wrapW = p1.x - x - 24 * sc;
+    if (!name.empty()) {
+        const ItemDef* d = s.FindItemDef(name);
+        std::string title = GT(name);
+        dl->AddText(ctx.title, 24 * sc, {x, iy}, kGold, title.c_str(), nullptr, wrapW);
+        iy += Measure(ctx.title, 24 * sc, title.c_str()).y + 6 * sc;
+        auto para = [&](const std::string& t, ImU32 col, float size) {
+            if (t.empty()) return;
+            dl->AddText(ctx.text, size * sc, {x, iy}, col, t.c_str(), nullptr, wrapW);
+            iy += ctx.text->CalcTextSizeA(size * sc, FLT_MAX, wrapW, t.c_str()).y + 8 * sc;
+        };
+        if (d) {
+            std::string kind = !d->slot.empty() ? GT(d->slot) : GT(d->category);
+            para(kind, IM_COL32(170, 180, 200, 220), 15);
+            para(GT(d->description), IM_COL32(225, 225, 230, 235), 16);
+            if (d->usable && !d->stats.empty()) para(std::string(GT("Use:")) + "  " + ChangesText(d->stats), IM_COL32(150, 240, 160, 240), 16);
+            if (!d->slot.empty()) {
+                std::string w = ChangesText(d->bonuses);
+                if (d->damage) w += (w.empty() ? "" : "   ") + Signed(d->damage) + " " + GT("Damage");
+                if (d->armor) w += (w.empty() ? "" : "   ") + Signed(d->armor) + " " + GT("Armor");
+                if (d->speed) w += (w.empty() ? "" : "   ") + Signed(d->speed * 100.0f) + "% " + GT("Speed");
+                for (auto& a : d->abilities) w += (w.empty() ? "" : "   ") + GT(a.name) + (a.key.empty() ? "" : " (" + GT(a.key) + ")");
+                if (!d->status.empty()) w += (w.empty() ? "" : "   ") + std::string(GT("Immune to")) + " " + GT(d->status);
+                if (!w.empty()) para(std::string(GT("Worn:")) + "  " + w, IM_COL32(170, 210, 255, 240), 16);
+            }
+            if (d->price > 0) para(std::string(GT("Worth")) + " " + std::to_string(d->price), IM_COL32(255, 220, 120, 220), 15);
+            const char* act = worn ? "E  take off" : !d->slot.empty() ? "E  wear" : d->usable ? "E  use" : nullptr;
+            if (act) {
+                ImVec2 as = Measure(ctx.title, 18 * sc, act);
+                ImVec2 a(x, iy + 6 * sc);
+                dl->AddRectFilled(a, {a.x + as.x + 24 * sc, a.y + as.y + 12 * sc}, IM_COL32(240, 205, 130, 220), 6.0f);
+                Text(dl, ctx.title, 18 * sc, {a.x + 12 * sc, a.y + 6 * sc}, IM_COL32(30, 22, 8, 255), act);
+            }
+        }
+    } else Text(dl, ctx.text, 16 * sc, {x, iy}, IM_COL32(150, 150, 160, 200), items.empty() ? "Your bag is empty" : "Pick something to see what it does");
+    if (b.messageTime > 0.0f && !b.message.empty()) {
+        ImVec2 ms = Measure(ctx.title, 20 * sc, b.message.c_str());
+        ImVec2 a(p0.x + pw * 0.5f - ms.x * 0.5f, p1.y - 82 * sc);
+        dl->AddRectFilled({a.x - 14, a.y - 6}, {a.x + ms.x + 14, a.y + ms.y + 6}, IM_COL32(120, 30, 30, 220), 8.0f);
+        dl->AddText(ctx.title, 20 * sc, a, kWhite, b.message.c_str());
+    }
+    Text(dl, ctx.text, 15 * sc, {p0.x + 26 * sc, p1.y - 34 * sc}, IM_COL32(200, 200, 200, 200),
+         "WASD / arrows choose    E use / wear    double-click    Q / I close");
+}
+
 // Farming / life sim: day and season, need bars, the tool bar and the progress of what you are doing.
 // Stats of a player who also has a health bar (action games) go under it as thin bars; life sims get the needs panel.
 static bool StatsUnderHealth(Scene& s) {
@@ -542,13 +710,30 @@ static void DrawCombatHud(Scene& s, HudContext& ctx, ImDrawList* dl, ImVec2 o, f
         }
     }
     if (!player) return;
+    float formLift = 0.0f;
+    if (auto* st = player.TryGet<StatusComponent>(); st && !st->list.empty()) {   // status effects (3.8): pills with seconds left
+        float y = o.y + HealthBarY(s, H) - (player.Has<ProgressionComponent>() ? 66 : 36), x = o.x + 40;
+        for (auto& a : st->list) {
+            const StatusDef* d = s.FindStatus(a.name);
+            if (!d) continue;
+            char buf[96];
+            std::snprintf(buf, sizeof(buf), "%s  %.0f", GT(a.name.c_str()), std::ceil(std::max(0.0f, a.timeLeft)));
+            ImVec2 ts = Measure(ctx.text, 16.0f, buf);
+            ImU32 c = IM_COL32((int)(d->color.r * 255), (int)(d->color.g * 255), (int)(d->color.b * 255), 255);
+            dl->AddRectFilled({x - 8, y - 3}, {x + ts.x + 8, y + ts.y + 3}, IM_COL32(10, 12, 18, 200), 10.0f);
+            dl->AddRect({x - 8, y - 3}, {x + ts.x + 8, y + ts.y + 3}, c, 10.0f, 0, 1.5f);
+            dl->AddText(ctx.text, 16.0f, {x, y}, c, buf);
+            x += ts.x + 24;
+        }
+        formLift = 30.0f;
+    }
     if (auto* f = player.TryGet<FormsComponent>(); f && f->current >= 0 && f->current < (int)f->forms.size()) {   // the form it is in
         const FormDef& d = f->forms[f->current];
         char buf[96];
         if (d.duration > 0.0f) std::snprintf(buf, sizeof(buf), "%s   %.0fs", GT(d.name.c_str()), std::max(0.0f, f->timeLeft));
         else std::snprintf(buf, sizeof(buf), "%s", GT(d.name.c_str()));
         ImVec2 ts = Measure(ctx.text, 18.0f, buf);
-        ImVec2 p(o.x + 40, o.y + HealthBarY(s, H) - (player.Has<ProgressionComponent>() ? 66 : 36));
+        ImVec2 p(o.x + 40, o.y + HealthBarY(s, H) - (player.Has<ProgressionComponent>() ? 66 : 36) - formLift);
         dl->AddRectFilled({p.x - 8, p.y - 3}, {p.x + ts.x + 8, p.y + ts.y + 3}, IM_COL32(60, 30, 90, 200), 10.0f);
         Text(dl, ctx.text, 18.0f, p, IM_COL32(230, 200, 255, 255), buf);
     }
@@ -994,6 +1179,11 @@ HudAction GameHud(Scene& s, HudContext& ctx, ImVec2 o, ImVec2 size, float dt, bo
     if (g.choice.open) {   // a menu of choices on top of everything
         DrawChoiceMenu(s, ctx, dl, o, W, H, interactive);
         DrawLifeHud(s, ctx, dl, o, W, H);
+        dl->PopClipRect();
+        return action;
+    }
+    if (g.bag.open) {      // the inventory screen (3.8)
+        DrawBag(s, ctx, dl, o, W, H, interactive);
         dl->PopClipRect();
         return action;
     }

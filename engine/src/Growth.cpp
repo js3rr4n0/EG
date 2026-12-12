@@ -132,9 +132,17 @@ int Scene::FormOf(Entity e) const {
 
 float Scene::SpeedMultiplier(Entity e) const {
     if (!e.Valid()) return 1.0f;
+    float m = 1.0f;
     auto* f = e.TryGet<FormsComponent>();
-    if (!f || f->current < 0 || f->current >= (int)f->forms.size()) return 1.0f;
-    return f->forms[f->current].speed;
+    if (f && f->current >= 0 && f->current < (int)f->forms.size()) m = f->forms[f->current].speed;
+    // 3.8: status effects (slow, haste, stun) and worn equipment
+    if (auto* st = e.TryGet<StatusComponent>())
+        for (auto& a : st->list)
+            if (const StatusDef* d = FindStatus(a.name)) m *= d->stun ? 0.0f : d->speed;
+    if (auto* eq = e.TryGet<EquipmentComponent>())
+        for (auto& [slot, item] : eq->slots)
+            if (const ItemDef* d = FindItemDef(item)) m *= std::max(0.1f, 1.0f + d->speed);
+    return m;
 }
 
 bool Scene::ChangeForm(Entity e, int form) { return ChangeFormImpl(e, form, false); }

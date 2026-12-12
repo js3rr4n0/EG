@@ -99,6 +99,34 @@ item("save_stone", "Save stone", "Piedra de guardado", "Logic", "floppy-disk",
            {"name": "Load the saved game", "duration": 0.3, "effects": [{"action": ACT["LoadGame"], "target": "", "text": "slot1", "value": 0}]}]},
        snap={"offset": 0.6, "align": False}),
      tip_en="E: save or load the game.", tip_es="E: guardar o cargar la partida.")
+# 3.8: crafting stations and things to pick up
+for iid, en, es, station, col, mesh in [("workbench", "Workbench", "Banco de trabajo", "Workbench", [0.6, 0.45, 0.3, 1], "Counter"),
+                                        ("alchemy_table", "Alchemy table", "Mesa de alquimia", "Alchemy table", [0.45, 0.35, 0.55, 1], "Counter"),
+                                        ("forge", "Forge", "Forja", "Forge", [0.35, 0.33, 0.32, 1], "Cube")]:
+    item(iid, en, es, "Logic", "hammer",
+         E(en, scale=(1, 1, 1) if mesh == "Counter" else (1.4, 1.0, 1.0), meshRenderer={"mesh": mesh, "color": col},
+           boxCollider={"halfExtents": [0.5, 0.5, 0.5] if mesh == "Cube" else [1.0, 0.45, 0.33], "offset": [0, 0.5 if mesh == "Cube" else 0.45, 0],
+                        "isTrigger": False},
+           interactable={"name": en, "range": 2.6, "spot": 0.9, "actions": [
+               {"name": "Craft", "duration": 0.0, "effects": [{"action": ACT["OpenCrafting"], "target": "", "text": station, "value": 0}]}]},
+           snap={"offset": 0.5 if mesh == "Cube" else 0.0, "align": False}),
+         tip_en="E: make things with the recipes of this station (Game data > Crafting, station \"%s\")." % station,
+         tip_es="E: fabrica cosas con las recetas de esta estación (Datos del juego > Crafteo, estación \"%s\")." % station)
+item("herb_pickup", "Herb to pick", "Hierba para recoger", "Logic", "leaf",
+     E("Healing herb", scale=(0.35, 0.35, 0.35), meshRenderer={"mesh": "Sphere", "color": [0.35, 0.85, 0.4, 1], "emissive": [0.05, 0.25, 0.05],
+                                                             "outline": 1.5, "outlineColor": [0.05, 0.2, 0.05]},
+       sphereCollider={"radius": 0.5, "offset": [0, 0, 0], "isTrigger": True},
+       rules=[rule("PlayerTouches", [do("GiveItem", text="Healing herb"), do("Destroy")])],
+       snap={"offset": 0.15, "align": False}),
+     tip_en="Walk into it: one Healing herb in the bag (change the item in its rule).",
+     tip_es="Camina hacia ella: una Healing herb en la bolsa (cambia el objeto en su regla).")
+item("poison_trap", "Poison cloud", "Nube venenosa", "Logic", "skull",
+     E("Poison cloud", scale=(3, 1, 3), particles={"preset": "Mist", "rate": 30, "startColor": [0.5, 1.0, 0.4, 0.5], "endColor": [0.3, 0.8, 0.2, 0.0], "spawnBox": [1.2, 0.3, 1.2]},
+       boxCollider={"halfExtents": [0.5, 0.5, 0.5], "offset": [0, 0.5, 0], "isTrigger": True},
+       rules=[rule("PlayerTouches", [do("GiveStatus", target="@player", text="Poison", value=0.0)], once=False)],
+       snap={"offset": 0.0, "align": False}),
+     tip_en="Poisons whoever walks in (a status effect, Game data > Status effects).",
+     tip_es="Envenena a quien entra (un estado alterado, Datos del juego > Estados alterados).")
 FOE = {"hp": 50, "maxHp": 50, "destroyOnDeath": True, "deathEffect": "Dust", "invulnerableTime": 0.25}
 item("archer", "Archer", "Arquero", "Enemies", "crosshairs",
      E("Archer", meshRenderer={"mesh": "models/explorer.glb", "color": [0.75, 0.55, 0.25, 1]}, animator=ANIM,

@@ -7,6 +7,29 @@ Pick a starting template, drag objects in from the Library, give them behaviours
 
 ![Start screen with templates](docs/v3-hub-en.jpg)
 
+## What's new in 3.8
+
+RPG systems, made of parts like everything else: anything can wear things, get status effects and craft.
+
+- **Equipment**. Any item can be worn in a slot (*Game data > Items > Worn*: weapon, shield, head, body, hands, feet, neck, ring). While worn it adds damage to every hit, takes armour off every hit taken, makes its wearer faster, raises the most of any stat (Health +25, Mana +20...), gives abilities (a sword's slash, a staff's fireball) and can protect from a status effect (a fire ring: no burning). Characters wear things too (*Equipment* in Details).
+- **Status effects**: poison, burning, bleeding, regeneration, slow, haste, stun, frozen, weakness, strength, shield, mana flow - or your own (*Game data > Status effects*): damage or healing per second of any damage type, other stats per second, movement speed, damage given and taken, stun, particles while they last. Abilities give them to what they hit (with a chance), items and rules give and cure them (*Give a status effect*, *Cure a status effect*), brains react to them (*Has a status effect*). They glow on whoever has them and show with their seconds left over the health bar.
+- **Crafting** (*Game data > Crafting*): recipes turn items into other items, from the bag or only at a station (*Open crafting* with a station name: workbench, alchemy table, forge - all three are in the Library).
+- **The bag** (key I) is now a screen: items in a grid with their pictures or colours, what is worn in each slot, health, stats, damage, armour and status effects, and what the selected thing does. Mouse (double-click), keyboard or gamepad.
+- The **Action RPG** template has it all: a chest with a sword and armour, herbs to pick, an alchemy table that makes potions and antidotes, a merchant who sells boots and a fire ring, wolves that poison, fireballs that burn, a ground slam that stuns and ice that slows. It comes translated into Spanish.
+- Shops show their texts in Spanish too.
+
+| The bag | Crafting at a station |
+|---|---|
+| ![Bag](docs/v38-bag-en.jpg) | ![Crafting](docs/v38-crafting.jpg) |
+| **Worn items in the editor** | |
+| ![Items](docs/v38-items-en.jpg) | |
+
+### Honest notes for 3.8
+
+- Worn items don't show on the character's model yet (no sword in the hand); their effects are all there.
+- Stun stops moving and abilities; a stunned player can still jump.
+- Damage over time goes through armour (armour stops hits, not poison) but resistances apply (an ice creature burns twice as much).
+
 ## What's new in 3.7
 
 Style per object and screen effects that stack: any look, and several looks in one game.

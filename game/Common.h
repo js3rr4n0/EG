@@ -15,7 +15,7 @@ inline bool IsPlayer(Entity e) { return e.Valid() && e.Get<TagComponent>().tag =
 
 // Gameplay input is ignored during dialogue, cinematics and after winning / losing.
 inline bool Blocked(Scene& w) {
-    return w.InDialog() || w.game.result != 0 || w.game.choosingClass || w.game.battle.active || w.game.choice.open ||
+    return w.InDialog() || w.game.result != 0 || w.game.choosingClass || w.game.battle.active || w.game.choice.open || w.game.bag.open ||
            w.game.actionProgress >= 0.0f || (bool)w.ActiveCinematic();
 }
 

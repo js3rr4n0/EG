@@ -159,6 +159,11 @@ w.environment.styleLayers.push_back({11, 1.0f});                       // VHS ov
 w.environment.lut = "luts/teal-orange.png";                            // or a .cube file
 w.environment.postShader = "effects/scanlines.glsl";                   // vec3 Effect(vec2 uv) - see effects/README.txt
 w.hud.font = "fonts/Fredoka.ttf";
+// RPG systems (3.8)
+w.Equip(hero, "Iron sword"); w.Unequip(hero, "Weapon");                 // from / back to the bag
+w.ApplyStatus(wolf, "Poison", hero); if (w.HasStatus(hero, "Stun")) { /* ... */ }
+w.RemoveStatus(hero, "");                                              // cure everything
+w.OpenCrafting("Alchemy table"); w.OpenBag();
 ```
 
 New player-facing texts in the engine go through `GT("...")`; `python3 tools/make_game_lang.py` lists the ones without Spanish (add them to `tools/game_lang_es.py`).

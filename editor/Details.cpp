@@ -363,7 +363,8 @@ static const char* kActionNames[] = {"Show a message", "Set the objective", "Pla
                                      "Start a quest", "Quest: next step", "Complete a quest", "Start a conversation", "Set a story flag",
                                      "Change a stat", "Set a stat", "Sleep until (next day)", "Skip time", "Open a shop", "Open the bag",
                                      "Hurt (damage type)", "Give experience", "Use an ability", "Change team",
-                                     "Change the brain's state", "Harvest", "Water", "Change form", "Save the game", "Load the saved game"};
+                                     "Change the brain's state", "Harvest", "Water", "Change form", "Save the game", "Load the saved game",
+                                     "Give a status effect", "Cure a status effect", "Open crafting", "Wear an item"};
 static const char* kWeatherNames[] = {"Clear", "Cloudy", "Rain", "Storm", "Fog", "Snow"};
 
 bool Editor::TargetEditor(const char* id, std::string& target) {
@@ -538,6 +539,29 @@ bool Editor::StepsEditor(const char* id, std::vector<RuleStep>& steps) {
             case RuleAction::SaveGame:
             case RuleAction::LoadGame:
                 TextField(T("Slot"), st.text, "slot1");
+                break;
+            case RuleAction::GiveStatus:
+            case RuleAction::CureStatus: {
+                TargetEditor("t", st.target);
+                std::vector<std::string> names;
+                for (auto& d : m_scene->statusDefs) names.push_back(d.name);
+                for (auto& d : StatusPresets()) if (std::find(names.begin(), names.end(), d.name) == names.end()) names.push_back(d.name);
+                const char* none = st.action == RuleAction::CureStatus ? T("All of them") : "";
+                if (ImGui::BeginCombo(T("Status effect"), st.text.empty() ? none : GT(st.text.c_str()))) {
+                    if (st.action == RuleAction::CureStatus && ImGui::Selectable(T("All of them"), st.text.empty())) st.text.clear();
+                    for (auto& n : names) if (ImGui::Selectable(n.c_str(), n == st.text)) st.text = n;
+                    ImGui::EndCombo();
+                }
+                if (st.action == RuleAction::GiveStatus)
+                    ImGui::SliderFloat(T("Seconds"), &st.value, 0.0f, 60.0f, st.value <= 0.0f ? T("its own") : "%.1f s");
+                break;
+            }
+            case RuleAction::OpenCrafting:
+                TextField(T("Station"), st.text, T("empty = things made anywhere; Workbench, Alchemy table..."));
+                break;
+            case RuleAction::Equip:
+                TargetEditor("t", st.target);
+                TextField(T("Item"), st.text, T("in the bag; the player when no target"));
                 break;
             default: break;
         }
@@ -1104,6 +1128,7 @@ void Editor::DrawDetails() {
         item(ICON_USERS, "Team", e.Has<TeamComponent>(), [&] { e.Add<TeamComponent>().team = e.Get<TagComponent>().tag == "Enemy" ? "Enemy" : "Player"; });
         item(ICON_SHIELD_HALVED, "Weaknesses and resistances", e.Has<ResistancesComponent>(), [&] { e.Add<ResistancesComponent>(); });
         item(ICON_BOLT, "Abilities", e.Has<AbilitiesComponent>(), [&] { e.Add<AbilitiesComponent>(); });
+        item(ICON_USER_NINJA, "Equipment", e.Has<EquipmentComponent>(), [&] { e.Add<EquipmentComponent>(); });
         item(ICON_RANKING_STAR, "Experience and levels", e.Has<ProgressionComponent>(), [&] {
             auto& p = e.Add<ProgressionComponent>();
             if (e.Get<TagComponent>().tag == "Player") p.perLevel = {{"Health", 10}};

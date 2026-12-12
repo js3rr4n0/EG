@@ -65,6 +65,7 @@ enum class BrainCondition {
     GetsHit,        // it was just hurt
     Chance,         // "value" percent chance every second
     HourBetween,    // the clock is between "value" and "arg" (wraps past midnight: 22 to 6)
+    HasStatus,      // 3.8: it has status effect "arg" (poisoned, burning... "" = any)
     Count
 };
 const char* BrainActionName(BrainAction a);

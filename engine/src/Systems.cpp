@@ -144,27 +144,7 @@ bool Scene::UseItem(Entity user, const std::string& item) {
     return true;
 }
 
-void Scene::OpenInventory() {
-    std::vector<std::string> names;
-    for (auto& it : game.items) if (std::find(names.begin(), names.end(), it) == names.end()) names.push_back(it);
-    if (names.empty()) { ShowMessage("Your bag is empty", 1.5f); return; }
-    std::vector<std::string> options, details;
-    std::vector<bool> ok;
-    for (auto& n : names) {
-        const ItemDef* d = FindItemDef(n);
-        options.push_back(Plural(n, CountItem(n)));
-        std::string det = d ? d->category : "";
-        if (d && d->usable) det = "Use" + std::string(d->stats.empty() ? "" : "  " + DescribeStats(d->stats));
-        details.push_back(det);
-        ok.push_back(d && d->usable);
-    }
-    OpenChoiceMenu("Bag", options, [this, names](int i) {
-        if (i < 0 || i >= (int)names.size()) return;
-        UseItem(Player(), names[i]);
-        if (game.choice.open) OpenInventory();   // fresh counts
-    }, details, ok, true);
-    game.choice.footer = "Pick an item to use it    Q close";
-}
+void Scene::OpenInventory() { OpenBag(); }   // 3.8: the inventory screen (it was a list in the choice menu)
 
 void Scene::OpenShop(Entity shop) {
     if (!shop.Valid()) return;
@@ -175,14 +155,15 @@ void Scene::OpenShop(Entity shop) {
     std::vector<Entry> entries;
     std::vector<std::string> options, details;
     std::vector<bool> ok;
-    std::string money = hud.scoreLabel.empty() ? "" : " " + hud.scoreLabel;
+    std::string money = hud.scoreLabel.empty() ? "" : " " + GT(hud.scoreLabel);
     for (auto& item : sc->sells) {
         const ItemDef* d = FindItemDef(item);
         int price = d ? d->price : 10;
         bool inStock = !sc->limitedStock || CountItem(shop, item) > 0;
         entries.push_back({true, item, price, 1});
-        options.push_back("Buy " + item + (sc->limitedStock ? " (" + std::to_string(CountItem(shop, item)) + " left)" : ""));
-        details.push_back(std::to_string(price) + money + "   (you have " + std::to_string(CountItem(item)) + ")");
+        options.push_back(std::string(GT("Buy")) + " " + GT(item) +
+                          (sc->limitedStock ? " (" + std::to_string(CountItem(shop, item)) + " " + GT("left") + ")" : ""));
+        details.push_back(std::to_string(price) + money + "   (" + GT("you have") + " " + std::to_string(CountItem(item)) + ")");
         ok.push_back(inStock && game.score >= price);
     }
     std::vector<std::string> mine;
@@ -194,12 +175,12 @@ void Scene::OpenShop(Entity shop) {
         int price = std::max(1, (int)std::lround((d ? d->price : 10) * sc->sellPercent / 100.0f));
         int n = CountItem(item);
         entries.push_back({false, item, price, n});
-        options.push_back("Sell " + Plural(item, n));
+        options.push_back(std::string(GT("Sell")) + " " + Plural(GT(item), n));
         details.push_back("+" + std::to_string(price * n) + money);
         ok.push_back(true);
     }
     if (entries.empty()) { ShowMessage(GT(sc->name) + " " + GT("has nothing to trade"), 2.0f); return; }
-    OpenChoiceMenu(sc->name + "   -   " + std::to_string(game.score) + money, options, [this, shop, entries](int i) mutable {
+    OpenChoiceMenu(GT(sc->name) + "   -   " + std::to_string(game.score) + money, options, [this, shop, entries](int i) mutable {
         if (i < 0 || i >= (int)entries.size() || !shop.Valid()) return;
         auto* s = shop.TryGet<ShopComponent>();
         if (!s) return;
@@ -406,14 +387,14 @@ void Scene::UpdateInteractions(float dt) {
 void Scene::PlayerInteractionInput() {
     Entity player = Player();
     if (!player) return;
-    bool busy = InDialog() || game.result != 0 || game.choice.open || game.battle.active || game.choosingClass;
+    bool busy = InDialog() || game.result != 0 || game.choice.open || game.bag.open || game.battle.active || game.choosingClass;
     if (const ActiveInteraction* a = Doing(player)) {   // C stops what you are doing
         if (!busy && (Input::KeyPressed(Key::C) || Input::KeyPressed(Key::Backspace))) StopInteraction(player, false);
         (void)a;
         return;
     }
     if (busy || game.actionProgress >= 0.0f) return;
-    if (Input::KeyPressed(Key::I) && !game.items.empty()) { OpenInventory(); return; }
+    if (Input::KeyPressed(Key::I)) { OpenBag(); return; }
     if (game.clickToMove) return;   // that controller walks to what you click and starts it itself
     glm::vec3 pp = player.Transform().position;
     Entity best;

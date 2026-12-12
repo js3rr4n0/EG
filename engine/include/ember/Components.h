@@ -423,6 +423,7 @@ struct HealthComponent {
     float invulnerable = 0.0f;
     float hitFlash = 0.0f;
     bool dead = false;
+    float equipBonus = 0.0f;        // runtime: maxHp raised by worn items (saved without it)
 };
 
 // --------------------------------------------------------------- rules ------
@@ -441,7 +442,8 @@ enum class RuleAction {
     ShakeCamera, Ignite, Extinguish, SetWeather, SetTime, TakeItem, StartQuest, QuestStep, CompleteQuest, StartConversation, SetFlag,
     ChangeStat, SetStat, SleepUntil, SkipTime, OpenShop, OpenInventory,   // 3.3
     Hurt, GiveXP, UseAbility, SetTeam,                                    // 3.4
-    SetBrainState, Harvest, Water, ChangeForm, SaveGame, LoadGame, Count  // 3.5
+    SetBrainState, Harvest, Water, ChangeForm, SaveGame, LoadGame,        // 3.5
+    GiveStatus, CureStatus, OpenCrafting, Equip, Count                    // 3.8
 };
 struct RuleStep {
     RuleAction action = RuleAction::ShowMessage;

@@ -161,6 +161,11 @@ w.environment.styleLayers.push_back({11, 1.0f});                       // VHS so
 w.environment.lut = "luts/teal-orange.png";                            // o un archivo .cube
 w.environment.postShader = "effects/scanlines.glsl";                   // vec3 Effect(vec2 uv) - mira effects/README.txt
 w.hud.font = "fonts/Fredoka.ttf";
+// sistemas de RPG (3.8)
+w.Equip(hero, "Iron sword"); w.Unequip(hero, "Weapon");                 // desde / de vuelta a la bolsa
+w.ApplyStatus(wolf, "Poison", hero); if (w.HasStatus(hero, "Stun")) { /* ... */ }
+w.RemoveStatus(hero, "");                                              // curar todo
+w.OpenCrafting("Alchemy table"); w.OpenBag();
 ```
 
 Los textos nuevos del motor que ven los jugadores pasan por `GT("...")`; `python3 tools/make_game_lang.py` lista los que no tienen español (agrégalos a `tools/game_lang_es.py`).

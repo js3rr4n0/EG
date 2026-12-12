@@ -391,7 +391,7 @@ public:
             return;
         }
         if (mode == 5) {   // through the target's eyes
-            if (!w.game.choice.open && !w.InDialog() && Input::CursorLocked()) pitch = glm::clamp(pitch - Input::MouseDelta().y * P("mouseSensitivity"), -80.0f, 80.0f);
+            if (!w.game.choice.open && !w.game.bag.open && !w.InDialog() && Input::CursorLocked()) pitch = glm::clamp(pitch - Input::MouseDelta().y * P("mouseSensitivity"), -80.0f, 80.0f);
             cam.position = tp + glm::vec3(0, height, 0);
             cam.rotation = {pitch, target.Transform().rotation.y, 0.0f};
             return;

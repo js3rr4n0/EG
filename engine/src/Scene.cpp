@@ -1130,6 +1130,11 @@ void Scene::Render(const RenderCamera& camera, int w, int h) {
         if (auto it = m_anim.find(e); it != m_anim.end() && m_registry.all_of<AnimatorComponent>(e)) anim = it->second.get();
         // Colour goes through the per-instance tint so identical materials batch into one draw call.
         glm::vec4 tint = mr.color;
+        if (auto* st = m_registry.try_get<StatusComponent>(e); st && !st->list.empty() && m_running)   // status effects glow (3.8)
+            if (const StatusDef* sd = FindStatus(st->list.back().name)) {
+                float pulse = 0.5f + 0.5f * std::sin(game.time * 6.0f);
+                tint = glm::mix(tint, glm::vec4(sd->color * 1.4f, tint.a), 0.25f + 0.2f * pulse);
+            }
         own.color = glm::vec4(1.0f);
         for (size_t i = 0; i < model->meshes.size(); ++i) {
             const SubMesh& sm = model->meshes[i];

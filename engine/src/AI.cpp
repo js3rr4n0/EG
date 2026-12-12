@@ -20,7 +20,7 @@ const char* BrainConditionName(BrainCondition c) {
     static const char* n[] = {"Always", "Sees a foe", "No foe for (s)", "Health below (%)", "Health above (%)", "Stat below", "Stat above",
                               "In this state for (s)", "Hour is after", "Hour is before", "Flag is set", "Player closer than (m)",
                               "Player further than (m)", "Further from home than (m)", "Arrived / done", "Gets hit", "Chance per second (%)",
-                              "Hour is between"};
+                              "Hour is between", "Has a status effect"};
     int i = (int)c;
     return i >= 0 && i < (int)BrainCondition::Count ? n[i] : "?";
 }
@@ -252,6 +252,7 @@ void Scene::BrainFace(Entity e, BrainComponent& b, const glm::vec3& at, float dt
 }
 
 bool Scene::BrainMove(Entity e, BrainComponent& b, const glm::vec3& target, float speed, float stopDist, float dt) {
+    speed *= SpeedMultiplier(e);   // forms, status effects (slow, haste, stun), equipment
     auto& tf = e.Transform();
     glm::vec3 pos = tf.position;
     glm::vec3 flat = target - pos;
@@ -324,6 +325,7 @@ bool Scene::BrainCheck(Entity e, BrainComponent& b, const BrainRule& r) {
         case BrainCondition::Arrived: return b.arrived;
         case BrainCondition::GetsHit: return b.hit;
         case BrainCondition::Chance: return Rand01(b.rng) < r.value * 0.01f * m_brainDt;   // percent per second
+        case BrainCondition::HasStatus: return HasStatus(e, r.arg);
         case BrainCondition::HourBetween: {
             float t = environment.timeOfDay, a = r.value, z = r.arg.empty() ? 24.0f : (float)std::atof(r.arg.c_str());
             return a <= z ? (t >= a && t < z) : (t >= a || t < z);

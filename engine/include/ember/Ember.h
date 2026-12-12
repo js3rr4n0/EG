@@ -22,5 +22,5 @@
 #include "ember/GameText.h"
 
 namespace ember {
-constexpr const char* kVersion = "3.7.0";
+constexpr const char* kVersion = "3.8.0";
 }

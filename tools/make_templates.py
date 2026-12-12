@@ -21,7 +21,7 @@ ACT = {n: i for i, n in enumerate(["ShowMessage", "SetObjective", "PlaySound", "
                                    "Extinguish", "SetWeather", "SetTime", "TakeItem", "StartQuest", "QuestStep", "CompleteQuest",
                                    "StartConversation", "SetFlag", "ChangeStat", "SetStat", "SleepUntil", "SkipTime", "OpenShop",
                                    "OpenInventory", "Hurt", "GiveXP", "UseAbility", "SetTeam", "SetBrainState", "Harvest", "Water",
-                                   "ChangeForm", "SaveGame", "LoadGame"])}
+                                   "ChangeForm", "SaveGame", "LoadGame", "GiveStatus", "CureStatus", "OpenCrafting", "Equip"])}
 
 
 def rule(when, steps, value=1.0, once=True, arg="", requires=""):
@@ -1316,8 +1316,10 @@ def action_rpg():
     h["health"] = {"hp": 120, "maxHp": 120}
     h["stats"] = {"list": [{"name": "Mana", "value": 60, "min": 0, "max": 60, "perSecond": 4, "color": [0.4, 0.5, 1.0], "hud": True}],
                   "showMood": False}
-    h["abilities"] = abilities("Sword slash", "Fireball", dict(ABILITIES["Ground slam"](), minLevel=2), "Heal",
-                               dict(ABILITIES["Dash"](), costStat="Mana", cost=10, minLevel=3), dict(ABILITIES["Ice shard"](), minLevel=4))
+    h["abilities"] = abilities("Sword slash", dict(ABILITIES["Fireball"](), status="Burning", statusChance=0.5),
+                               dict(ABILITIES["Ground slam"](), minLevel=2, status="Stun", statusChance=0.6), "Heal",
+                               dict(ABILITIES["Dash"](), costStat="Mana", cost=10, minLevel=3),
+                               dict(ABILITIES["Ice shard"](), minLevel=4, status="Slow", statusChance=1.0))
     h["progression"] = progression(xp_first=60, growth=1.4, per_level=[("Health", 15), ("Mana", 10)])
     # your knights: the same chaser behaviour as the foes, in your team
     SWORD = dict(ABILITIES["Sword slash"](), key="", damage=12, cooldown=0.9)
@@ -1343,7 +1345,7 @@ def action_rpg():
         ar["progression"] = progression(gives=30, money=12)
     mage = enemy(b, "Bandit mage", (0, 0.1, -32), 0, hp=70, tint=(0.55, 0.3, 0.75, 1), sightRange=20, patrolRadius=3, chaseSpeed=3.2)
     mage["team"] = "Bandits"
-    mage["abilities"] = abilities(dict(ABILITIES["Fireball"](), key="", damage=16, cooldown=2.2, costStat=""),
+    mage["abilities"] = abilities(dict(ABILITIES["Fireball"](), key="", damage=16, cooldown=2.2, costStat="", status="Burning", statusChance=0.4),
                                   dict(ABILITIES["Heal"](), key="", costStat="", cooldown=8), player_keys=False)
     mage["progression"] = progression(gives=45, money=25)
     mage["resistances"] = resist(Fire=0.5, Ice=1.5)
@@ -1356,7 +1358,7 @@ def action_rpg():
     imp["resistances"] = resist(Fire=-1.0, Ice=2.0)
     imp["progression"] = progression(gives=40, money=15)
     # wolves attack everyone: you, the bandits and the knights
-    BITE = ability("Bite", "Melee", "", 8, 1.8, 0.9, anim="Attack")
+    BITE = ability("Bite", "Melee", "", 8, 1.8, 0.9, anim="Attack", status="Poison", statusChance=0.35)
     for k, (x, z) in enumerate([(-16, -12), (-18, -15), (-14, -17)]):
         w = enemy(b, "Wolf %d" % (k + 1), (x, 0.1, z), r.uniform(0, 360), hp=35, tint=(0.45, 0.4, 0.35, 1), sightRange=14, patrolRadius=5,
                   chaseSpeed=5.5, walkSpeed=2)
@@ -1380,9 +1382,29 @@ def action_rpg():
                                  dict(ABILITIES["Ground slam"](), key="", damage=20, cooldown=6), player_keys=False)
     cap["progression"] = progression(gives=150, money=100)
     cap["rules"] = [rule("Dies", [do("Win", text="The bandit captain is beaten. Ashford is safe!")])]
+    # 3.8: gear in a chest, herbs to pick, an alchemy table and a merchant
+    b.ent("Supply chest", (2.5, 0.05, 19), 180, (1.0, 0.7, 0.6), meshRenderer={"mesh": "Cube", "color": [0.55, 0.36, 0.2, 1]},
+          boxCollider=BOX, snap={"offset": 0.35, "align": False},
+          rules=[rule("PlayerInteracts", [do("GiveItem", text="Iron sword"), do("GiveItem", text="Leather armour"),
+                                          do("ShowMessage", text="Iron sword and leather armour! Press I to wear them.", value=4),
+                                          do("Disable")], arg="Open the chest")])
+    for k, (x, z) in enumerate([(-6, 12), (6, 8), (-11, -2), (10, -12), (-9, -28), (8, -30)]):
+        b.ent("Healing herb %d" % (k + 1), (x, 0.15, z), r.uniform(0, 360), 0.35,
+              meshRenderer={"mesh": "Sphere", "color": [0.35, 0.85, 0.4, 1], "emissive": [0.05, 0.25, 0.05], "outline": 1.5,
+                            "outlineColor": [0.05, 0.2, 0.05]},
+              sphereCollider={"radius": 0.5, "offset": [0, 0, 0], "isTrigger": True},
+              rules=[rule("PlayerTouches", [do("GiveItem", text="Healing herb"), do("Destroy")])])
+    b.ent("Alchemy table", (-4.5, 0, 25), 90, meshRenderer={"mesh": "Counter", "color": [0.45, 0.35, 0.55, 1]},
+          boxCollider={"halfExtents": [1.0, 0.45, 0.33], "offset": [0, 0.45, 0], "isTrigger": False},
+          rules=[rule("PlayerInteracts", [do("OpenCrafting", text="Alchemy table")], arg="Make potions", once=False)])
+    m = person(b, "Merchant", (5.5, 0.05, 24), -90, kind="Wanderer", radius=0.5)
+    m["team"] = "Villagers"
+    m["shop"] = {"name": "Merchant", "sells": ["Healing potion", "Antidote", "Swift boots", "Ember ring"], "buysEverything": True, "buys": [],
+                 "sellPercent": 50, "limitedStock": False}
+    m["interactable"] = interactable("Shop counter", "Merchant", reach=2.6)
     camera(b, (0, 3, 22), (-12, 0, 0), far=600, fov=60)
     b.ent("Game Rules", rules=[
-        rule("GameStart", [do("ShowMessage", text="Click: sword   Q: fireball   3: heal   Tab: lock onto a foe. Reach level 2 for R.", value=7)])])
+        rule("GameStart", [do("ShowMessage", text="Click: sword   Q: fireball   3: heal   Tab: lock onto a foe   I: bag. Open the chest!", value=7)])])
     teams = [{"name": "Player", "color": [0.35, 0.65, 1.0]}, {"name": "Bandits", "color": [1.0, 0.35, 0.3]},
              {"name": "Wolves", "color": [0.7, 0.55, 0.4]}, {"name": "Villagers", "color": [0.7, 0.9, 0.6], "peaceful": True}]
     env = {"dayNight": True, "timeOfDay": 16.0, "dayLength": 0, "weather": 0, "cloudCover": 0.4, "shadows": True, "shadowDistance": 70,
@@ -1390,7 +1412,43 @@ def action_rpg():
            "fogDensity": 0.003, "fogColor": [0.75, 0.78, 0.72]}
     hud = {"title": "ASHFORD FIELDS", "objective": "Drive the bandits out: beat their captain at the end of the road", "compass": True,
            "minimap": True, "health": True, "score": True, "scoreLabel": "Gold", "timer": False, "crosshair": False, "classSelect": False}
-    b.save("action_rpg", "Ashford Fields", env, hud, extra={"combat": combat_settings(teams)})
+    items = [
+        {"name": "Iron sword", "category": "Weapons", "price": 60, "color": [0.75, 0.78, 0.85], "slot": "Weapon", "damage": 8,
+         "description": "Every hit of yours does 8 more."},
+        {"name": "Leather armour", "category": "Armour", "price": 45, "color": [0.55, 0.38, 0.22], "slot": "Body", "armor": 3,
+         "bonuses": [["Health", 25]], "description": "Takes 3 off every hit and gives 25 more health."},
+        {"name": "Swift boots", "category": "Armour", "price": 80, "color": [0.4, 0.7, 0.95], "slot": "Feet", "speed": 0.2,
+         "description": "You move 20% faster."},
+        {"name": "Ember ring", "category": "Jewels", "price": 120, "color": [1.0, 0.45, 0.15], "slot": "Ring", "immuneTo": "Burning",
+         "bonuses": [["Mana", 20]], "description": "Fire can't set you burning, and 20 more mana."},
+        {"name": "Healing herb", "category": "Herbs", "price": 4, "color": [0.35, 0.85, 0.4],
+         "description": "Make potions with it at the alchemy table."},
+        {"name": "Healing potion", "category": "Potions", "price": 25, "usable": True, "consumed": True, "color": [0.95, 0.25, 0.35],
+         "stats": [["Health", 50]], "description": "Restores 50 health."},
+        {"name": "Antidote", "category": "Potions", "price": 15, "usable": True, "consumed": True, "color": [0.6, 1.0, 0.5],
+         "onUse": [do("CureStatus", target="@player", text="Poison")], "description": "Cures poison (wolves bite with it)."},
+    ]
+    recipes = [{"result": "Healing potion", "count": 1, "needs": [["Healing herb", 2]], "station": "Alchemy table"},
+               {"result": "Antidote", "count": 2, "needs": [["Healing herb", 1]], "station": "Alchemy table"}]
+    es = {"Ashford Fields": "Campos de Ashford", "ASHFORD FIELDS": "CAMPOS DE ASHFORD",
+          "Drive the bandits out: beat their captain at the end of the road": "Echa a los bandidos: vence a su capitán al final del camino",
+          "Click: sword   Q: fireball   3: heal   Tab: lock onto a foe   I: bag. Open the chest!":
+              "Clic: espada   Q: bola de fuego   3: curar   Tab: fijar un enemigo   I: bolsa. ¡Abre el cofre!",
+          "The bandit captain is beaten. Ashford is safe!": "El capitán bandido ha caído. ¡Ashford está a salvo!",
+          "Iron sword and leather armour! Press I to wear them.": "¡Espada de hierro y armadura de cuero! Pulsa I para ponértelas.",
+          "Open the chest": "Abrir el cofre", "Make potions": "Hacer pociones", "Merchant": "Mercader", "Gold": "Oro",
+          "Iron sword": "Espada de hierro", "Every hit of yours does 8 more.": "Cada golpe tuyo hace 8 más.",
+          "Leather armour": "Armadura de cuero", "Takes 3 off every hit and gives 25 more health.": "Quita 3 a cada golpe y da 25 de vida más.",
+          "Swift boots": "Botas veloces", "You move 20% faster.": "Te mueves un 20% más rápido.",
+          "Ember ring": "Anillo de brasa", "Fire can't set you burning, and 20 more mana.": "El fuego no te quema, y 20 de maná más.",
+          "Healing herb": "Hierba curativa", "Make potions with it at the alchemy table.": "Haz pociones con ella en la mesa de alquimia.",
+          "Healing potion": "Poción curativa", "Restores 50 health.": "Recupera 50 de vida.",
+          "Antidote": "Antídoto", "Cures poison (wolves bite with it).": "Cura el veneno (los lobos muerden con él).",
+          "Weapons": "Armas", "Armour": "Armaduras", "Jewels": "Joyas", "Herbs": "Hierbas", "Potions": "Pociones",
+          "Sword slash": "Tajo", "Fireball": "Bola de fuego", "Ground slam": "Golpe al suelo", "Heal": "Curar", "Dash": "Embestida",
+          "Ice shard": "Fragmento de hielo"}
+    b.save("action_rpg", "Ashford Fields", env, hud, extra={"combat": combat_settings(teams), "items": items, "recipes": recipes,
+                                                            "translations": {"es": es}})
 
 
 # =========================================================== LIVING VILLAGE ===

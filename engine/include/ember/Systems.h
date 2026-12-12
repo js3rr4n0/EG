@@ -19,12 +19,13 @@ namespace ember {
 struct StatValue {
     std::string name = "Energy";
     float value = 100.0f;
-    float min = 0.0f, max = 100.0f;
+    float min = 0.0f, max = 100.0f;    // max includes equipment bonuses while worn (bonus), saved without them
     float perSecond = 0.0f;            // change every second (- hunger, + regeneration)
     glm::vec3 color{0.45f, 0.7f, 1.0f};
     bool hud = true;                   // the player's stats show as bars
     // runtime
     bool wasEmpty = false, wasFull = false;
+    float bonus = 0.0f;                // from equipment (3.8)
 };
 struct StatsComponent {
     std::vector<StatValue> stats;
@@ -35,6 +36,54 @@ struct StatChange {                    // a change to one stat (over the time an
     float amount = 0.0f;
 };
 
+// --------------------------------------------------------------- abilities ---
+enum class AbilityKind {
+    Melee = 0,      // hits what is in front, within range and a wide arc
+    Shot,           // instant hit along the aim (rifles, lasers, lightning)
+    Projectile,     // something that flies (arrows, rockets, fireballs, grenades with gravity)
+    Area,           // everything around the user (stomp, nova, healing circle with negative damage)
+    Self,           // only changes the user's stats (heal, drink, focus)
+    Dash,           // a quick move along the aim; hurts what it passes through when it has damage
+    Count
+};
+const char* AbilityKindName(AbilityKind k);
+
+struct AbilityDef {
+    std::string name = "Attack";
+    int kind = 0;                      // AbilityKind
+    std::string key = "Mouse Left";    // "", "Mouse Left", "Mouse Right", "Mouse Middle" or a key: Q, R, F, 1, Shift...
+    bool hold = false;                 // repeats while the key is held (automatic guns)
+    float damage = 20.0f;              // negative heals whoever it hits
+    std::string damageType = "Physical";
+    float range = 2.2f;                // reach, shot range or dash distance
+    float radius = 0.0f;               // area size; explosion size for shots and projectiles (0 none)
+    float cooldown = 0.5f;             // seconds before it can be used again
+    std::string costStat;              // stat it spends (Mana, Stamina...), empty = free
+    float cost = 0.0f;
+    int ammo = 0;                      // uses before it runs out (0 = never); refilled by the Refill ability action
+    std::string needsItem;             // the user must carry it (arrows, bombs)...
+    bool usesItem = false;             // ...and each use takes one
+    int minLevel = 1;                  // unlocked at this level (Progression)
+    std::string needsFlag;             // or when this story flag is set
+    float speed = 30.0f;               // projectiles
+    float gravity = 0.0f;
+    float size = 0.2f;
+    glm::vec3 color{1.0f, 0.75f, 0.3f};
+    float knockback = 4.0f;
+    std::vector<StatChange> selfStats;     // to the user (heals, buffs, stamina)
+    std::vector<StatChange> targetStats;   // to everything it hits (drains, poison)
+    std::string anim = "Attack";
+    std::string effect;                // on the user when used (Fire, Sparks...)
+    std::string hitEffect = "Sparks";  // where it hits
+    std::string sound;
+    // turn-based battles
+    float power = 1.0f;                // multiplies attack (melee) or magic (everything else)
+    bool realTime = true, turnBased = true;
+    // 3.8
+    std::string status;                // a status effect it gives what it hits (Poison, Burning, Slow, Stun...)
+    float statusChance = 1.0f;         // 0..1
+    std::string fromItem;              // runtime: given by this worn item (not saved; the item gives it again)
+};
 // ------------------------------------------------------------------ items ---
 struct ItemDef {
     std::string name;                  // also the id: "Potion", "Turnip seeds"
@@ -46,7 +95,15 @@ struct ItemDef {
     bool usable = false;               // can be used from the inventory (I)
     bool consumed = true;              // using it takes one away
     std::vector<StatChange> stats;     // what using it does to the user's stats
-    std::vector<RuleStep> onUse;       // and any other actions
+    std::vector<RuleStep> onUse;       // and any other actions (Give a status effect: poison, haste...)
+    // equipment (3.8): worn in a slot (EquipSlotNames), gives these while worn
+    std::string slot;                  // "" = not something to wear
+    std::vector<StatChange> bonuses;   // more of a stat while worn: raises its most (Health 20, Mana 30, Stamina 15)
+    float damage = 0.0f;               // added to every hit of the wearer's abilities
+    float armor = 0.0f;                // taken off every hit the wearer gets
+    float speed = 0.0f;                // 0.1 = moves 10% faster
+    std::vector<AbilityDef> abilities; // abilities while worn (a sword's slash, a staff's fireball, a bow)
+    std::string status;                // a status effect the wearer can't get (fire ring: Burning), "" none
 };
 struct ItemStack {
     std::string item;

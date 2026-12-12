@@ -132,6 +132,7 @@ public:
         auto& tf = Transform();
         auto* rb = TryGet<RigidBodyComponent>();
         if (auto* h = TryGet<HealthComponent>(); h && h->dead) return;
+        if (w.Stunned(entity)) { if (rb) { rb->velocity.x = rb->velocity.z = 0.0f; } return; }   // stunned / frozen (3.8)
         if (auto* c = TryGet<AbilitiesComponent>()) c->playerKeys = false;
         if (foe && (!foe.Get<TagComponent>().active || (foe.TryGet<HealthComponent>() && foe.Get<HealthComponent>().dead) || !w.Hostile(entity, foe))) foe = {};
         // looking around casts rays: a few times a second is enough (3.6)
@@ -256,6 +257,7 @@ public:
     void OnUpdate(float dt) override {
         Scene& w = World();
         if (auto* h = TryGet<HealthComponent>(); h && h->dead) return;
+        if (w.Stunned(entity)) return;
         if ((look -= dt) <= 0.0f) { look = 0.2f; target = w.NearestHostile(entity, P("range"), true); }   // a few times a second
         if (target && (!target.Valid() || !target.Get<TagComponent>().active || (target.TryGet<HealthComponent>() && target.Get<HealthComponent>().dead))) target = {};
         Entity t = target;

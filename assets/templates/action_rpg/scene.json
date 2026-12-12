@@ -2714,7 +2714,9 @@
       "costStat": "Mana",
       "cost": 10,
       "effect": "Fire",
-      "power": 1.7
+      "power": 1.7,
+      "status": "Burning",
+      "statusChance": 0.5
      },
      {
       "name": "Ground slam",
@@ -2729,7 +2731,9 @@
       "radius": 4,
       "knockback": 10,
       "effect": "Debris Dust",
-      "minLevel": 2
+      "minLevel": 2,
+      "status": "Stun",
+      "statusChance": 0.6
      },
      {
       "name": "Heal",
@@ -2788,7 +2792,9 @@
       "costStat": "Mana",
       "cost": 8,
       "power": 1.6,
-      "minLevel": 4
+      "minLevel": 4,
+      "status": "Slow",
+      "statusChance": 1.0
      }
     ],
     "playerKeys": true
@@ -3663,7 +3669,9 @@
       "costStat": "",
       "cost": 10,
       "effect": "Fire",
-      "power": 1.7
+      "power": 1.7,
+      "status": "Burning",
+      "statusChance": 0.4
      },
      {
       "name": "Heal",
@@ -3916,7 +3924,9 @@
       "range": 1.8,
       "cooldown": 0.9,
       "anim": "Attack",
-      "hitEffect": "Sparks"
+      "hitEffect": "Sparks",
+      "status": "Poison",
+      "statusChance": 0.35
      }
     ],
     "playerKeys": false
@@ -4021,7 +4031,9 @@
       "range": 1.8,
       "cooldown": 0.9,
       "anim": "Attack",
-      "hitEffect": "Sparks"
+      "hitEffect": "Sparks",
+      "status": "Poison",
+      "statusChance": 0.35
      }
     ],
     "playerKeys": false
@@ -4126,7 +4138,9 @@
       "range": 1.8,
       "cooldown": 0.9,
       "anim": "Attack",
-      "hitEffect": "Sparks"
+      "hitEffect": "Sparks",
+      "status": "Poison",
+      "statusChance": 0.35
      }
     ],
     "playerKeys": false
@@ -4385,6 +4399,640 @@
   },
   {
    "id": "1117",
+   "name": "Supply chest",
+   "transform": {
+    "position": [
+     2.5,
+     0.05,
+     19
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1.0,
+     0.7,
+     0.6
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "color": [
+     0.55,
+     0.36,
+     0.2,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   },
+   "snap": {
+    "offset": 0.35,
+    "align": false
+   },
+   "rules": [
+    {
+     "when": 2,
+     "once": true,
+     "value": 1.0,
+     "do": [
+      {
+       "action": 14,
+       "value": 1.0,
+       "text": "Iron sword"
+      },
+      {
+       "action": 14,
+       "value": 1.0,
+       "text": "Leather armour"
+      },
+      {
+       "action": 0,
+       "value": 4,
+       "text": "Iron sword and leather armour! Press I to wear them."
+      },
+      {
+       "action": 7,
+       "value": 1.0
+      }
+     ],
+     "arg": "Open the chest"
+    }
+   ]
+  },
+  {
+   "id": "1118",
+   "name": "Healing herb 1",
+   "transform": {
+    "position": [
+     -6,
+     0.15,
+     12
+    ],
+    "rotation": [
+     0,
+     98.12,
+     0
+    ],
+    "scale": [
+     0.35,
+     0.35,
+     0.35
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Sphere",
+    "color": [
+     0.35,
+     0.85,
+     0.4,
+     1
+    ],
+    "emissive": [
+     0.05,
+     0.25,
+     0.05
+    ],
+    "outline": 1.5,
+    "outlineColor": [
+     0.05,
+     0.2,
+     0.05
+    ]
+   },
+   "sphereCollider": {
+    "radius": 0.5,
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": true
+   },
+   "rules": [
+    {
+     "when": 1,
+     "once": true,
+     "value": 1.0,
+     "do": [
+      {
+       "action": 14,
+       "value": 1.0,
+       "text": "Healing herb"
+      },
+      {
+       "action": 4,
+       "value": 1.0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "1119",
+   "name": "Healing herb 2",
+   "transform": {
+    "position": [
+     6,
+     0.15,
+     8
+    ],
+    "rotation": [
+     0,
+     84.2,
+     0
+    ],
+    "scale": [
+     0.35,
+     0.35,
+     0.35
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Sphere",
+    "color": [
+     0.35,
+     0.85,
+     0.4,
+     1
+    ],
+    "emissive": [
+     0.05,
+     0.25,
+     0.05
+    ],
+    "outline": 1.5,
+    "outlineColor": [
+     0.05,
+     0.2,
+     0.05
+    ]
+   },
+   "sphereCollider": {
+    "radius": 0.5,
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": true
+   },
+   "rules": [
+    {
+     "when": 1,
+     "once": true,
+     "value": 1.0,
+     "do": [
+      {
+       "action": 14,
+       "value": 1.0,
+       "text": "Healing herb"
+      },
+      {
+       "action": 4,
+       "value": 1.0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "1120",
+   "name": "Healing herb 3",
+   "transform": {
+    "position": [
+     -11,
+     0.15,
+     -2
+    ],
+    "rotation": [
+     0,
+     53.2,
+     0
+    ],
+    "scale": [
+     0.35,
+     0.35,
+     0.35
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Sphere",
+    "color": [
+     0.35,
+     0.85,
+     0.4,
+     1
+    ],
+    "emissive": [
+     0.05,
+     0.25,
+     0.05
+    ],
+    "outline": 1.5,
+    "outlineColor": [
+     0.05,
+     0.2,
+     0.05
+    ]
+   },
+   "sphereCollider": {
+    "radius": 0.5,
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": true
+   },
+   "rules": [
+    {
+     "when": 1,
+     "once": true,
+     "value": 1.0,
+     "do": [
+      {
+       "action": 14,
+       "value": 1.0,
+       "text": "Healing herb"
+      },
+      {
+       "action": 4,
+       "value": 1.0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "1121",
+   "name": "Healing herb 4",
+   "transform": {
+    "position": [
+     10,
+     0.15,
+     -12
+    ],
+    "rotation": [
+     0,
+     247.07,
+     0
+    ],
+    "scale": [
+     0.35,
+     0.35,
+     0.35
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Sphere",
+    "color": [
+     0.35,
+     0.85,
+     0.4,
+     1
+    ],
+    "emissive": [
+     0.05,
+     0.25,
+     0.05
+    ],
+    "outline": 1.5,
+    "outlineColor": [
+     0.05,
+     0.2,
+     0.05
+    ]
+   },
+   "sphereCollider": {
+    "radius": 0.5,
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": true
+   },
+   "rules": [
+    {
+     "when": 1,
+     "once": true,
+     "value": 1.0,
+     "do": [
+      {
+       "action": 14,
+       "value": 1.0,
+       "text": "Healing herb"
+      },
+      {
+       "action": 4,
+       "value": 1.0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "1122",
+   "name": "Healing herb 5",
+   "transform": {
+    "position": [
+     -9,
+     0.15,
+     -28
+    ],
+    "rotation": [
+     0,
+     224.21,
+     0
+    ],
+    "scale": [
+     0.35,
+     0.35,
+     0.35
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Sphere",
+    "color": [
+     0.35,
+     0.85,
+     0.4,
+     1
+    ],
+    "emissive": [
+     0.05,
+     0.25,
+     0.05
+    ],
+    "outline": 1.5,
+    "outlineColor": [
+     0.05,
+     0.2,
+     0.05
+    ]
+   },
+   "sphereCollider": {
+    "radius": 0.5,
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": true
+   },
+   "rules": [
+    {
+     "when": 1,
+     "once": true,
+     "value": 1.0,
+     "do": [
+      {
+       "action": 14,
+       "value": 1.0,
+       "text": "Healing herb"
+      },
+      {
+       "action": 4,
+       "value": 1.0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "1123",
+   "name": "Healing herb 6",
+   "transform": {
+    "position": [
+     8,
+     0.15,
+     -30
+    ],
+    "rotation": [
+     0,
+     25.03,
+     0
+    ],
+    "scale": [
+     0.35,
+     0.35,
+     0.35
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Sphere",
+    "color": [
+     0.35,
+     0.85,
+     0.4,
+     1
+    ],
+    "emissive": [
+     0.05,
+     0.25,
+     0.05
+    ],
+    "outline": 1.5,
+    "outlineColor": [
+     0.05,
+     0.2,
+     0.05
+    ]
+   },
+   "sphereCollider": {
+    "radius": 0.5,
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": true
+   },
+   "rules": [
+    {
+     "when": 1,
+     "once": true,
+     "value": 1.0,
+     "do": [
+      {
+       "action": 14,
+       "value": 1.0,
+       "text": "Healing herb"
+      },
+      {
+       "action": 4,
+       "value": 1.0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "1124",
+   "name": "Alchemy table",
+   "transform": {
+    "position": [
+     -4.5,
+     0,
+     25
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Counter",
+    "color": [
+     0.45,
+     0.35,
+     0.55,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     1.0,
+     0.45,
+     0.33
+    ],
+    "offset": [
+     0,
+     0.45,
+     0
+    ],
+    "isTrigger": false
+   },
+   "rules": [
+    {
+     "when": 2,
+     "once": false,
+     "value": 1.0,
+     "do": [
+      {
+       "action": 51,
+       "value": 1.0,
+       "text": "Alchemy table"
+      }
+     ],
+     "arg": "Make potions"
+    }
+   ]
+  },
+  {
+   "id": "1125",
+   "name": "Merchant",
+   "transform": {
+    "position": [
+     5.5,
+     0.05,
+     24
+    ],
+    "rotation": [
+     0,
+     -90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.66,
+     0.98,
+     0.73,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25
+   },
+   "behaviours": [
+    {
+     "type": "Wanderer",
+     "setup": true,
+     "params": {
+      "radius": 0.5
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "hair": {
+    "style": 0,
+    "strands": 110,
+    "length": 0.14,
+    "color": [
+     0.05,
+     0.04,
+     0.035
+    ]
+   },
+   "team": "Villagers",
+   "shop": {
+    "name": "Merchant",
+    "sells": [
+     "Healing potion",
+     "Antidote",
+     "Swift boots",
+     "Ember ring"
+    ],
+    "buysEverything": true,
+    "buys": [],
+    "sellPercent": 50,
+    "limitedStock": false
+   },
+   "interactable": {
+    "name": "Merchant",
+    "actions": [
+     {
+      "name": "Shop",
+      "duration": 0.0,
+      "pose": 0,
+      "anim": "Idle",
+      "effects": [
+       {
+        "action": 37,
+        "value": 1.0
+       }
+      ]
+     }
+    ],
+    "range": 2.6,
+    "spot": 0.6,
+    "oneAtATime": true,
+    "holdsUser": false
+   }
+  },
+  {
+   "id": "1126",
    "name": "Main Camera",
    "transform": {
     "position": [
@@ -4411,7 +5059,7 @@
    }
   },
   {
-   "id": "1118",
+   "id": "1127",
    "name": "Game Rules",
    "transform": {
     "position": [
@@ -4439,7 +5087,7 @@
       {
        "action": 0,
        "value": 7,
-       "text": "Click: sword   Q: fireball   3: heal   Tab: lock onto a foe. Reach level 2 for R."
+       "text": "Click: sword   Q: fireball   3: heal   Tab: lock onto a foe   I: bag. Open the chest!"
       }
      ]
     }
@@ -4496,5 +5144,185 @@
   "lockRange": 25,
   "numbers": true,
   "friendlyFire": false
+ },
+ "items": [
+  {
+   "name": "Iron sword",
+   "category": "Weapons",
+   "price": 60,
+   "color": [
+    0.75,
+    0.78,
+    0.85
+   ],
+   "slot": "Weapon",
+   "damage": 8,
+   "description": "Every hit of yours does 8 more."
+  },
+  {
+   "name": "Leather armour",
+   "category": "Armour",
+   "price": 45,
+   "color": [
+    0.55,
+    0.38,
+    0.22
+   ],
+   "slot": "Body",
+   "armor": 3,
+   "bonuses": [
+    [
+     "Health",
+     25
+    ]
+   ],
+   "description": "Takes 3 off every hit and gives 25 more health."
+  },
+  {
+   "name": "Swift boots",
+   "category": "Armour",
+   "price": 80,
+   "color": [
+    0.4,
+    0.7,
+    0.95
+   ],
+   "slot": "Feet",
+   "speed": 0.2,
+   "description": "You move 20% faster."
+  },
+  {
+   "name": "Ember ring",
+   "category": "Jewels",
+   "price": 120,
+   "color": [
+    1.0,
+    0.45,
+    0.15
+   ],
+   "slot": "Ring",
+   "immuneTo": "Burning",
+   "bonuses": [
+    [
+     "Mana",
+     20
+    ]
+   ],
+   "description": "Fire can't set you burning, and 20 more mana."
+  },
+  {
+   "name": "Healing herb",
+   "category": "Herbs",
+   "price": 4,
+   "color": [
+    0.35,
+    0.85,
+    0.4
+   ],
+   "description": "Make potions with it at the alchemy table."
+  },
+  {
+   "name": "Healing potion",
+   "category": "Potions",
+   "price": 25,
+   "usable": true,
+   "consumed": true,
+   "color": [
+    0.95,
+    0.25,
+    0.35
+   ],
+   "stats": [
+    [
+     "Health",
+     50
+    ]
+   ],
+   "description": "Restores 50 health."
+  },
+  {
+   "name": "Antidote",
+   "category": "Potions",
+   "price": 15,
+   "usable": true,
+   "consumed": true,
+   "color": [
+    0.6,
+    1.0,
+    0.5
+   ],
+   "onUse": [
+    {
+     "action": 50,
+     "value": 1.0,
+     "target": "@player",
+     "text": "Poison"
+    }
+   ],
+   "description": "Cures poison (wolves bite with it)."
+  }
+ ],
+ "recipes": [
+  {
+   "result": "Healing potion",
+   "count": 1,
+   "needs": [
+    [
+     "Healing herb",
+     2
+    ]
+   ],
+   "station": "Alchemy table"
+  },
+  {
+   "result": "Antidote",
+   "count": 2,
+   "needs": [
+    [
+     "Healing herb",
+     1
+    ]
+   ],
+   "station": "Alchemy table"
+  }
+ ],
+ "translations": {
+  "es": {
+   "Ashford Fields": "Campos de Ashford",
+   "ASHFORD FIELDS": "CAMPOS DE ASHFORD",
+   "Drive the bandits out: beat their captain at the end of the road": "Echa a los bandidos: vence a su capit\u00e1n al final del camino",
+   "Click: sword   Q: fireball   3: heal   Tab: lock onto a foe   I: bag. Open the chest!": "Clic: espada   Q: bola de fuego   3: curar   Tab: fijar un enemigo   I: bolsa. \u00a1Abre el cofre!",
+   "The bandit captain is beaten. Ashford is safe!": "El capit\u00e1n bandido ha ca\u00eddo. \u00a1Ashford est\u00e1 a salvo!",
+   "Iron sword and leather armour! Press I to wear them.": "\u00a1Espada de hierro y armadura de cuero! Pulsa I para pon\u00e9rtelas.",
+   "Open the chest": "Abrir el cofre",
+   "Make potions": "Hacer pociones",
+   "Merchant": "Mercader",
+   "Gold": "Oro",
+   "Iron sword": "Espada de hierro",
+   "Every hit of yours does 8 more.": "Cada golpe tuyo hace 8 m\u00e1s.",
+   "Leather armour": "Armadura de cuero",
+   "Takes 3 off every hit and gives 25 more health.": "Quita 3 a cada golpe y da 25 de vida m\u00e1s.",
+   "Swift boots": "Botas veloces",
+   "You move 20% faster.": "Te mueves un 20% m\u00e1s r\u00e1pido.",
+   "Ember ring": "Anillo de brasa",
+   "Fire can't set you burning, and 20 more mana.": "El fuego no te quema, y 20 de man\u00e1 m\u00e1s.",
+   "Healing herb": "Hierba curativa",
+   "Make potions with it at the alchemy table.": "Haz pociones con ella en la mesa de alquimia.",
+   "Healing potion": "Poci\u00f3n curativa",
+   "Restores 50 health.": "Recupera 50 de vida.",
+   "Antidote": "Ant\u00eddoto",
+   "Cures poison (wolves bite with it).": "Cura el veneno (los lobos muerden con \u00e9l).",
+   "Weapons": "Armas",
+   "Armour": "Armaduras",
+   "Jewels": "Joyas",
+   "Herbs": "Hierbas",
+   "Potions": "Pociones",
+   "Sword slash": "Tajo",
+   "Fireball": "Bola de fuego",
+   "Ground slam": "Golpe al suelo",
+   "Heal": "Curar",
+   "Dash": "Embestida",
+   "Ice shard": "Fragmento de hielo"
+  }
  }
 }
