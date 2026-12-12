@@ -51,6 +51,24 @@
   "thumbnail": "templates/adventure/thumb.png"
  },
  {
+  "id": "village",
+  "name": {
+   "en": "Living village",
+   "es": "Pueblo vivo"
+  },
+  "description": {
+   "en": "Villagers with a daily routine and shy foxes (AI brains), a dog that follows you and fights, apple trees that grow back, a beast form on T, your own HUD pieces, a stone that saves the game and an isometric camera rig.",
+   "es": "Aldeanos con rutina diaria y zorros tímidos (cerebros de IA), un perro que te sigue y pelea, manzanos que vuelven a dar fruto, una forma de bestia con T, tus propias piezas de HUD, una piedra que guarda la partida y una cámara isométrica."
+  },
+  "tags": [
+   "3D",
+   "Life sim",
+   "Third person"
+  ],
+  "scene": "templates/village/scene.json",
+  "thumbnail": "templates/village/thumb.png"
+ },
+ {
   "id": "action_rpg",
   "name": {
    "en": "Action RPG",

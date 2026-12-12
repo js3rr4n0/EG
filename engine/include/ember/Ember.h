@@ -21,5 +21,5 @@
 #include "ember/Systems.h"
 
 namespace ember {
-constexpr const char* kVersion = "3.4.0";
+constexpr const char* kVersion = "3.5.0";
 }

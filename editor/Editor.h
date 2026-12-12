@@ -71,6 +71,7 @@ public:
     bool showHubAtStart = false;
     std::string autoFocus;    // self-test: bring this panel to the front
     float autoDetailsScroll = -1.0f;   // self-test: scroll the Details panel down this far (screenshots of lower sections)
+    std::string autoGameDataTab;       // self-test: open this tab of Game data (Items, Combat, Growth, HUD, Calendar)
     std::string autoSelect;   // self-test: select this object
     bool autoPhoto = false;   // self-test: photo mode on
     bool autoTestDrive = false;   // self-test: drive the selected character (walking)

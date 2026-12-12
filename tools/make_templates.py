@@ -13,13 +13,15 @@ ROOT = os.path.join(os.path.dirname(__file__), "..", "assets", "templates")
 
 TRIG = {n: i for i, n in enumerate(["GameStart", "PlayerTouches", "PlayerInteracts", "KeyPressed", "EveryNSeconds", "AfterNSeconds",
                                     "Dies", "Destroyed", "ScoreReaches", "AllCollected", "AnythingTouches", "PlayerLeaves",
-                                    "StatEmpty", "StatBelow", "NewDay", "TimeReaches", "ActionDone", "ItemUsed"])}
+                                    "StatEmpty", "StatBelow", "NewDay", "TimeReaches", "ActionDone", "ItemUsed", "LevelUp", "GetsHit",
+                                    "Grows", "ChangesForm"])}
 ACT = {n: i for i, n in enumerate(["ShowMessage", "SetObjective", "PlaySound", "SpawnEffect", "Destroy", "Break", "Enable", "Disable",
                                    "Move", "Rotate", "TeleportPlayer", "AddScore", "DamagePlayer", "HealPlayer", "GiveItem", "Win",
                                    "Lose", "PlayCinematic", "LoadScene", "Push", "SpawnCopy", "Checkpoint", "ShakeCamera", "Ignite",
                                    "Extinguish", "SetWeather", "SetTime", "TakeItem", "StartQuest", "QuestStep", "CompleteQuest",
                                    "StartConversation", "SetFlag", "ChangeStat", "SetStat", "SleepUntil", "SkipTime", "OpenShop",
-                                   "OpenInventory"])}
+                                   "OpenInventory", "Hurt", "GiveXP", "UseAbility", "SetTeam", "SetBrainState", "Harvest", "Water",
+                                   "ChangeForm", "SaveGame", "LoadGame"])}
 
 
 def rule(when, steps, value=1.0, once=True, arg="", requires=""):
@@ -181,6 +183,79 @@ def progression(level=1, xp_first=100, growth=1.35, per_level=(), gives=0, money
 def combat_settings(teams=(), lock=True, numbers=True, friendly_fire=False):
     return {"teams": [dict(t) for t in teams], "damageTypes": ["Physical", "Fire", "Ice", "Thunder", "Poison", "Holy", "Dark"],
             "lockOn": lock, "lockKey": "Tab", "lockRange": 25, "numbers": numbers, "friendlyFire": friendly_fire}
+
+
+# ---- 3.5: brains, growth, forms, HUD pieces (see engine/include/ember/AI.h and Growth.h)
+BA = {"Idle": 0, "Wander": 1, "Patrol": 2, "GoTo": 3, "Follow": 4, "Chase": 5, "Fight": 6, "KeepAway": 7, "Flee": 8, "Needs": 9, "Interact": 10}
+BC = {"Always": 0, "SeesFoe": 1, "NoFoe": 2, "HealthBelow": 3, "HealthAbove": 4, "StatBelow": 5, "StatAbove": 6, "InStateFor": 7, "HourAfter": 8,
+      "HourBefore": 9, "FlagSet": 10, "PlayerNear": 11, "PlayerFar": 12, "FarFromHome": 13, "Arrived": 14, "GetsHit": 15, "Chance": 16,
+      "HourBetween": 17}
+
+
+def bstate(name, action, speed=2.0, radius=6.0, target="", rules=(), **kw):
+    st = {"name": name, "action": BA[action], "speed": speed, "radius": radius}
+    if target: st["target"] = target
+    st.update(kw)
+    if rules: st["next"] = [[BC[w], arg, val, to] for (w, arg, val, to) in rules]
+    return st
+
+
+def brain(*states, sight=15, paths=True):
+    return {"states": list(states), "sight": sight, "paths": paths, "showState": False}
+
+
+# mirrors BrainPresets() in editor/AIUI.cpp
+BRAINS = {
+    "Shy animal": lambda: brain(bstate("Graze", "Wander", 1.0, 8, rules=[("PlayerNear", "", 6, 1), ("GetsHit", "", 0, 1)]),
+                                bstate("Run away", "Flee", 5.5, rules=[("PlayerFar", "", 14, 0)])),
+    "Companion": lambda: brain(bstate("Follow", "Follow", 3.5, 3, rules=[("SeesFoe", "", 0, 1)]),
+                               bstate("Fight", "Fight", 4.5, rules=[("NoFoe", "", 2, 0), ("PlayerFar", "", 15, 0)])),
+    "Villager with a day": lambda: brain(
+        bstate("Home", "GoTo", 1.6, target="Home", rules=[("HourBetween", "18", 8, 1), ("HourBetween", "22", 18, 2)]),
+        bstate("Work", "GoTo", 1.6, target="Work", rules=[("HourBetween", "22", 18, 2), ("HourBetween", "8", 22, 0)]),
+        bstate("Stroll", "Wander", 1.2, 8, rules=[("HourBetween", "8", 22, 0), ("HourBetween", "18", 8, 1)])),
+    "Guard": lambda: brain(bstate("Watch", "Wander", 1.4, 4, rules=[("SeesFoe", "", 0, 1)]),
+                           bstate("Fight", "Fight", 4.2, rules=[("HealthBelow", "", 25, 2), ("NoFoe", "", 4, 3)]),
+                           bstate("Flee", "Flee", 5.0, rules=[("InStateFor", "", 6, 3)]),
+                           bstate("Back to post", "GoTo", 2.0, rules=[("SeesFoe", "", 0, 1), ("Arrived", "", 0, 0)])),
+}
+
+CHARACTER_BODY = {"rigidBody": {"type": 1, "friction": 0.0, "stepHeight": 0.45, "freezeRotation": True},
+                  "boxCollider": {"halfExtents": [0.3, 0.9, 0.3], "offset": [0, 0.9, 0], "isTrigger": False}}
+
+
+def growth_def(name, stages, per_stage=1, by_time=False, water=False, seasons=(), seed="", harvest="", count=1, regrow=-1):
+    d = {"name": name, "stages": stages, "perStage": per_stage, "byTime": by_time, "needsWater": water, "harvestCount": count, "regrowTo": regrow}
+    if seasons: d["seasons"] = list(seasons)
+    if seed: d["seed"] = seed
+    if harvest: d["harvest"] = harvest
+    return d
+
+
+def stage(mesh="", scale=1.0, color=None):
+    st = {"scale": scale}
+    if mesh: st["mesh"] = mesh
+    if color: st["color"] = list(color)
+    return st
+
+
+def crop_growth():
+    out = []
+    for name, (days, regrows) in {"Turnip": (1, False), "Potato": (2, False), "Tomato": (2, True), "Corn": (2, True), "Pumpkin": (3, False)}.items():
+        out.append(growth_def(name, [stage("Crop %s %d" % (name, k)) for k in range(4)], days, water=True, seasons=("Spring", "Summer", "Fall"),
+                              seed=name + " seeds", harvest=name, regrow=2 if regrows else -1))
+    return out
+
+
+def hud_text(text, anchor=0, offset=(24, 24), size=26, color=(1, 0.85, 0.45, 1), back=(0, 0, 0, 0.55), show_if=""):
+    e = {"type": 0, "text": text, "anchor": anchor, "offset": list(offset), "size": [260, 22], "color": list(color), "back": list(back), "fontSize": size}
+    if show_if: e["showIf"] = show_if
+    return e
+
+
+def hud_bar(stat, text="", anchor=6, offset=(40, 120), size=(300, 22), color=(0.35, 0.55, 1.0, 1)):
+    return {"type": 1, "stat": stat, "text": text, "anchor": anchor, "offset": list(offset), "size": list(size), "color": list(color),
+            "back": [0, 0, 0, 0.55], "fontSize": 17}
 
 
 # ---- story: conversations and quests (see engine/include/ember/Story.h)
@@ -1318,6 +1393,96 @@ def action_rpg():
     b.save("action_rpg", "Ashford Fields", env, hud, extra={"combat": combat_settings(teams)})
 
 
+# =========================================================== LIVING VILLAGE ===
+# 3.5 systems together: villagers with a daily routine and shy foxes (brains), a dog that follows you and fights,
+# apple trees that grow back (growth), a beast form on T (forms), your own HUD pieces, a save stone and an isometric
+# camera rig over a third-person hero.
+def village():
+    b = Builder(55)
+    r = b.rng
+    GRASS = {"mesh": "Cube", "texture": "textures/nature/ground_grass_albedo.png", "normalMap": "textures/nature/ground_grass_normal.png",
+             "triplanar": True, "triplanarScale": 0.3, "color": [0.9, 1.0, 0.75, 1]}
+    BOX = {"halfExtents": [0.5, 0.5, 0.5], "offset": [0, 0, 0], "isTrigger": False}
+    b.ent("Meadow", (0, -0.5, 0), 0, (120, 1, 120), meshRenderer=GRASS, boxCollider=BOX)
+    b.ent("Square", (0, 0.02, 0), 0, (14, 0.05, 14), meshRenderer={"mesh": "Cube", "texture": "textures/nature/paving_albedo.png",
+          "triplanar": True, "triplanarScale": 0.4, "color": [0.8, 0.74, 0.66, 1]})
+    for k in range(70):
+        x, z = r.uniform(-55, 55), r.uniform(-55, 55)
+        if abs(x) < 26 and abs(z) < 26: continue
+        if x > -22 and z > -22 and 0 < x + z < 90: continue   # between the isometric camera and the village
+        b.ent("Tree", (x, 0, z), r.uniform(0, 360), r.uniform(0.9, 1.5), meshRenderer={"mesh": "Tree %d" % r.randint(1, 6)})
+    # homes and the workshop (the villagers' brains walk to the objects named Home and Work)
+    for k, (x, z, yaw) in enumerate([(-14, -10, 90), (-14, 4, 90), (14, -10, -90)]):
+        b.shape("Cottage %d" % (k + 1), "Building", (x, 0, z), yaw, {"floors": 1, "width": 6, "depth": 5, "roof": 1, "wallMaterial": 0,
+                "wallColor": [0.92, 0.86, 0.74, 1], "windows": 1}, snap=-0.1)
+    b.shape("Workshop", "Building", (14, 0, 6), -90, {"floors": 1, "width": 7, "depth": 6, "roof": 2, "wallMaterial": 1,
+            "wallColor": [0.7, 0.55, 0.4, 1], "windows": 1}, snap=-0.1)
+    b.ent("Home", (-10, 0.05, -3), 0, 0.6, meshRenderer={"mesh": "Cylinder", "color": [0.6, 0.5, 0.4, 1]}, snap={"offset": 0.05, "align": False})
+    b.ent("Work", (10, 0.05, 6), 0, 0.6, meshRenderer={"mesh": "Cylinder", "color": [0.5, 0.45, 0.4, 1]}, snap={"offset": 0.05, "align": False})
+    for k, (x, z) in enumerate([(-6, -6), (-4, 5), (5, -4)]):
+        v = person(b, "Villager %d" % (k + 1), (x, 0.05, z), r.uniform(0, 360), kind="Wanderer")
+        v["behaviours"] = []
+        v["brain"] = BRAINS["Villager with a day"]()
+        v["team"] = "Villagers"
+        v.update(CHARACTER_BODY)
+    # shy foxes in the meadow
+    for k, (x, z) in enumerate([(20, 18), (24, 22), (-22, 20)]):
+        b.ent("Fox %d" % (k + 1), (x, 0.05, z), r.uniform(0, 360), 0.011, meshRenderer={"mesh": "models/Fox.glb"}, animator={"clip": "Survey"},
+              brain=BRAINS["Shy animal"](), snap={"offset": 0.05, "align": False})
+    # apple trees: they grow apples every 25 seconds, pick them, they grow back
+    for k, (x, z) in enumerate([(-6, -15), (0, -17), (6, -15)]):
+        b.ent("Apple tree %d" % (k + 1), (x, 0, z), r.uniform(0, 360), 1.1, meshRenderer={"mesh": "Tree 1"},
+              growth={"kind": "Apple tree", "stage": 1, "progress": 0, "watered": False},
+              interactable={"name": "Apple tree", "range": 3.0, "spot": 1.2, "oneAtATime": True, "holdsUser": False, "actions": [
+                  {"name": "Pick apples", "duration": 1.2, "anim": "Strike", "effects": [{"action": ACT["Harvest"], "target": "", "text": "", "value": 0}]}]},
+              snap={"offset": 0.0, "align": False})
+    # a stone that saves the game
+    b.ent("Save stone", (3, 0.6, -2), 0, (0.8, 1.2, 0.8), meshRenderer={"mesh": "Rock 2", "color": [0.6, 0.75, 1.0, 1], "emissive": [0.2, 0.35, 0.8]},
+          boxCollider=BOX, pointLight={"color": [0.5, 0.7, 1.0], "intensity": 1.2, "range": 5},
+          interactable={"name": "Save stone", "range": 2.5, "spot": 1.0, "actions": [
+              {"name": "Save the game", "duration": 0.6, "effects": [{"action": ACT["SaveGame"], "target": "", "text": "slot1", "value": 0}]},
+              {"name": "Load the saved game", "duration": 0.3, "effects": [{"action": ACT["LoadGame"], "target": "", "text": "slot1", "value": 0}]}]})
+    # the hero with a beast form, and a dog that follows
+    h = hero(b, (0, 0.1, 4), 180, class_screen=False, cls=0)
+    h["tag"] = "Player"
+    h["health"] = {"hp": 100, "maxHp": 100}
+    h["forms"] = {"playerKeys": True, "list": [{"name": "Beast", "key": "T", "scale": 1.25, "speed": 1.5, "duration": 20, "cooldown": 8,
+                                                "effect": "Smoke", "color": [0.45, 0.3, 0.22, 1],
+                                                "abilities": [ability("Claws", "Melee", "Mouse Left", 30, 2.0, 0.35)]}]}
+    dog = b.ent("Dog", (2, 0.05, 6), 180, 0.013, meshRenderer={"mesh": "models/Fox.glb", "color": [0.55, 0.45, 0.35, 1]}, animator={"clip": "Survey"},
+                team="Player", brain=BRAINS["Companion"](), abilities=abilities(ability("Bite", "Melee", "", 8, 1.6, 0.8, anim=""), player_keys=False),
+                health={"hp": 80, "maxHp": 80, "destroyOnDeath": False}, snap={"offset": 0.05, "align": False})
+    # trouble in the woods: two wolves that hunt anyone
+    for k, (x, z) in enumerate([(-30, -30), (-34, -26)]):
+        w = enemy(b, "Wolf %d" % (k + 1), (x, 0.1, z), 0, hp=40, tint=(0.4, 0.38, 0.35, 1))
+        w["behaviours"] = []
+        w["transform"]["scale"] = [0.7, 0.7, 0.7]
+        w["team"] = "Wolves"
+        w["brain"] = brain(bstate("Roam", "Wander", 1.5, 10, rules=[("SeesFoe", "", 0, 1)]),
+                           bstate("Hunt", "Fight", 5.0, rules=[("NoFoe", "", 3, 0), ("HealthBelow", "", 20, 2)]),
+                           bstate("Flee", "Flee", 6.0, rules=[("InStateFor", "", 5, 0)]), sight=16)
+        w["abilities"] = abilities(ability("Bite", "Melee", "", 8, 1.8, 0.9), player_keys=False)
+        w["progression"] = progression(gives=20)
+        w.update(CHARACTER_BODY)
+    # an isometric camera rig: the hero only moves, the view is the camera's
+    cam = camera(b, (12, 14, 16), (-35, 45, 0), far=500, fov=50)
+    cam["behaviours"] = [beh("CameraView", setup=False, mode=3, distance=20, height=1.5, angle=35, yaw=45, follow=6)]
+    b.ent("Game Rules", rules=[rule("GameStart", [do("ShowMessage", text="T: beast form   E: pick apples, use the save stone   Esc: save / load", value=7)])])
+    teams = [{"name": "Player", "color": [0.35, 0.65, 1.0]}, {"name": "Villagers", "color": [0.7, 0.9, 0.6], "peaceful": True},
+             {"name": "Wolves", "color": [0.6, 0.55, 0.5]}]
+    env = {"dayNight": True, "timeOfDay": 9.0, "dayLength": 240, "weather": 0, "cloudCover": 0.35, "shadows": True, "shadowDistance": 60,
+           "drawSky": True, "clouds": True, "bloom": 0.08, "godRays": 0.5, "contrast": 1.05, "saturation": 1.1, "vignette": 0.2}
+    hud = {"title": "HOLLOW GLEN", "objective": "Live in the village: pick apples, meet the villagers, keep the wolves away", "compass": False,
+           "minimap": True, "health": True, "score": False, "timer": False, "crosshair": False, "classSelect": False,
+           "elements": [hud_text("Apples  {item:Apple}", 2, (30, 250), 24), hud_text("Day {day}   {time}", 1, (0, 24), 24),
+                        hud_text("{form}", 7, (0, 150), 30, (1, 0.7, 0.4, 1), (0.2, 0.05, 0, 0.6), "")]}
+    items = [{"name": "Apple", "description": "Crunchy. Restores a little health.", "category": "Food", "price": 5, "usable": True, "consumed": True,
+              "color": [0.85, 0.15, 0.1], "stats": [["Health", 10]]}]
+    growth = [growth_def("Apple tree", [stage("Tree 1", 0.5), stage("Tree 1", 0.85), stage("Tree 1", 1.0), stage("Tree 1", 1.0, (1.0, 0.6, 0.55, 1))],
+                         25, by_time=True, harvest="Apple", count=3, regrow=2)]
+    b.save("village", "Hollow Glen", env, hud, extra={"combat": combat_settings(teams, lock=False), "items": items, "growth": growth})
+
+
 # ================================================================ FARM ===
 CROPS = {"Turnip": (20, 35, (0.92, 0.85, 0.95)), "Potato": (30, 70, (0.62, 0.45, 0.28)), "Tomato": (50, 45, (0.85, 0.12, 0.08)),
          "Corn": (40, 60, (0.95, 0.8, 0.25)), "Pumpkin": (90, 260, (0.95, 0.5, 0.1))}
@@ -1413,7 +1578,7 @@ def farm():
         items.append(item_def(crop, "Crops", sell_price, usable=True, stats=[("Health", 10)], color=color, description="Fresh from the farm."))
     calendar = {"enabled": True, "daysPerSeason": 28, "seasons": ["Spring", "Summer", "Fall", "Winter"], "wakeUpHour": 6.0,
                 "passOutHour": 2.0, "passOutCost": 50}
-    b.save("farm", "Sunny Acres", env, hud, extra={"items": items, "calendar": calendar})
+    b.save("farm", "Sunny Acres", env, hud, extra={"items": items, "calendar": calendar, "growth": crop_growth()})
 
 
 # ================================================================ LIFE SIM ===
@@ -1544,6 +1709,12 @@ TEMPLATES = [
     ("adventure", adventure, "3D adventure", "Aventura 3D",
      "Jungle ruins with a hero who climbs, glides and fights. Collect the relics to open the temple.",
      "Ruinas en la jungla con un héroe que escala, planea y pelea. Junta las reliquias para abrir el templo.", ["3D", "Third person"]),
+    ("village", village, "Living village", "Pueblo vivo",
+     "Villagers with a daily routine and shy foxes (AI brains), a dog that follows you and fights, apple trees that grow back, a "
+     "beast form on T, your own HUD pieces, a stone that saves the game and an isometric camera rig.",
+     "Aldeanos con rutina diaria y zorros tímidos (cerebros de IA), un perro que te sigue y pelea, manzanos que vuelven a dar fruto, "
+     "una forma de bestia con T, tus propias piezas de HUD, una piedra que guarda la partida y una cámara isométrica.",
+     ["3D", "Life sim", "Third person"]),
     ("action_rpg", action_rpg, "Action RPG", "RPG de acción",
      "Fight in real time with abilities on keys (sword, fireball, heal...), mana, levels that unlock new abilities, lock-on (Tab), "
      "weaknesses, and four teams: your knights, bandits, wolves that attack everyone and peaceful villagers.",

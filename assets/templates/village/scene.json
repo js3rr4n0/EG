@@ -1,0 +1,2841 @@
+{
+ "engine": "Ember",
+ "version": 3,
+ "name": "Hollow Glen",
+ "gravity": [
+  0,
+  -20,
+  0
+ ],
+ "hud": {
+  "title": "HOLLOW GLEN",
+  "objective": "Live in the village: pick apples, meet the villagers, keep the wolves away",
+  "compass": false,
+  "minimap": true,
+  "health": true,
+  "score": false,
+  "timer": false,
+  "crosshair": false,
+  "classSelect": false,
+  "elements": [
+   {
+    "type": 0,
+    "text": "Apples  {item:Apple}",
+    "anchor": 2,
+    "offset": [
+     30,
+     250
+    ],
+    "size": [
+     260,
+     22
+    ],
+    "color": [
+     1,
+     0.85,
+     0.45,
+     1
+    ],
+    "back": [
+     0,
+     0,
+     0,
+     0.55
+    ],
+    "fontSize": 24
+   },
+   {
+    "type": 0,
+    "text": "Day {day}   {time}",
+    "anchor": 1,
+    "offset": [
+     0,
+     24
+    ],
+    "size": [
+     260,
+     22
+    ],
+    "color": [
+     1,
+     0.85,
+     0.45,
+     1
+    ],
+    "back": [
+     0,
+     0,
+     0,
+     0.55
+    ],
+    "fontSize": 24
+   },
+   {
+    "type": 0,
+    "text": "{form}",
+    "anchor": 7,
+    "offset": [
+     0,
+     150
+    ],
+    "size": [
+     260,
+     22
+    ],
+    "color": [
+     1,
+     0.7,
+     0.4,
+     1
+    ],
+    "back": [
+     0.2,
+     0.05,
+     0,
+     0.6
+    ],
+    "fontSize": 30
+   }
+  ]
+ },
+ "environment": {
+  "dayNight": true,
+  "timeOfDay": 9.0,
+  "dayLength": 240,
+  "weather": 0,
+  "cloudCover": 0.35,
+  "shadows": true,
+  "shadowDistance": 60,
+  "drawSky": true,
+  "clouds": true,
+  "bloom": 0.08,
+  "godRays": 0.5,
+  "contrast": 1.05,
+  "saturation": 1.1,
+  "vignette": 0.2
+ },
+ "entities": [
+  {
+   "id": "1001",
+   "name": "Meadow",
+   "transform": {
+    "position": [
+     0,
+     -0.5,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     120,
+     1,
+     120
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "texture": "textures/nature/ground_grass_albedo.png",
+    "normalMap": "textures/nature/ground_grass_normal.png",
+    "triplanar": true,
+    "triplanarScale": 0.3,
+    "color": [
+     0.9,
+     1.0,
+     0.75,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1002",
+   "name": "Square",
+   "transform": {
+    "position": [
+     0,
+     0.02,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     14,
+     0.05,
+     14
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "texture": "textures/nature/paving_albedo.png",
+    "triplanar": true,
+    "triplanarScale": 0.4,
+    "color": [
+     0.8,
+     0.74,
+     0.66,
+     1
+    ]
+   }
+  },
+  {
+   "id": "1003",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -45.063,
+     0,
+     49.57
+    ],
+    "rotation": [
+     0,
+     53.99,
+     0
+    ],
+    "scale": [
+     1.344,
+     1.344,
+     1.344
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 1"
+   }
+  },
+  {
+   "id": "1004",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -50.487,
+     0,
+     -29.633
+    ],
+    "rotation": [
+     0,
+     254.07,
+     0
+    ],
+    "scale": [
+     1.242,
+     1.242,
+     1.242
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 2"
+   }
+  },
+  {
+   "id": "1005",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -49.227,
+     0,
+     -29.51
+    ],
+    "rotation": [
+     0,
+     180.71,
+     0
+    ],
+    "scale": [
+     1.348,
+     1.348,
+     1.348
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 2"
+   }
+  },
+  {
+   "id": "1006",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -30.069,
+     0,
+     -32.422
+    ],
+    "rotation": [
+     0,
+     61.23,
+     0
+    ],
+    "scale": [
+     1.098,
+     1.098,
+     1.098
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 1"
+   }
+  },
+  {
+   "id": "1007",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -43.216,
+     0,
+     47.716
+    ],
+    "rotation": [
+     0,
+     111.79,
+     0
+    ],
+    "scale": [
+     1.117,
+     1.117,
+     1.117
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 2"
+   }
+  },
+  {
+   "id": "1008",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -28.548,
+     0,
+     -35.73
+    ],
+    "rotation": [
+     0,
+     59.07,
+     0
+    ],
+    "scale": [
+     1.085,
+     1.085,
+     1.085
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 2"
+   }
+  },
+  {
+   "id": "1009",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -40.679,
+     0,
+     21.767
+    ],
+    "rotation": [
+     0,
+     149.44,
+     0
+    ],
+    "scale": [
+     1.182,
+     1.182,
+     1.182
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 5"
+   }
+  },
+  {
+   "id": "1010",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     17.333,
+     0,
+     -46.325
+    ],
+    "rotation": [
+     0,
+     20.18,
+     0
+    ],
+    "scale": [
+     1.321,
+     1.321,
+     1.321
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 3"
+   }
+  },
+  {
+   "id": "1011",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -45.77,
+     0,
+     -9.443
+    ],
+    "rotation": [
+     0,
+     162.43,
+     0
+    ],
+    "scale": [
+     1.192,
+     1.192,
+     1.192
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 4"
+   }
+  },
+  {
+   "id": "1012",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -26.161,
+     0,
+     -15.916
+    ],
+    "rotation": [
+     0,
+     101.23,
+     0
+    ],
+    "scale": [
+     1.135,
+     1.135,
+     1.135
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 4"
+   }
+  },
+  {
+   "id": "1013",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -3.037,
+     0,
+     -35.817
+    ],
+    "rotation": [
+     0,
+     99.64,
+     0
+    ],
+    "scale": [
+     1.487,
+     1.487,
+     1.487
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 6"
+   }
+  },
+  {
+   "id": "1014",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -51.09,
+     0,
+     23.384
+    ],
+    "rotation": [
+     0,
+     72.02,
+     0
+    ],
+    "scale": [
+     1.096,
+     1.096,
+     1.096
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 5"
+   }
+  },
+  {
+   "id": "1015",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -34.762,
+     0,
+     -32.042
+    ],
+    "rotation": [
+     0,
+     357.01,
+     0
+    ],
+    "scale": [
+     1.108,
+     1.108,
+     1.108
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 5"
+   }
+  },
+  {
+   "id": "1016",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     16.183,
+     0,
+     -53.873
+    ],
+    "rotation": [
+     0,
+     354.68,
+     0
+    ],
+    "scale": [
+     1.235,
+     1.235,
+     1.235
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 5"
+   }
+  },
+  {
+   "id": "1017",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     0.524,
+     0,
+     -34.994
+    ],
+    "rotation": [
+     0,
+     76.05,
+     0
+    ],
+    "scale": [
+     1.301,
+     1.301,
+     1.301
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 1"
+   }
+  },
+  {
+   "id": "1018",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -51.908,
+     0,
+     13.777
+    ],
+    "rotation": [
+     0,
+     169.18,
+     0
+    ],
+    "scale": [
+     1.24,
+     1.24,
+     1.24
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 5"
+   }
+  },
+  {
+   "id": "1019",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     49.178,
+     0,
+     -32.47
+    ],
+    "rotation": [
+     0,
+     153.12,
+     0
+    ],
+    "scale": [
+     1.118,
+     1.118,
+     1.118
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 3"
+   }
+  },
+  {
+   "id": "1020",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -44.741,
+     0,
+     -15.994
+    ],
+    "rotation": [
+     0,
+     197.69,
+     0
+    ],
+    "scale": [
+     1.496,
+     1.496,
+     1.496
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 3"
+   }
+  },
+  {
+   "id": "1021",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -46.606,
+     0,
+     37.179
+    ],
+    "rotation": [
+     0,
+     49.09,
+     0
+    ],
+    "scale": [
+     0.988,
+     0.988,
+     0.988
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 1"
+   }
+  },
+  {
+   "id": "1022",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -25.347,
+     0,
+     37.45
+    ],
+    "rotation": [
+     0,
+     130.96,
+     0
+    ],
+    "scale": [
+     1.415,
+     1.415,
+     1.415
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 6"
+   }
+  },
+  {
+   "id": "1023",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     0.589,
+     0,
+     -46.051
+    ],
+    "rotation": [
+     0,
+     128.05,
+     0
+    ],
+    "scale": [
+     1.308,
+     1.308,
+     1.308
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 1"
+   }
+  },
+  {
+   "id": "1024",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     31.349,
+     0,
+     -30.308
+    ],
+    "rotation": [
+     0,
+     53.81,
+     0
+    ],
+    "scale": [
+     1.41,
+     1.41,
+     1.41
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 5"
+   }
+  },
+  {
+   "id": "1025",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -19.982,
+     0,
+     -41.63
+    ],
+    "rotation": [
+     0,
+     355.76,
+     0
+    ],
+    "scale": [
+     0.963,
+     0.963,
+     0.963
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 5"
+   }
+  },
+  {
+   "id": "1026",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -50.568,
+     0,
+     35.356
+    ],
+    "rotation": [
+     0,
+     251.59,
+     0
+    ],
+    "scale": [
+     0.943,
+     0.943,
+     0.943
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 2"
+   }
+  },
+  {
+   "id": "1027",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     40.264,
+     0,
+     53.916
+    ],
+    "rotation": [
+     0,
+     33.33,
+     0
+    ],
+    "scale": [
+     1.449,
+     1.449,
+     1.449
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 4"
+   }
+  },
+  {
+   "id": "1028",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -27.033,
+     0,
+     -46.253
+    ],
+    "rotation": [
+     0,
+     243.56,
+     0
+    ],
+    "scale": [
+     0.938,
+     0.938,
+     0.938
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 5"
+   }
+  },
+  {
+   "id": "1029",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -39.309,
+     0,
+     -1.387
+    ],
+    "rotation": [
+     0,
+     12.25,
+     0
+    ],
+    "scale": [
+     1.381,
+     1.381,
+     1.381
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 6"
+   }
+  },
+  {
+   "id": "1030",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -42.452,
+     0,
+     -48.145
+    ],
+    "rotation": [
+     0,
+     203.17,
+     0
+    ],
+    "scale": [
+     1.391,
+     1.391,
+     1.391
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 5"
+   }
+  },
+  {
+   "id": "1031",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -43.549,
+     0,
+     -21.663
+    ],
+    "rotation": [
+     0,
+     294.16,
+     0
+    ],
+    "scale": [
+     1.075,
+     1.075,
+     1.075
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 5"
+   }
+  },
+  {
+   "id": "1032",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -11.501,
+     0,
+     -51.978
+    ],
+    "rotation": [
+     0,
+     67.27,
+     0
+    ],
+    "scale": [
+     1.488,
+     1.488,
+     1.488
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 4"
+   }
+  },
+  {
+   "id": "1033",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -44.171,
+     0,
+     -49.783
+    ],
+    "rotation": [
+     0,
+     285.07,
+     0
+    ],
+    "scale": [
+     1.412,
+     1.412,
+     1.412
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 6"
+   }
+  },
+  {
+   "id": "1034",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -2.393,
+     0,
+     -44.006
+    ],
+    "rotation": [
+     0,
+     126.28,
+     0
+    ],
+    "scale": [
+     1.363,
+     1.363,
+     1.363
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 1"
+   }
+  },
+  {
+   "id": "1035",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     24.385,
+     0,
+     -44.418
+    ],
+    "rotation": [
+     0,
+     117.72,
+     0
+    ],
+    "scale": [
+     1.169,
+     1.169,
+     1.169
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 5"
+   }
+  },
+  {
+   "id": "1036",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     6.099,
+     0,
+     -36.106
+    ],
+    "rotation": [
+     0,
+     146.46,
+     0
+    ],
+    "scale": [
+     1.348,
+     1.348,
+     1.348
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 3"
+   }
+  },
+  {
+   "id": "1037",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     18.159,
+     0,
+     -48.946
+    ],
+    "rotation": [
+     0,
+     134.77,
+     0
+    ],
+    "scale": [
+     1.145,
+     1.145,
+     1.145
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 6"
+   }
+  },
+  {
+   "id": "1038",
+   "name": "Cottage 1",
+   "transform": {
+    "position": [
+     -14,
+     0,
+     -10
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 1,
+     "width": 6,
+     "depth": 5,
+     "roof": 1,
+     "wallMaterial": 0,
+     "wallColor": [
+      0.92,
+      0.86,
+      0.74,
+      1
+     ],
+     "windows": 1
+    }
+   },
+   "snap": {
+    "offset": -0.1,
+    "align": false
+   }
+  },
+  {
+   "id": "1039",
+   "name": "Cottage 2",
+   "transform": {
+    "position": [
+     -14,
+     0,
+     4
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 1,
+     "width": 6,
+     "depth": 5,
+     "roof": 1,
+     "wallMaterial": 0,
+     "wallColor": [
+      0.92,
+      0.86,
+      0.74,
+      1
+     ],
+     "windows": 1
+    }
+   },
+   "snap": {
+    "offset": -0.1,
+    "align": false
+   }
+  },
+  {
+   "id": "1040",
+   "name": "Cottage 3",
+   "transform": {
+    "position": [
+     14,
+     0,
+     -10
+    ],
+    "rotation": [
+     0,
+     -90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 1,
+     "width": 6,
+     "depth": 5,
+     "roof": 1,
+     "wallMaterial": 0,
+     "wallColor": [
+      0.92,
+      0.86,
+      0.74,
+      1
+     ],
+     "windows": 1
+    }
+   },
+   "snap": {
+    "offset": -0.1,
+    "align": false
+   }
+  },
+  {
+   "id": "1041",
+   "name": "Workshop",
+   "transform": {
+    "position": [
+     14,
+     0,
+     6
+    ],
+    "rotation": [
+     0,
+     -90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 1,
+     "width": 7,
+     "depth": 6,
+     "roof": 2,
+     "wallMaterial": 1,
+     "wallColor": [
+      0.7,
+      0.55,
+      0.4,
+      1
+     ],
+     "windows": 1
+    }
+   },
+   "snap": {
+    "offset": -0.1,
+    "align": false
+   }
+  },
+  {
+   "id": "1042",
+   "name": "Home",
+   "transform": {
+    "position": [
+     -10,
+     0.05,
+     -3
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.6,
+     0.6,
+     0.6
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cylinder",
+    "color": [
+     0.6,
+     0.5,
+     0.4,
+     1
+    ]
+   },
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   }
+  },
+  {
+   "id": "1043",
+   "name": "Work",
+   "transform": {
+    "position": [
+     10,
+     0.05,
+     6
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.6,
+     0.6,
+     0.6
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cylinder",
+    "color": [
+     0.5,
+     0.45,
+     0.4,
+     1
+    ]
+   },
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   }
+  },
+  {
+   "id": "1044",
+   "name": "Villager 1",
+   "transform": {
+    "position": [
+     -6,
+     0.05,
+     -6
+    ],
+    "rotation": [
+     0,
+     170.09,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.76,
+     0.71,
+     0.88,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25
+   },
+   "behaviours": [],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "hair": {
+    "style": 2,
+    "strands": 110,
+    "length": 0.28,
+    "color": [
+     0.75,
+     0.6,
+     0.35
+    ]
+   },
+   "brain": {
+    "states": [
+     {
+      "name": "Home",
+      "action": 3,
+      "speed": 1.6,
+      "radius": 6.0,
+      "target": "Home",
+      "next": [
+       [
+        17,
+        "18",
+        8,
+        1
+       ],
+       [
+        17,
+        "22",
+        18,
+        2
+       ]
+      ]
+     },
+     {
+      "name": "Work",
+      "action": 3,
+      "speed": 1.6,
+      "radius": 6.0,
+      "target": "Work",
+      "next": [
+       [
+        17,
+        "22",
+        18,
+        2
+       ],
+       [
+        17,
+        "8",
+        22,
+        0
+       ]
+      ]
+     },
+     {
+      "name": "Stroll",
+      "action": 1,
+      "speed": 1.2,
+      "radius": 8,
+      "next": [
+       [
+        17,
+        "8",
+        22,
+        0
+       ],
+       [
+        17,
+        "18",
+        8,
+        1
+       ]
+      ]
+     }
+    ],
+    "sight": 15,
+    "paths": true,
+    "showState": false
+   },
+   "team": "Villagers",
+   "rigidBody": {
+    "type": 1,
+    "friction": 0.0,
+    "stepHeight": 0.45,
+    "freezeRotation": true
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.3,
+     0.9,
+     0.3
+    ],
+    "offset": [
+     0,
+     0.9,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1045",
+   "name": "Villager 2",
+   "transform": {
+    "position": [
+     -4,
+     0.05,
+     5
+    ],
+    "rotation": [
+     0,
+     197.5,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.86,
+     0.83,
+     0.88,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25
+   },
+   "behaviours": [],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "hair": {
+    "style": 2,
+    "strands": 110,
+    "length": 0.28,
+    "color": [
+     0.6,
+     0.6,
+     0.62
+    ]
+   },
+   "brain": {
+    "states": [
+     {
+      "name": "Home",
+      "action": 3,
+      "speed": 1.6,
+      "radius": 6.0,
+      "target": "Home",
+      "next": [
+       [
+        17,
+        "18",
+        8,
+        1
+       ],
+       [
+        17,
+        "22",
+        18,
+        2
+       ]
+      ]
+     },
+     {
+      "name": "Work",
+      "action": 3,
+      "speed": 1.6,
+      "radius": 6.0,
+      "target": "Work",
+      "next": [
+       [
+        17,
+        "22",
+        18,
+        2
+       ],
+       [
+        17,
+        "8",
+        22,
+        0
+       ]
+      ]
+     },
+     {
+      "name": "Stroll",
+      "action": 1,
+      "speed": 1.2,
+      "radius": 8,
+      "next": [
+       [
+        17,
+        "8",
+        22,
+        0
+       ],
+       [
+        17,
+        "18",
+        8,
+        1
+       ]
+      ]
+     }
+    ],
+    "sight": 15,
+    "paths": true,
+    "showState": false
+   },
+   "team": "Villagers",
+   "rigidBody": {
+    "type": 1,
+    "friction": 0.0,
+    "stepHeight": 0.45,
+    "freezeRotation": true
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.3,
+     0.9,
+     0.3
+    ],
+    "offset": [
+     0,
+     0.9,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1046",
+   "name": "Villager 3",
+   "transform": {
+    "position": [
+     5,
+     0.05,
+     -4
+    ],
+    "rotation": [
+     0,
+     347.55,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.86,
+     0.88,
+     0.6,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25
+   },
+   "behaviours": [],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "hair": {
+    "style": 2,
+    "strands": 110,
+    "length": 0.28,
+    "color": [
+     0.55,
+     0.36,
+     0.18
+    ]
+   },
+   "brain": {
+    "states": [
+     {
+      "name": "Home",
+      "action": 3,
+      "speed": 1.6,
+      "radius": 6.0,
+      "target": "Home",
+      "next": [
+       [
+        17,
+        "18",
+        8,
+        1
+       ],
+       [
+        17,
+        "22",
+        18,
+        2
+       ]
+      ]
+     },
+     {
+      "name": "Work",
+      "action": 3,
+      "speed": 1.6,
+      "radius": 6.0,
+      "target": "Work",
+      "next": [
+       [
+        17,
+        "22",
+        18,
+        2
+       ],
+       [
+        17,
+        "8",
+        22,
+        0
+       ]
+      ]
+     },
+     {
+      "name": "Stroll",
+      "action": 1,
+      "speed": 1.2,
+      "radius": 8,
+      "next": [
+       [
+        17,
+        "8",
+        22,
+        0
+       ],
+       [
+        17,
+        "18",
+        8,
+        1
+       ]
+      ]
+     }
+    ],
+    "sight": 15,
+    "paths": true,
+    "showState": false
+   },
+   "team": "Villagers",
+   "rigidBody": {
+    "type": 1,
+    "friction": 0.0,
+    "stepHeight": 0.45,
+    "freezeRotation": true
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.3,
+     0.9,
+     0.3
+    ],
+    "offset": [
+     0,
+     0.9,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1047",
+   "name": "Fox 1",
+   "transform": {
+    "position": [
+     20,
+     0.05,
+     18
+    ],
+    "rotation": [
+     0,
+     351.9,
+     0
+    ],
+    "scale": [
+     0.011,
+     0.011,
+     0.011
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/Fox.glb"
+   },
+   "animator": {
+    "clip": "Survey"
+   },
+   "brain": {
+    "states": [
+     {
+      "name": "Graze",
+      "action": 1,
+      "speed": 1.0,
+      "radius": 8,
+      "next": [
+       [
+        11,
+        "",
+        6,
+        1
+       ],
+       [
+        15,
+        "",
+        0,
+        1
+       ]
+      ]
+     },
+     {
+      "name": "Run away",
+      "action": 8,
+      "speed": 5.5,
+      "radius": 6.0,
+      "next": [
+       [
+        12,
+        "",
+        14,
+        0
+       ]
+      ]
+     }
+    ],
+    "sight": 15,
+    "paths": true,
+    "showState": false
+   },
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   }
+  },
+  {
+   "id": "1048",
+   "name": "Fox 2",
+   "transform": {
+    "position": [
+     24,
+     0.05,
+     22
+    ],
+    "rotation": [
+     0,
+     335.63,
+     0
+    ],
+    "scale": [
+     0.011,
+     0.011,
+     0.011
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/Fox.glb"
+   },
+   "animator": {
+    "clip": "Survey"
+   },
+   "brain": {
+    "states": [
+     {
+      "name": "Graze",
+      "action": 1,
+      "speed": 1.0,
+      "radius": 8,
+      "next": [
+       [
+        11,
+        "",
+        6,
+        1
+       ],
+       [
+        15,
+        "",
+        0,
+        1
+       ]
+      ]
+     },
+     {
+      "name": "Run away",
+      "action": 8,
+      "speed": 5.5,
+      "radius": 6.0,
+      "next": [
+       [
+        12,
+        "",
+        14,
+        0
+       ]
+      ]
+     }
+    ],
+    "sight": 15,
+    "paths": true,
+    "showState": false
+   },
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   }
+  },
+  {
+   "id": "1049",
+   "name": "Fox 3",
+   "transform": {
+    "position": [
+     -22,
+     0.05,
+     20
+    ],
+    "rotation": [
+     0,
+     144.1,
+     0
+    ],
+    "scale": [
+     0.011,
+     0.011,
+     0.011
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/Fox.glb"
+   },
+   "animator": {
+    "clip": "Survey"
+   },
+   "brain": {
+    "states": [
+     {
+      "name": "Graze",
+      "action": 1,
+      "speed": 1.0,
+      "radius": 8,
+      "next": [
+       [
+        11,
+        "",
+        6,
+        1
+       ],
+       [
+        15,
+        "",
+        0,
+        1
+       ]
+      ]
+     },
+     {
+      "name": "Run away",
+      "action": 8,
+      "speed": 5.5,
+      "radius": 6.0,
+      "next": [
+       [
+        12,
+        "",
+        14,
+        0
+       ]
+      ]
+     }
+    ],
+    "sight": 15,
+    "paths": true,
+    "showState": false
+   },
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   }
+  },
+  {
+   "id": "1050",
+   "name": "Apple tree 1",
+   "transform": {
+    "position": [
+     -6,
+     0,
+     -15
+    ],
+    "rotation": [
+     0,
+     32.15,
+     0
+    ],
+    "scale": [
+     1.1,
+     1.1,
+     1.1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 1"
+   },
+   "growth": {
+    "kind": "Apple tree",
+    "stage": 1,
+    "progress": 0,
+    "watered": false
+   },
+   "interactable": {
+    "name": "Apple tree",
+    "range": 3.0,
+    "spot": 1.2,
+    "oneAtATime": true,
+    "holdsUser": false,
+    "actions": [
+     {
+      "name": "Pick apples",
+      "duration": 1.2,
+      "anim": "Strike",
+      "effects": [
+       {
+        "action": 44,
+        "target": "",
+        "text": "",
+        "value": 0
+       }
+      ]
+     }
+    ]
+   },
+   "snap": {
+    "offset": 0.0,
+    "align": false
+   }
+  },
+  {
+   "id": "1051",
+   "name": "Apple tree 2",
+   "transform": {
+    "position": [
+     0,
+     0,
+     -17
+    ],
+    "rotation": [
+     0,
+     223.5,
+     0
+    ],
+    "scale": [
+     1.1,
+     1.1,
+     1.1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 1"
+   },
+   "growth": {
+    "kind": "Apple tree",
+    "stage": 1,
+    "progress": 0,
+    "watered": false
+   },
+   "interactable": {
+    "name": "Apple tree",
+    "range": 3.0,
+    "spot": 1.2,
+    "oneAtATime": true,
+    "holdsUser": false,
+    "actions": [
+     {
+      "name": "Pick apples",
+      "duration": 1.2,
+      "anim": "Strike",
+      "effects": [
+       {
+        "action": 44,
+        "target": "",
+        "text": "",
+        "value": 0
+       }
+      ]
+     }
+    ]
+   },
+   "snap": {
+    "offset": 0.0,
+    "align": false
+   }
+  },
+  {
+   "id": "1052",
+   "name": "Apple tree 3",
+   "transform": {
+    "position": [
+     6,
+     0,
+     -15
+    ],
+    "rotation": [
+     0,
+     210.86,
+     0
+    ],
+    "scale": [
+     1.1,
+     1.1,
+     1.1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 1"
+   },
+   "growth": {
+    "kind": "Apple tree",
+    "stage": 1,
+    "progress": 0,
+    "watered": false
+   },
+   "interactable": {
+    "name": "Apple tree",
+    "range": 3.0,
+    "spot": 1.2,
+    "oneAtATime": true,
+    "holdsUser": false,
+    "actions": [
+     {
+      "name": "Pick apples",
+      "duration": 1.2,
+      "anim": "Strike",
+      "effects": [
+       {
+        "action": 44,
+        "target": "",
+        "text": "",
+        "value": 0
+       }
+      ]
+     }
+    ]
+   },
+   "snap": {
+    "offset": 0.0,
+    "align": false
+   }
+  },
+  {
+   "id": "1053",
+   "name": "Save stone",
+   "transform": {
+    "position": [
+     3,
+     0.6,
+     -2
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.8,
+     1.2,
+     0.8
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Rock 2",
+    "color": [
+     0.6,
+     0.75,
+     1.0,
+     1
+    ],
+    "emissive": [
+     0.2,
+     0.35,
+     0.8
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   },
+   "pointLight": {
+    "color": [
+     0.5,
+     0.7,
+     1.0
+    ],
+    "intensity": 1.2,
+    "range": 5
+   },
+   "interactable": {
+    "name": "Save stone",
+    "range": 2.5,
+    "spot": 1.0,
+    "actions": [
+     {
+      "name": "Save the game",
+      "duration": 0.6,
+      "effects": [
+       {
+        "action": 47,
+        "target": "",
+        "text": "slot1",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "name": "Load the saved game",
+      "duration": 0.3,
+      "effects": [
+       {
+        "action": 48,
+        "target": "",
+        "text": "slot1",
+        "value": 0
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "1054",
+   "name": "Hero",
+   "transform": {
+    "position": [
+     0,
+     0.1,
+     4
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb"
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2
+   },
+   "behaviours": [
+    {
+     "type": "ThirdPersonCharacter",
+     "setup": true,
+     "params": {
+      "useClassScreen": false,
+      "class": 0
+     }
+    }
+   ],
+   "hair": {
+    "style": 1,
+    "strands": 160,
+    "length": 0.3,
+    "color": [
+     0.1,
+     0.06,
+     0.035
+    ]
+   },
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "tag": "Player",
+   "health": {
+    "hp": 100,
+    "maxHp": 100
+   },
+   "forms": {
+    "playerKeys": true,
+    "list": [
+     {
+      "name": "Beast",
+      "key": "T",
+      "scale": 1.25,
+      "speed": 1.5,
+      "duration": 20,
+      "cooldown": 8,
+      "effect": "Smoke",
+      "color": [
+       0.45,
+       0.3,
+       0.22,
+       1
+      ],
+      "abilities": [
+       {
+        "name": "Claws",
+        "kind": 0,
+        "key": "Mouse Left",
+        "damage": 30,
+        "damageType": "Physical",
+        "range": 2.0,
+        "cooldown": 0.35,
+        "anim": "Attack",
+        "hitEffect": "Sparks"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "1055",
+   "name": "Dog",
+   "transform": {
+    "position": [
+     2,
+     0.05,
+     6
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     0.013,
+     0.013,
+     0.013
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/Fox.glb",
+    "color": [
+     0.55,
+     0.45,
+     0.35,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Survey"
+   },
+   "team": "Player",
+   "brain": {
+    "states": [
+     {
+      "name": "Follow",
+      "action": 4,
+      "speed": 3.5,
+      "radius": 3,
+      "next": [
+       [
+        1,
+        "",
+        0,
+        1
+       ]
+      ]
+     },
+     {
+      "name": "Fight",
+      "action": 6,
+      "speed": 4.5,
+      "radius": 6.0,
+      "next": [
+       [
+        2,
+        "",
+        2,
+        0
+       ],
+       [
+        12,
+        "",
+        15,
+        0
+       ]
+      ]
+     }
+    ],
+    "sight": 15,
+    "paths": true,
+    "showState": false
+   },
+   "abilities": {
+    "list": [
+     {
+      "name": "Bite",
+      "kind": 0,
+      "key": "",
+      "damage": 8,
+      "damageType": "Physical",
+      "range": 1.6,
+      "cooldown": 0.8,
+      "anim": "",
+      "hitEffect": "Sparks"
+     }
+    ],
+    "playerKeys": false
+   },
+   "health": {
+    "hp": 80,
+    "maxHp": 80,
+    "destroyOnDeath": false
+   },
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   }
+  },
+  {
+   "id": "1056",
+   "name": "Wolf 1",
+   "transform": {
+    "position": [
+     -30,
+     0.1,
+     -30
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.7,
+     0.7,
+     0.7
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.4,
+     0.38,
+     0.35,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2
+   },
+   "behaviours": [],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "health": {
+    "hp": 40,
+    "maxHp": 40,
+    "destroyOnDeath": true,
+    "scoreOnDeath": 0,
+    "deathEffect": "Dust",
+    "invulnerableTime": 0.25
+   },
+   "hair": {
+    "style": 3,
+    "strands": 90,
+    "length": 0.12,
+    "color": [
+     0.08,
+     0.05,
+     0.03
+    ]
+   },
+   "team": "Wolves",
+   "brain": {
+    "states": [
+     {
+      "name": "Roam",
+      "action": 1,
+      "speed": 1.5,
+      "radius": 10,
+      "next": [
+       [
+        1,
+        "",
+        0,
+        1
+       ]
+      ]
+     },
+     {
+      "name": "Hunt",
+      "action": 6,
+      "speed": 5.0,
+      "radius": 6.0,
+      "next": [
+       [
+        2,
+        "",
+        3,
+        0
+       ],
+       [
+        3,
+        "",
+        20,
+        2
+       ]
+      ]
+     },
+     {
+      "name": "Flee",
+      "action": 8,
+      "speed": 6.0,
+      "radius": 6.0,
+      "next": [
+       [
+        7,
+        "",
+        5,
+        0
+       ]
+      ]
+     }
+    ],
+    "sight": 16,
+    "paths": true,
+    "showState": false
+   },
+   "abilities": {
+    "list": [
+     {
+      "name": "Bite",
+      "kind": 0,
+      "key": "",
+      "damage": 8,
+      "damageType": "Physical",
+      "range": 1.8,
+      "cooldown": 0.9,
+      "anim": "Attack",
+      "hitEffect": "Sparks"
+     }
+    ],
+    "playerKeys": false
+   },
+   "progression": {
+    "level": 1,
+    "maxLevel": 50,
+    "xp": 0,
+    "xpFirst": 100,
+    "xpGrowth": 1.35,
+    "perLevel": [],
+    "xpGives": 20,
+    "moneyGives": 0
+   },
+   "rigidBody": {
+    "type": 1,
+    "friction": 0.0,
+    "stepHeight": 0.45,
+    "freezeRotation": true
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.3,
+     0.9,
+     0.3
+    ],
+    "offset": [
+     0,
+     0.9,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1057",
+   "name": "Wolf 2",
+   "transform": {
+    "position": [
+     -34,
+     0.1,
+     -26
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.7,
+     0.7,
+     0.7
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.4,
+     0.38,
+     0.35,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2
+   },
+   "behaviours": [],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "health": {
+    "hp": 40,
+    "maxHp": 40,
+    "destroyOnDeath": true,
+    "scoreOnDeath": 0,
+    "deathEffect": "Dust",
+    "invulnerableTime": 0.25
+   },
+   "hair": {
+    "style": 3,
+    "strands": 90,
+    "length": 0.12,
+    "color": [
+     0.08,
+     0.05,
+     0.03
+    ]
+   },
+   "team": "Wolves",
+   "brain": {
+    "states": [
+     {
+      "name": "Roam",
+      "action": 1,
+      "speed": 1.5,
+      "radius": 10,
+      "next": [
+       [
+        1,
+        "",
+        0,
+        1
+       ]
+      ]
+     },
+     {
+      "name": "Hunt",
+      "action": 6,
+      "speed": 5.0,
+      "radius": 6.0,
+      "next": [
+       [
+        2,
+        "",
+        3,
+        0
+       ],
+       [
+        3,
+        "",
+        20,
+        2
+       ]
+      ]
+     },
+     {
+      "name": "Flee",
+      "action": 8,
+      "speed": 6.0,
+      "radius": 6.0,
+      "next": [
+       [
+        7,
+        "",
+        5,
+        0
+       ]
+      ]
+     }
+    ],
+    "sight": 16,
+    "paths": true,
+    "showState": false
+   },
+   "abilities": {
+    "list": [
+     {
+      "name": "Bite",
+      "kind": 0,
+      "key": "",
+      "damage": 8,
+      "damageType": "Physical",
+      "range": 1.8,
+      "cooldown": 0.9,
+      "anim": "Attack",
+      "hitEffect": "Sparks"
+     }
+    ],
+    "playerKeys": false
+   },
+   "progression": {
+    "level": 1,
+    "maxLevel": 50,
+    "xp": 0,
+    "xpFirst": 100,
+    "xpGrowth": 1.35,
+    "perLevel": [],
+    "xpGives": 20,
+    "moneyGives": 0
+   },
+   "rigidBody": {
+    "type": 1,
+    "friction": 0.0,
+    "stepHeight": 0.45,
+    "freezeRotation": true
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.3,
+     0.9,
+     0.3
+    ],
+    "offset": [
+     0,
+     0.9,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1058",
+   "name": "Main Camera",
+   "transform": {
+    "position": [
+     12,
+     14,
+     16
+    ],
+    "rotation": [
+     -35,
+     45,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "camera": {
+    "primary": true,
+    "fov": 50,
+    "near": 0.1,
+    "far": 500
+   },
+   "behaviours": [
+    {
+     "type": "CameraView",
+     "params": {
+      "mode": 3,
+      "distance": 20,
+      "height": 1.5,
+      "angle": 35,
+      "yaw": 45,
+      "follow": 6
+     }
+    }
+   ]
+  },
+  {
+   "id": "1059",
+   "name": "Game Rules",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "rules": [
+    {
+     "when": 0,
+     "once": true,
+     "value": 1.0,
+     "do": [
+      {
+       "action": 0,
+       "value": 7,
+       "text": "T: beast form   E: pick apples, use the save stone   Esc: save / load"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "combat": {
+  "teams": [
+   {
+    "name": "Player",
+    "color": [
+     0.35,
+     0.65,
+     1.0
+    ]
+   },
+   {
+    "name": "Villagers",
+    "color": [
+     0.7,
+     0.9,
+     0.6
+    ],
+    "peaceful": true
+   },
+   {
+    "name": "Wolves",
+    "color": [
+     0.6,
+     0.55,
+     0.5
+    ]
+   }
+  ],
+  "damageTypes": [
+   "Physical",
+   "Fire",
+   "Ice",
+   "Thunder",
+   "Poison",
+   "Holy",
+   "Dark"
+  ],
+  "lockOn": false,
+  "lockKey": "Tab",
+  "lockRange": 25,
+  "numbers": true,
+  "friendlyFire": false
+ },
+ "items": [
+  {
+   "name": "Apple",
+   "description": "Crunchy. Restores a little health.",
+   "category": "Food",
+   "price": 5,
+   "usable": true,
+   "consumed": true,
+   "color": [
+    0.85,
+    0.15,
+    0.1
+   ],
+   "stats": [
+    [
+     "Health",
+     10
+    ]
+   ]
+  }
+ ],
+ "growth": [
+  {
+   "name": "Apple tree",
+   "stages": [
+    {
+     "scale": 0.5,
+     "mesh": "Tree 1"
+    },
+    {
+     "scale": 0.85,
+     "mesh": "Tree 1"
+    },
+    {
+     "scale": 1.0,
+     "mesh": "Tree 1"
+    },
+    {
+     "scale": 1.0,
+     "mesh": "Tree 1",
+     "color": [
+      1.0,
+      0.6,
+      0.55,
+      1
+     ]
+    }
+   ],
+   "perStage": 25,
+   "byTime": true,
+   "needsWater": false,
+   "harvestCount": 3,
+   "regrowTo": 2,
+   "harvest": "Apple"
+  }
+ ]
+}

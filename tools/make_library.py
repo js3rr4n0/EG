@@ -8,7 +8,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from make_templates import beh, rule, do, interactable, needs, stat, ability, abilities, ABILITIES, resist, progression   # noqa: E402
+from make_templates import beh, rule, do, interactable, needs, stat, ability, abilities, ABILITIES, resist, progression, BRAINS, ACT, CHARACTER_BODY   # noqa: E402
 import random
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "assets", "library", "library.json")
@@ -77,6 +77,28 @@ item("turret", "Turret", "Torreta", "Enemies", "tower-observation",
      E("Turret", scale=(1, 1.6, 1), meshRenderer={"mesh": "Cylinder", "color": [0.3, 0.32, 0.35, 1], "metallic": 0.8, "roughness": 0.35},
        behaviours=[beh("Turret")], health={"hp": 80, "maxHp": 80, "destroyOnDeath": True, "deathEffect": "Smoke"},
        snap={"offset": 0.8, "align": False}))
+# -------------------------------------------------------------- 3.5: brains, growth, saving ---
+item("villager_day", "Villager (daily routine)", "Aldeano (rutina diaria)", "Characters", "users",
+     E("Villager", team="Villagers", meshRenderer={"mesh": "models/explorer.glb", "color": [0.85, 0.75, 0.6, 1]}, animator=ANIM,
+       brain=BRAINS["Villager with a day"](), **CHARACTER_BODY),
+     tip_en="At Home at night, at Work by day: put objects named Home and Work in the level.",
+     tip_es="En Casa de noche, en el Trabajo de día: pon objetos llamados Home y Work en el nivel.")
+item("shy_fox", "Shy fox", "Zorro tímido", "Characters", "paw",
+     E("Fox", scale=0.011, meshRenderer={"mesh": "models/Fox.glb"}, animator={"clip": "Survey"}, brain=BRAINS["Shy animal"]()),
+     tip_en="Grazes and runs away when you come close (a brain).", tip_es="Pasta y escapa cuando te acercas (un cerebro).")
+item("companion", "Companion", "Compañero", "Characters", "shield-halved",
+     E("Companion", team="Player", meshRenderer={"mesh": "models/explorer.glb", "color": [0.5, 0.7, 0.95, 1]}, animator=ANIM,
+       brain=BRAINS["Companion"](), abilities=abilities(dict(ABILITIES["Sword slash"](), key="", damage=12, cooldown=0.9), player_keys=False),
+       health={"hp": 90, "maxHp": 90, "destroyOnDeath": False}, **CHARACTER_BODY),
+     tip_en="Follows you and fights your foes.", tip_es="Te sigue y pelea con tus enemigos.")
+item("save_stone", "Save stone", "Piedra de guardado", "Logic", "floppy-disk",
+     E("Save stone", scale=(0.8, 1.2, 0.8), meshRenderer={"mesh": "Rock 2", "color": [0.6, 0.75, 1.0, 1], "emissive": [0.2, 0.35, 0.8]},
+       boxCollider={"halfExtents": [0.5, 0.5, 0.5], "offset": [0, 0, 0], "isTrigger": False},
+       interactable={"name": "Save stone", "range": 2.5, "spot": 1.0, "actions": [
+           {"name": "Save the game", "duration": 0.6, "effects": [{"action": ACT["SaveGame"], "target": "", "text": "slot1", "value": 0}]},
+           {"name": "Load the saved game", "duration": 0.3, "effects": [{"action": ACT["LoadGame"], "target": "", "text": "slot1", "value": 0}]}]},
+       snap={"offset": 0.6, "align": False}),
+     tip_en="E: save or load the game.", tip_es="E: guardar o cargar la partida.")
 FOE = {"hp": 50, "maxHp": 50, "destroyOnDeath": True, "deathEffect": "Dust", "invulnerableTime": 0.25}
 item("archer", "Archer", "Arquero", "Enemies", "crosshairs",
      E("Archer", meshRenderer={"mesh": "models/explorer.glb", "color": [0.75, 0.55, 0.25, 1]}, animator=ANIM,

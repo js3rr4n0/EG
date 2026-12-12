@@ -7,6 +7,29 @@ Pick a starting template, drag objects in from the Library, give them behaviours
 
 ![Start screen with templates](docs/v3-hub-en.jpg)
 
+## What's new in 3.5
+
+The last of the three "systems" updates: characters that think for themselves, things that grow and change, your own HUD, saved games and a camera you choose apart from the character.
+
+- **Brains (AI)** (*Add more > AI > Brain*). Any character gets states: in each one it does one thing - stand, wander, patrol between waypoints, go somewhere, follow, chase, fight with its abilities, keep its distance and shoot, flee, look after its needs (the life-sim free will) or use an object - and rules say when to go to another state: it sees a foe, no foe for a while, health or a stat below or above a number, time in the state, the hour, a flag, the player near or far, far from home, it arrived, it got hit, a random chance. Actions can run when it enters a state. Walking finds its way around walls and furniture (the life sim's path finder moved into the engine). 9 presets: guard, patrol route, shy animal, predator, archer, companion, coward, villager with a daily routine, sim with needs.
+- **Growth** (*Changes > Growth*, *Game data > Growth*). Kinds of growth with stages (model, colour, size), days or seconds per stage, seasons, water, what a harvest gives and whether it grows back. Crops, fruit trees, eggs, buildings under construction. Farm fields now plant objects with Growth from the seed items, so new crops are data, not code. Rules: *When it grows*, *Harvest*, *Water*.
+- **Forms** (*Changes > Forms*). Transformations: another model, colour, size and speed, their own abilities, stat changes, a cost, how long they last and a cooldown, on a key or from a rule (*Change form*, *When it changes form*). Presets: beast, ball, giant, super mode.
+- **Saving and loading** a game in progress: objects with all their parts, time, weather, score, items, flags, quests and the day. Pause menu buttons *Save* and *Load*, rule actions *Save the game* / *Load the saved game* (a save stone, a bed...). Farm fields keep their tiles in the save.
+- **HUD designer** (*Game data > HUD*). Your own pieces on the game screen with a live preview: text with values (`{score}`, `{money}`, `{level}`, `{day}`, `{time}`, `{stat:Mana}`, `{item:Apple}`, `{flag:x}`, `{form}`...), bars for any stat, pictures and panels, anchored to a corner or an edge, shown always or only while a flag is set.
+- **Camera rig** (behaviour *Camera rig* on the camera). Choose the view apart from the character: behind, over the shoulder, top-down, isometric, side view, through the eyes or fixed. Characters and vehicles then only move, relative to that view.
+- New template **Living village** (*Hollow Glen*): villagers with a daily routine, shy foxes, a dog that follows you and fights, wolves, apple trees that grow back, a beast form on T, HUD pieces, a save stone and an isometric camera rig. New Library objects: villager with a routine, shy fox, companion, save stone.
+
+| A brain and the HUD designer | Living village |
+|---|---|
+| ![Brain and HUD](docs/v35-editor-en.jpg) | ![Living village](docs/v35-village.jpg) |
+
+### Honest notes for 3.5
+
+- A saved game keeps every object and its parts, but behaviours start again from their settings (a door half open, a cinematic half played). Farm fields keep their tiles; other behaviours don't keep their inner state yet.
+- Brains follow the first rule that holds, in order; there is no planning or memory beyond the current foe. Paths are found on a grid around the walker (about 48 m indoors), long walks outdoors go in a straight line when nothing is in the way.
+- Forms change the look, size, speed and abilities; the speed works with the hero, first-person, top-down and platformer characters.
+- The HUD designer places pieces on a 1600 x 900 layout scaled to the window; there is no dragging with the mouse yet.
+
 ## What's new in 3.4
 
 The second of the three "systems" updates: everything that has to do with fighting is now made of parts you can put on any object, in any kind of game.

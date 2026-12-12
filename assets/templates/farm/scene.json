@@ -3499,5 +3499,172 @@
   "wakeUpHour": 6.0,
   "passOutHour": 2.0,
   "passOutCost": 50
- }
+ },
+ "growth": [
+  {
+   "name": "Turnip",
+   "stages": [
+    {
+     "scale": 1.0,
+     "mesh": "Crop Turnip 0"
+    },
+    {
+     "scale": 1.0,
+     "mesh": "Crop Turnip 1"
+    },
+    {
+     "scale": 1.0,
+     "mesh": "Crop Turnip 2"
+    },
+    {
+     "scale": 1.0,
+     "mesh": "Crop Turnip 3"
+    }
+   ],
+   "perStage": 1,
+   "byTime": false,
+   "needsWater": true,
+   "harvestCount": 1,
+   "regrowTo": -1,
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Fall"
+   ],
+   "seed": "Turnip seeds",
+   "harvest": "Turnip"
+  },
+  {
+   "name": "Potato",
+   "stages": [
+    {
+     "scale": 1.0,
+     "mesh": "Crop Potato 0"
+    },
+    {
+     "scale": 1.0,
+     "mesh": "Crop Potato 1"
+    },
+    {
+     "scale": 1.0,
+     "mesh": "Crop Potato 2"
+    },
+    {
+     "scale": 1.0,
+     "mesh": "Crop Potato 3"
+    }
+   ],
+   "perStage": 2,
+   "byTime": false,
+   "needsWater": true,
+   "harvestCount": 1,
+   "regrowTo": -1,
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Fall"
+   ],
+   "seed": "Potato seeds",
+   "harvest": "Potato"
+  },
+  {
+   "name": "Tomato",
+   "stages": [
+    {
+     "scale": 1.0,
+     "mesh": "Crop Tomato 0"
+    },
+    {
+     "scale": 1.0,
+     "mesh": "Crop Tomato 1"
+    },
+    {
+     "scale": 1.0,
+     "mesh": "Crop Tomato 2"
+    },
+    {
+     "scale": 1.0,
+     "mesh": "Crop Tomato 3"
+    }
+   ],
+   "perStage": 2,
+   "byTime": false,
+   "needsWater": true,
+   "harvestCount": 1,
+   "regrowTo": 2,
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Fall"
+   ],
+   "seed": "Tomato seeds",
+   "harvest": "Tomato"
+  },
+  {
+   "name": "Corn",
+   "stages": [
+    {
+     "scale": 1.0,
+     "mesh": "Crop Corn 0"
+    },
+    {
+     "scale": 1.0,
+     "mesh": "Crop Corn 1"
+    },
+    {
+     "scale": 1.0,
+     "mesh": "Crop Corn 2"
+    },
+    {
+     "scale": 1.0,
+     "mesh": "Crop Corn 3"
+    }
+   ],
+   "perStage": 2,
+   "byTime": false,
+   "needsWater": true,
+   "harvestCount": 1,
+   "regrowTo": 2,
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Fall"
+   ],
+   "seed": "Corn seeds",
+   "harvest": "Corn"
+  },
+  {
+   "name": "Pumpkin",
+   "stages": [
+    {
+     "scale": 1.0,
+     "mesh": "Crop Pumpkin 0"
+    },
+    {
+     "scale": 1.0,
+     "mesh": "Crop Pumpkin 1"
+    },
+    {
+     "scale": 1.0,
+     "mesh": "Crop Pumpkin 2"
+    },
+    {
+     "scale": 1.0,
+     "mesh": "Crop Pumpkin 3"
+    }
+   ],
+   "perStage": 3,
+   "byTime": false,
+   "needsWater": true,
+   "harvestCount": 1,
+   "regrowTo": -1,
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Fall"
+   ],
+   "seed": "Pumpkin seeds",
+   "harvest": "Pumpkin"
+  }
+ ]
 }

@@ -137,10 +137,22 @@ w.UseAbility(turret, 0, foe);                                 // los personajes 
 target.GetOrAdd<ResistancesComponent>().list.push_back({"Thunder", 2.0f});   // débil al trueno
 w.GiveXP(player, 50); w.LevelOf(player);                     // componente Progression: los niveles suben estadísticas
 w.SetLockTarget(foe);                                         // lo que hace Tab
+// IA, crecimiento, formas, guardar (3.5)
+auto& br = guard.GetOrAdd<BrainComponent>();
+BrainState watch; watch.name = "Watch"; watch.action = (int)BrainAction::Wander; watch.radius = 4.0f;
+watch.next.push_back({(int)BrainCondition::SeesFoe, "", 0.0f, 1});        // cuando ve a un enemigo, pasa al estado 1
+BrainState fight; fight.name = "Fight"; fight.action = (int)BrainAction::Fight;
+fight.next.push_back({(int)BrainCondition::NoFoe, "", 4.0f, 0});         // sin enemigo por 4 s: vuelve a vigilar
+br.states = {watch, fight};
+w.SetBrainState(guard, "Fight");
+std::vector<glm::vec3> path; w.FindPath(guard, w.Player().Transform().position, path);
+w.Water(plant); w.GrowAll(1.0f); if (w.IsRipe(plant)) w.Harvest(plant, w.Player());   // componente Growth
+w.ChangeForm(player, w.FindForm(player, "Beast")); w.ChangeForm(player, -1);           // componente Forms
+w.SaveGame("slot1"); w.LoadGame("slot1");                                               // saves/slot1.json
 ```
 
 ## Dónde mirar
 
 - `game/`: todos los comportamientos incluidos: héroes (`Hero.cpp`), enemigos y gente (`AI.cpp`), objetos y portales (`Items.cpp`), peleas versus (`Fighting.cpp`), batallas por turnos (`Battle.cpp`), personajes en pixel art (`HD2D.cpp`), peces (`Water.cpp`), granjas (`Farming.cpp`), simuladores de vida (`LifeSim.cpp`). Son los mejores ejemplos.
-- `engine/include/ember/`: el motor: `Scene.h` (el nivel y todo lo que le puedes pedir), `Components.h` (lo que puede tener un objeto), `Story.h` (conversaciones y misiones), `Systems.h` (estadísticas, objetos, tiendas, interacciones, calendario), `Combat.h` (equipos, resistencias, habilidades, niveles), `Renderer.h` (opciones gráficas), `Script.h` (comportamientos).
+- `engine/include/ember/`: el motor: `Scene.h` (el nivel y todo lo que le puedes pedir), `Components.h` (lo que puede tener un objeto), `Story.h` (conversaciones y misiones), `Systems.h` (estadísticas, objetos, tiendas, interacciones, calendario), `Combat.h` (equipos, resistencias, habilidades, niveles), `AI.h` (cerebros, caminos), `Growth.h` (crecimiento, formas), `Renderer.h` (opciones gráficas), `Script.h` (comportamientos).
 - `tools/make_templates.py`: cómo se construyen las plantillas, objeto por objeto.

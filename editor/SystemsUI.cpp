@@ -331,14 +331,22 @@ void Editor::DetailsSystems(Entity e) {
 }
 
 // ======================================================== Game data window ===
+// self-test: --game-data-tab picks a tab once (screenshots)
+static ImGuiTabItemFlags TabFlagFor(std::string& wanted, const char* name) {
+    if (wanted != name) return 0;
+    wanted.clear();
+    return ImGuiTabItemFlags_SetSelected;
+}
+
 void Editor::DrawGameData() {
+    auto TabFlag = [&](const char* name) { return TabFlagFor(autoGameDataTab, name); };
     if (!ImGui::Begin(WinName("Game data").c_str(), nullptr, ImGuiWindowFlags_NoFocusOnAppearing)) { ImGui::End(); return; }
     Scene& s = *m_scene;
     ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyle().Colors[ImGuiCol_TextDisabled]);
     ImGui::TextWrapped("%s", T("Things the whole game shares: items, teams and damage types, kinds of growth, your HUD pieces and the calendar."));
     ImGui::PopStyleColor();
     if (ImGui::BeginTabBar("##gamedata")) {
-        if (ImGui::BeginTabItem((std::string(ICON_BOX_OPEN "  ") + T("Items")).c_str())) {
+        if (ImGui::BeginTabItem((std::string(ICON_BOX_OPEN "  ") + T("Items")).c_str(), nullptr, TabFlag("Items"))) {
             static int sel = 0;
             sel = std::min(sel, (int)s.itemDefs.size() - 1);
             ImGui::BeginChild("##ilist", {0, 190}, ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeY);   // list on top, editor below: the panel is narrow
@@ -410,19 +418,19 @@ void Editor::DrawGameData() {
             ImGui::EndChild();
             ImGui::EndTabItem();
         }
-        if (ImGui::BeginTabItem((std::string(ICON_BOLT "  ") + T("Combat")).c_str())) {
+        if (ImGui::BeginTabItem((std::string(ICON_BOLT "  ") + T("Combat")).c_str(), nullptr, TabFlag("Combat"))) {
             GameDataCombat();
             ImGui::EndTabItem();
         }
-        if (ImGui::BeginTabItem((std::string(ICON_SEEDLING "  ") + T("Growth")).c_str())) {
+        if (ImGui::BeginTabItem((std::string(ICON_SEEDLING "  ") + T("Growth")).c_str(), nullptr, TabFlag("Growth"))) {
             GameDataGrowth();
             ImGui::EndTabItem();
         }
-        if (ImGui::BeginTabItem((std::string(ICON_DISPLAY "  ") + T("HUD")).c_str())) {
+        if (ImGui::BeginTabItem((std::string(ICON_DISPLAY "  ") + T("HUD")).c_str(), nullptr, TabFlag("HUD"))) {
             GameDataHud();
             ImGui::EndTabItem();
         }
-        if (ImGui::BeginTabItem((std::string(ICON_CLOCK "  ") + T("Calendar")).c_str())) {
+        if (ImGui::BeginTabItem((std::string(ICON_CLOCK "  ") + T("Calendar")).c_str(), nullptr, TabFlag("Calendar"))) {
             auto& c = s.calendar;
             ImGui::PushItemWidth(-160.0f);
             ImGui::Checkbox(T("Days and seasons"), &c.enabled);

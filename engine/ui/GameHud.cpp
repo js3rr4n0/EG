@@ -660,6 +660,7 @@ void DrawHudElements(Scene& s, ImDrawList* dl, ImFont* text, ImFont* title, ImVe
         auto& el = s.hud.elements[i];
         if (!el.showIf.empty() && !s.Flag(el.showIf) && (int)i != selected) continue;
         std::string label = el.type == 0 || el.type == 1 ? FillHudText(s, el.text) : "";
+        if (el.type == 0 && label.find_first_not_of(' ') == std::string::npos && (int)i != selected) continue;   // nothing to show ({form} when normal)
         ImVec2 sz(el.size.x * k, el.size.y * k);
         if (el.type == 0) sz = Measure(el.fontSize > 30 ? title : text, el.fontSize * k, label.c_str());
         int ax = el.anchor % 3, ay = el.anchor / 3;

@@ -607,6 +607,453 @@
   }
  },
  {
+  "id": "villager_day",
+  "name": {
+   "en": "Villager (daily routine)",
+   "es": "Aldeano (rutina diaria)"
+  },
+  "category": "Characters",
+  "icon": "users",
+  "entity": {
+   "name": "Villager",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "team": "Villagers",
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.85,
+     0.75,
+     0.6,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2
+   },
+   "brain": {
+    "states": [
+     {
+      "name": "Home",
+      "action": 3,
+      "speed": 1.6,
+      "radius": 6.0,
+      "target": "Home",
+      "next": [
+       [
+        17,
+        "18",
+        8,
+        1
+       ],
+       [
+        17,
+        "22",
+        18,
+        2
+       ]
+      ]
+     },
+     {
+      "name": "Work",
+      "action": 3,
+      "speed": 1.6,
+      "radius": 6.0,
+      "target": "Work",
+      "next": [
+       [
+        17,
+        "22",
+        18,
+        2
+       ],
+       [
+        17,
+        "8",
+        22,
+        0
+       ]
+      ]
+     },
+     {
+      "name": "Stroll",
+      "action": 1,
+      "speed": 1.2,
+      "radius": 8,
+      "next": [
+       [
+        17,
+        "8",
+        22,
+        0
+       ],
+       [
+        17,
+        "18",
+        8,
+        1
+       ]
+      ]
+     }
+    ],
+    "sight": 15,
+    "paths": true,
+    "showState": false
+   },
+   "rigidBody": {
+    "type": 1,
+    "friction": 0.0,
+    "stepHeight": 0.45,
+    "freezeRotation": true
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.3,
+     0.9,
+     0.3
+    ],
+    "offset": [
+     0,
+     0.9,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "At Home at night, at Work by day: put objects named Home and Work in the level.",
+   "es": "En Casa de noche, en el Trabajo de día: pon objetos llamados Home y Work en el nivel."
+  }
+ },
+ {
+  "id": "shy_fox",
+  "name": {
+   "en": "Shy fox",
+   "es": "Zorro tímido"
+  },
+  "category": "Characters",
+  "icon": "paw",
+  "entity": {
+   "name": "Fox",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.011,
+     0.011,
+     0.011
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/Fox.glb"
+   },
+   "animator": {
+    "clip": "Survey"
+   },
+   "brain": {
+    "states": [
+     {
+      "name": "Graze",
+      "action": 1,
+      "speed": 1.0,
+      "radius": 8,
+      "next": [
+       [
+        11,
+        "",
+        6,
+        1
+       ],
+       [
+        15,
+        "",
+        0,
+        1
+       ]
+      ]
+     },
+     {
+      "name": "Run away",
+      "action": 8,
+      "speed": 5.5,
+      "radius": 6.0,
+      "next": [
+       [
+        12,
+        "",
+        14,
+        0
+       ]
+      ]
+     }
+    ],
+    "sight": 15,
+    "paths": true,
+    "showState": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Grazes and runs away when you come close (a brain).",
+   "es": "Pasta y escapa cuando te acercas (un cerebro)."
+  }
+ },
+ {
+  "id": "companion",
+  "name": {
+   "en": "Companion",
+   "es": "Compañero"
+  },
+  "category": "Characters",
+  "icon": "shield-halved",
+  "entity": {
+   "name": "Companion",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "team": "Player",
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.5,
+     0.7,
+     0.95,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2
+   },
+   "brain": {
+    "states": [
+     {
+      "name": "Follow",
+      "action": 4,
+      "speed": 3.5,
+      "radius": 3,
+      "next": [
+       [
+        1,
+        "",
+        0,
+        1
+       ]
+      ]
+     },
+     {
+      "name": "Fight",
+      "action": 6,
+      "speed": 4.5,
+      "radius": 6.0,
+      "next": [
+       [
+        2,
+        "",
+        2,
+        0
+       ],
+       [
+        12,
+        "",
+        15,
+        0
+       ]
+      ]
+     }
+    ],
+    "sight": 15,
+    "paths": true,
+    "showState": false
+   },
+   "abilities": {
+    "list": [
+     {
+      "name": "Sword slash",
+      "kind": 0,
+      "key": "",
+      "damage": 12,
+      "damageType": "Physical",
+      "range": 2.2,
+      "cooldown": 0.9,
+      "anim": "Attack",
+      "hitEffect": "Sparks",
+      "sound": "sounds/land.wav"
+     }
+    ],
+    "playerKeys": false
+   },
+   "health": {
+    "hp": 90,
+    "maxHp": 90,
+    "destroyOnDeath": false
+   },
+   "rigidBody": {
+    "type": 1,
+    "friction": 0.0,
+    "stepHeight": 0.45,
+    "freezeRotation": true
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.3,
+     0.9,
+     0.3
+    ],
+    "offset": [
+     0,
+     0.9,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Follows you and fights your foes.",
+   "es": "Te sigue y pelea con tus enemigos."
+  }
+ },
+ {
+  "id": "save_stone",
+  "name": {
+   "en": "Save stone",
+   "es": "Piedra de guardado"
+  },
+  "category": "Logic",
+  "icon": "floppy-disk",
+  "entity": {
+   "name": "Save stone",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.8,
+     1.2,
+     0.8
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Rock 2",
+    "color": [
+     0.6,
+     0.75,
+     1.0,
+     1
+    ],
+    "emissive": [
+     0.2,
+     0.35,
+     0.8
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   },
+   "interactable": {
+    "name": "Save stone",
+    "range": 2.5,
+    "spot": 1.0,
+    "actions": [
+     {
+      "name": "Save the game",
+      "duration": 0.6,
+      "effects": [
+       {
+        "action": 47,
+        "target": "",
+        "text": "slot1",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "name": "Load the saved game",
+      "duration": 0.3,
+      "effects": [
+       {
+        "action": 48,
+        "target": "",
+        "text": "slot1",
+        "value": 0
+       }
+      ]
+     }
+    ]
+   },
+   "snap": {
+    "offset": 0.6,
+    "align": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "E: save or load the game.",
+   "es": "E: guardar o cargar la partida."
+  }
+ },
+ {
   "id": "archer",
   "name": {
    "en": "Archer",

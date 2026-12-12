@@ -135,10 +135,22 @@ w.UseAbility(turret, 0, foe);                                 // computer charac
 target.GetOrAdd<ResistancesComponent>().list.push_back({"Thunder", 2.0f});   // weak to thunder
 w.GiveXP(player, 50); w.LevelOf(player);                     // Progression component: levels raise stats
 w.SetLockTarget(foe);                                         // what Tab does
+// AI, growth, forms, saving (3.5)
+auto& br = guard.GetOrAdd<BrainComponent>();
+BrainState watch; watch.name = "Watch"; watch.action = (int)BrainAction::Wander; watch.radius = 4.0f;
+watch.next.push_back({(int)BrainCondition::SeesFoe, "", 0.0f, 1});        // when it sees a foe, go to state 1
+BrainState fight; fight.name = "Fight"; fight.action = (int)BrainAction::Fight;
+fight.next.push_back({(int)BrainCondition::NoFoe, "", 4.0f, 0});         // no foe for 4 s: back to watching
+br.states = {watch, fight};
+w.SetBrainState(guard, "Fight");
+std::vector<glm::vec3> path; w.FindPath(guard, w.Player().Transform().position, path);
+w.Water(plant); w.GrowAll(1.0f); if (w.IsRipe(plant)) w.Harvest(plant, w.Player());   // Growth component
+w.ChangeForm(player, w.FindForm(player, "Beast")); w.ChangeForm(player, -1);           // Forms component
+w.SaveGame("slot1"); w.LoadGame("slot1");                                               // saves/slot1.json
 ```
 
 ## Where to look
 
 - `game/` - every built-in behaviour: heroes (`Hero.cpp`), enemies and people (`AI.cpp`), items and portals (`Items.cpp`), versus fights (`Fighting.cpp`), turn-based battles (`Battle.cpp`), pixel-art characters (`HD2D.cpp`), fish (`Water.cpp`), farming (`Farming.cpp`), life sims (`LifeSim.cpp`). They are the best examples.
-- `engine/include/ember/` - the engine: `Scene.h` (the level and everything you can ask it), `Components.h` (what an object can have), `Story.h` (conversations and quests), `Systems.h` (stats, items, shops, interactions, calendar), `Combat.h` (teams, resistances, abilities, levels), `Renderer.h` (graphics settings), `Script.h` (behaviours).
+- `engine/include/ember/` - the engine: `Scene.h` (the level and everything you can ask it), `Components.h` (what an object can have), `Story.h` (conversations and quests), `Systems.h` (stats, items, shops, interactions, calendar), `Combat.h` (teams, resistances, abilities, levels), `AI.h` (brains, paths), `Growth.h` (growth, forms), `Renderer.h` (graphics settings), `Script.h` (behaviours).
 - `tools/make_templates.py` - how the templates are built, object by object.

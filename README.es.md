@@ -7,6 +7,29 @@ Elige una plantilla, arrastra objetos desde la Biblioteca, dales comportamientos
 
 ![Pantalla de inicio con plantillas](docs/v3-hub-es.jpg)
 
+## Novedades de la 3.5
+
+La última de las tres actualizaciones de "sistemas": personajes que piensan por su cuenta, cosas que crecen y cambian, tu propio HUD, partidas guardadas y una cámara que eliges aparte del personaje.
+
+- **Cerebros (IA)** (*Agregar más > IA > Cerebro*). Cualquier personaje tiene estados: en cada uno hace una cosa - quedarse quieto, deambular, patrullar entre waypoints, ir a un lugar, seguir, perseguir, pelear con sus habilidades, mantener distancia y disparar, huir, atender sus necesidades (el libre albedrío del simulador de vida) o usar un objeto - y las reglas dicen cuándo pasar a otro estado: ve a un enemigo, no hay enemigo por un rato, vida o estadística mayor o menor a un número, tiempo en el estado, la hora, una bandera, el jugador cerca o lejos, lejos de casa, llegó, recibió un golpe, una probabilidad al azar. Pueden correr acciones al entrar a un estado. Al caminar encuentra el camino alrededor de paredes y muebles (el buscador de caminos del simulador de vida pasó al motor). 9 preajustes: guardia, ruta de patrulla, animal tímido, depredador, arquero, compañero, cobarde, aldeano con rutina diaria y sim con necesidades.
+- **Crecimiento** (*Cambios > Crecimiento*, *Datos del juego > Crecimiento*). Tipos de crecimiento con etapas (modelo, color, tamaño), días o segundos por etapa, estaciones, agua, qué da la cosecha y si vuelve a crecer. Cultivos, árboles frutales, huevos, edificios en construcción. Los campos de cultivo ahora siembran objetos con Crecimiento a partir de las semillas, así que los cultivos nuevos son datos, no código. Reglas: *Cuando crece*, *Cosechar*, *Regar*.
+- **Formas** (*Cambios > Formas*). Transformaciones: otro modelo, color, tamaño y velocidad, sus propias habilidades, cambios de estadísticas, un costo, cuánto duran y una recarga, con una tecla o desde una regla (*Cambiar de forma*, *Cuando cambia de forma*). Preajustes: bestia, bola, gigante, modo súper.
+- **Guardar y cargar** una partida en curso: objetos con todas sus partes, hora, clima, puntaje, objetos, banderas, misiones y el día. Botones *Guardar* y *Cargar* en el menú de pausa, acciones de regla *Guardar la partida* / *Cargar la partida guardada* (una piedra de guardado, una cama...). Los campos de cultivo conservan sus casillas en la partida.
+- **Diseñador de HUD** (*Datos del juego > HUD*). Tus propias piezas en la pantalla del juego con vista previa: texto con valores (`{score}`, `{money}`, `{level}`, `{day}`, `{time}`, `{stat:Mana}`, `{item:Apple}`, `{flag:x}`, `{form}`...), barras para cualquier estadística, imágenes y paneles, anclados a una esquina o un borde, siempre visibles o solo mientras una bandera esté activa.
+- **Soporte de cámara** (comportamiento *Soporte de cámara* en la cámara). Elige la vista aparte del personaje: detrás, sobre el hombro, desde arriba, isométrica, de lado, por los ojos o fija. Los personajes y vehículos entonces solo se mueven, según esa vista.
+- Nueva plantilla **Pueblo vivo** (*Hollow Glen*): aldeanos con rutina diaria, zorros tímidos, un perro que te sigue y pelea, lobos, manzanos que vuelven a dar fruto, forma de bestia con T, piezas de HUD, una piedra de guardado y una cámara isométrica. Nuevos objetos en la Biblioteca: aldeano con rutina, zorro tímido, compañero, piedra de guardado.
+
+| Un cerebro y el diseñador de HUD | Pueblo vivo |
+|---|---|
+| ![Cerebro y HUD](docs/v35-editor-es.jpg) | ![Pueblo vivo](docs/v35-village.jpg) |
+
+### Notas honestas de la 3.5
+
+- Una partida guardada conserva cada objeto y sus partes, pero los comportamientos empiezan de nuevo desde su configuración (una puerta a medio abrir, una cinemática a medias). Los campos de cultivo conservan sus casillas; los demás comportamientos todavía no guardan su estado interno.
+- Los cerebros siguen la primera regla que se cumple, en orden; no hay planificación ni memoria más allá del enemigo actual. Los caminos se buscan en una cuadrícula alrededor de quien camina (unos 48 m en interiores); las caminatas largas al aire libre van en línea recta cuando nada estorba.
+- Las formas cambian aspecto, tamaño, velocidad y habilidades; la velocidad funciona con el héroe, el personaje en primera persona, el de vista desde arriba y el de plataformas.
+- El diseñador de HUD coloca las piezas en un diseño de 1600 x 900 escalado a la ventana; todavía no se arrastran con el ratón.
+
 ## Novedades de la 3.4
 
 La segunda de las tres actualizaciones de "sistemas": todo lo que tiene que ver con pelear ahora son piezas que puedes poner en cualquier objeto, en cualquier tipo de juego.
