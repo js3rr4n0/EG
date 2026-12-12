@@ -269,6 +269,7 @@ bool Scene::CanInteract(Entity user, Entity object, int action, std::string* why
         bool ok;
         if (c.type == StoryConditionType::StatAbove) ok = GetStat(user, c.arg) > (float)c.value;   // the user's own stats
         else if (c.type == StoryConditionType::StatBelow) ok = GetStat(user, c.arg) < (float)c.value;
+        else if (c.type == StoryConditionType::LevelAtLeast) ok = LevelOf(user) >= c.value;
         else ok = Check(c);
         if (!ok) return fail("Not now");
     }

@@ -390,6 +390,16 @@ static void DrawChoiceMenu(Scene& s, HudContext& ctx, ImDrawList* dl, ImVec2 o, 
 }
 
 // Farming / life sim: day and season, need bars, the tool bar and the progress of what you are doing.
+// Stats of a player who also has a health bar (action games) go under it as thin bars; life sims get the needs panel.
+static bool StatsUnderHealth(Scene& s) {
+    Entity p = s.Player();
+    return s.game.mood.empty() && s.hud.health && p && p.Has<HealthComponent>();
+}
+static float HealthBarY(Scene& s, float H) {   // room for the thin bars under it (two fit below the usual spot)
+    int rows = (s.game.staminaMax > 0.0f) + (s.game.manaMax > 0.0f) + (StatsUnderHealth(s) ? (int)s.game.needs.size() : 0);
+    return H - 64 - 13.0f * std::max(0, rows - 1);
+}
+
 static void DrawLifeHud(Scene& s, HudContext& ctx, ImDrawList* dl, ImVec2 o, float W, float H) {
     auto& g = s.game;
     float sc = std::max(0.75f, std::min(1.3f, H / 900.0f));
@@ -403,7 +413,7 @@ static void DrawLifeHud(Scene& s, HudContext& ctx, ImDrawList* dl, ImVec2 o, flo
         dl->AddRectFilled({a.x - 14, a.y - 6}, {a.x + ts.x + 14, a.y + ts.y + 6}, IM_COL32(10, 12, 18, 190), 8.0f);
         Text(dl, ctx.title, 24 * sc, a, IM_COL32(255, 235, 190, 255), buf);
     }
-    if (!g.needs.empty()) {
+    if (!g.needs.empty() && !StatsUnderHealth(s)) {
         float x0 = o.x + 30 * sc, bw = 150 * sc, rowH = 30 * sc;
         int n = (int)g.needs.size();
         float y0 = o.y + H - n * rowH - 60 * sc;
@@ -458,6 +468,126 @@ static void DrawLifeHud(Scene& s, HudContext& ctx, ImDrawList* dl, ImVec2 o, flo
             ImVec2 hs = Measure(ctx.text, 15 * sc, hint);
             Text(dl, ctx.text, 15 * sc, {o.x + W * 0.5f - hs.x * 0.5f, a.y + 24 * sc}, IM_COL32(220, 220, 220, 200), hint);
         }
+    }
+}
+
+// Combat (3.4): damage numbers over the world, the lock-on marker, the ability bar and the level with its experience.
+static void DrawCombatHud(Scene& s, HudContext& ctx, ImDrawList* dl, ImVec2 o, float W, float H) {
+    auto& g = s.game;
+    float sc = std::max(0.75f, std::min(1.3f, H / 900.0f));
+    auto proj = [&](const glm::vec3& p, ImVec2& out) {
+        glm::vec2 q;
+        if (!s.WorldToScreen(p, W, H, q)) return false;
+        out = {o.x + q.x, o.y + q.y};
+        return true;
+    };
+    for (auto& pop : g.popups) {
+        ImVec2 p;
+        if (!proj(pop.pos, p)) continue;
+        float a = std::min(1.0f, (1.3f - pop.time) * 2.5f);
+        bool word = pop.text.find_first_of("0123456789") == std::string::npos || pop.text.find("XP") != std::string::npos;
+        float size = (word ? 22.0f : 28.0f) * sc * (1.0f + 0.35f * std::max(0.0f, 1.0f - pop.time * 7.0f));
+        ImVec2 ts = Measure(ctx.title, size, pop.text.c_str());
+        ImU32 c = IM_COL32((int)(pop.color.r * 255), (int)(pop.color.g * 255), (int)(pop.color.b * 255), (int)(255 * a));
+        for (int k = 0; k < 4; ++k)
+            dl->AddText(ctx.title, size, {p.x - ts.x * 0.5f + (k % 2 ? 1.5f : -1.5f), p.y - ts.y + (k < 2 ? 1.5f : -1.5f)}, IM_COL32(0, 0, 0, (int)(190 * a)),
+                        pop.text.c_str());
+        dl->AddText(ctx.title, size, {p.x - ts.x * 0.5f, p.y - ts.y}, c, pop.text.c_str());
+    }
+    Entity player = s.Player();
+    if (Entity t = s.LockTarget()) {   // four corners turning around the target, its health under them
+        ImVec2 p;
+        auto& tf = t.Transform();
+        float up = t.Has<AnimatorComponent>() ? 1.0f : 0.5f * std::abs(tf.scale.y);
+        if (proj(tf.position + glm::vec3(0, up, 0), p)) {
+            float r = 26 * sc, spin = ctx.elapsed * 1.6f, l = 9 * sc;
+            ImU32 col = IM_COL32(255, 120, 80, 235);
+            for (int i = 0; i < 4; ++i) {
+                float ang = spin + i * 1.5708f;
+                ImVec2 c(p.x + std::cos(ang) * r, p.y + std::sin(ang) * r);
+                ImVec2 d1(std::cos(ang + 2.36f) * l, std::sin(ang + 2.36f) * l), d2(std::cos(ang - 2.36f) * l, std::sin(ang - 2.36f) * l);
+                dl->AddLine(c, {c.x + d1.x, c.y + d1.y}, col, 3.0f);
+                dl->AddLine(c, {c.x + d2.x, c.y + d2.y}, col, 3.0f);
+            }
+            dl->AddCircleFilled(p, 3.0f * sc, col);
+            if (auto* h = t.TryGet<HealthComponent>(); h && h->maxHp > 0.0f) {
+                float bw = 90 * sc, k = glm::clamp(h->hp / h->maxHp, 0.0f, 1.0f);
+                ImVec2 a(p.x - bw * 0.5f, p.y + r + 10 * sc);
+                dl->AddRectFilled({a.x - 2, a.y - 2}, {a.x + bw + 2, a.y + 8 * sc}, IM_COL32(0, 0, 0, 170), 3.0f);
+                dl->AddRectFilled(a, {a.x + bw * k, a.y + 6 * sc}, IM_COL32(230, 80, 60, 240), 3.0f);
+                std::string nm = t.Name();
+                ImVec2 ns = Measure(ctx.text, 15 * sc, nm.c_str());
+                Text(dl, ctx.text, 15 * sc, {p.x - ns.x * 0.5f, a.y + 9 * sc}, kWhite, nm.c_str());
+            }
+        }
+    }
+    if (!player) return;
+    // level and experience (above the health bar)
+    if (auto* pr = player.TryGet<ProgressionComponent>()) {
+        ImVec2 p(o.x + 40, o.y + HealthBarY(s, H) - 34);
+        char buf[32];
+        std::snprintf(buf, sizeof(buf), "Lv %d", pr->level);
+        Text(dl, ctx.title, 22.0f, {p.x, p.y - 6}, kGold, buf);
+        float lx = p.x + Measure(ctx.title, 22.0f, buf).x + 12, bw = 300 - (lx - p.x);
+        int need = s.XpToNext(player);
+        float k = pr->level >= pr->maxLevel ? 1.0f : glm::clamp(pr->xp / (float)std::max(need, 1), 0.0f, 1.0f);
+        dl->AddRectFilled({lx - 2, p.y + 6}, {lx + bw + 2, p.y + 16}, IM_COL32(0, 0, 0, 140), 3.0f);
+        dl->AddRectFilled({lx, p.y + 8}, {lx + bw * k, p.y + 14}, IM_COL32(120, 190, 255, 235), 3.0f);
+    }
+    // the ability bar (bottom middle, above the farming tool bar if there is one)
+    auto* c = player.TryGet<AbilitiesComponent>();
+    if (!c) return;
+    std::vector<int> shown;
+    for (size_t i = 0; i < c->list.size(); ++i) if (c->list[i].realTime && !c->list[i].key.empty()) shown.push_back((int)i);
+    if (shown.empty()) return;
+    float slot = 60 * sc, gap = 8 * sc;
+    int n = (int)shown.size();
+    float left = o.x + 400.0f, right = o.x + W - 2.0f * std::min(110.0f, H * 0.14f) - 70.0f;   // after the health bar, before the minimap
+    if (n * slot + (n - 1) * gap > right - left) slot = std::max(36.0f, (right - left - (n - 1) * gap) / n);
+    float total = n * slot + (n - 1) * gap;
+    float x0 = o.x + W * 0.5f - total * 0.5f;
+    if (x0 < left) x0 = std::max(o.x + W * 0.5f - total * 0.5f, std::min(left, right - total));
+    float y0 = o.y + H - slot - (g.toolbar.empty() ? 62 : 136) * sc;
+    for (int k = 0; k < n; ++k) {
+        int i = shown[k];
+        const AbilityDef& a = c->list[i];
+        ImVec2 A(x0 + k * (slot + gap), y0), B(A.x + slot, A.y + slot);
+        std::string why;
+        bool ready = s.CanUseAbility(player, i, &why);
+        bool locked = (a.minLevel > 1 && s.LevelOf(player) < a.minLevel) || (!a.needsFlag.empty() && !s.Flag(a.needsFlag));
+        dl->AddRectFilled(A, B, IM_COL32(16, 18, 26, 215), 7.0f);
+        glm::vec3 col = a.damage < 0.0f ? glm::vec3(0.45f, 0.95f, 0.55f) : a.color;
+        ImU32 ring = locked ? IM_COL32(110, 110, 120, 160) : IM_COL32((int)(col.r * 255), (int)(col.g * 255), (int)(col.b * 255), 230);
+        dl->AddRect(A, B, ring, 7.0f, 0, ready ? 2.5f : 1.2f);
+        // name in the middle (wraps)
+        float fs = 13.5f * sc;
+        auto lines = Wrap(ctx.text, fs, a.name, slot - 8);
+        float ty = (A.y + B.y) * 0.5f - lines.size() * fs * 0.6f + 2;
+        for (auto& l : lines) {
+            ImVec2 ls = Measure(ctx.text, fs, l.c_str());
+            dl->AddText(ctx.text, fs, {(A.x + B.x) * 0.5f - ls.x * 0.5f, ty}, locked ? IM_COL32(140, 140, 150, 200) : kWhite, l.c_str());
+            ty += fs * 1.1f;
+        }
+        // key at the top left
+        std::string key = a.key == "Mouse Left" ? "LMB" : a.key == "Mouse Right" ? "RMB" : a.key == "Mouse Middle" ? "MMB" : a.key;
+        dl->AddText(ctx.text, 12.5f * sc, {A.x + 5, A.y + 3}, kGold, key.c_str());
+        // cooldown: a dark curtain that slides down
+        float cd = s.AbilityCooldown(player, i);
+        if (cd > 0.0f && a.cooldown > 0.0f) {
+            float k2 = glm::clamp(cd / a.cooldown, 0.0f, 1.0f);
+            dl->AddRectFilled({A.x + 1, B.y - (slot - 2) * k2 - 1}, {B.x - 1, B.y - 1}, IM_COL32(0, 0, 0, 150), 6.0f);
+        }
+        // locked / cost / ammo at the bottom
+        char buf[48] = "";
+        if (locked && a.minLevel > 1) std::snprintf(buf, sizeof(buf), "Lv %d", a.minLevel);
+        else if (a.ammo > 0 && i < (int)c->ammo.size()) std::snprintf(buf, sizeof(buf), "%d", c->ammo[i]);
+        else if (!a.costStat.empty() && a.cost > 0.0f) std::snprintf(buf, sizeof(buf), "%d", (int)a.cost);
+        if (buf[0]) {
+            ImVec2 bs = Measure(ctx.text, 12.5f * sc, buf);
+            ImU32 bc = !locked && !ready && cd <= 0.0f ? IM_COL32(255, 110, 90, 255) : a.costStat == "Mana" ? IM_COL32(130, 180, 255, 255) : IM_COL32(220, 220, 220, 220);
+            dl->AddText(ctx.text, 12.5f * sc, {B.x - bs.x - 5, B.y - bs.y - 3}, bc, buf);
+        }
+        if (locked) dl->AddRectFilled(A, B, IM_COL32(0, 0, 0, 90), 7.0f);
     }
 }
 
@@ -834,7 +964,7 @@ HudAction GameHud(Scene& s, HudContext& ctx, ImVec2 o, ImVec2 size, float dt, bo
     if (player && hud.health) {
         if (auto* h = player.TryGet<HealthComponent>()) {
             float k = h->maxHp > 0 ? h->hp / h->maxHp : 0.0f;
-            ImVec2 p(o.x + 40, o.y + H - 64);
+            ImVec2 p(o.x + 40, o.y + HealthBarY(s, H));
             float wbar = 300;
             dl->AddRectFilled({p.x - 4, p.y - 4}, {p.x + wbar + 4, p.y + 22}, IM_COL32(0, 0, 0, 140), 5.0f);
             ImU32 col = k > 0.5f ? IM_COL32(110, 210, 110, 235) : k > 0.25f ? IM_COL32(235, 190, 70, 235) : IM_COL32(230, 70, 60, 235);
@@ -857,7 +987,17 @@ HudAction GameHud(Scene& s, HudContext& ctx, ImVec2 o, ImVec2 size, float dt, bo
                 float k3 = glm::clamp(g.mana / g.manaMax, 0.0f, 1.0f);
                 dl->AddRectFilled({p.x - 2, by - 2}, {p.x + wbar * 0.8f + 2, by + 8}, IM_COL32(0, 0, 0, 120), 3.0f);
                 dl->AddRectFilled({p.x, by}, {p.x + wbar * 0.8f * k3, by + 6}, IM_COL32(90, 150, 255, 230), 3.0f);
+                by += 12;
             }
+            if (StatsUnderHealth(s))   // the player's stats (Stats component): mana, stamina, thirst...
+                for (auto& nb : g.needs) {
+                    float v = glm::clamp(nb.value, 0.0f, 1.0f);
+                    dl->AddRectFilled({p.x - 2, by - 2}, {p.x + wbar * 0.8f + 2, by + 8}, IM_COL32(0, 0, 0, 120), 3.0f);
+                    dl->AddRectFilled({p.x, by}, {p.x + wbar * 0.8f * v, by + 6},
+                                      IM_COL32((int)(nb.color.r * 255), (int)(nb.color.g * 255), (int)(nb.color.b * 255), 235), 3.0f);
+                    Text(dl, ctx.text, 13.0f, {p.x + wbar * 0.8f + 8, by - 5}, IM_COL32(230, 230, 230, 220), nb.name.c_str());
+                    by += 14;
+                }
         }
     }
     // minimap + speedometer + ammo (bottom right)
@@ -932,11 +1072,15 @@ HudAction GameHud(Scene& s, HudContext& ctx, ImVec2 o, ImVec2 size, float dt, bo
         }
     }
     DrawLifeHud(s, ctx, dl, o, W, H);
+    DrawCombatHud(s, ctx, dl, o, W, H);
     DrawStoryToasts(s, ctx, dl, o, W, H);
     // help line for the first seconds
     if (ctx.showHelp && ctx.elapsed < 10.0f && g.result == 0 && !g.fight.active) {
         int a = (int)(200 * std::min(1.0f, (10.0f - ctx.elapsed) / 2.0f));
-        const char* help = !g.needs.empty() ? "Click: walk / use  |  Shift+click: queue  |  Q E turn  |  Wheel zoom  |  WASD camera  |  Esc menu"
+        bool fighter = player && player.Has<AbilitiesComponent>() && player.Get<AbilitiesComponent>().playerKeys;
+        const char* help = g.clickToMove ? "Click: walk / use  |  Shift+click: queue  |  Q E turn  |  Wheel zoom  |  WASD camera  |  Esc menu"
+                         : fighter && is3D ? (s.combat.lockOn ? "WASD move  |  Click and keys on the bar: abilities  |  Tab lock on  |  E interact  |  Esc menu"
+                                                              : "WASD move  |  Click and keys on the bar: abilities  |  E interact  |  Esc menu")
                          : !g.toolbar.empty() ? "WASD move  |  1-9 tools  |  Click or F: use  |  E interact  |  Esc menu"
                          : is3D ? (s.quests.empty() ? "WASD move  |  Shift run  |  Space jump  |  E interact  |  F drive / ride  |  M map  |  Esc menu"
                                                     : "WASD move  |  Shift run  |  Space jump  |  E interact  |  F drive / ride  |  M map  |  J quests  |  Esc menu")

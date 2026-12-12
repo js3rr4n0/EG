@@ -1350,7 +1350,7 @@
   },
   {
    "id": "1030",
-   "name": "Guard 2",
+   "name": "Gunner 1",
    "transform": {
     "position": [
      8,
@@ -1415,6 +1415,25 @@
      0.05,
      0.03
     ]
+   },
+   "abilities": {
+    "list": [
+     {
+      "name": "Rifle",
+      "kind": 1,
+      "key": "",
+      "damage": 6,
+      "damageType": "Physical",
+      "range": 18,
+      "cooldown": 0.9,
+      "anim": "Attack",
+      "hitEffect": "Sparks",
+      "effect": "Sparks",
+      "sound": "sounds/jump.wav",
+      "turnBased": false
+     }
+    ],
+    "playerKeys": false
    }
   },
   {
@@ -1488,7 +1507,7 @@
   },
   {
    "id": "1032",
-   "name": "Guard 4",
+   "name": "Gunner 2",
    "transform": {
     "position": [
      2,
@@ -1553,6 +1572,25 @@
      0.05,
      0.03
     ]
+   },
+   "abilities": {
+    "list": [
+     {
+      "name": "Rifle",
+      "kind": 1,
+      "key": "",
+      "damage": 6,
+      "damageType": "Physical",
+      "range": 18,
+      "cooldown": 0.9,
+      "anim": "Attack",
+      "hitEffect": "Sparks",
+      "effect": "Sparks",
+      "sound": "sounds/jump.wav",
+      "turnBased": false
+     }
+    ],
+    "playerKeys": false
    }
   },
   {
@@ -1626,7 +1664,7 @@
   },
   {
    "id": "1034",
-   "name": "Guard 6",
+   "name": "Gunner 3",
    "transform": {
     "position": [
      -24,
@@ -1691,6 +1729,25 @@
      0.05,
      0.03
     ]
+   },
+   "abilities": {
+    "list": [
+     {
+      "name": "Rifle",
+      "kind": 1,
+      "key": "",
+      "damage": 6,
+      "damageType": "Physical",
+      "range": 18,
+      "cooldown": 0.9,
+      "anim": "Attack",
+      "hitEffect": "Sparks",
+      "effect": "Sparks",
+      "sound": "sounds/jump.wav",
+      "turnBased": false
+     }
+    ],
+    "playerKeys": false
    }
   },
   {
@@ -1727,20 +1784,56 @@
    "behaviours": [
     {
      "type": "Turret",
-     "setup": true,
      "params": {
-      "range": 26,
-      "damage": 8,
-      "fireRate": 1.4,
-      "muzzleHeight": 1.4
+      "range": 26
      }
     }
    ],
+   "tag": "Enemy",
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   },
+   "abilities": {
+    "list": [
+     {
+      "name": "Turret shot",
+      "kind": 2,
+      "key": "",
+      "damage": 8,
+      "damageType": "Fire",
+      "range": 26,
+      "cooldown": 1.4,
+      "anim": "",
+      "hitEffect": "Sparks",
+      "color": [
+       1,
+       0.35,
+       0.15
+      ],
+      "speed": 18,
+      "size": 0.25,
+      "sound": "sounds/jump.wav",
+      "turnBased": false
+     }
+    ],
+    "playerKeys": false
+   },
    "health": {
     "hp": 80,
     "maxHp": 80,
     "destroyOnDeath": true,
-    "deathEffect": "Smoke"
+    "deathEffect": "Smoke",
+    "scoreOnDeath": 25
    },
    "snap": {
     "offset": 0.8,
@@ -1781,20 +1874,56 @@
    "behaviours": [
     {
      "type": "Turret",
-     "setup": true,
      "params": {
-      "range": 26,
-      "damage": 8,
-      "fireRate": 1.4,
-      "muzzleHeight": 1.4
+      "range": 26
      }
     }
    ],
+   "tag": "Enemy",
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   },
+   "abilities": {
+    "list": [
+     {
+      "name": "Turret shot",
+      "kind": 2,
+      "key": "",
+      "damage": 8,
+      "damageType": "Fire",
+      "range": 26,
+      "cooldown": 1.4,
+      "anim": "",
+      "hitEffect": "Sparks",
+      "color": [
+       1,
+       0.35,
+       0.15
+      ],
+      "speed": 18,
+      "size": 0.25,
+      "sound": "sounds/jump.wav",
+      "turnBased": false
+     }
+    ],
+    "playerKeys": false
+   },
    "health": {
     "hp": 80,
     "maxHp": 80,
     "destroyOnDeath": true,
-    "deathEffect": "Smoke"
+    "deathEffect": "Smoke",
+    "scoreOnDeath": 25
    },
    "snap": {
     "offset": 0.8,
@@ -1835,20 +1964,56 @@
    "behaviours": [
     {
      "type": "Turret",
-     "setup": true,
      "params": {
-      "range": 26,
-      "damage": 8,
-      "fireRate": 1.4,
-      "muzzleHeight": 1.4
+      "range": 26
      }
     }
    ],
+   "tag": "Enemy",
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   },
+   "abilities": {
+    "list": [
+     {
+      "name": "Turret shot",
+      "kind": 2,
+      "key": "",
+      "damage": 8,
+      "damageType": "Fire",
+      "range": 26,
+      "cooldown": 1.4,
+      "anim": "",
+      "hitEffect": "Sparks",
+      "color": [
+       1,
+       0.35,
+       0.15
+      ],
+      "speed": 18,
+      "size": 0.25,
+      "sound": "sounds/jump.wav",
+      "turnBased": false
+     }
+    ],
+    "playerKeys": false
+   },
    "health": {
     "hp": 80,
     "maxHp": 80,
     "destroyOnDeath": true,
-    "deathEffect": "Smoke"
+    "deathEffect": "Smoke",
+    "scoreOnDeath": 25
    },
    "snap": {
     "offset": 0.8,
@@ -2138,17 +2303,49 @@
     {
      "type": "FirstPersonCharacter",
      "setup": true
-    },
-    {
-     "type": "Weapon",
-     "params": {
-      "damage": 28,
-      "fireRate": 7,
-      "automatic": true,
-      "ammo": 0
-     }
     }
    ],
+   "abilities": {
+    "list": [
+     {
+      "name": "Rifle",
+      "kind": 1,
+      "key": "Mouse Left",
+      "damage": 28,
+      "damageType": "Physical",
+      "range": 80,
+      "cooldown": 0.143,
+      "anim": "",
+      "hitEffect": "Sparks",
+      "hold": true,
+      "effect": "Sparks",
+      "sound": "sounds/jump.wav",
+      "turnBased": false
+     },
+     {
+      "name": "Grenade",
+      "kind": 2,
+      "key": "G",
+      "damage": 60,
+      "damageType": "Physical",
+      "range": 25,
+      "cooldown": 2.0,
+      "anim": "",
+      "hitEffect": "Sparks",
+      "color": [
+       0.25,
+       0.4,
+       0.2
+      ],
+      "radius": 4,
+      "speed": 16,
+      "gravity": 1.0,
+      "size": 0.18,
+      "turnBased": false
+     }
+    ],
+    "playerKeys": true
+   },
    "health": {
     "hp": 100,
     "maxHp": 100
@@ -2220,5 +2417,22 @@
     }
    ]
   }
- ]
+ ],
+ "combat": {
+  "teams": [],
+  "damageTypes": [
+   "Physical",
+   "Fire",
+   "Ice",
+   "Thunder",
+   "Poison",
+   "Holy",
+   "Dark"
+  ],
+  "lockOn": false,
+  "lockKey": "Tab",
+  "lockRange": 25,
+  "numbers": false,
+  "friendlyFire": false
+ }
 }

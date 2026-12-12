@@ -89,14 +89,31 @@
     {
      "type": "FirstPersonCharacter",
      "setup": true
-    },
-    {
-     "type": "Weapon"
     }
    ],
    "health": {
     "hp": 100,
     "maxHp": 100
+   },
+   "abilities": {
+    "list": [
+     {
+      "name": "Rifle",
+      "kind": 1,
+      "key": "Mouse Left",
+      "damage": 25,
+      "damageType": "Physical",
+      "range": 80,
+      "cooldown": 0.14,
+      "anim": "",
+      "hitEffect": "Sparks",
+      "hold": true,
+      "effect": "Sparks",
+      "sound": "sounds/jump.wav",
+      "turnBased": false
+     }
+    ],
+    "playerKeys": true
    }
   },
   "ground": true,
@@ -144,11 +161,28 @@
     {
      "type": "TopDownCharacter",
      "setup": true
-    },
-    {
-     "type": "Weapon"
     }
-   ]
+   ],
+   "abilities": {
+    "list": [
+     {
+      "name": "Rifle",
+      "kind": 1,
+      "key": "Mouse Left",
+      "damage": 25,
+      "damageType": "Physical",
+      "range": 80,
+      "cooldown": 0.14,
+      "anim": "",
+      "hitEffect": "Sparks",
+      "hold": true,
+      "effect": "Sparks",
+      "sound": "sounds/jump.wav",
+      "turnBased": false
+     }
+    ],
+    "playerKeys": true
+   }
   },
   "ground": true,
   "mode": "3d",
@@ -570,6 +604,399 @@
   "tip": {
    "en": "",
    "es": ""
+  }
+ },
+ {
+  "id": "archer",
+  "name": {
+   "en": "Archer",
+   "es": "Arquero"
+  },
+  "category": "Enemies",
+  "icon": "crosshairs",
+  "entity": {
+   "name": "Archer",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.75,
+     0.55,
+     0.25,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2
+   },
+   "behaviours": [
+    {
+     "type": "Enemy",
+     "setup": true,
+     "params": {
+      "sightRange": 22,
+      "chaseSpeed": 3.0
+     }
+    }
+   ],
+   "health": {
+    "hp": 40,
+    "maxHp": 40,
+    "destroyOnDeath": true,
+    "deathEffect": "Dust",
+    "invulnerableTime": 0.25
+   },
+   "abilities": {
+    "list": [
+     {
+      "name": "Bow",
+      "kind": 2,
+      "key": "",
+      "damage": 10,
+      "damageType": "Physical",
+      "range": 22,
+      "cooldown": 1.8,
+      "anim": "",
+      "hitEffect": "Sparks",
+      "color": [
+       0.55,
+       0.4,
+       0.25
+      ],
+      "speed": 45,
+      "gravity": 0.35,
+      "size": 0.08
+     }
+    ],
+    "playerKeys": false
+   },
+   "progression": {
+    "level": 1,
+    "maxLevel": 50,
+    "xp": 0,
+    "xpFirst": 100,
+    "xpGrowth": 1.35,
+    "perLevel": [],
+    "xpGives": 30,
+    "moneyGives": 10
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Keeps its distance and shoots arrows. Its bow is in Abilities.",
+   "es": "Guarda distancia y dispara flechas. Su arco está en Habilidades."
+  }
+ },
+ {
+  "id": "fire_mage",
+  "name": {
+   "en": "Fire mage",
+   "es": "Mago de fuego"
+  },
+  "category": "Enemies",
+  "icon": "fire",
+  "entity": {
+   "name": "Fire mage",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.8,
+     0.35,
+     0.2,
+     1
+    ],
+    "emissive": [
+     0.3,
+     0.06,
+     0.0
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2
+   },
+   "behaviours": [
+    {
+     "type": "Enemy",
+     "setup": true,
+     "params": {
+      "sightRange": 20,
+      "chaseSpeed": 3.2
+     }
+    }
+   ],
+   "health": {
+    "hp": 60,
+    "maxHp": 60,
+    "destroyOnDeath": true,
+    "deathEffect": "Dust",
+    "invulnerableTime": 0.25
+   },
+   "abilities": {
+    "list": [
+     {
+      "name": "Fireball",
+      "kind": 2,
+      "key": "",
+      "damage": 15,
+      "damageType": "Fire",
+      "range": 40,
+      "cooldown": 2.2,
+      "anim": "",
+      "hitEffect": "Fire",
+      "color": [
+       1,
+       0.5,
+       0.15
+      ],
+      "speed": 22,
+      "radius": 2,
+      "costStat": "",
+      "cost": 10,
+      "effect": "Fire",
+      "power": 1.7
+     },
+     {
+      "name": "Heal",
+      "kind": 4,
+      "key": "",
+      "damage": 0,
+      "damageType": "Physical",
+      "range": 0,
+      "cooldown": 8,
+      "anim": "Cast",
+      "hitEffect": "",
+      "selfStats": [
+       [
+        "Health",
+        35
+       ]
+      ],
+      "costStat": "",
+      "cost": 15,
+      "effect": "Fireflies",
+      "power": 1.5
+     }
+    ],
+    "playerKeys": false
+   },
+   "resistances": {
+    "list": [
+     [
+      "Fire",
+      -1.0
+     ],
+     [
+      "Ice",
+      2.0
+     ]
+    ],
+    "armor": 0
+   },
+   "progression": {
+    "level": 1,
+    "maxLevel": 50,
+    "xp": 0,
+    "xpFirst": 100,
+    "xpGrowth": 1.35,
+    "perLevel": [],
+    "xpGives": 40,
+    "moneyGives": 15
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Throws fireballs and heals itself. Fire heals it, ice hurts it twice as much.",
+   "es": "Lanza bolas de fuego y se cura. El fuego lo cura, el hielo le hace el doble."
+  }
+ },
+ {
+  "id": "ally_knight",
+  "name": {
+   "en": "Ally knight",
+   "es": "Caballero aliado"
+  },
+  "category": "Characters",
+  "icon": "shield-halved",
+  "entity": {
+   "name": "Knight",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "Ally",
+   "team": "Player",
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.35,
+     0.5,
+     0.95,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2
+   },
+   "behaviours": [
+    {
+     "type": "Enemy",
+     "setup": true,
+     "params": {
+      "sightRange": 16,
+      "chaseSpeed": 4.2,
+      "patrolRadius": 2
+     }
+    }
+   ],
+   "health": {
+    "hp": 90,
+    "maxHp": 90,
+    "destroyOnDeath": true,
+    "deathEffect": "Dust",
+    "invulnerableTime": 0.25
+   },
+   "abilities": {
+    "list": [
+     {
+      "name": "Sword slash",
+      "kind": 0,
+      "key": "",
+      "damage": 12,
+      "damageType": "Physical",
+      "range": 2.2,
+      "cooldown": 0.9,
+      "anim": "Attack",
+      "hitEffect": "Sparks",
+      "sound": "sounds/land.wav"
+     }
+    ],
+    "playerKeys": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Fights for your team: chases and hits your foes.",
+   "es": "Pelea por tu equipo: persigue y golpea a tus enemigos."
+  }
+ },
+ {
+  "id": "training_dummy",
+  "name": {
+   "en": "Training dummy",
+   "es": "Muñeco de práctica"
+  },
+  "category": "Enemies",
+  "icon": "hand-fist",
+  "entity": {
+   "name": "Training dummy",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.6,
+     1.8,
+     0.6
+    ]
+   },
+   "tag": "Enemy",
+   "meshRenderer": {
+    "mesh": "Cylinder",
+    "color": [
+     0.75,
+     0.6,
+     0.4,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   },
+   "health": {
+    "hp": 9999,
+    "maxHp": 9999,
+    "destroyOnDeath": false,
+    "invulnerableTime": 0.0
+   },
+   "snap": {
+    "offset": 0.9,
+    "align": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Takes hits forever: try abilities, weaknesses and damage numbers on it.",
+   "es": "Aguanta golpes para siempre: prueba habilidades, debilidades y números de daño."
   }
  },
  {

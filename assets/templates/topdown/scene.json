@@ -1074,18 +1074,49 @@
       "cameraHeight": 22,
       "cameraAngle": 62
      }
-    },
-    {
-     "type": "Weapon",
-     "params": {
-      "damage": 20,
-      "fireRate": 8,
-      "automatic": true,
-      "type": 0,
-      "range": 40
-     }
     }
    ],
+   "abilities": {
+    "list": [
+     {
+      "name": "Rifle",
+      "kind": 1,
+      "key": "Mouse Left",
+      "damage": 20,
+      "damageType": "Physical",
+      "range": 40,
+      "cooldown": 0.125,
+      "anim": "",
+      "hitEffect": "Sparks",
+      "hold": true,
+      "effect": "Sparks",
+      "sound": "sounds/jump.wav",
+      "turnBased": false
+     },
+     {
+      "name": "Grenade",
+      "kind": 2,
+      "key": "G",
+      "damage": 60,
+      "damageType": "Physical",
+      "range": 25,
+      "cooldown": 2.0,
+      "anim": "",
+      "hitEffect": "Sparks",
+      "color": [
+       0.25,
+       0.4,
+       0.2
+      ],
+      "radius": 4,
+      "speed": 16,
+      "gravity": 1.0,
+      "size": 0.18,
+      "turnBased": false
+     }
+    ],
+    "playerKeys": true
+   },
    "health": {
     "hp": 100,
     "maxHp": 100
@@ -1323,5 +1354,22 @@
     }
    }
   }
- ]
+ ],
+ "combat": {
+  "teams": [],
+  "damageTypes": [
+   "Physical",
+   "Fire",
+   "Ice",
+   "Thunder",
+   "Poison",
+   "Holy",
+   "Dark"
+  ],
+  "lockOn": false,
+  "lockKey": "Tab",
+  "lockRange": 25,
+  "numbers": true,
+  "friendlyFire": false
+ }
 }

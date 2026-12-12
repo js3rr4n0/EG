@@ -78,39 +78,77 @@ EMBER_BEHAVIOUR(Wanderer,
         .Text("animIdle", "Idle animation", "Survey"))
 
 // =================================================================== enemy ===
-// Patrols / wanders, chases the player on sight and attacks up close.
+// Patrols / wanders, chases the nearest foe of its team on sight (the player, for things tagged Enemy) and attacks.
+// With an Abilities component it fights with those (swords, guns, spells); without one it hits up close.
 class Enemy : public Script {
 public:
     glm::vec3 home{0.0f}, goal{0.0f};
     float facing = 0.0f, attackTimer = 0.0f, wait = 0.0f, lostTimer = 0.0f, strike = 0.0f;
     bool chasing = false;
+    Entity foe;
     uint32_t rng = 1;
     void OnCreate() override { home = goal = Transform().position; rng = (uint32_t)entity.ID() | 1u; facing = Transform().rotation.y; }
+    // How close it wants to be: the longest reach of its abilities (or the attack range).
+    float Reach(Scene& w) {
+        auto* c = TryGet<AbilitiesComponent>();
+        float r = 0.0f;
+        if (c) for (size_t i = 0; i < c->list.size(); ++i) {
+            const AbilityDef& a = c->list[i];
+            if (!a.realTime || a.damage <= 0.0f || (AbilityKind)a.kind == AbilityKind::Self) continue;
+            float ar = (AbilityKind)a.kind == AbilityKind::Area ? std::max(a.radius, 1.0f) : (AbilityKind)a.kind == AbilityKind::Dash ? a.range * 0.8f : a.range;
+            r = std::max(r, std::min(ar, P("sightRange")));
+        }
+        (void)w;
+        return r > 0.0f ? r * 0.85f : P("attackRange");
+    }
+    bool Attack(Scene& w, Entity target, float dist) {
+        auto* c = TryGet<AbilitiesComponent>();
+        if (!c || c->list.empty()) {
+            if (attackTimer > 0.0f) return false;
+            attackTimer = P("attackCooldown");
+            w.Hurt(target, P("damage"), "Physical", entity, Transform().position);
+            if (!PS("attackSound").empty()) Audio::Play(PS("attackSound"), 0.6f);
+            return true;
+        }
+        if (c->busy > 0.0f) return false;
+        for (size_t i = 0; i < c->list.size(); ++i) {
+            const AbilityDef& a = c->list[i];
+            if (!a.realTime || (AbilityKind)a.kind == AbilityKind::Self) continue;
+            float reach = (AbilityKind)a.kind == AbilityKind::Area ? std::max(a.radius, 1.0f) : a.range;
+            if (dist > reach + 0.3f || !w.CanUseAbility(entity, (int)i)) continue;
+            return w.UseAbility(entity, (int)i, target);
+        }
+        // heal itself when hurt
+        if (auto* h = TryGet<HealthComponent>(); h && h->hp < h->maxHp * 0.4f)
+            for (size_t i = 0; i < c->list.size(); ++i)
+                if ((AbilityKind)c->list[i].kind == AbilityKind::Self && w.CanUseAbility(entity, (int)i)) return w.UseAbility(entity, (int)i);
+        return false;
+    }
     void OnUpdate(float dt) override {
         Scene& w = World();
         auto& tf = Transform();
         auto* rb = TryGet<RigidBodyComponent>();
-        Entity p = w.Player();
         if (auto* h = TryGet<HealthComponent>(); h && h->dead) return;
-        bool sees = p && CanSee(w, entity, p, P("sightRange"));
-        if (sees) { chasing = true; lostTimer = 4.0f; }
-        else if (chasing && (lostTimer -= dt) <= 0.0f) { chasing = false; goal = home; }
+        if (auto* c = TryGet<AbilitiesComponent>()) c->playerKeys = false;
+        if (foe && (!foe.Get<TagComponent>().active || (foe.TryGet<HealthComponent>() && foe.Get<HealthComponent>().dead) || !w.Hostile(entity, foe))) foe = {};
+        if (Entity seen = w.NearestHostile(entity, P("sightRange"), true)) { foe = seen; chasing = true; lostTimer = 4.0f; }
+        else if (chasing && (lostTimer -= dt) <= 0.0f) { chasing = false; foe = {}; goal = home; }
+        // hit back at whoever hurt it, even from out of sight
+        if (auto* h = TryGet<HealthComponent>(); h && !foe) {
+            Entity by(h->lastAttacker, &w);
+            if (by && w.Hostile(entity, by)) { foe = by; chasing = true; lostTimer = 4.0f; }
+        }
         glm::vec3 target = goal;
         float speed = P("walkSpeed");
         attackTimer -= dt;
         strike -= dt;
-        if (chasing && p) {
-            target = p.Transform().position;
+        if (chasing && foe) {
+            target = foe.Transform().position;
             speed = P("chaseSpeed");
             float d = glm::distance(tf.position, target);
-            if (d < P("attackRange")) {
+            if (d < Reach(w)) {
                 speed = 0.0f;
-                if (attackTimer <= 0.0f) {
-                    attackTimer = P("attackCooldown");
-                    strike = 0.5f;
-                    w.Damage(p, P("damage"), tf.position);
-                    if (!PS("attackSound").empty()) Audio::Play(PS("attackSound"), 0.6f);
-                }
+                if (Attack(w, foe, d)) strike = 0.5f;
             }
         } else {
             glm::vec3 to = goal - tf.position; to.y = 0.0f;
@@ -125,7 +163,7 @@ public:
             }
         }
         glm::vec3 dir = speed > 0.0f ? Steer(w, entity, tf.position, target, 1.2f) : glm::vec3(0.0f);
-        if (chasing && p && speed == 0.0f) { dir = p.Transform().position - tf.position; dir.y = 0.0f; }
+        if (chasing && foe && speed == 0.0f) { dir = foe.Transform().position - tf.position; dir.y = 0.0f; }
         if (glm::length(dir) > 1e-3f) facing += Wrap180(FacingFor(entity, glm::normalize(dir)) - facing) * std::min(1.0f, 8.0f * dt);
         tf.rotation.y = facing;
         glm::vec3 v = (speed > 0.0f ? glm::normalize(dir + glm::vec3(1e-5f)) : glm::vec3(0.0f)) * speed;
@@ -147,16 +185,17 @@ public:
     }
 };
 EMBER_BEHAVIOUR(Enemy,
-    BehaviourInfo("Enemy (chaser)", "Characters",
-                  "Patrols around its spot, chases the player when it sees them and attacks up close. Has health: "
+    BehaviourInfo("Fighter (chaser)", "Characters",
+                  "Patrols around its spot, chases foes of its team when it sees them (the player, if it is tagged Enemy) and "
+                  "attacks. Give it Abilities to fight with swords, guns or spells, and a Team to make it an ally. Has health: "
                   "defeat it with a weapon, a car or anything that does damage.", "enemy")
         .Float("walkSpeed", "Patrol speed", 1.5f, 0.0f, 10.0f)
         .Float("chaseSpeed", "Chase speed", 4.0f, 0.0f, 20.0f)
         .Float("sightRange", "Sight range", 15.0f, 1.0f, 100.0f)
         .Float("patrolRadius", "Patrol radius", 6.0f, 0.0f, 100.0f)
-        .Float("attackRange", "Attack range", 1.6f, 0.3f, 10.0f)
-        .Float("damage", "Damage", 15.0f, 0.0f, 500.0f)
-        .Float("attackCooldown", "Seconds between attacks", 1.0f, 0.1f, 10.0f)
+        .Float("attackRange", "Attack range (no abilities)", 1.6f, 0.3f, 10.0f)
+        .Float("damage", "Damage (no abilities)", 15.0f, 0.0f, 500.0f)
+        .Float("attackCooldown", "Seconds between attacks (no abilities)", 1.0f, 0.1f, 10.0f)
         .Text("attackSound", "Attack sound", "sounds/land.wav", "", ParamType::Sound)
         .Setup([](Entity e) {
             e.Get<TagComponent>().tag = "Enemy";
@@ -167,56 +206,80 @@ EMBER_BEHAVIOUR(Enemy,
         }))
 
 // ================================================================== turret ===
+// Turns toward the nearest foe it can see and uses its abilities on it (a glowing shot by default).
+static AbilityDef TurretShot() {
+    AbilityDef a;
+    a.name = "Turret shot";
+    a.kind = (int)AbilityKind::Projectile;
+    a.key = "";
+    a.damage = 10.0f;
+    a.damageType = "Fire";
+    a.range = 25.0f;
+    a.cooldown = 1.2f;
+    a.speed = 18.0f;
+    a.size = 0.25f;
+    a.color = {1.0f, 0.35f, 0.15f};
+    a.sound = "sounds/jump.wav";
+    a.anim = "";
+    a.turnBased = false;
+    return a;
+}
+
 class Turret : public Script {
 public:
-    float timer = 0.0f, yaw = 0.0f;
-    void OnCreate() override { yaw = Transform().rotation.y; timer = P("fireRate"); }
+    float yaw = 0.0f, warm = 0.0f;
+    float Old(const char* key, float def) { return slot && slot->params.num.count(key) ? slot->params.num.at(key) : def; }
+    void OnCreate() override {
+        yaw = Transform().rotation.y;
+        auto& c = entity.GetOrAdd<AbilitiesComponent>();
+        c.playerKeys = false;
+        if (c.list.empty()) {   // saved before 3.4: the shot was set on the behaviour
+            AbilityDef a = TurretShot();
+            a.damage = Old("damage", a.damage);
+            a.speed = Old("projectileSpeed", a.speed);
+            a.size = Old("size", a.size);
+            a.cooldown = Old("fireRate", a.cooldown);
+            a.range = P("range");
+            if (slot && slot->params.num.count("color.r")) a.color = {Old("color.r", 1), Old("color.g", 0.35f), Old("color.b", 0.15f)};
+            if (slot && slot->params.text.count("sound")) a.sound = slot->params.text.at("sound");
+            c.list.push_back(a);
+        }
+        warm = 0.8f;
+    }
     void OnUpdate(float dt) override {
         Scene& w = World();
-        Entity p = w.Player();
-        if (!p) return;
         if (auto* h = TryGet<HealthComponent>(); h && h->dead) return;
-        glm::vec3 from = Transform().position + glm::vec3(0, P("muzzleHeight"), 0);
-        glm::vec3 to = p.Transform().position + glm::vec3(0, 1.0f, 0);
-        if (!CanSee(w, entity, p, P("range"))) return;
-        glm::vec3 d = to - from;
-        if (PB("rotate")) { yaw += Wrap180(YawOf(d) - yaw) * std::min(1.0f, 6.0f * dt); Transform().rotation.y = yaw; }
-        timer -= dt;
-        if (timer > 0.0f) return;
-        timer = P("fireRate");
-        // projectile
-        Entity b = w.CreateEntity("Enemy shot");
-        b.Transform().position = from + glm::normalize(d) * 0.8f;
-        b.Transform().scale = glm::vec3(P("size"));
-        auto& mr = b.Add<MeshRendererComponent>();
-        mr.mesh = "Sphere"; mr.color = PC("color"); mr.emissive = glm::vec3(PC("color")) * 4.0f; mr.unlit = true; mr.castShadows = false;
-        auto& rb = b.Add<RigidBodyComponent>();
-        rb.gravityScale = 0.0f; rb.buoyancy = 0.0f; rb.velocity = glm::normalize(d) * P("projectileSpeed");
-        b.Add<SphereColliderComponent>().isTrigger = true;
-        auto& sc = b.Add<ScriptComponent>();
-        auto& sl = sc.Add("Projectile");
-        sl.params.num["damage"] = P("damage");
-        sl.params.num["fromEnemy"] = 1.0f;
-        sl.params.num["life"] = P("range") / std::max(P("projectileSpeed"), 1.0f) + 0.5f;
-        if (!PS("sound").empty()) Audio::Play(PS("sound"), 0.4f);
+        Entity t = w.NearestHostile(entity, P("range"), true);
+        if (!t) return;
+        glm::vec3 d = t.Transform().position - Transform().position;
+        float aimYaw = YawOf(d);
+        if (PB("rotate")) { yaw += Wrap180(aimYaw - yaw) * std::min(1.0f, 6.0f * dt); Transform().rotation.y = yaw; }
+        if ((warm -= dt) > 0.0f) return;
+        if (PB("rotate") && std::abs(Wrap180(aimYaw - yaw)) > 25.0f) return;   // still turning
+        auto& c = Get<AbilitiesComponent>();
+        for (size_t i = 0; i < c.list.size(); ++i) {
+            if (!c.list[i].realTime || !w.CanUseAbility(entity, (int)i)) continue;
+            if ((AbilityKind)c.list[i].kind != AbilityKind::Self && glm::length(d) > c.list[i].range + 0.5f) continue;
+            w.UseAbility(entity, (int)i, t);
+            if (PB("rotate")) Transform().rotation.y = yaw;
+            break;
+        }
     }
 };
 EMBER_BEHAVIOUR(Turret,
-    BehaviourInfo("Turret / shooter", "Characters", "Turns toward the player and shoots glowing projectiles when it has line of sight.", "turret")
-        .Float("range", "Range", 25.0f, 2.0f, 200.0f)
-        .Float("fireRate", "Seconds between shots", 1.2f, 0.05f, 10.0f)
-        .Float("damage", "Damage", 10.0f, 0.0f, 500.0f)
-        .Float("projectileSpeed", "Projectile speed", 18.0f, 1.0f, 200.0f)
-        .Float("size", "Projectile size", 0.25f, 0.05f, 2.0f)
-        .Color("color", "Projectile colour", {1.0f, 0.35f, 0.15f, 1.0f})
-        .Float("muzzleHeight", "Muzzle height", 1.2f, 0.0f, 10.0f)
-        .Bool("rotate", "Turns toward the player", true)
-        .Text("sound", "Shot sound", "sounds/jump.wav", "", ParamType::Sound)
+    BehaviourInfo("Turret / shooter", "Characters",
+                  "Stands still, turns toward the nearest foe it can see and uses its Abilities on it (a glowing shot to start "
+                  "with: change it, or add rockets, lasers or a heal in the Abilities section).", "turret")
+        .Float("range", "Sight range", 25.0f, 2.0f, 200.0f)
+        .Bool("rotate", "Turns toward its target", true)
         .Setup([](Entity e) {
             e.Get<TagComponent>().tag = "Enemy";
             if (!e.Has<BoxColliderComponent>()) e.Add<BoxColliderComponent>();
             auto& h = e.GetOrAdd<HealthComponent>();
             h.maxHp = h.hp = 80.0f; h.scoreOnDeath = 25;
+            auto& c = e.GetOrAdd<AbilitiesComponent>();
+            c.playerKeys = false;
+            if (c.list.empty()) c.list.push_back(TurretShot());
         }))
 
 // ===================================================================== NPC ===

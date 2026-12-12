@@ -2167,26 +2167,33 @@
     {
      "type": "FirstPersonCharacter",
      "setup": true
-    },
-    {
-     "type": "Weapon",
-     "params": {
-      "type": 1,
+    }
+   ],
+   "abilities": {
+    "list": [
+     {
+      "name": "Rocket launcher",
+      "kind": 2,
+      "key": "Mouse Left",
       "damage": 60,
-      "fireRate": 1.5,
-      "automatic": false,
-      "explosion": 4,
-      "projectileSpeed": 40,
-      "size": 0.3,
+      "damageType": "Fire",
+      "range": 80,
+      "cooldown": 0.67,
+      "anim": "",
+      "hitEffect": "Sparks",
       "color": [
        1,
        0.5,
-       0.2,
-       1
-      ]
+       0.2
+      ],
+      "radius": 4,
+      "speed": 40,
+      "size": 0.3,
+      "turnBased": false
      }
-    }
-   ],
+    ],
+    "playerKeys": true
+   },
    "health": {
     "hp": 300,
     "maxHp": 300

@@ -7,6 +7,7 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include <entt/entt.hpp>
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtx/quaternion.hpp>
@@ -411,6 +412,7 @@ struct HealthComponent {
     bool ragdoll = true;            // animated characters go limp and fall (removed a few seconds later)
     float damageScale = 1.0f;       // runtime: < 1 while blocking
     // runtime
+    entt::entity lastAttacker = entt::null;   // who hurt it last (experience goes to them)
     float invulnerable = 0.0f;
     float hitFlash = 0.0f;
     bool dead = false;
@@ -422,13 +424,15 @@ struct HealthComponent {
 enum class RuleTrigger {
     GameStart = 0, PlayerTouches, PlayerInteracts, KeyPressed, EveryNSeconds, AfterNSeconds, Dies, Destroyed,
     ScoreReaches, AllCollected, AnythingTouches, PlayerLeaves,
-    StatEmpty, StatBelow, NewDay, TimeReaches, ActionDone, ItemUsed, Count   // 3.3: stats, calendar, interactions, items
+    StatEmpty, StatBelow, NewDay, TimeReaches, ActionDone, ItemUsed,   // 3.3: stats, calendar, interactions, items
+    LevelUp, GetsHit, Count                                             // 3.4: progression, combat
 };
 enum class RuleAction {
     ShowMessage = 0, SetObjective, PlaySound, SpawnEffect, Destroy, Break, Enable, Disable, Move, Rotate, TeleportPlayer,
     AddScore, DamagePlayer, HealPlayer, GiveItem, Win, Lose, PlayCinematic, LoadScene, Push, SpawnCopy, Checkpoint,
     ShakeCamera, Ignite, Extinguish, SetWeather, SetTime, TakeItem, StartQuest, QuestStep, CompleteQuest, StartConversation, SetFlag,
-    ChangeStat, SetStat, SleepUntil, SkipTime, OpenShop, OpenInventory, Count   // 3.3
+    ChangeStat, SetStat, SleepUntil, SkipTime, OpenShop, OpenInventory,   // 3.3
+    Hurt, GiveXP, UseAbility, SetTeam, Count                              // 3.4
 };
 struct RuleStep {
     RuleAction action = RuleAction::ShowMessage;

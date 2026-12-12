@@ -51,6 +51,24 @@
   "thumbnail": "templates/adventure/thumb.png"
  },
  {
+  "id": "action_rpg",
+  "name": {
+   "en": "Action RPG",
+   "es": "RPG de acción"
+  },
+  "description": {
+   "en": "Fight in real time with abilities on keys (sword, fireball, heal...), mana, levels that unlock new abilities, lock-on (Tab), weaknesses, and four teams: your knights, bandits, wolves that attack everyone and peaceful villagers.",
+   "es": "Pelea en tiempo real con habilidades en teclas (espada, bola de fuego, curar...), maná, niveles que desbloquean habilidades, fijar objetivo (Tab), debilidades y cuatro equipos: tus caballeros, bandidos, lobos que atacan a todos y aldeanos pacíficos."
+  },
+  "tags": [
+   "3D",
+   "RPG",
+   "Third person"
+  ],
+  "scene": "templates/action_rpg/scene.json",
+  "thumbnail": "templates/action_rpg/thumb.png"
+ },
+ {
   "id": "rpg",
   "name": {
    "en": "Turn-based RPG",

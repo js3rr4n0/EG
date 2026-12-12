@@ -38,6 +38,7 @@ static void DumpStrings(const char* path) {   // every behaviour / shape text, f
 int main(int argc, char** argv) {
     using namespace ember;
     std::string scene, shot, focus, select, lang, dump, project, newName, newTemplate, newParent, gallery;
+    float detailsScroll = -1.0f;
     int frames = -1;
     bool testDrive = false, play = false;
     std::string search;
@@ -52,6 +53,7 @@ int main(int argc, char** argv) {
         else if (!std::strcmp(argv[i], "--search") && i + 1 < argc) search = argv[++i];
         else if (!std::strcmp(argv[i], "--lang") && i + 1 < argc) lang = argv[++i];
         else if (!std::strcmp(argv[i], "--focus") && i + 1 < argc) focus = argv[++i];
+        else if (!std::strcmp(argv[i], "--details-scroll") && i + 1 < argc) detailsScroll = (float)std::atof(argv[++i]);
         else if (!std::strcmp(argv[i], "--select") && i + 1 < argc) select = argv[++i];
         else if (!std::strcmp(argv[i], "--library-thumbnails")) thumbs = true;
         else if (!std::strcmp(argv[i], "--texture-gallery") && i + 1 < argc) gallery = argv[++i];
@@ -103,6 +105,7 @@ int main(int argc, char** argv) {
             ed.autoPlay = play;
             ed.showHubAtStart = hub;
             ed.autoFocus = focus;
+            ed.autoDetailsScroll = detailsScroll;
             ed.autoSelect = select;
             ed.autoPhoto = photo;
             ed.autoTestDrive = testDrive;

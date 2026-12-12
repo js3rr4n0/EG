@@ -236,6 +236,108 @@ static void SystemsSceneFromJson(Scene& scene, const json& root) {
     }
 }
 
+// -------------------------------------------------------------- combat (3.4) ---
+static json AbilityToJson(const AbilityDef& a) {
+    json j = {{"name", a.name}, {"kind", a.kind}, {"key", a.key}, {"damage", a.damage}, {"damageType", a.damageType}, {"range", a.range},
+              {"cooldown", a.cooldown}, {"anim", a.anim}, {"hitEffect", a.hitEffect}};
+    if (a.hold) j["hold"] = true;
+    if (a.radius != 0.0f) j["radius"] = a.radius;
+    if (!a.costStat.empty()) { j["costStat"] = a.costStat; j["cost"] = a.cost; }
+    if (a.ammo) j["ammo"] = a.ammo;
+    if (!a.needsItem.empty()) { j["needsItem"] = a.needsItem; j["usesItem"] = a.usesItem; }
+    if (a.minLevel > 1) j["minLevel"] = a.minLevel;
+    if (!a.needsFlag.empty()) j["needsFlag"] = a.needsFlag;
+    if (a.kind == (int)AbilityKind::Projectile) { j["speed"] = a.speed; j["gravity"] = a.gravity; }
+    if (a.kind == (int)AbilityKind::Projectile || a.kind == (int)AbilityKind::Shot) { j["size"] = a.size; j["color"] = a.color; }
+    if (a.knockback != 4.0f) j["knockback"] = a.knockback;
+    if (!a.selfStats.empty()) j["selfStats"] = ChangesToJson(a.selfStats);
+    if (!a.targetStats.empty()) j["targetStats"] = ChangesToJson(a.targetStats);
+    if (!a.effect.empty()) j["effect"] = a.effect;
+    if (!a.sound.empty()) j["sound"] = a.sound;
+    if (a.power != 1.0f) j["power"] = a.power;
+    if (!a.realTime) j["realTime"] = false;
+    if (!a.turnBased) j["turnBased"] = false;
+    return j;
+}
+static AbilityDef AbilityFromJson(const json& j) {
+    AbilityDef a;
+    Read(j, "name", a.name); Read(j, "kind", a.kind); Read(j, "key", a.key); Read(j, "hold", a.hold); Read(j, "damage", a.damage);
+    Read(j, "damageType", a.damageType); Read(j, "range", a.range); Read(j, "radius", a.radius); Read(j, "cooldown", a.cooldown);
+    Read(j, "costStat", a.costStat); Read(j, "cost", a.cost); Read(j, "ammo", a.ammo); Read(j, "needsItem", a.needsItem);
+    Read(j, "usesItem", a.usesItem); Read(j, "minLevel", a.minLevel); Read(j, "needsFlag", a.needsFlag); Read(j, "speed", a.speed);
+    Read(j, "gravity", a.gravity); Read(j, "size", a.size); Read(j, "color", a.color); Read(j, "knockback", a.knockback);
+    Read(j, "anim", a.anim); Read(j, "effect", a.effect); Read(j, "hitEffect", a.hitEffect); Read(j, "sound", a.sound);
+    Read(j, "power", a.power); Read(j, "realTime", a.realTime); Read(j, "turnBased", a.turnBased);
+    if (j.contains("selfStats")) a.selfStats = ChangesFromJson(j["selfStats"]);
+    if (j.contains("targetStats")) a.targetStats = ChangesFromJson(j["targetStats"]);
+    return a;
+}
+static void CombatToJson(Entity e, json& je) {
+    if (auto* c = e.TryGet<TeamComponent>()) je["team"] = c->team;
+    if (auto* c = e.TryGet<ResistancesComponent>()) {
+        json list = json::array();
+        for (auto& r : c->list) list.push_back({r.type, r.multiplier});
+        je["resistances"] = {{"list", list}, {"armor", c->armor}};
+    }
+    if (auto* c = e.TryGet<AbilitiesComponent>()) {
+        json list = json::array();
+        for (auto& a : c->list) list.push_back(AbilityToJson(a));
+        je["abilities"] = {{"list", list}, {"playerKeys", c->playerKeys}};
+    }
+    if (auto* c = e.TryGet<ProgressionComponent>()) {
+        je["progression"] = {{"level", c->level}, {"maxLevel", c->maxLevel}, {"xp", c->xp}, {"xpFirst", c->xpFirst}, {"xpGrowth", c->xpGrowth},
+                             {"perLevel", ChangesToJson(c->perLevel)}, {"xpGives", c->xpGives}, {"moneyGives", c->moneyGives}};
+    }
+}
+static void CombatFromJson(Entity e, const json& je) {
+    if (je.contains("team") && je["team"].is_string()) e.GetOrAdd<TeamComponent>().team = je["team"].get<std::string>();
+    if (je.contains("resistances")) {
+        auto& c = e.GetOrAdd<ResistancesComponent>();
+        c.list.clear();
+        Read(je["resistances"], "armor", c.armor);
+        for (auto& r : je["resistances"].value("list", json::array()))
+            if (r.is_array() && r.size() >= 2) c.list.push_back({r[0].get<std::string>(), r[1].get<float>()});
+    }
+    if (je.contains("abilities")) {
+        auto& c = e.GetOrAdd<AbilitiesComponent>();
+        c.list.clear();   // what the file says wins over what a behaviour's setup added
+        Read(je["abilities"], "playerKeys", c.playerKeys);
+        for (auto& ja : je["abilities"].value("list", json::array())) c.list.push_back(AbilityFromJson(ja));
+    }
+    if (je.contains("progression")) {
+        auto& c = e.GetOrAdd<ProgressionComponent>();
+        auto& j = je["progression"];
+        Read(j, "level", c.level); Read(j, "maxLevel", c.maxLevel); Read(j, "xp", c.xp); Read(j, "xpFirst", c.xpFirst);
+        Read(j, "xpGrowth", c.xpGrowth); Read(j, "xpGives", c.xpGives); Read(j, "moneyGives", c.moneyGives);
+        if (j.contains("perLevel")) c.perLevel = ChangesFromJson(j["perLevel"]);
+    }
+}
+static void CombatSceneToJson(Scene& scene, json& root) {
+    auto& c = scene.combat;
+    json teams = json::array();
+    for (auto& t : c.teams) {
+        json jt = {{"name", t.name}, {"color", t.color}};
+        if (!t.friends.empty()) jt["friends"] = t.friends;
+        if (t.peaceful) jt["peaceful"] = true;
+        teams.push_back(jt);
+    }
+    root["combat"] = {{"teams", teams}, {"damageTypes", c.damageTypes}, {"lockOn", c.lockOn}, {"lockKey", c.lockKey},
+                      {"lockRange", c.lockRange}, {"numbers", c.numbers}, {"friendlyFire", c.friendlyFire}};
+}
+static void CombatSceneFromJson(Scene& scene, const json& root) {
+    scene.combat = CombatSettings();
+    if (!root.contains("combat")) return;
+    auto& j = root["combat"];
+    auto& c = scene.combat;
+    for (auto& jt : j.value("teams", json::array())) {
+        TeamDef t;
+        Read(jt, "name", t.name); Read(jt, "color", t.color); Read(jt, "friends", t.friends); Read(jt, "peaceful", t.peaceful);
+        c.teams.push_back(t);
+    }
+    Read(j, "damageTypes", c.damageTypes); Read(j, "lockOn", c.lockOn); Read(j, "lockKey", c.lockKey); Read(j, "lockRange", c.lockRange);
+    Read(j, "numbers", c.numbers); Read(j, "friendlyFire", c.friendlyFire);
+}
+
 static json EntityToJson(Entity e) {
     json je;
     auto& tag = e.Get<TagComponent>();
@@ -378,6 +480,7 @@ static json EntityToJson(Entity e) {
                            {"letterbox", c->letterbox}, {"skippable", c->skippable}, {"subtitle", c->subtitle}};
     }
     SystemsToJson(e, je);
+    CombatToJson(e, je);
     return je;
 }
 
@@ -499,6 +602,7 @@ std::string SceneSerializer::ToString(Scene& scene) {
     }
     auto& env = scene.environment;
     SystemsSceneToJson(scene, root);
+    CombatSceneToJson(scene, root);
     root["environment"] = {
         {"skyTop", env.skyTop}, {"skyHorizon", env.skyHorizon}, {"ambient", env.ambient},
         {"sunDirection", env.sunDirection}, {"sunColor", env.sunColor}, {"sunIntensity", env.sunIntensity},
@@ -725,6 +829,7 @@ static Entity EntityFromJson(Scene& scene, const json& je, bool keepId) {
         Read(j, "clip", c.clip); Read(j, "volume", c.volume); Read(j, "loop", c.loop); Read(j, "playOnStart", c.playOnStart);
     }
     SystemsFromJson(e, je);
+    CombatFromJson(e, je);
     return e;
 }
 
@@ -766,6 +871,7 @@ bool SceneSerializer::FromString(Scene& scene, const std::string& text) {
             buttons("pauseButtons", m.pauseButtons);
         }
         SystemsSceneFromJson(scene, root);
+        CombatSceneFromJson(scene, root);
         scene.quests.clear();
         for (auto& jq : root.value("quests", json::array())) {
             Quest q;

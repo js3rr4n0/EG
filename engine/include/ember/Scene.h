@@ -3,6 +3,7 @@
 #include "ember/Renderer.h"
 #include "ember/Story.h"
 #include "ember/Systems.h"
+#include "ember/Combat.h"
 
 #include <entt/entt.hpp>
 #include <string>
@@ -228,6 +229,10 @@ public:
         std::string actionLabel;
         bool freeMouse = false;                       // the game wants the mouse pointer (click to move, menus)
         bool clickToMove = false;                     // a controller walks to what is clicked (the engine leaves clicks alone)
+        // 3.4 combat: the foe the player locked onto, damage numbers, the ability bar
+        entt::entity lockTarget = entt::null;
+        std::vector<DamagePopup> popups;
+        bool abilityKeysTaken = false;                // a controller uses the mouse buttons itself this frame (bow aiming...)
         // turn-based battles (Battler behaviour): what the HUD shows, and what the player clicked
         struct BattleHud {
             bool active = false;
@@ -383,6 +388,31 @@ public:
     void SkipTime(float hours);
     std::string SeasonName() const;
     int DayOfSeason() const;                             // 1..daysPerSeason
+    // ---------------------------------------------------------- combat (Combat.h) ---
+    CombatSettings combat;
+    // Hurts with a damage type (resistances apply) on behalf of an attacker (teams, experience). Negative heals.
+    bool Hurt(Entity target, float amount, const std::string& type, Entity attacker = {}, const glm::vec3& from = glm::vec3(0.0f));
+    float DamageMultiplier(Entity target, const std::string& type) const;   // 2 weak .. 0 immune, negative absorbs
+    // Teams: objects without a Team component use their tag ("Player", "Enemy"); others are in no team.
+    std::string TeamOf(Entity e) const;
+    const TeamDef* FindTeam(const std::string& name) const;
+    bool Hostile(Entity a, Entity b) const;              // they fight each other
+    Entity NearestHostile(Entity from, float range, bool needSight = true) const;
+    // Abilities (Abilities component). aimAt: a target to aim at (else the lock-on, the camera or the facing).
+    int FindAbility(Entity user, const std::string& name) const;
+    bool CanUseAbility(Entity user, int index, std::string* whyNot = nullptr) const;
+    bool UseAbility(Entity user, int index, Entity aimAt = {});
+    bool UseAbilityToward(Entity user, int index, const glm::vec3& direction);
+    float AbilityCooldown(Entity user, int index) const;   // seconds left
+    // Experience and levels (Progression component; the player's is shown on the HUD).
+    int LevelOf(Entity e) const;
+    int XpToNext(Entity e) const;
+    void GiveXP(Entity e, int amount);
+    // Lock-on
+    Entity LockTarget();
+    void SetLockTarget(Entity e);
+    void Popup(const glm::vec3& pos, const std::string& text, const glm::vec3& color = glm::vec3(1.0f));
+
     // Resolve a rule target ("" self, "@player", "name:X", "tag:Y").
     std::vector<Entity> ResolveTargets(Entity self, const std::string& target);
 
@@ -464,6 +494,15 @@ private:
     std::unordered_map<entt::entity, ActiveInteraction> m_doing;
     float m_lastHour = -1.0f;
     void UpdateSystems(float dt);
+    void UpdateCombat(float dt);
+    void UpdateProjectiles(float dt);
+    void PlayerAbilityInput();
+    glm::vec3 AimFor(Entity user, Entity target, glm::vec3& origin);
+    bool UseAbilityFrom(Entity user, int index, const glm::vec3& origin, const glm::vec3& dir);
+    void DoAbility(Entity user, const AbilityDef& a, const glm::vec3& origin, const glm::vec3& dir);
+    bool Affects(const std::string& team, Entity target, bool healing) const;
+    float m_noticeTime = -10.0f;                  // "Not enough mana" at most twice a second
+    void HitWith(Entity user, Entity target, const AbilityDef& a, const glm::vec3& from, float scale = 1.0f);
     void UpdateInteractions(float dt);
     void PlayerInteractionInput();
     struct Corpse { entt::entity e; float removeAt; };

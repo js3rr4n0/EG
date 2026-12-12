@@ -7,6 +7,29 @@ Pick a starting template, drag objects in from the Library, give them behaviours
 
 ![Start screen with templates](docs/v3-hub-en.jpg)
 
+## What's new in 3.4
+
+The second of the three "systems" updates: everything that has to do with fighting is now made of parts you can put on any object, in any kind of game.
+
+- **Abilities** (*Add more > Combat > Abilities*). Anything a character can do in a fight, as a list: sword swings (melee), guns and lasers (instant shots), arrows, rockets, grenades and fireballs (projectiles with speed, gravity and explosions), blasts and healing circles (area), heals and buffs (self) and dashes. Each one has a key (mouse buttons, Q, R, 1-5...), damage and a damage type, range, cooldown, a cost (any stat: Mana, Stamina...), ammo, an item it needs or uses up, the level it unlocks at, an animation, effects and sound, and stat changes for the user and for what it hits. 18 presets. The player uses them with their keys and sees them on an **ability bar**; chasers and turrets use them on their own; turn-based battles list them as skills.
+- **Damage types, weaknesses and resistances** (*Weaknesses and resistances*). Physical, Fire, Ice, Thunder, Poison, Holy, Dark or your own. Each object takes x2 (weak), x0.5 (resists), x0 (immune) or heals (absorbs) per type, plus armour. "Weak!", "Resist" and optional damage numbers pop up over what is hit.
+- **Teams** (*Combat > Team*, *Game data > Combat*). Who fights whom: friends never hurt each other, peaceful teams are left alone, and anything without a team still uses its tag (Player / Enemy). Chasers and turrets go after the nearest foe of their team, so allies, rival factions and animals that attack everyone are just teams.
+- **Experience and levels** (*Experience and levels*). Defeating something gives its experience and money to whoever beat it; each level raises the stats you choose (Health +15, Mana +10...) and unlocks abilities. Rules: *When it reaches a level*, *When it gets hit*, *Hurt (damage type)*, *Give experience*, *Use an ability*, *Change team*; story: *Give the player experience*, *Player level is at least*.
+- **Lock-on**: `Tab` (you can change the key) locks onto the foe nearest the middle of the view; the camera keeps it in front, abilities aim at it, and its health shows under the marker.
+- **Rebuilt on these parts**: guns are abilities now (the old *Weapon* becomes one when a game starts), the *Turret* and the chaser (now *Fighter (chaser)*) use abilities and teams, the third-person hero's sword, arrows and fireballs go through teams and damage types, and the turn-based RPG's skills are abilities with weaknesses and levels they are learned at.
+- New template **Action RPG** (*Ashford Fields*): your knights, bandits with bows and a mage, wolves that attack everyone, an ember imp that fire heals, a watchtower, peaceful villagers and a bandit captain. New Library objects: archer, fire mage, ally knight, training dummy.
+
+| An ability in the Details panel | Action RPG |
+|---|---|
+| ![Abilities](docs/v34-abilities-en.jpg) | ![Action RPG](docs/v34-action-rpg.jpg) |
+
+### Honest notes for 3.4
+
+- Projectiles fly in a straight line (or fall with gravity) and are checked with rays every frame; they don't bounce or home in.
+- Computer characters pick the first ability in their list that reaches; for smarter choices (when to flee, when to heal) wait for the AI of 3.5.
+- The versus fighter (*Fighter* in *Harbour Brawl*) keeps its own move list with frame data; it does not use abilities.
+- Turn-based battles still use the Battler's own attack, defence and magic numbers; what moved to the shared parts are the skills, weaknesses and levels.
+
 ## What's new in 3.3
 
 3.3 is the first of three updates that turn the ready-made games of 3.2 into **systems** you can combine any way you like. Nothing here is tied to one kind of game: a sword shop, a bed, a vending machine, a lever and a person to talk to are all the same thing set up differently.

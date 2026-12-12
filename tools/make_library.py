@@ -8,7 +8,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from make_templates import beh, rule, do, interactable, needs, stat   # noqa: E402
+from make_templates import beh, rule, do, interactable, needs, stat, ability, abilities, ABILITIES, resist, progression   # noqa: E402
 import random
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "assets", "library", "library.json")
@@ -46,10 +46,10 @@ item("hero", "Hero (third person)", "Héroe (tercera persona)", "Characters", "p
      tip_en="Walks, runs, climbs, glides, swims, fights, drives and rides.",
      tip_es="Camina, corre, escala, planea, nada, pelea, maneja y monta.")
 item("fps_player", "First-person player", "Jugador en primera persona", "Characters", "crosshairs",
-     E("Player", tag="Player", behaviours=[beh("FirstPersonCharacter"), beh("Weapon", setup=False)], health={"hp": 100, "maxHp": 100}),
+     E("Player", tag="Player", behaviours=[beh("FirstPersonCharacter")], health={"hp": 100, "maxHp": 100}, abilities=abilities("Rifle")),
      tip_en="Mouse to look, shoots with the left button.", tip_es="El ratón mira, dispara con el botón izquierdo.")
 item("topdown_player", "Top-down player", "Jugador visto desde arriba", "Characters", "arrows-up-down-left-right",
-     E("Player", meshRenderer=EXPLORER, animator=ANIM, behaviours=[beh("TopDownCharacter"), beh("Weapon", setup=False)]))
+     E("Player", meshRenderer=EXPLORER, animator=ANIM, behaviours=[beh("TopDownCharacter")], abilities=abilities("Rifle")))
 item("villager", "Villager (talks)", "Aldeano (habla)", "Characters", "comments",
      E("Villager", meshRenderer={"mesh": "models/explorer.glb", "color": [0.7, 0.8, 1.0, 1]}, animator=ANIM,
        behaviours=[beh("NPC", name="Villager", lines="Hello!|Nice weather today.")],
@@ -77,6 +77,31 @@ item("turret", "Turret", "Torreta", "Enemies", "tower-observation",
      E("Turret", scale=(1, 1.6, 1), meshRenderer={"mesh": "Cylinder", "color": [0.3, 0.32, 0.35, 1], "metallic": 0.8, "roughness": 0.35},
        behaviours=[beh("Turret")], health={"hp": 80, "maxHp": 80, "destroyOnDeath": True, "deathEffect": "Smoke"},
        snap={"offset": 0.8, "align": False}))
+FOE = {"hp": 50, "maxHp": 50, "destroyOnDeath": True, "deathEffect": "Dust", "invulnerableTime": 0.25}
+item("archer", "Archer", "Arquero", "Enemies", "crosshairs",
+     E("Archer", meshRenderer={"mesh": "models/explorer.glb", "color": [0.75, 0.55, 0.25, 1]}, animator=ANIM,
+       behaviours=[beh("Enemy", sightRange=22, chaseSpeed=3.0)], health=dict(FOE, hp=40, maxHp=40),
+       abilities=abilities(dict(ABILITIES["Bow"](), key="", damage=10, cooldown=1.8, range=22), player_keys=False), progression=progression(gives=30, money=10)),
+     tip_en="Keeps its distance and shoots arrows. Its bow is in Abilities.", tip_es="Guarda distancia y dispara flechas. Su arco está en Habilidades.")
+item("fire_mage", "Fire mage", "Mago de fuego", "Enemies", "fire",
+     E("Fire mage", meshRenderer={"mesh": "models/explorer.glb", "color": [0.8, 0.35, 0.2, 1], "emissive": [0.3, 0.06, 0.0]}, animator=ANIM,
+       behaviours=[beh("Enemy", sightRange=20, chaseSpeed=3.2)], health=dict(FOE, hp=60, maxHp=60),
+       abilities=abilities(dict(ABILITIES["Fireball"](), key="", damage=15, cooldown=2.2, costStat=""), dict(ABILITIES["Heal"](), key="", costStat="", cooldown=8),
+                           player_keys=False),
+       resistances=resist(Fire=-1.0, Ice=2.0), progression=progression(gives=40, money=15)),
+     tip_en="Throws fireballs and heals itself. Fire heals it, ice hurts it twice as much.",
+     tip_es="Lanza bolas de fuego y se cura. El fuego lo cura, el hielo le hace el doble.")
+item("ally_knight", "Ally knight", "Caballero aliado", "Characters", "shield-halved",
+     E("Knight", tag="Ally", team="Player", meshRenderer={"mesh": "models/explorer.glb", "color": [0.35, 0.5, 0.95, 1]}, animator=ANIM,
+       behaviours=[beh("Enemy", sightRange=16, chaseSpeed=4.2, patrolRadius=2)], health=dict(FOE, hp=90, maxHp=90),
+       abilities=abilities(dict(ABILITIES["Sword slash"](), key="", damage=12, cooldown=0.9), player_keys=False)),
+     tip_en="Fights for your team: chases and hits your foes.", tip_es="Pelea por tu equipo: persigue y golpea a tus enemigos.")
+item("training_dummy", "Training dummy", "Muñeco de práctica", "Enemies", "hand-fist",
+     E("Training dummy", tag="Enemy", scale=(0.6, 1.8, 0.6), meshRenderer={"mesh": "Cylinder", "color": [0.75, 0.6, 0.4, 1]},
+       boxCollider={"halfExtents": [0.5, 0.5, 0.5], "offset": [0, 0, 0], "isTrigger": False},
+       health={"hp": 9999, "maxHp": 9999, "destroyOnDeath": False, "invulnerableTime": 0.0}, snap={"offset": 0.9, "align": False}),
+     tip_en="Takes hits forever: try abilities, weaknesses and damage numbers on it.",
+     tip_es="Aguanta golpes para siempre: prueba habilidades, debilidades y números de daño.")
 item("spikes", "Damage zone", "Zona de daño", "Enemies", "triangle-exclamation",
      E("Spikes", scale=(3, 0.4, 3), meshRenderer={"mesh": "Cube", "color": [0.6, 0.15, 0.1, 1], "emissive": [0.6, 0.05, 0.0]},
        behaviours=[beh("DamageZone")]),

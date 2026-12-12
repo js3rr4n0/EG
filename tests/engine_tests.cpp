@@ -399,6 +399,81 @@ int main() {
               bp.TryGet<StatsComponent>() && bp.Get<StatsComponent>().stats.size() == 2 && b.FindByName("Shop").TryGet<ShopComponent>(),
               "stats, interactions and shops saved and loaded");
     }
+    {   // 20. 3.4 combat: teams, resistances, abilities, projectiles, experience and levels
+        Scene s;
+        TeamDef tp; tp.name = "Player";
+        TeamDef te; te.name = "Enemy";
+        TeamDef tv; tv.name = "Villager"; tv.peaceful = true;
+        s.combat.teams = {tp, te, tv};
+        auto body = [&](const char* name, glm::vec3 pos, float hp) {
+            Entity e = s.CreateEntity(name);
+            e.Transform().position = pos;
+            e.Add<BoxColliderComponent>();
+            auto& h = e.Add<HealthComponent>();
+            h.hp = h.maxHp = hp; h.invulnerableTime = 0.0f; h.ragdoll = false;
+            return e;
+        };
+        Entity p = body("Hero", {0, 0, 0}, 100);
+        p.Get<TagComponent>().tag = "Player";
+        Entity ally = body("Ally", {-1.2f, 0, -1.2f}, 50);
+        ally.Add<TeamComponent>().team = "Player";
+        Entity foe = body("Slime", {0.0f, 0, -1.6f}, 100);
+        foe.Get<TagComponent>().tag = "Enemy";
+        foe.Add<ResistancesComponent>().list = {{"Fire", 2.0f}, {"Ice", 0.5f}};
+        auto& fp = foe.Add<ProgressionComponent>();
+        fp.xpGives = 60; fp.moneyGives = 7;
+        Entity villager = body("Villager", {1.2f, 0, -1.2f}, 30);
+        villager.Add<TeamComponent>().team = "Villager";
+        auto& ab = p.Add<AbilitiesComponent>();
+        AbilityDef slash; slash.name = "Slash"; slash.kind = (int)AbilityKind::Melee; slash.damage = 20; slash.range = 2.2f; slash.knockback = 0;
+        AbilityDef fire; fire.name = "Fireball"; fire.kind = (int)AbilityKind::Projectile; fire.damage = 10; fire.damageType = "Fire";
+        fire.speed = 20; fire.range = 20; fire.costStat = "Mana"; fire.cost = 10; fire.cooldown = 0.2f;
+        AbilityDef heal; heal.name = "Heal"; heal.kind = (int)AbilityKind::Self; heal.selfStats = {{"Health", 30}};
+        AbilityDef nova; nova.name = "Nova"; nova.kind = (int)AbilityKind::Area; nova.radius = 3; nova.damage = 5; nova.minLevel = 2;
+        ab.list = {slash, fire, heal, nova};
+        p.Add<StatsComponent>().stats.push_back({"Mana", 15.0f, 0.0f, 30.0f, 0.0f});
+        auto& pp = p.Add<ProgressionComponent>();
+        pp.xpFirst = 50; pp.perLevel = {{"Health", 10}};
+        p.Add<RulesComponent>().rules.push_back([] { Rule r; r.trigger = RuleTrigger::LevelUp; r.arg = "4";
+            RuleStep a; a.action = RuleAction::SetFlag; a.text = "level4"; a.value = 1; r.steps.push_back(a); return r; }());
+        s.Start();
+        CHECK(s.Hostile(p, foe) && !s.Hostile(p, ally) && !s.Hostile(p, villager) && !s.Hostile(foe, villager) && s.TeamOf(foe) == "Enemy",
+              "teams: foes, friends and peaceful ones");
+        CHECK(s.UseAbility(p, 0, foe), "a melee ability is used");
+        CHECK(foe.Get<HealthComponent>().hp == 80.0f && ally.Get<HealthComponent>().hp == 50.0f && villager.Get<HealthComponent>().hp == 30.0f,
+              "melee hits the foe in front, not friends or peaceful ones (%.0f %.0f %.0f)", foe.Get<HealthComponent>().hp,
+              ally.Get<HealthComponent>().hp, villager.Get<HealthComponent>().hp);
+        CHECK(!s.UseAbility(p, 0, foe) && s.AbilityCooldown(p, 0) > 0.0f, "cooldown");
+        CHECK(!s.CanUseAbility(p, 3), "abilities unlock at a level");
+        CHECK(s.UseAbility(p, 1, foe) && std::abs(s.GetStat(p, "Mana") - 5.0f) < 0.01f, "a projectile costs mana");
+        for (int i = 0; i < 30; ++i) s.Update(1.0f / 60.0f);
+        bool weakShown = false;
+        for (auto& pop : s.game.popups) weakShown |= pop.text == "Weak!";
+        CHECK(foe.Get<HealthComponent>().hp == 60.0f && weakShown, "the projectile flies and hits; fire does double to a weak foe (%.0f)",
+              foe.Get<HealthComponent>().hp);
+        std::string why;
+        CHECK(!s.CanUseAbility(p, 1, &why) && why == "Not enough Mana", "not enough mana (%s)", why.c_str());
+        s.Hurt(foe, 10.0f, "Ice", p);
+        CHECK(foe.Get<HealthComponent>().hp == 55.0f, "ice is resisted (half)");
+        s.Hurt(ally, 10.0f, "Fire", p);
+        CHECK(ally.Get<HealthComponent>().hp == 50.0f, "no friendly fire");
+        int score0 = s.game.score;
+        s.Hurt(foe, 1000.0f, "Physical", p);
+        CHECK(s.LevelOf(p) == 2 && pp.xp == 10 && s.game.score == score0 + 7 && p.Get<HealthComponent>().maxHp == 110.0f,
+              "beating a foe gives experience and money; a level raises health (lv %d xp %d)", s.LevelOf(p), pp.xp);
+        CHECK(s.CanUseAbility(p, 3), "the level unlocks the ability");
+        p.Get<HealthComponent>().hp = 50.0f;
+        CHECK(s.UseAbility(p, 2) && p.Get<HealthComponent>().hp == 80.0f, "a self ability heals");
+        s.GiveXP(p, 500);
+        CHECK(s.LevelOf(p) >= 4 && s.Flag("level4") == 1, "experience rules: level %d", s.LevelOf(p));
+        Scene b;
+        SceneSerializer::FromString(b, SceneSerializer::ToString(s));
+        Entity bp = b.FindByName("Hero");
+        CHECK(b.combat.teams.size() == 3 && b.combat.teams[2].peaceful && bp && bp.TryGet<AbilitiesComponent>() &&
+              bp.Get<AbilitiesComponent>().list.size() == 4 && bp.Get<AbilitiesComponent>().list[1].costStat == "Mana" &&
+              bp.TryGet<ProgressionComponent>() && bp.Get<ProgressionComponent>().level == s.LevelOf(p) &&
+              b.FindByName("Ally").TryGet<TeamComponent>(), "teams, abilities and levels saved and loaded");
+    }
     std::printf(g_failed ? "\n%d test(s) failed\n" : "\nall tests passed\n", g_failed);
     return g_failed ? 1 : 0;
 }

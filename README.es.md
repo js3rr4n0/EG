@@ -7,6 +7,29 @@ Elige una plantilla, arrastra objetos desde la Biblioteca, dales comportamientos
 
 ![Pantalla de inicio con plantillas](docs/v3-hub-es.jpg)
 
+## Novedades de la 3.4
+
+La segunda de las tres actualizaciones de "sistemas": todo lo que tiene que ver con pelear ahora son piezas que puedes poner en cualquier objeto, en cualquier tipo de juego.
+
+- **Habilidades** (*Agregar más > Combate > Habilidades*). Todo lo que un personaje puede hacer en una pelea, en una lista: tajos de espada (cuerpo a cuerpo), armas y láseres (disparos instantáneos), flechas, cohetes, granadas y bolas de fuego (proyectiles con velocidad, gravedad y explosiones), ondas y círculos de curación (área), curaciones y potenciadores (a sí mismo) y embestidas. Cada una tiene una tecla (botones del ratón, Q, R, 1-5...), daño y tipo de daño, alcance, recarga, un costo (cualquier estadística: Maná, Stamina...), munición, un objeto que necesita o gasta, el nivel en que se desbloquea, animación, efectos y sonido, y cambios de estadísticas para quien la usa y para lo que golpea. 18 preajustes. El jugador las usa con sus teclas y las ve en una **barra de habilidades**; los perseguidores y torretas las usan solos; las batallas por turnos las muestran como técnicas.
+- **Tipos de daño, debilidades y resistencias** (*Debilidades y resistencias*). Físico, Fuego, Hielo, Trueno, Veneno, Sagrado, Oscuro o los tuyos. Cada objeto recibe x2 (débil), x0.5 (resiste), x0 (inmune) o se cura (absorbe) por tipo, más armadura. Sobre lo que se golpea aparecen "Weak!", "Resist" y, si quieres, números de daño.
+- **Equipos** (*Combate > Equipo*, *Datos del juego > Combate*). Quién pelea con quién: los amigos nunca se lastiman, los equipos pacíficos quedan en paz, y lo que no tiene equipo sigue usando su etiqueta (Player / Enemy). Los perseguidores y torretas van por el enemigo más cercano de su equipo, así que aliados, facciones rivales y animales que atacan a todos son solo equipos.
+- **Experiencia y niveles** (*Experiencia y niveles*). Derrotar algo da su experiencia y dinero a quien lo venció; cada nivel sube las estadísticas que elijas (Vida +15, Maná +10...) y desbloquea habilidades. Reglas: *Cuando llega a un nivel*, *Cuando recibe un golpe*, *Lastimar (tipo de daño)*, *Dar experiencia*, *Usar una habilidad*, *Cambiar de equipo*; historia: *Dar experiencia al jugador*, *El nivel del jugador es al menos*.
+- **Fijar objetivo**: `Tab` (la tecla se puede cambiar) fija al enemigo más cercano al centro de la vista; la cámara lo mantiene enfrente, las habilidades apuntan a él y su vida se ve bajo el marcador.
+- **Rehecho con estas piezas**: las armas ahora son habilidades (el viejo *Arma* se convierte en una al empezar el juego), la *Torreta* y el perseguidor (ahora *Peleador (perseguidor)*) usan habilidades y equipos, la espada, flechas y bolas de fuego del héroe en tercera persona pasan por equipos y tipos de daño, y las técnicas del RPG por turnos son habilidades con debilidades y nivel en que se aprenden.
+- Nueva plantilla **RPG de acción** (*Ashford Fields*): tus caballeros, bandidos con arcos y un mago, lobos que atacan a todos, un diablillo de brasas al que el fuego cura, una atalaya, aldeanos pacíficos y un capitán bandido. Nuevos objetos en la Biblioteca: arquero, mago de fuego, caballero aliado, muñeco de práctica.
+
+| Una habilidad en el panel Detalles | RPG de acción |
+|---|---|
+| ![Habilidades](docs/v34-abilities-es.jpg) | ![RPG de acción](docs/v34-action-rpg.jpg) |
+
+### Notas honestas de la 3.4
+
+- Los proyectiles vuelan en línea recta (o caen con gravedad) y se revisan con rayos en cada cuadro; no rebotan ni persiguen.
+- Los personajes de la computadora eligen la primera habilidad de su lista que alcanza; para decisiones más listas (cuándo huir, cuándo curarse) espera la IA de la 3.5.
+- El peleador versus (*Fighter* en *Harbour Brawl*) mantiene su propia lista de golpes con datos por cuadro; no usa habilidades.
+- Las batallas por turnos siguen usando los números propios del Battler de ataque, defensa y magia; lo que pasó a las piezas compartidas son las técnicas, las debilidades y los niveles.
+
 ## Novedades de la 3.3
 
 La 3.3 es la primera de tres actualizaciones que convierten los juegos ya hechos de la 3.2 en **sistemas** que puedes combinar como quieras. Nada de esto está atado a un tipo de juego: una tienda de espadas, una cama, una máquina expendedora, una palanca y una persona con quien hablar son lo mismo configurado de otra forma.

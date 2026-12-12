@@ -1,10 +1,12 @@
-// Weapons, projectiles and explosives.
+// Old weapons (now abilities), the hero's arrows and fireballs, and explosives.
 #include "Common.h"
 
 using namespace ember;
 using namespace ember::game;
 
 // ============================================================== projectile ===
+// Arrows and fireballs of the third-person hero (and shots saved by older versions). Abilities make their own shots
+// (ProjectileComponent); this one stays for those. It hurts on behalf of whoever fired it, so teams and experience work.
 class Projectile : public Script {
 public:
     float life = 3.0f;
@@ -16,23 +18,40 @@ public:
     }
     void OnTrigger(Entity other) override { Hit(other); }
     void OnCollision(Entity other) override { Hit(other); }
+    Entity Shooter() {
+        if (!slot || !slot->params.num.count("attacker")) return {};
+        Entity a((entt::entity)(uint32_t)P("attacker"), &World());
+        return a.Valid() ? a : Entity();
+    }
     void Hit(Entity other) {
         if (done) return;
-        bool fromEnemy = PB("fromEnemy");
+        Scene& w = World();
+        Entity shooter = Shooter();
+        if (other == shooter) return;
+        if (other.Has<ScriptComponent>() && other.Get<ScriptComponent>().Has("Projectile")) return;
         auto& tag = other.Get<TagComponent>().tag;
-        if (fromEnemy && (tag == "Enemy" || other.Has<ScriptComponent>() && other.Get<ScriptComponent>().Has("Projectile"))) return;
-        if (!fromEnemy && (tag == "Player" || other.Has<ScriptComponent>() && other.Get<ScriptComponent>().Has("Projectile"))) return;
+        if (shooter) {   // flies past friends
+            if (other.Has<HealthComponent>() && !w.TeamOf(other).empty() && !w.TeamOf(shooter).empty() && !w.Hostile(shooter, other)) return;
+        } else {
+            bool fromEnemy = PB("fromEnemy");
+            if (fromEnemy && tag == "Enemy") return;
+            if (!fromEnemy && tag == "Player") return;
+        }
         if (auto* col = other.TryGet<SphereColliderComponent>(); col && col->isTrigger && !other.Has<HealthComponent>()) return;
         if (auto* col = other.TryGet<BoxColliderComponent>(); col && col->isTrigger && !other.Has<HealthComponent>()) return;
         done = true;
-        Scene& w = World();
         glm::vec3 p = Transform().position;
-        if (P("explosion") > 0.0f) Explode(w, p, P("explosion"), P("damage"));
-        else w.Damage(other, P("damage"), p - glm::normalize(TryGet<RigidBodyComponent>() ? TryGet<RigidBodyComponent>()->velocity + glm::vec3(1e-4f) : glm::vec3(0, 0, 1)));
+        std::string type = PS("damageType").empty() ? "Physical" : PS("damageType");
+        if (P("explosion") > 0.0f) Explode(w, p, P("explosion"), P("damage"), shooter, type);
+        else {
+            glm::vec3 from = p - glm::normalize(TryGet<RigidBodyComponent>() ? TryGet<RigidBodyComponent>()->velocity + glm::vec3(1e-4f) : glm::vec3(0, 0, 1));
+            if (other.Has<HealthComponent>()) w.Hurt(other, P("damage"), type, shooter, from);
+            else w.Damage(other, P("damage"), from);
+        }
         w.SpawnEffect("Sparks", p, 0.5f);
         Destroy(entity);
     }
-    static void Explode(Scene& w, const glm::vec3& p, float radius, float damage) {
+    static void Explode(Scene& w, const glm::vec3& p, float radius, float damage, Entity attacker = {}, const std::string& type = "Fire") {
         w.SpawnEffect("Fire", p, radius * 0.6f);
         w.SpawnEffect("Smoke", p, radius * 0.5f);
         w.SpawnEffect("Debris Dust", p, radius * 0.5f);
@@ -49,8 +68,9 @@ public:
             if (!e.Valid()) continue;
             float d = glm::distance(e.Transform().position, p);
             float k = 1.0f - d / radius;
-            if (e.Has<HealthComponent>()) w.Damage(e, damage * k, p);
+            if (e.Has<HealthComponent>()) w.Hurt(e, damage * k, type, attacker, p);
             else if (e.Has<DestructibleComponent>()) w.Break(e, p, 4.0f + 10.0f * k);
+            if (!e.Valid()) continue;
             if (auto* rb = e.TryGet<RigidBodyComponent>(); rb && rb->type == BodyType::Dynamic) {
                 glm::vec3 dir = e.Transform().position - p + glm::vec3(0, 0.5f, 0);
                 rb->velocity += glm::normalize(dir + glm::vec3(1e-4f)) * 12.0f * k;
@@ -68,90 +88,41 @@ EMBER_BEHAVIOUR(Projectile,
         .Hidden())
 
 // ================================================================== weapon ===
-// The player's gun / bow / magic: left mouse (or Ctrl) fires toward where the camera / mouse points.
+// Before 3.4 guns were this behaviour. Now they are abilities (Abilities component): when the game starts, an old
+// Weapon becomes one, so saved games keep shooting the same way.
 class Weapon : public Script {
 public:
-    float cooldown = 0.0f, flash = 0.0f;
-    int ammo = 0;
-    void OnCreate() override { ammo = PI("ammo"); }
-    glm::vec3 AimDirection(Scene& w, glm::vec3& origin) {
-        Entity cam = w.PrimaryCamera();
-        auto* sc = TryGet<ScriptComponent>();
-        auto& tf = Transform();
-        origin = tf.position + glm::vec3(0, 1.3f, 0);
-        if (sc && sc->Has("TopDownCharacter")) return YawForward(tf.rotation.y);
-        if (sc && sc->Has("PlatformerCharacter")) {
-            float f = 1.0f;
-            if (auto* sr = TryGet<SpriteRendererComponent>()) f = sr->flipX ? -1.0f : 1.0f;
-            else f = std::sin(glm::radians(-tf.rotation.y)) >= 0.0f ? 1.0f : -1.0f;
-            origin = tf.position + glm::vec3(0, 0.6f, 0);
-            return {f, 0.0f, 0.0f};
-        }
-        if (!cam) return YawForward(tf.rotation.y);
-        // shoot at what the centre of the screen looks at (first / third person)
-        glm::vec3 cpos = cam.Transform().position;
-        glm::vec3 cdir = glm::quat(glm::radians(cam.Transform().rotation)) * glm::vec3(0, 0, -1);
-        Scene::RayHit hit;
-        glm::vec3 target = cpos + cdir * P("range");
-        if (w.Raycast(cpos + cdir * 0.3f, cdir, P("range"), hit, entity)) target = hit.point;
-        if (sc && sc->Has("FirstPersonCharacter")) origin = cpos + cdir * 0.4f + glm::vec3(0, -0.15f, 0);
-        return glm::normalize(target - origin);
-    }
-    void OnUpdate(float dt) override {
-        Scene& w = World();
-        cooldown -= dt;
-        flash -= dt;
-        auto* sc = TryGet<ScriptComponent>();
-        bool shooter = sc && (sc->Has("FirstPersonCharacter") || sc->Has("ThirdPersonCharacter"));
-        w.game.crosshair = shooter ? "cross" : "";
-        w.game.ammo = PI("ammo") > 0 ? ammo : -1;
-        if (Blocked(w)) return;
-        bool trigger = PB("automatic") ? (Input::MouseDown(Mouse::Left) || Input::KeyDown(Key::LeftControl))
-                                       : (Input::MousePressed(Mouse::Left) || Input::KeyPressed(Key::LeftControl));
-        if (!Input::CursorLocked() && !Input::KeyDown(Key::LeftControl) && !Input::KeyPressed(Key::LeftControl)) trigger = false;
-        if (!trigger || cooldown > 0.0f) return;
-        if (PI("ammo") > 0 && ammo <= 0) { w.ShowMessage("Out of ammo", 1.0f); cooldown = 0.5f; return; }
-        cooldown = 1.0f / std::max(P("fireRate"), 0.01f);
-        if (PI("ammo") > 0) --ammo;
-        glm::vec3 origin;
-        glm::vec3 dir = AimDirection(w, origin);
-        if (!PS("sound").empty()) Audio::Play(PS("sound"), 0.5f);
-        w.SpawnEffect("Sparks", origin + dir * 0.5f, 0.25f);
-        if (PI("type") == 0) {   // instant hit (rifle / laser)
-            Scene::RayHit hit;
-            if (w.Raycast(origin, dir, P("range"), hit, entity)) {
-                if (hit.entity.Valid()) {
-                    if (hit.entity.Has<HealthComponent>()) w.Damage(hit.entity, P("damage"), origin);
-                    else if (hit.entity.Has<DestructibleComponent>()) w.Break(hit.entity, hit.point, 6.0f);
-                    if (auto* rb = hit.entity.TryGet<RigidBodyComponent>(); rb && rb->type == BodyType::Dynamic) {
-                        rb->velocity += dir * 4.0f; rb->sleeping = false;
-                    }
-                }
-                w.SpawnEffect("Sparks", hit.point, 0.4f);
-                w.SpawnEffect("Dust", hit.point, 0.25f);
-                if (P("explosion") > 0.0f) Projectile::Explode(w, hit.point, P("explosion"), P("damage"));
-            }
-        } else {                 // physical projectile (rocket, arrow, fireball)
-            Entity b = w.CreateEntity("Shot");
-            b.Transform().position = origin + dir * 0.6f;
-            b.Transform().scale = glm::vec3(P("size"));
-            auto& mr = b.Add<MeshRendererComponent>();
-            mr.mesh = "Sphere"; mr.color = PC("color"); mr.emissive = glm::vec3(PC("color")) * 5.0f; mr.unlit = true; mr.castShadows = false;
-            auto& rb = b.Add<RigidBodyComponent>();
-            rb.gravityScale = P("gravity"); rb.buoyancy = 0.0f; rb.velocity = dir * P("projectileSpeed");
-            b.Add<SphereColliderComponent>().isTrigger = true;
-            auto& sl = b.Add<ScriptComponent>().Add("Projectile");
-            sl.params.num["damage"] = P("damage");
-            sl.params.num["explosion"] = P("explosion");
-            sl.params.num["life"] = P("range") / std::max(P("projectileSpeed"), 1.0f) + 0.5f;
-        }
-        flash = 0.06f;
+    void OnCreate() override {
+        AbilityDef a;
+        bool hitscan = PI("type") == 0;
+        a.name = hitscan ? "Gun" : P("explosion") > 0.0f ? "Rocket" : "Shot";
+        a.kind = (int)(hitscan ? AbilityKind::Shot : AbilityKind::Projectile);
+        a.key = "Mouse Left";
+        a.hold = PB("automatic");
+        a.damage = P("damage");
+        a.range = P("range");
+        a.cooldown = 1.0f / std::max(P("fireRate"), 0.01f);
+        a.ammo = PI("ammo");
+        a.radius = P("explosion");
+        a.speed = P("projectileSpeed");
+        a.gravity = P("gravity");
+        a.size = P("size");
+        a.color = glm::vec3(PC("color"));
+        a.sound = PS("sound");
+        a.anim = "";
+        a.effect = "Sparks";
+        a.turnBased = false;
+        auto& c = entity.GetOrAdd<AbilitiesComponent>();
+        for (auto& x : c.list) if (x.name == a.name) return;
+        c.list.insert(c.list.begin(), a);
+        c.cooldown.clear();
+        c.ammo.clear();
     }
 };
 EMBER_BEHAVIOUR(Weapon,
-    BehaviourInfo("Weapon", "Combat",
-                  "Lets the player shoot with the left mouse button (or Ctrl): rifles (instant hit), rockets, arrows or "
-                  "fireballs (projectiles). Damages enemies and anything with health, breaks walls.", "gun")
+    BehaviourInfo("Weapon (old)", "Combat",
+                  "From older versions: becomes a Shot or Projectile ability on the Abilities component when the game starts. "
+                  "New games: use Abilities (Add more > Combat).", "gun")
         .Choice("type", "Type", "Instant hit (rifle, laser)|Projectile (rocket, arrow, fireball)", 0)
         .Float("damage", "Damage", 25.0f, 0.0f, 1000.0f)
         .Float("fireRate", "Shots per second", 4.0f, 0.1f, 30.0f)
@@ -163,7 +134,8 @@ EMBER_BEHAVIOUR(Weapon,
         .Float("gravity", "Projectile gravity", 0.0f, 0.0f, 2.0f, "Arrows / grenades: 0.5-1")
         .Float("size", "Projectile size", 0.2f, 0.02f, 2.0f)
         .Color("color", "Projectile colour", {1.0f, 0.75f, 0.3f, 1.0f})
-        .Text("sound", "Sound", "sounds/jump.wav", "", ParamType::Sound))
+        .Text("sound", "Sound", "sounds/jump.wav", "", ParamType::Sound)
+        .Hidden())
 
 // =============================================================== explosive ===
 class Explosive : public Script {
@@ -172,7 +144,8 @@ public:
     void OnDeath() override {
         if (exploded) return;
         exploded = true;
-        Projectile::Explode(World(), Transform().position, P("radius"), P("damage"));
+        Entity by(TryGet<HealthComponent>() ? Get<HealthComponent>().lastAttacker : entt::null, &World());
+        Projectile::Explode(World(), Transform().position, P("radius"), P("damage"), by.Valid() ? by : Entity());
     }
 };
 EMBER_BEHAVIOUR(Explosive,

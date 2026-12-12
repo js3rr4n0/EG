@@ -335,7 +335,7 @@ void Editor::DrawGameData() {
     if (!ImGui::Begin(WinName("Game data").c_str(), nullptr, ImGuiWindowFlags_NoFocusOnAppearing)) { ImGui::End(); return; }
     Scene& s = *m_scene;
     ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyle().Colors[ImGuiCol_TextDisabled]);
-    ImGui::TextWrapped("%s", T("Things the whole game shares: the kinds of items and the calendar."));
+    ImGui::TextWrapped("%s", T("Things the whole game shares: the kinds of items, teams and damage types, and the calendar."));
     ImGui::PopStyleColor();
     if (ImGui::BeginTabBar("##gamedata")) {
         if (ImGui::BeginTabItem((std::string(ICON_BOX_OPEN "  ") + T("Items")).c_str())) {
@@ -408,6 +408,10 @@ void Editor::DrawGameData() {
                 if (ImGui::Button((std::string(ICON_TRASH "  ") + T("Delete")).c_str())) { s.itemDefs.erase(s.itemDefs.begin() + sel); Snapshot(); }
             } else Note(T("No items yet. Items have a price, can be used (eat, drink, heal) and are bought and sold in shops."));
             ImGui::EndChild();
+            ImGui::EndTabItem();
+        }
+        if (ImGui::BeginTabItem((std::string(ICON_BOLT "  ") + T("Combat")).c_str())) {
+            GameDataCombat();
             ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem((std::string(ICON_CLOCK "  ") + T("Calendar")).c_str())) {

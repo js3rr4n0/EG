@@ -112,6 +112,77 @@ def beh(behaviour_type, setup=True, **params):
     return b
 
 
+# ---- combat (3.4): abilities, teams, resistances, levels (see engine/include/ember/Combat.h)
+AKIND = {"Melee": 0, "Shot": 1, "Projectile": 2, "Area": 3, "Self": 4, "Dash": 5}
+
+
+def ability(name, kind, key="", damage=20, rng=2.2, cooldown=0.5, **kw):
+    a = {"name": name, "kind": AKIND[kind], "key": key, "damage": damage, "damageType": kw.pop("type", "Physical"), "range": rng,
+         "cooldown": cooldown, "anim": kw.pop("anim", "Attack" if kind == "Melee" else "Cast" if kind in ("Self", "Area") else ""),
+         "hitEffect": kw.pop("hitEffect", "Sparks")}
+    for k in ("selfStats", "targetStats"):
+        if k in kw: a[k] = [[st, amt] for st, amt in kw.pop(k)]
+    if "color" in kw: a["color"] = list(kw.pop("color"))
+    a.update(kw)
+    return a
+
+
+# mirrors AbilityPresets() in editor/CombatUI.cpp
+ABILITIES = {
+    "Sword slash": lambda: ability("Sword slash", "Melee", "Mouse Left", 20, 2.2, 0.45, sound="sounds/land.wav"),
+    "Rifle": lambda: ability("Rifle", "Shot", "Mouse Left", 25, 80, 0.14, hold=True, effect="Sparks", sound="sounds/jump.wav", turnBased=False),
+    "Rocket launcher": lambda: ability("Rocket launcher", "Projectile", "Mouse Left", 70, 80, 1.2, radius=4, speed=30, size=0.3, ammo=10,
+                                       type="Fire", color=(1, 0.55, 0.2), turnBased=False),
+    "Bow": lambda: ability("Bow", "Projectile", "Mouse Left", 30, 60, 0.6, speed=45, gravity=0.35, size=0.08, color=(0.55, 0.4, 0.25)),
+    "Grenade": lambda: ability("Grenade", "Projectile", "G", 60, 25, 2.0, radius=4, speed=16, gravity=1.0, size=0.18, color=(0.25, 0.4, 0.2),
+                               turnBased=False),
+    "Fireball": lambda: ability("Fireball", "Projectile", "Q", 25, 40, 0.8, type="Fire", speed=22, radius=2, costStat="Mana", cost=10,
+                                color=(1, 0.5, 0.15), hitEffect="Fire", effect="Fire", power=1.7),
+    "Ice shard": lambda: ability("Ice shard", "Projectile", "1", 20, 40, 0.6, type="Ice", speed=30, size=0.15, costStat="Mana", cost=8,
+                                 color=(0.6, 0.85, 1), hitEffect="Mist", power=1.6),
+    "Lightning": lambda: ability("Lightning", "Shot", "2", 35, 40, 1.5, type="Thunder", costStat="Mana", cost=15, color=(1, 0.95, 0.5),
+                                 sound="sounds/thunder.wav", power=2.5),
+    "Ground slam": lambda: ability("Ground slam", "Area", "R", 30, 4, 3.0, radius=4, knockback=10, effect="Debris Dust", anim="Attack"),
+    "Heal": lambda: ability("Heal", "Self", "3", 0, 0, 4.0, selfStats=[("Health", 35)], costStat="Mana", cost=15, effect="Fireflies",
+                            hitEffect="", power=1.5),
+    "Dash": lambda: ability("Dash", "Dash", "V", 0, 6, 1.2, costStat="Stamina", cost=15, effect="Debris Dust", anim="Run", hitEffect="",
+                            turnBased=False),
+}
+
+
+def abilities(*items, player_keys=True):
+    out = []
+    for it in items:
+        out.append(ABILITIES[it]() if isinstance(it, str) else it)
+    return {"list": out, "playerKeys": player_keys}
+
+
+# the turn-based skills (BattleSkill in game/Battle.cpp)
+def battle_skill(key, min_level=1):
+    k = {"powerStrike": ("Power strike", "Melee", 1.8, 4, 30, "Physical", "Sparks"), "fire": ("Fire", "Projectile", 1.7, 6, 25, "Fire", "Fire"),
+         "ice": ("Ice", "Projectile", 1.6, 6, 22, "Ice", "Mist"), "thunder": ("Thunder", "Shot", 2.5, 11, 40, "Thunder", "Sparks"),
+         "heal": ("Heal", "Area", 1.5, 5, -30, "Holy", "Fireflies")}[key]
+    a = ability(k[0], k[1], "", k[4], 30 if k[1] == "Shot" else 2.2, 0.5, type=k[5], hitEffect=k[6], power=k[2], costStat="MP", cost=k[3],
+                realTime=False)
+    if k[1] == "Area": a["radius"] = 4
+    if min_level > 1: a["minLevel"] = min_level
+    return a
+
+
+def resist(armor=0, **types):
+    return {"list": [[t, m] for t, m in types.items()], "armor": armor}
+
+
+def progression(level=1, xp_first=100, growth=1.35, per_level=(), gives=0, money=0, max_level=50):
+    return {"level": level, "maxLevel": max_level, "xp": 0, "xpFirst": xp_first, "xpGrowth": growth,
+            "perLevel": [[st, amt] for st, amt in per_level], "xpGives": gives, "moneyGives": money}
+
+
+def combat_settings(teams=(), lock=True, numbers=True, friendly_fire=False):
+    return {"teams": [dict(t) for t in teams], "damageTypes": ["Physical", "Fire", "Ice", "Thunder", "Poison", "Holy", "Dark"],
+            "lockOn": lock, "lockKey": "Tab", "lockRange": 25, "numbers": numbers, "friendlyFire": friendly_fire}
+
+
 # ---- story: conversations and quests (see engine/include/ember/Story.h)
 SACT = {"StartQuest": 0, "NextQuestStep": 1, "CompleteQuest": 2, "FailQuest": 3, "SetFlag": 4, "ClearFlag": 5, "GiveItem": 6, "TakeItem": 7,
        "AddScore": 8, "ShowMessage": 9, "StartConversation": 10, "Win": 11, "Lose": 12}
@@ -583,11 +654,18 @@ def fps():
             b.shape("Explosive Barrel", "Barrel", (x, 0, z), 0, {"hazard": True}, snap=0.0, behaviours=[beh("Explosive", radius=5, damage=90)])
     # defenders
     for k, (x, z) in enumerate([(-8, -10), (8, -4), (-20, 8), (2, 18), (22, 22), (-24, -25)]):
-        enemy(b, "Guard %d" % (k + 1), (x, 0, z), r.uniform(0, 360), hp=60, tint=(0.35, 0.38, 0.3, 1), sightRange=22, damage=10,
-              chaseSpeed=4.5, attackRange=1.8)
+        g = enemy(b, "Guard %d" % (k + 1), (x, 0, z), r.uniform(0, 360), hp=60, tint=(0.35, 0.38, 0.3, 1), sightRange=22, damage=10,
+                  chaseSpeed=4.5, attackRange=1.8)
+        if k % 2 == 1:   # gunners keep their distance and shoot
+            g["name"] = "Gunner %d" % (k // 2 + 1)
+            g["abilities"] = abilities(ability("Rifle", "Shot", "", 6, 18, 0.9, effect="Sparks", sound="sounds/jump.wav", anim="Attack",
+                                               turnBased=False), player_keys=False)
     for k, (x, z) in enumerate([(-27, -27), (27, -27), (27, 27)]):
         b.ent("Turret %d" % (k + 1), (x, 0, z), 0, (1.0, 1.6, 1.0), meshRenderer={"mesh": "Cylinder", "color": [0.3, 0.32, 0.35, 1], "metallic": 0.8, "roughness": 0.35},
-              behaviours=[beh("Turret", range=26, damage=8, fireRate=1.4, muzzleHeight=1.4)], health={"hp": 80, "maxHp": 80, "destroyOnDeath": True, "deathEffect": "Smoke"},
+              behaviours=[beh("Turret", setup=False, range=26)], tag="Enemy", boxCollider={"halfExtents": [0.5, 0.5, 0.5], "offset": [0, 0, 0], "isTrigger": False},
+              abilities=abilities(ability("Turret shot", "Projectile", "", 8, 26, 1.4, type="Fire", speed=18, size=0.25, color=(1, 0.35, 0.15),
+                                          sound="sounds/jump.wav", turnBased=False), player_keys=False),
+              health={"hp": 80, "maxHp": 80, "destroyOnDeath": True, "deathEffect": "Smoke", "scoreOnDeath": 25},
               snap={"offset": 0.8, "align": False})
     for x, z in [(-28, 28), (28, 28), (-28, -28), (28, -28), (0, 0)]:
         b.shape("Flood Light", "LampPost", (x * 0.92, 0, z * 0.92), 45, {"height": 7, "arms": 1}, snap=0.0,
@@ -595,7 +673,9 @@ def fps():
     b.ent("Health Pack", (-2, 0, 26), 0, (0.5, 0.5, 0.5), meshRenderer={"mesh": "Cube", "color": [0.9, 0.9, 0.9, 1], "emissive": [0.6, 0.1, 0.1]},
           behaviours=[beh("HealthPickup", amount=50)], snap={"offset": 0.6, "align": False})
     # player
-    b.ent("Player", (0, 0, 40), 0, tag="Player", behaviours=[beh("FirstPersonCharacter"), beh("Weapon", setup=False, damage=28, fireRate=7, automatic=True, ammo=0)],
+    rifle = ABILITIES["Rifle"]()
+    rifle.update(damage=28, cooldown=0.143)
+    b.ent("Player", (0, 0, 40), 0, tag="Player", behaviours=[beh("FirstPersonCharacter")], abilities=abilities(rifle, "Grenade"),
           health={"hp": 100, "maxHp": 100}, snap={"offset": 0.05, "align": False})
     camera(b, (0, 1.7, 40), (0, 0, 0), far=1200, fov=70)
     b.ent("Mission", rules=[rule("GameStart", [do("ShowMessage", text="Find the red keycard and secure the data core in the lab.", value=6)])])
@@ -604,7 +684,7 @@ def fps():
            "godRays": 0.8, "contrast": 1.06, "saturation": 0.95, "vignette": 0.3, "windStrength": 0.6}
     hud = {"title": "OPERATION NIGHTFALL", "objective": "Get the red keycard, then secure the data core", "compass": True, "minimap": True,
            "health": True, "score": False, "timer": False, "crosshair": True, "classSelect": False}
-    b.save("fps", "Operation Nightfall", env, hud)
+    b.save("fps", "Operation Nightfall", env, hud, extra={"combat": combat_settings(lock=False, numbers=False)})
 
 
 # ============================================================ PLATFORMER 2D ===
@@ -692,7 +772,9 @@ def topdown():
         b.ent("Medkit", (x, 0.5, z), 0, (0.6, 0.6, 0.6), meshRenderer={"mesh": "Cube", "color": [1, 1, 1, 1], "emissive": [0.8, 0.1, 0.1]},
               behaviours=[beh("HealthPickup", amount=40)])
     b.ent("Player", (0, 0.1, 0), 0, meshRenderer={"mesh": "models/explorer.glb"}, animator={"clip": "Idle", "blendTime": 0.15},
-          behaviours=[beh("TopDownCharacter", cameraHeight=22, cameraAngle=62), beh("Weapon", setup=False, damage=20, fireRate=8, automatic=True, type=0, range=40)],
+          behaviours=[beh("TopDownCharacter", cameraHeight=22, cameraAngle=62)],
+          abilities=abilities(ability("Rifle", "Shot", "Mouse Left", 20, 40, 0.125, hold=True, effect="Sparks", sound="sounds/jump.wav",
+                                      turnBased=False), "Grenade"),
           health={"hp": 100, "maxHp": 100}, hair={"style": 3, "strands": 120, "length": 0.14, "color": [0.9, 0.3, 0.1]})
     camera(b, (0, 22, 12), (-62, 0, 0), far=400, fov=55)
     b.ent("Survival", rules=[rule("GameStart", [do("ShowMessage", text="Survive! Defeat 30 zombies.", value=4)]),
@@ -703,7 +785,7 @@ def topdown():
         b.shape("Arena Light", "LampPost", (x, 0, z), 45, {"height": 6, "arms": 2}, pointLight={"color": [1, 0.85, 0.6], "intensity": 5, "range": 24})
     hud = {"title": "LAST STAND", "objective": "Defeat 30 zombies", "compass": False, "minimap": False, "health": True, "score": True,
            "scoreLabel": "Kills", "timer": True, "crosshair": True, "classSelect": False}
-    b.save("topdown", "Last Stand", env, hud)
+    b.save("topdown", "Last Stand", env, hud, extra={"combat": combat_settings(lock=False)})
 
 
 # ==================================================================== RACING ===
@@ -804,8 +886,9 @@ def sandbox():
     b.ent("Spinning Bar", (0, 0.6, 30), 0, (12, 0.4, 0.6), meshRenderer={"mesh": "Cube", "color": [0.9, 0.2, 0.2, 1]}, rigidBody={"type": 2},
           boxCollider={"halfExtents": [0.5, 0.5, 0.5], "offset": [0, 0, 0], "isTrigger": False}, behaviours=[beh("Spinner", setup=False, axisSpeed=[0, 70, 0])])
     b.ent("Player", (0, 0.1, 30 + 10), 0, tag="Player",
-          behaviours=[beh("FirstPersonCharacter"), beh("Weapon", setup=False, type=1, damage=60, fireRate=1.5, automatic=False, explosion=4,
-                                                         projectileSpeed=40, size=0.3, color=[1, 0.5, 0.2, 1])],
+          behaviours=[beh("FirstPersonCharacter")],
+          abilities=abilities(ability("Rocket launcher", "Projectile", "Mouse Left", 60, 80, 0.67, radius=4, speed=40, size=0.3, type="Fire",
+                                      color=(1, 0.5, 0.2), turnBased=False)),
           health={"hp": 300, "maxHp": 300})
     camera(b, (0, 1.7, 40), (0, 0, 0), far=1000, fov=70)
     b.ent("Info", rules=[rule("GameStart", [do("ShowMessage", text="Sandbox: shoot rockets, drive the cars (F), break everything.", value=6)])])
@@ -1076,36 +1159,40 @@ def rpg():
     b.ent("Fireflies", (0, 1.2, -20), particles={"preset": "Fireflies"})
     # the party
     h = hero(b, (0, 0.1, 12), 180, class_screen=False)
-    h["behaviours"].append(beh("Battler", setup=False, side=0, name="Aren", hp=95, mp=22, attack=16, defense=7, magic=8, speed=11,
-                               powerStrike=True, fire=True))
+    h["behaviours"].append(beh("Battler", setup=False, side=0, name="Aren", hp=95, mp=22, attack=16, defense=7, magic=8, speed=11))
+    h["abilities"] = abilities(battle_skill("powerStrike"), battle_skill("fire", 2), player_keys=False)
     b.ent("Lyra", (1.6, 0, 13.5), 180, meshRenderer={"mesh": "models/explorer.glb", "color": [0.75, 0.6, 1.0, 1]},
           animator={"clip": "Idle", "blendTime": 0.2}, hair={"style": 2, "strands": 150, "length": 0.42, "color": [0.85, 0.75, 0.5]},
-          behaviours=[beh("Battler", setup=False, side=0, name="Lyra", hp=70, mp=40, attack=9, defense=5, magic=16, speed=12,
-                          powerStrike=False, fire=False, ice=True, thunder=True, heal=True)])
+          behaviours=[beh("Battler", setup=False, side=0, name="Lyra", hp=70, mp=40, attack=9, defense=5, magic=16, speed=12)],
+          abilities=abilities(battle_skill("ice"), battle_skill("heal"), battle_skill("thunder", 3), player_keys=False))
     # monsters along the path
     SLIME = {"mesh": "Sphere", "color": [0.35, 0.9, 0.45, 1], "roughness": 0.15, "emissive": [0.02, 0.12, 0.04]}
-    def slime(name, pos, color=None, lvl=1):
+    def slime(name, pos, color=None, lvl=1, weak=None):
         mr = dict(SLIME)
         if color: mr["color"] = color
         return b.ent(name, (pos[0], 0.5, pos[1]), 0, 0.9, meshRenderer=mr,
                      behaviours=[beh("Battler", setup=False, side=1, name=name, level=lvl, hp=34, mp=0, attack=10, defense=3, magic=4, speed=7,
-                                     powerStrike=False, fire=False, xp=9, gold=6, drop="Potion", dropChance=0.35, size=0.9, group=5)])
+                                     xp=9, gold=6, drop="Potion", dropChance=0.35, size=0.9, group=5)],
+                     abilities=abilities(player_keys=False), resistances=weak or resist(Fire=2.0))
     slime("Slime", (-1.0, 0))
     slime("Slime", (1.5, -1.5))
-    slime("Blue slime", (0.5, -14), [0.3, 0.55, 1.0, 1], 2)
+    slime("Blue slime", (0.5, -14), [0.3, 0.55, 1.0, 1], 2, resist(Thunder=2.0, Ice=-1.0, Fire=0.5))
     slime("Slime", (-1.8, -15.5))
     slime("Slime", (2.0, -16))
     def goblin(name, pos, lvl=2):
         return b.ent(name, (pos[0], 0, pos[1]), 0, 0.85, meshRenderer={"mesh": "models/explorer.glb", "color": [0.55, 0.85, 0.45, 1]},
                      animator={"clip": "Idle", "blendTime": 0.2},
                      behaviours=[beh("Battler", setup=False, side=1, name=name, level=lvl, hp=55, mp=12, attack=14, defense=5, magic=6, speed=10,
-                                     powerStrike=True, fire=False, xp=18, gold=14, drop="Ether", dropChance=0.3, group=6)])
+                                     xp=18, gold=14, drop="Ether", dropChance=0.3, group=6)],
+                     abilities=abilities(battle_skill("powerStrike"), player_keys=False), resistances=resist(Ice=1.5))
     goblin("Goblin", (-1, -28))
     goblin("Goblin archer", (1.6, -29.5))
     b.ent("Stone Golem", (0, 0, -48), 0, 1.55, meshRenderer={"mesh": "models/explorer.glb", "color": [0.55, 0.55, 0.6, 1]},
           animator={"clip": "Idle", "blendTime": 0.2},
           behaviours=[beh("Battler", setup=False, side=1, name="Stone Golem", level=4, hp=260, mp=40, attack=20, defense=10, magic=12, speed=6,
-                          powerStrike=True, fire=False, thunder=True, xp=120, gold=200, drop="Phoenix feather", dropChance=1.0, touch=2.6, group=0)],
+                          xp=120, gold=200, drop="Phoenix feather", dropChance=1.0, touch=2.6, group=0)],
+          abilities=abilities(battle_skill("powerStrike"), battle_skill("thunder"), player_keys=False),
+          resistances=resist(Physical=0.6, Thunder=0.5, Ice=2.0),
           rules=[rule("Dies", [do("Win", text="The Stone Golem crumbles. The forest is safe again!")])])
     camera(b, (0, 3, 18), (-12, 180, 0), far=600, fov=58)
     b.ent("Game Rules", rules=[
@@ -1117,7 +1204,118 @@ def rpg():
            "vignette": 0.3, "fogDensity": 0.004, "fogColor": [0.7, 0.75, 0.7], "volumetric": 0.35}
     hud = {"title": "THE WHISPERING WOODS", "objective": "Defeat the Stone Golem in the ruins", "compass": True, "minimap": True, "health": False,
            "score": True, "scoreLabel": "Gold", "timer": False, "crosshair": False, "classSelect": False}
-    b.save("rpg", "The Whispering Woods", env, hud)
+    b.save("rpg", "The Whispering Woods", env, hud, extra={"combat": combat_settings(lock=False)})
+
+
+# ============================================================ ACTION RPG ===
+# 3.4 systems together: abilities on keys, mana, levels that unlock abilities, lock-on, damage types and weaknesses,
+# and four teams - your knights, bandits, wolves that attack everyone, peaceful villagers.
+def action_rpg():
+    b = Builder(44)
+    r = b.rng
+    GRASS = {"mesh": "Cube", "texture": "textures/nature/ground_grass_albedo.png", "normalMap": "textures/nature/ground_grass_normal.png",
+             "triplanar": True, "triplanarScale": 0.3, "color": [0.85, 0.95, 0.7, 1]}
+    BOX = {"halfExtents": [0.5, 0.5, 0.5], "offset": [0, 0, 0], "isTrigger": False}
+    b.ent("Meadow", (0, -0.5, 0), 0, (160, 1, 160), meshRenderer=GRASS, boxCollider=BOX)
+    b.ent("Road", (0, 0.02, -10), 0, (3.6, 0.05, 90), meshRenderer={"mesh": "Cube", "texture": "textures/nature/paving_albedo.png",
+          "triplanar": True, "triplanarScale": 0.4, "color": [0.72, 0.62, 0.5, 1]})
+    for k in range(90):
+        x, z = r.uniform(-70, 70), r.uniform(-70, 50)
+        if abs(x) < 14 and -50 < z < 30: continue
+        b.ent("Tree", (x, 0, z), r.uniform(0, 360), r.uniform(0.9, 1.5), meshRenderer={"mesh": "Tree %d" % r.randint(1, 6)})
+    for k in range(16):
+        x, z = r.uniform(-24, 24), r.uniform(-45, 25)
+        if abs(x) < 3: continue
+        b.ent("Rock", (x, 0, z), r.uniform(0, 360), r.uniform(0.5, 1.2), meshRenderer={"mesh": "Rock %d" % r.randint(1, 6)})
+    # the village (start) with peaceful villagers
+    for k, (x, z, yaw) in enumerate([(-9, 20, 90), (9, 22, -90), (-8, 30, 90)]):
+        b.shape("Cottage", "Building", (x, 0, z), yaw, {"floors": 1, "width": 6, "depth": 5, "roof": 1, "wallMaterial": 0,
+                "wallColor": [0.9, 0.86, 0.76, 1], "windows": 1}, snap=-0.1)
+    for k, (x, z) in enumerate([(-3, 22), (4, 26)]):
+        v = person(b, "Villager %d" % (k + 1), (x, 0, z), r.uniform(0, 360), kind="Wanderer", radius=4)
+        v["team"] = "Villagers"
+        v["health"] = {"hp": 40, "maxHp": 40, "destroyOnDeath": True}
+    # the hero
+    h = hero(b, (0, 0.1, 16), 0, class_screen=False, cls=0)
+    h["tag"] = "Player"
+    h["health"] = {"hp": 120, "maxHp": 120}
+    h["stats"] = {"list": [{"name": "Mana", "value": 60, "min": 0, "max": 60, "perSecond": 4, "color": [0.4, 0.5, 1.0], "hud": True}],
+                  "showMood": False}
+    h["abilities"] = abilities("Sword slash", "Fireball", dict(ABILITIES["Ground slam"](), minLevel=2), "Heal",
+                               dict(ABILITIES["Dash"](), costStat="Mana", cost=10, minLevel=3), dict(ABILITIES["Ice shard"](), minLevel=4))
+    h["progression"] = progression(xp_first=60, growth=1.4, per_level=[("Health", 15), ("Mana", 10)])
+    # your knights: the same chaser behaviour as the foes, in your team
+    SWORD = dict(ABILITIES["Sword slash"](), key="", damage=12, cooldown=0.9)
+    for k, x in enumerate([-2.2, 2.2]):
+        kn = enemy(b, "Knight %d" % (k + 1), (x, 0.1, 14.5), 0, hp=90, tint=(0.35, 0.5, 0.95, 1), sightRange=16, patrolRadius=2,
+                   chaseSpeed=4.2)
+        kn["tag"] = "Ally"
+        kn["team"] = "Player"
+        kn["abilities"] = abilities(SWORD, player_keys=False)
+    # bandits along the road
+    BANDIT_HIT = dict(SWORD, damage=9, cooldown=1.1)
+    BOW = dict(ABILITIES["Bow"](), key="", damage=10, cooldown=1.8, range=22)
+    for k, (x, z) in enumerate([(-4, -6), (3, -9), (-2, -22), (4, -25)]):
+        bd = enemy(b, "Bandit %d" % (k + 1), (x, 0.1, z), r.uniform(0, 360), hp=55, tint=(0.7, 0.25, 0.2, 1), sightRange=15, patrolRadius=4)
+        bd["team"] = "Bandits"
+        bd["abilities"] = abilities(BANDIT_HIT, player_keys=False)
+        bd["progression"] = progression(gives=25, money=10)
+    for k, (x, z) in enumerate([(-7, -14), (7, -18)]):
+        ar = enemy(b, "Bandit archer %d" % (k + 1), (x, 0.1, z), 0, hp=40, tint=(0.75, 0.55, 0.25, 1), sightRange=22, patrolRadius=2,
+                   chaseSpeed=3.0)
+        ar["team"] = "Bandits"
+        ar["abilities"] = abilities(BOW, player_keys=False)
+        ar["progression"] = progression(gives=30, money=12)
+    mage = enemy(b, "Bandit mage", (0, 0.1, -32), 0, hp=70, tint=(0.55, 0.3, 0.75, 1), sightRange=20, patrolRadius=3, chaseSpeed=3.2)
+    mage["team"] = "Bandits"
+    mage["abilities"] = abilities(dict(ABILITIES["Fireball"](), key="", damage=16, cooldown=2.2, costStat=""),
+                                  dict(ABILITIES["Heal"](), key="", costStat="", cooldown=8), player_keys=False)
+    mage["progression"] = progression(gives=45, money=25)
+    mage["resistances"] = resist(Fire=0.5, Ice=1.5)
+    # an ember imp: fire heals it, ice hurts it twice as much
+    imp = enemy(b, "Ember imp", (10, 0.1, -38), 0, hp=50, tint=(1.0, 0.45, 0.15, 1), sightRange=18, patrolRadius=3)
+    imp["team"] = "Bandits"
+    imp["meshRenderer"]["emissive"] = [0.6, 0.15, 0.0]
+    imp["transform"]["scale"] = [0.75, 0.75, 0.75]
+    imp["abilities"] = abilities(dict(ABILITIES["Fireball"](), key="", damage=12, cooldown=2.5, costStat=""), player_keys=False)
+    imp["resistances"] = resist(Fire=-1.0, Ice=2.0)
+    imp["progression"] = progression(gives=40, money=15)
+    # wolves attack everyone: you, the bandits and the knights
+    BITE = ability("Bite", "Melee", "", 8, 1.8, 0.9, anim="Attack")
+    for k, (x, z) in enumerate([(-16, -12), (-18, -15), (-14, -17)]):
+        w = enemy(b, "Wolf %d" % (k + 1), (x, 0.1, z), r.uniform(0, 360), hp=35, tint=(0.45, 0.4, 0.35, 1), sightRange=14, patrolRadius=5,
+                  chaseSpeed=5.5, walkSpeed=2)
+        w["transform"]["scale"] = [0.7, 0.7, 0.7]
+        w["team"] = "Wolves"
+        w["abilities"] = abilities(BITE, player_keys=False)
+        w["resistances"] = resist(Fire=2.0)
+        w["progression"] = progression(gives=15)
+    # the bandits' watchtower shoots arrows at anyone who comes close
+    b.ent("Watchtower", (-6, 0, -40), 0, (1.6, 4.0, 1.6), tag="Enemy", team="Bandits",
+          meshRenderer={"mesh": "Cylinder", "texture": "textures/nature/stone_albedo.png", "triplanar": True, "triplanarScale": 0.5},
+          boxCollider=BOX, behaviours=[beh("Turret", setup=False, range=24, rotate=False)],
+          abilities=abilities(dict(BOW, cooldown=2.5, damage=8, range=24), player_keys=False),
+          health={"hp": 160, "maxHp": 160, "destroyOnDeath": True, "deathEffect": "Smoke"}, progression=progression(gives=60, money=40),
+          resistances=resist(Physical=0.5, Thunder=1.5), snap={"offset": 2.0, "align": False})
+    # the captain: beating him wins the game
+    cap = enemy(b, "Bandit captain", (0, 0.1, -46), 0, hp=180, tint=(0.35, 0.12, 0.1, 1), sightRange=18, patrolRadius=2, chaseSpeed=3.8)
+    cap["transform"]["scale"] = [1.25, 1.25, 1.25]
+    cap["team"] = "Bandits"
+    cap["abilities"] = abilities(dict(BANDIT_HIT, name="Cleave", damage=18, cooldown=1.3),
+                                 dict(ABILITIES["Ground slam"](), key="", damage=20, cooldown=6), player_keys=False)
+    cap["progression"] = progression(gives=150, money=100)
+    cap["rules"] = [rule("Dies", [do("Win", text="The bandit captain is beaten. Ashford is safe!")])]
+    camera(b, (0, 3, 22), (-12, 0, 0), far=600, fov=60)
+    b.ent("Game Rules", rules=[
+        rule("GameStart", [do("ShowMessage", text="Click: sword   Q: fireball   3: heal   Tab: lock onto a foe. Reach level 2 for R.", value=7)])])
+    teams = [{"name": "Player", "color": [0.35, 0.65, 1.0]}, {"name": "Bandits", "color": [1.0, 0.35, 0.3]},
+             {"name": "Wolves", "color": [0.7, 0.55, 0.4]}, {"name": "Villagers", "color": [0.7, 0.9, 0.6], "peaceful": True}]
+    env = {"dayNight": True, "timeOfDay": 16.0, "dayLength": 0, "weather": 0, "cloudCover": 0.4, "shadows": True, "shadowDistance": 70,
+           "drawSky": True, "clouds": True, "bloom": 0.08, "godRays": 0.6, "contrast": 1.05, "saturation": 1.1, "vignette": 0.25,
+           "fogDensity": 0.003, "fogColor": [0.75, 0.78, 0.72]}
+    hud = {"title": "ASHFORD FIELDS", "objective": "Drive the bandits out: beat their captain at the end of the road", "compass": True,
+           "minimap": True, "health": True, "score": True, "scoreLabel": "Gold", "timer": False, "crosshair": False, "classSelect": False}
+    b.save("action_rpg", "Ashford Fields", env, hud, extra={"combat": combat_settings(teams)})
 
 
 # ================================================================ FARM ===
@@ -1346,6 +1544,12 @@ TEMPLATES = [
     ("adventure", adventure, "3D adventure", "Aventura 3D",
      "Jungle ruins with a hero who climbs, glides and fights. Collect the relics to open the temple.",
      "Ruinas en la jungla con un héroe que escala, planea y pelea. Junta las reliquias para abrir el templo.", ["3D", "Third person"]),
+    ("action_rpg", action_rpg, "Action RPG", "RPG de acción",
+     "Fight in real time with abilities on keys (sword, fireball, heal...), mana, levels that unlock new abilities, lock-on (Tab), "
+     "weaknesses, and four teams: your knights, bandits, wolves that attack everyone and peaceful villagers.",
+     "Pelea en tiempo real con habilidades en teclas (espada, bola de fuego, curar...), maná, niveles que desbloquean habilidades, "
+     "fijar objetivo (Tab), debilidades y cuatro equipos: tus caballeros, bandidos, lobos que atacan a todos y aldeanos pacíficos.",
+     ["3D", "RPG", "Third person"]),
     ("rpg", rpg, "Turn-based RPG", "RPG por turnos",
      "Walk into monsters to fight them in turns, like Final Fantasy: attack, skills, items, defend or run. Win experience, levels, gold "
      "and items, and beat the golem in the ruins.",

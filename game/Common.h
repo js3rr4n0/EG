@@ -65,6 +65,14 @@ struct CameraRig {
             yaw -= d.x * sensitivity;
             pitch = glm::clamp(pitch - d.y * sensitivity, -70.0f, 40.0f);
         }
+        if (Entity lock = w.LockTarget(); lock && IsPlayer(target)) {   // lock-on (3.4): keep the foe in front of the camera
+            glm::vec3 d = lock.Transform().position - target.Transform().position;
+            d.y = 0.0f;
+            if (glm::length(d) > 0.8f) {
+                yaw += Wrap180(YawOf(d) - yaw) * Damp(6.0f, dt);
+                pitch += (-16.0f - pitch) * Damp(3.0f, dt);
+            }
+        }
         distance = glm::clamp(distance - Input::ScrollDelta() * 0.5f, minDist, maxDist);
         focus = glm::mix(focus, goal, Damp(14.0f, dt));
         glm::quat q(glm::radians(glm::vec3(pitch, yaw, 0.0f)));

@@ -348,14 +348,16 @@ static const char* kTriggerNames[] = {"When the game starts", "When the player t
                                       "When it is destroyed", "When the score reaches", "When everything is collected",
                                       "When anything touches it", "When the player leaves it", "When a stat runs out",
                                       "When a stat drops below", "When a new day starts", "When the clock reaches",
-                                      "When an action is done here", "When an item is used"};
+                                      "When an action is done here", "When an item is used", "When it reaches a level",
+                                      "When it gets hit"};
 static const char* kActionNames[] = {"Show a message", "Set the objective", "Play a sound", "Spawn an effect", "Destroy", "Break",
                                      "Turn on", "Turn off", "Move", "Rotate", "Teleport the player", "Add score", "Hurt the player",
                                      "Heal the player", "Give an item", "Win the game", "Lose the game", "Play a cinematic",
                                      "Load another level", "Push", "Spawn a copy", "Save checkpoint", "Shake the camera",
                                      "Set on fire", "Put out fire", "Change the weather", "Change the time of day", "Take an item",
                                      "Start a quest", "Quest: next step", "Complete a quest", "Start a conversation", "Set a story flag",
-                                     "Change a stat", "Set a stat", "Sleep until (next day)", "Skip time", "Open a shop", "Open the bag"};
+                                     "Change a stat", "Set a stat", "Sleep until (next day)", "Skip time", "Open a shop", "Open the bag",
+                                     "Hurt (damage type)", "Give experience", "Use an ability", "Change team"};
 static const char* kWeatherNames[] = {"Clear", "Cloudy", "Rain", "Storm", "Fog", "Snow"};
 
 bool Editor::TargetEditor(const char* id, std::string& target) {
@@ -491,6 +493,29 @@ bool Editor::StepsEditor(const char* id, std::vector<RuleStep>& steps) {
                 TargetEditor("t", st.target);
                 if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("An object with a Shop (This object = this one)."));
                 break;
+            case RuleAction::Hurt:
+                TargetEditor("t", st.target);
+                ImGui::DragFloat(T("Damage"), &st.value, 0.5f, -100000.0f, 100000.0f, "%.0f");
+                if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Negative heals"));
+                if (ImGui::BeginCombo(T("Damage type"), st.text.empty() ? T("(none)") : T(st.text.c_str()))) {
+                    if (ImGui::Selectable(T("(none)"), st.text.empty())) st.text.clear();
+                    for (auto& t : m_scene->combat.damageTypes) if (ImGui::Selectable(T(t.c_str()), t == st.text)) st.text = t;
+                    ImGui::EndCombo();
+                }
+                break;
+            case RuleAction::GiveXP:
+                TargetEditor("t", st.target);
+                if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("This object = the player when empty"));
+                ImGui::DragFloat(T("Experience"), &st.value, 1.0f, -100000.0f, 100000.0f, "%.0f");
+                break;
+            case RuleAction::UseAbility:
+                TargetEditor("t", st.target);
+                TextField(T("Ability"), st.text, "Fireball, Ground slam...");
+                break;
+            case RuleAction::SetTeam:
+                TargetEditor("t", st.target);
+                TextField(T("Team"), st.text, T("empty = no team"));
+                break;
             default: break;
         }
         ImGui::SliderFloat(T("Wait first"), &st.delay, 0.0f, 30.0f, st.delay > 0.0f ? "%.1f s" : T("no"));
@@ -548,6 +573,8 @@ void Editor::DetailsRules(Entity e) {
                 case RuleTrigger::TimeReaches: ImGui::SliderFloat(T("Hour"), &r.value, 0.0f, 24.0f, "%.1f h"); break;
                 case RuleTrigger::ActionDone: TextField(T("Action"), r.arg, T("empty = any")); break;
                 case RuleTrigger::ItemUsed: TextField(T("Item"), r.arg, T("empty = any")); break;
+                case RuleTrigger::LevelUp: TextField(T("Level"), r.arg, T("empty = every level")); break;
+                case RuleTrigger::GetsHit: TextField(T("Damage type"), r.arg, T("empty = any")); break;
                 case RuleTrigger::PlayerTouches: case RuleTrigger::AnythingTouches: case RuleTrigger::PlayerLeaves: {
                     bool trigger = (e.Has<BoxColliderComponent>() && e.Get<BoxColliderComponent>().isTrigger) ||
                                    (e.Has<SphereColliderComponent>() && e.Get<SphereColliderComponent>().isTrigger);
@@ -936,6 +963,7 @@ void Editor::DetailsComponents(Entity e) {
 // --------------------------------------------------------------------- panel ---
 void Editor::DrawDetails() {
     ImGui::Begin(WinName("Details").c_str());
+    if (autoDetailsScroll >= 0.0f && ImGui::GetScrollMaxY() > 0.0f) ImGui::SetScrollY(std::min(autoDetailsScroll, ImGui::GetScrollMaxY()));
     Entity e = Selected();
     if (!e) {
         ImGui::Spacing();
@@ -990,6 +1018,7 @@ void Editor::DrawDetails() {
     DetailsBehaviours(e);
     DetailsRules(e);
     DetailsSystems(e);
+    DetailsCombat(e);
     DetailsComponents(e);
 
     // add more
@@ -1017,6 +1046,15 @@ void Editor::DrawDetails() {
         item(ICON_HAND_POINTER, "Interactions", e.Has<InteractableComponent>(), [&] { e.Add<InteractableComponent>(); });
         item(ICON_BOX_OPEN, "Inventory", e.Has<InventoryComponent>(), [&] { e.Add<InventoryComponent>(); });
         item(ICON_STORE, "Shop", e.Has<ShopComponent>(), [&] { e.Add<ShopComponent>(); });
+        ImGui::SeparatorText(T("Combat"));
+        item(ICON_USERS, "Team", e.Has<TeamComponent>(), [&] { e.Add<TeamComponent>().team = e.Get<TagComponent>().tag == "Enemy" ? "Enemy" : "Player"; });
+        item(ICON_SHIELD_HALVED, "Weaknesses and resistances", e.Has<ResistancesComponent>(), [&] { e.Add<ResistancesComponent>(); });
+        item(ICON_BOLT, "Abilities", e.Has<AbilitiesComponent>(), [&] { e.Add<AbilitiesComponent>(); });
+        item(ICON_RANKING_STAR, "Experience and levels", e.Has<ProgressionComponent>(), [&] {
+            auto& p = e.Add<ProgressionComponent>();
+            if (e.Get<TagComponent>().tag == "Player") p.perLevel = {{"Health", 10}};
+            else { p.xpGives = 20; p.moneyGives = 5; }
+        });
         ImGui::SeparatorText(T("Looks"));
         item(ICON_SHAPES, "Editable shape", e.Has<ShapeComponent>(), [&] { auto& s = e.Add<ShapeComponent>(); s.type = "Building"; });
         item(ICON_PALETTE, "Model", e.Has<MeshRendererComponent>(), [&] { e.Add<MeshRendererComponent>(); });

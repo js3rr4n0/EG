@@ -70,6 +70,7 @@ public:
     bool autoPlay = false;
     bool showHubAtStart = false;
     std::string autoFocus;    // self-test: bring this panel to the front
+    float autoDetailsScroll = -1.0f;   // self-test: scroll the Details panel down this far (screenshots of lower sections)
     std::string autoSelect;   // self-test: select this object
     bool autoPhoto = false;   // self-test: photo mode on
     bool autoTestDrive = false;   // self-test: drive the selected character (walking)
@@ -174,6 +175,8 @@ private:
     bool StepsEditor(const char* id, std::vector<RuleStep>& steps);   // a list of actions (rules, items, interactions)
     void DetailsSystems(Entity e);                                   // stats, interactions, inventory, shop
     void DrawGameData();                                             // items and calendar of the whole game
+    void DetailsCombat(Entity e);                                    // team, resistances, abilities, levels (3.4)
+    void GameDataCombat();                                           // the Combat tab of Game data
     const std::vector<std::string>& EntityNames();
 
     // actions

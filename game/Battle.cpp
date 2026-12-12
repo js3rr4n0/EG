@@ -2,8 +2,10 @@
 //   Battler - a hero, an ally or an enemy with HP, MP, attack, defence, magic, speed, level and skills.
 //             Touching an enemy Battler starts a battle right there: the party lines up on one side, the enemies on
 //             the other, the camera moves to a side view and everyone takes turns by speed.
-//   Commands: Attack, Skills (Power strike, Fire, Ice, Thunder, Heal), Items (Potion, Ether, Phoenix feather), Defend, Run.
-//   Winning gives experience (levels up), gold (score) and sometimes an item. Losing ends the game.
+//   Commands: Attack, Skills, Items (Potion, Ether, Phoenix feather), Defend, Run.
+//   Skills are the Battler's abilities (Abilities component, 3.4) that can be used in turn-based battles: their power,
+//   MP cost, damage type (the target's weaknesses and resistances apply) and the level they are learned at.
+//   Winning gives experience (levels up, on the Progression component when it has one), gold (score) and sometimes an item.
 #include "Common.h"
 
 #include <algorithm>
@@ -14,15 +16,32 @@ using namespace ember::game;
 
 namespace {
 
-struct Skill { const char* key; const char* name; int mp; float power; int kind; const char* fx; };   // kind 0 physical, 1 magic, 2 heal
-const Skill kSkills[] = {
-    {"powerStrike", "Power strike", 4, 1.8f, 0, "Sparks"},
-    {"fire", "Fire", 6, 1.7f, 1, "Fire"},
-    {"ice", "Ice", 6, 1.6f, 1, "Mist"},
-    {"thunder", "Thunder", 11, 2.5f, 1, "Sparks"},
-    {"heal", "Heal", 5, 1.5f, 2, "Fireflies"},
-};
-const int kSkillCount = 5;
+// A skill as a battle sees it, read from an ability.
+struct Skill { std::string name; int mp = 0; float power = 1.0f; int kind = 0; std::string fx, type; };   // kind 0 physical, 1 magic, 2 heal
+Skill SkillOf(const AbilityDef& a) {
+    Skill k;
+    k.name = a.name;
+    k.mp = a.costStat.empty() ? 0 : (int)std::round(a.cost);
+    k.power = a.power;
+    k.kind = (a.damage < 0.0f || (AbilityKind)a.kind == AbilityKind::Self) ? 2 : (AbilityKind)a.kind == AbilityKind::Melee || (AbilityKind)a.kind == AbilityKind::Dash ? 0 : 1;
+    k.fx = a.hitEffect.empty() ? (k.kind == 2 ? "Fireflies" : "Sparks") : a.hitEffect;
+    k.type = a.damageType;
+    return k;
+}
+// The five skills of older versions (and the ones a new Battler starts with), as abilities.
+const char* kOldSkills[] = {"powerStrike", "fire", "ice", "thunder", "heal"};
+AbilityDef BattleSkill(const std::string& key) {
+    AbilityDef a;
+    a.key = "";
+    a.costStat = "MP";
+    a.realTime = false;
+    if (key == "powerStrike") { a.name = "Power strike"; a.kind = (int)AbilityKind::Melee; a.power = 1.8f; a.cost = 4; a.damage = 30; }
+    else if (key == "fire") { a.name = "Fire"; a.kind = (int)AbilityKind::Projectile; a.power = 1.7f; a.cost = 6; a.damage = 25; a.damageType = "Fire"; a.hitEffect = "Fire"; a.color = {1.0f, 0.5f, 0.15f}; }
+    else if (key == "ice") { a.name = "Ice"; a.kind = (int)AbilityKind::Projectile; a.power = 1.6f; a.cost = 6; a.damage = 22; a.damageType = "Ice"; a.hitEffect = "Mist"; a.color = {0.6f, 0.85f, 1.0f}; }
+    else if (key == "thunder") { a.name = "Thunder"; a.kind = (int)AbilityKind::Shot; a.power = 2.5f; a.cost = 11; a.damage = 40; a.damageType = "Thunder"; a.hitEffect = "Sparks"; a.range = 30; a.color = {1.0f, 0.95f, 0.5f}; }
+    else { a.name = "Heal"; a.kind = (int)AbilityKind::Area; a.power = 1.5f; a.cost = 5; a.damage = -30; a.radius = 4; a.damageType = "Holy"; a.hitEffect = "Fireflies"; }
+    return a;
+}
 const char* kItems[] = {"Potion", "Ether", "Phoenix feather"};
 const char* kItemInfo[] = {"Restores 45% HP", "Restores 40% MP", "Brings a fallen ally back"};
 
@@ -53,10 +72,40 @@ public:
     float Mag() { return P("magic") * Grow(); }
     float Spd() { return P("speed") * (1.0f + 0.05f * (level - 1)); }
     std::string Name() { std::string n = PS("name"); return n.empty() ? entity.Name() : n; }
-    bool Knows(int s) { return PB(kSkills[s].key); }
+    // The abilities usable in battles that it has learned (by level), as indexes into its Abilities list.
+    std::vector<int> Skills() {
+        std::vector<int> v;
+        auto* c = TryGet<AbilitiesComponent>();
+        if (!c) return v;
+        Scene& w = World();
+        for (size_t i = 0; i < c->list.size(); ++i) {
+            const AbilityDef& a = c->list[i];
+            if (!a.turnBased || a.minLevel > level || (!a.needsFlag.empty() && !w.Flag(a.needsFlag))) continue;
+            v.push_back((int)i);
+        }
+        return v;
+    }
+    Skill SkillAt(int i) {
+        auto* c = TryGet<AbilitiesComponent>();
+        return c && i >= 0 && i < (int)c->list.size() ? SkillOf(c->list[i]) : Skill();
+    }
 
     void OnCreate() override {
-        level = std::max(1, PI("level"));
+        // saved before 3.4: the skills were switches on the behaviour; now they are abilities
+        auto& c = entity.GetOrAdd<AbilitiesComponent>();
+        bool any = false;
+        for (auto& a : c.list) any |= a.turnBased;
+        if (!any) {
+            for (int k = 0; k < 5; ++k) {
+                bool on = Script::slot && Script::slot->params.num.count(kOldSkills[k]) ? Script::slot->params.num.at(kOldSkills[k]) > 0.5f : k < 2;
+                if (on) c.list.push_back(BattleSkill(kOldSkills[k]));
+            }
+            c.cooldown.clear();
+            c.ammo.clear();
+        }
+        if (!IsPlayer(entity)) c.playerKeys = false;
+        if (auto* pr = TryGet<ProgressionComponent>()) level = pr->level;
+        else level = std::max(1, PI("level"));
         hp = MaxHp();
         mp = MaxMp();
         home = Transform().position;
@@ -222,15 +271,14 @@ struct BattleDirector {
         if (menu == 0) {
             hud.title = a->Name();
             for (const char* o : {"Attack", "Skills", "Items", "Defend", "Run"}) { hud.options.push_back(o); hud.details.push_back(""); hud.optionOk.push_back(true); }
-            bool anySkill = false;
-            for (int s = 0; s < kSkillCount; ++s) anySkill |= a->Knows(s);
-            hud.optionOk[1] = anySkill;
+            hud.optionOk[1] = !a->Skills().empty();
         } else if (menu == 1) {
             hud.title = "Skills";
-            for (int s = 0; s < kSkillCount; ++s) if (a->Knows(s)) {
-                hud.options.push_back(kSkills[s].name);
-                hud.details.push_back(std::to_string(kSkills[s].mp) + " MP");
-                hud.optionOk.push_back(a->mp >= kSkills[s].mp);
+            for (int s : a->Skills()) {
+                Skill k = a->SkillAt(s);
+                hud.options.push_back(k.name);
+                hud.details.push_back((k.mp ? std::to_string(k.mp) + " MP" : std::string("")) + (k.type.empty() || k.type == "Physical" ? "" : "   " + k.type));
+                hud.optionOk.push_back(a->mp >= k.mp);
             }
         } else if (menu == 2) {
             hud.title = "Items";
@@ -250,7 +298,7 @@ struct BattleDirector {
     // who the chosen command can be used on
     std::vector<int> Targets() {
         std::vector<int> v;
-        bool friendly = (cmd == 1 && skill >= 0 && kSkills[skill].kind == 2) || cmd == 2;
+        bool friendly = (cmd == 1 && skill >= 0 && B(actor)->SkillAt(skill).kind == 2) || cmd == 2;
         bool revive = cmd == 2 && item == 2;
         for (int i = 0; i < (int)units.size(); ++i) {
             auto* b = B(i);
@@ -263,9 +311,8 @@ struct BattleDirector {
         return v;
     }
     int SkillIndexFromMenu(int m) {
-        int k = 0;
-        for (int s = 0; s < kSkillCount; ++s) if (B(actor)->Knows(s)) { if (k == m) return s; ++k; }
-        return -1;
+        auto list = B(actor)->Skills();
+        return m >= 0 && m < (int)list.size() ? list[m] : -1;
     }
     void Choose(Scene& w, int option) {
         auto& hud = w.game.battle;
@@ -303,9 +350,11 @@ struct BattleDirector {
         auto* a = B(actor);
         cmd = 0; skill = -1; item = -1;
         // heal a hurt friend if it can
-        if (a->Knows(4) && a->mp >= kSkills[4].mp) {
+        for (int s : a->Skills()) {
+            Skill k = a->SkillAt(s);
+            if (k.kind != 2 || a->mp < k.mp) continue;
             for (int i = 0; i < (int)units.size(); ++i)
-                if (auto* b = B(i); b && b->Party() == a->Party() && b->Alive() && b->hp < b->MaxHp() * 0.4f) { cmd = 1; skill = 4; target = i; return; }
+                if (auto* b = B(i); b && b->Party() == a->Party() && b->Alive() && b->hp < b->MaxHp() * 0.4f) { cmd = 1; skill = s; target = i; return; }
         }
         std::vector<int> foes;
         for (int i = 0; i < (int)units.size(); ++i) if (auto* b = B(i); b && b->Party() != a->Party() && b->Alive()) foes.push_back(i);
@@ -313,7 +362,10 @@ struct BattleDirector {
         target = foes[(size_t)(Rnd() * foes.size()) % foes.size()];
         if (Rnd() < 0.4f) {   // or a skill it can pay for
             std::vector<int> can;
-            for (int s = 0; s < kSkillCount; ++s) if (a->Knows(s) && kSkills[s].kind != 2 && a->mp >= kSkills[s].mp) can.push_back(s);
+            for (int s : a->Skills()) { Skill k = a->SkillAt(s); if (k.kind != 2 && a->mp >= k.mp) can.push_back(s); }
+            // a foe's weakness is worth aiming at
+            if (!can.empty() && target >= 0)
+                for (int s : can) if (scene->DamageMultiplier(units[target], a->SkillAt(s).type) > 1.01f && Rnd() < 0.7f) { cmd = 1; skill = s; return; }
             if (!can.empty()) { cmd = 1; skill = can[(size_t)(Rnd() * can.size()) % can.size()]; }
         }
         if (Rnd() < 0.08f) cmd = 3;
@@ -330,7 +382,7 @@ struct BattleDirector {
         a->defending = false;
         std::string who = a->Name();
         if (cmd == 0) hud.log = who + " attacks " + B(target)->Name() + "!";
-        else if (cmd == 1) { hud.log = who + " uses " + kSkills[skill].name + "!"; a->mp -= kSkills[skill].mp; }
+        else if (cmd == 1) { Skill k = a->SkillAt(skill); hud.log = who + " uses " + k.name + "!"; a->mp -= k.mp; }
         else if (cmd == 2) {
             hud.log = who + " uses a " + std::string(kItems[item]) + ".";
             auto it = std::find(w.game.items.begin(), w.game.items.end(), std::string(kItems[item]));
@@ -338,13 +390,13 @@ struct BattleDirector {
         } else if (cmd == 3) { hud.log = who + " defends."; a->defending = true; }
         else hud.log = who + " tries to run...";
         Entity e = units[actor];
-        bool melee = cmd == 0 || (cmd == 1 && kSkills[skill].kind == 0);
+        bool melee = cmd == 0 || (cmd == 1 && a->SkillAt(skill).kind == 0);
         if (melee) PlayAnim(e, {"Run", "Walk"}, 1.3f);
         else if (cmd == 1 || cmd == 2) { PlayAnim(e, {"Cast", "Attack1", "Idle"}, 1.0f, false); }
         else if (cmd == 3) PlayAnim(e, {"Block", "Idle"});
     }
 
-    float Duration() { bool melee = cmd == 0 || (cmd == 1 && kSkills[skill].kind == 0); return melee ? 1.45f : cmd <= 2 ? 1.25f : 0.7f; }
+    float Duration() { bool melee = cmd == 0 || (cmd == 1 && B(actor)->SkillAt(skill).kind == 0); return melee ? 1.45f : cmd <= 2 ? 1.25f : 0.7f; }
 
     void Hit(Scene& w) {
         auto* a = B(actor);
@@ -362,30 +414,41 @@ struct BattleDirector {
             return;
         }
         if (!d) return;
-        if (cmd == 1 && kSkills[skill].kind == 2) {   // heal
-            float v = std::round(a->Mag() * kSkills[skill].power * (0.9f + 0.2f * Rnd()) + 8.0f);
+        Skill sk = cmd == 1 ? a->SkillAt(skill) : Skill();
+        if (cmd == 1 && sk.kind == 2) {   // heal
+            float v = std::round(a->Mag() * sk.power * (0.9f + 0.2f * Rnd()) + 8.0f);
             d->hp = std::min(d->MaxHp(), d->hp + v);
             Popup(w, target, "+" + std::to_string((int)v), {0.4f, 1, 0.5f, 1});
             w.SpawnEffect("Fireflies", units[target].Transform().position + glm::vec3(0, 1, 0), 0.8f);
             Audio::Play("sounds/coin.wav", 0.5f);
             return;
         }
-        bool magic = cmd == 1 && kSkills[skill].kind == 1;
-        float power = cmd == 1 ? kSkills[skill].power : 1.0f;
+        bool magic = cmd == 1 && sk.kind == 1;
+        float power = cmd == 1 ? sk.power : 1.0f;
+        std::string type = cmd == 1 && !sk.type.empty() ? sk.type : "Physical";
+        float mult = w.DamageMultiplier(units[target], type);   // weaknesses and resistances (Resistances component)
         float dmg = magic ? a->Mag() * power * 1.5f - d->Def() * 0.5f : a->Atk() * power * (1.5f + 0.35f * Rnd()) - d->Def();
         dmg = std::max(1.0f, dmg * (0.9f + 0.2f * Rnd()));
         bool crit = !magic && Rnd() < 0.08f;
         if (crit) dmg *= 1.6f;
         if (d->defending) dmg *= 0.5f;
-        dmg = std::round(dmg);
+        dmg = std::round(dmg * mult);
+        if (mult < 0.0f) {   // absorbs it
+            d->hp = std::min(d->MaxHp(), d->hp - dmg);
+            Popup(w, target, "ABSORBED +" + std::to_string((int)-dmg), {0.4f, 1, 0.5f, 1});
+            return;
+        }
+        if (mult == 0.0f) { Popup(w, target, "IMMUNE", {0.75f, 0.75f, 0.8f, 1}); return; }
         d->hp = std::max(0.0f, d->hp - dmg);
         d->flinch = 1.0f;
-        Popup(w, target, (crit ? "CRITICAL " : "") + std::to_string((int)dmg), crit ? glm::vec4(1, 0.8f, 0.2f, 1) : glm::vec4(1, 1, 1, 1));
+        if (mult > 1.01f) Popup(w, target, "WEAK!", {1, 0.6f, 0.15f, 1});
+        else if (mult < 0.99f) Popup(w, target, "RESIST", {0.7f, 0.75f, 0.85f, 1});
+        Popup(w, target, (crit ? "CRITICAL " : "") + std::to_string((int)dmg), crit || mult > 1.01f ? glm::vec4(1, 0.8f, 0.2f, 1) : glm::vec4(1, 1, 1, 1));
         glm::vec3 at = units[target].Transform().position + glm::vec3(0, 1.1f, 0);
         if (magic) {
-            w.SpawnEffect(kSkills[skill].fx, at - glm::vec3(0, 0.8f, 0), skill == 3 ? 1.5f : 1.0f);
-            if (skill == 3) { w.Shake(0.5f); Audio::Play("sounds/thunder.wav", 0.6f); }
-            else if (skill == 1) Audio::Play("sounds/fire.wav", 0.6f);
+            w.SpawnEffect(sk.fx, at - glm::vec3(0, 0.8f, 0), sk.type == "Thunder" ? 1.5f : 1.0f);
+            if (sk.type == "Thunder") { w.Shake(0.5f); Audio::Play("sounds/thunder.wav", 0.6f); }
+            else if (sk.type == "Fire") Audio::Play("sounds/fire.wav", 0.6f);
         } else {
             w.SpawnEffect("Sparks", at, crit ? 0.9f : 0.5f);
             Audio::Play("sounds/crumble.wav", 0.4f);
@@ -470,7 +533,7 @@ struct BattleDirector {
             }
             case Act: {
                 auto* a = B(actor);
-                bool melee = cmd == 0 || (cmd == 1 && kSkills[skill].kind == 0);
+                bool melee = cmd == 0 || (cmd == 1 && a->SkillAt(skill).kind == 0);
                 if (melee && target >= 0) {   // run up, strike, run back
                     glm::vec3 to = units[target].Transform().position - a->slot;
                     to.y = 0.0f;
@@ -527,14 +590,25 @@ struct BattleDirector {
         for (int i = 0; i < (int)units.size(); ++i) {
             auto* b = B(i);
             if (!b || !b->Party() || !b->Alive()) continue;
-            b->xp += xpGain / standing + 1;
-            while (b->xp >= (int)(30.0f * std::pow((float)b->level, 1.5f))) {
-                b->xp -= (int)(30.0f * std::pow((float)b->level, 1.5f));
-                ++b->level;
+            int gain = xpGain / standing + 1, before = b->level;
+            auto known = b->Skills();
+            if (auto* pr = units[i].TryGet<ProgressionComponent>()) {   // shared with the rest of the game (real-time fights, rules)
+                w.GiveXP(units[i], gain);
+                b->level = pr->level;
+            } else {
+                b->xp += gain;
+                while (b->xp >= (int)(30.0f * std::pow((float)b->level, 1.5f))) {
+                    b->xp -= (int)(30.0f * std::pow((float)b->level, 1.5f));
+                    ++b->level;
+                }
+            }
+            if (b->level > before) {
                 b->hp = std::min(b->MaxHp(), b->hp + b->MaxHp() * 0.3f);
                 b->mp = std::min(b->MaxMp(), b->mp + b->MaxMp() * 0.3f);
                 Popup(w, i, "LEVEL UP! " + std::to_string(b->level), {1, 0.85f, 0.3f, 1});
                 text += "   " + b->Name() + " reached level " + std::to_string(b->level);
+                for (int s : b->Skills())
+                    if (std::find(known.begin(), known.end(), s) == known.end()) text += " and learned " + b->SkillAt(s).name;
             }
             PlayAnim(units[i], {"Cast", "Idle"}, 1.0f, false);
         }
@@ -546,6 +620,10 @@ struct BattleDirector {
 };
 
 void Battler::OnUpdate(float dt) {
+    if (auto* pr = TryGet<ProgressionComponent>(); pr && pr->level != level) {   // levels earned elsewhere (real-time fights, rules)
+        level = pr->level;
+        hp = std::min(hp, MaxHp());
+    }
     Scene& w = World();
     auto& dir = BattleDirector::Get();
     dir.Tick(w, dt);
@@ -626,7 +704,8 @@ EMBER_BEHAVIOUR(Battler,
     BehaviourInfo("Battler (turn-based)", "Characters",
                   "Takes part in turn-based RPG battles. Heroes: the player and allies that follow it. Enemies: touching one "
                   "starts a battle with it and its friends nearby. Commands: Attack, Skills, Items, Defend, Run; winning gives "
-                  "experience, levels, gold and items.", "shield-halved")
+                  "experience, levels, gold and items. Its skills are its Abilities that can be used in battles (learned at "
+                  "their level); weaknesses come from its Resistances.", "shield-halved")
         .Choice("side", "Side", "Hero party|Enemy", 0)
         .Choice("control", "Who decides", "The player chooses|The computer", 0)
         .Text("name", "Name", "")
@@ -637,11 +716,6 @@ EMBER_BEHAVIOUR(Battler,
         .Float("defense", "Defence", 6.0f, 0.0f, 999.0f)
         .Float("magic", "Magic", 10.0f, 0.0f, 999.0f)
         .Float("speed", "Speed", 10.0f, 1.0f, 999.0f, "Who acts first")
-        .Bool("powerStrike", "Skill: Power strike", true)
-        .Bool("fire", "Skill: Fire", true)
-        .Bool("ice", "Skill: Ice", false)
-        .Bool("thunder", "Skill: Thunder", false)
-        .Bool("heal", "Skill: Heal", false)
         .Bool("startsBattle", "Enemy: touching it starts a battle", true)
         .Float("touch", "Enemy: touch distance", 1.6f, 0.3f, 10.0f)
         .Float("group", "Enemy: friends within", 6.0f, 0.0f, 50.0f, "Enemies this close join the battle")
@@ -649,4 +723,10 @@ EMBER_BEHAVIOUR(Battler,
         .Int("gold", "Enemy: gold it gives", 8, 0, 99999)
         .Text("drop", "Enemy: item it may drop", "Potion")
         .Float("dropChance", "Enemy: drop chance", 0.3f, 0.0f, 1.0f)
-        .Float("size", "Size (no skeleton)", 1.0f, 0.2f, 10.0f, "For blobs without a skeleton: they squash and stretch"))
+        .Float("size", "Size (no skeleton)", 1.0f, 0.2f, 10.0f, "For blobs without a skeleton: they squash and stretch")
+        .Setup([](Entity e) {
+            auto& c = e.GetOrAdd<AbilitiesComponent>();
+            bool any = false;
+            for (auto& a : c.list) any |= a.turnBased;
+            if (!any) { c.list.push_back(BattleSkill("powerStrike")); c.list.push_back(BattleSkill("fire")); }
+        }))

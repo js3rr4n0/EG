@@ -123,10 +123,22 @@ std::string why;
 if (w.CanInteract(player, bed, 0, &why)) w.StartInteraction(player, bed, 0);
 if (w.Doing(player)) w.StopInteraction(player, false);
 w.calendar.enabled = true; w.SleepUntil(6); w.SkipTime(2.0f); w.SeasonName();
+// combat (3.4): teams, damage types, abilities, experience, lock-on
+w.Hurt(target, 30, "Fire", player);                           // resistances apply; the attacker gets the experience
+if (w.Hostile(player, target)) { }                             // teams (Team component, else the tag Player / Enemy)
+Entity foe = w.NearestHostile(turret, 25.0f);                 // the closest foe it can see
+auto& ab = player.GetOrAdd<AbilitiesComponent>();
+AbilityDef bolt; bolt.name = "Bolt"; bolt.kind = (int)AbilityKind::Projectile; bolt.key = "Q";
+bolt.damage = 25; bolt.damageType = "Thunder"; bolt.costStat = "Mana"; bolt.cost = 10; bolt.minLevel = 2;
+ab.list.push_back(bolt);
+w.UseAbility(turret, 0, foe);                                 // computer characters aim at a target
+target.GetOrAdd<ResistancesComponent>().list.push_back({"Thunder", 2.0f});   // weak to thunder
+w.GiveXP(player, 50); w.LevelOf(player);                     // Progression component: levels raise stats
+w.SetLockTarget(foe);                                         // what Tab does
 ```
 
 ## Where to look
 
 - `game/` - every built-in behaviour: heroes (`Hero.cpp`), enemies and people (`AI.cpp`), items and portals (`Items.cpp`), versus fights (`Fighting.cpp`), turn-based battles (`Battle.cpp`), pixel-art characters (`HD2D.cpp`), fish (`Water.cpp`), farming (`Farming.cpp`), life sims (`LifeSim.cpp`). They are the best examples.
-- `engine/include/ember/` - the engine: `Scene.h` (the level and everything you can ask it), `Components.h` (what an object can have), `Story.h` (conversations and quests), `Systems.h` (stats, items, shops, interactions, calendar), `Renderer.h` (graphics settings), `Script.h` (behaviours).
+- `engine/include/ember/` - the engine: `Scene.h` (the level and everything you can ask it), `Components.h` (what an object can have), `Story.h` (conversations and quests), `Systems.h` (stats, items, shops, interactions, calendar), `Combat.h` (teams, resistances, abilities, levels), `Renderer.h` (graphics settings), `Script.h` (behaviours).
 - `tools/make_templates.py` - how the templates are built, object by object.

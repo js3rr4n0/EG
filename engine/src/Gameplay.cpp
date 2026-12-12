@@ -212,6 +212,17 @@ bool Scene::Damage(Entity target, float amount, const glm::vec3& from) {
         }
     if (!target.Valid()) return true;
     NotifyRules(target, RuleTrigger::Dies);
+    if (!target.Valid()) return true;
+    if (game.lockTarget == target.Handle()) game.lockTarget = entt::null;
+    if (auto* pr = target.TryGet<ProgressionComponent>(); pr && (pr->xpGives > 0 || pr->moneyGives != 0)) {   // rewards for whoever beat it
+        Entity killer(h->lastAttacker, this);
+        if (killer.Valid() && killer != target) {
+            int xp = pr->xpGives, money = pr->moneyGives;
+            if (xp > 0) GiveXP(killer, xp);
+            if (money != 0) AddMoney(killer, money);
+        }
+    }
+    if (!target.Valid()) return true;
     if (isPlayer) {
         if (h->onDeath == 1) Lose("You died");
         else Respawn();
@@ -262,7 +273,7 @@ std::vector<Entity> Scene::ResolveTargets(Entity self, const std::string& target
     return out;
 }
 
-static int KeyFromName(std::string k) {
+int KeyFromName(std::string k) {   // also used by abilities (Combat.cpp)
     std::transform(k.begin(), k.end(), k.begin(), [](unsigned char c) { return (char)std::toupper(c); });
     if (k.size() == 1 && k[0] >= 'A' && k[0] <= 'Z') return Key::A + (k[0] - 'A');
     if (k.size() == 1 && k[0] >= '0' && k[0] <= '9') return Key::D0 + (k[0] - '0');
@@ -283,7 +294,7 @@ void Scene::NotifyRules(Entity e, RuleTrigger trigger, Entity other, const std::
     auto* rc = e.TryGet<RulesComponent>();
     if (!rc) return;
     bool filtered = trigger == RuleTrigger::StatEmpty || trigger == RuleTrigger::NewDay || trigger == RuleTrigger::ActionDone ||
-                    trigger == RuleTrigger::ItemUsed;   // the rule's text narrows it down (which stat, season, action, item)
+                    trigger == RuleTrigger::ItemUsed || trigger == RuleTrigger::LevelUp || trigger == RuleTrigger::GetsHit;   // the rule's text narrows it down (which stat, season, action, item, level, damage type)
     for (size_t i = 0; i < rc->rules.size(); ++i) {
         Rule& r = rc->rules[i];
         if (r.trigger != trigger) continue;
@@ -400,6 +411,32 @@ void Scene::DoStep(Entity self, Entity other, const RuleStep& st) {
             break;
         }
         case RuleAction::OpenInventory: OpenInventory(); break;
+        case RuleAction::Hurt: {   // value: amount (negative heals), text: damage type; "Whatever touched it" is the attacker
+            std::vector<Entity> ts = st.target.empty() ? std::vector<Entity>{self} : targets();
+            for (auto& t : ts) Hurt(t, st.value, st.text, other.Valid() && other != t ? other : Entity(), self.Valid() ? self.Transform().position : glm::vec3(0.0f));
+            break;
+        }
+        case RuleAction::GiveXP: {
+            std::vector<Entity> ts = st.target.empty() ? std::vector<Entity>{Player()} : targets();
+            for (auto& t : ts) GiveXP(t, (int)st.value);
+            break;
+        }
+        case RuleAction::UseAbility: {   // text: the ability's name; aims at "Whatever touched it" when there is one
+            std::vector<Entity> ts = st.target.empty() ? std::vector<Entity>{self} : targets();
+            for (auto& t : ts) {
+                int i = FindAbility(t, st.text);
+                if (i >= 0) UseAbility(t, i, other.Valid() && other != t ? other : Entity());
+            }
+            break;
+        }
+        case RuleAction::SetTeam: {
+            std::vector<Entity> ts = st.target.empty() ? std::vector<Entity>{self} : targets();
+            for (auto& t : ts) {
+                if (st.text.empty()) t.Remove<TeamComponent>();
+                else t.GetOrAdd<TeamComponent>().team = st.text;
+            }
+            break;
+        }
         default: break;
     }
 }
@@ -425,6 +462,7 @@ void Scene::UpdateGame(float dt) {
     UpdateTalk(dt);
     UpdateChoiceMenu();
     UpdateSystems(dt);
+    UpdateCombat(dt);
     for (size_t i = 0; i < m_corpses.size();) {   // fallen characters leave after a while
         if (game.time >= m_corpses[i].removeAt) {
             if (m_registry.valid(m_corpses[i].e)) DestroyEntity(Entity(m_corpses[i].e, this));

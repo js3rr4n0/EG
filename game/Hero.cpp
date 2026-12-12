@@ -91,6 +91,7 @@ public:
             if (!tag.active || h == entity.Handle() || tag.tag == "__internal") continue;
             Entity e(h, &w);
             if (!e.Has<HealthComponent>() && !e.Has<DestructibleComponent>()) continue;
+            if (e.Has<HealthComponent>() && !w.TeamOf(e).empty() && !w.Hostile(entity, e)) continue;   // friends and peaceful ones
             glm::vec3 d = tfo.position + glm::vec3(0, 0.8f, 0) - p;
             float dist = glm::length(glm::vec3(d.x, 0, d.z));
             float reach = range + 0.5f * std::max(std::abs(tfo.scale.x), std::abs(tfo.scale.z));
@@ -101,8 +102,9 @@ public:
         bool hit = false;
         for (auto& e : targets) {
             if (!e.Valid()) continue;
-            if (e.Has<HealthComponent>()) w.Damage(e, damage, tf.position);
+            if (e.Has<HealthComponent>()) w.Hurt(e, damage, "Physical", entity, tf.position);
             else w.Break(e, p + fwd, 6.0f);
+            if (!e.Valid()) { hit = true; continue; }
             w.SpawnEffect("Sparks", e.Transform().position + glm::vec3(0, 1.0f, 0), 0.35f);
             hit = true;
         }
@@ -128,6 +130,8 @@ public:
         rb.buoyancy = 0.0f;
         b.Add<SphereColliderComponent>().isTrigger = true;
         auto& sl = b.Add<ScriptComponent>().Add("Projectile");
+        sl.params.num["attacker"] = (float)(uint32_t)entity.Handle();   // teams and experience
+        sl.params.text["damageType"] = fireball ? "Fire" : "Physical";
         if (fireball) {
             mr.mesh = "Sphere"; mr.color = {1.0f, 0.5f, 0.15f, 1.0f}; mr.emissive = {8.0f, 3.0f, 0.6f}; mr.unlit = true; mr.castShadows = false;
             b.Transform().scale = glm::vec3(0.32f);
@@ -176,15 +180,21 @@ public:
 
         // ---- stamina / mana
         float staminaMax = K.stamina, manaMax = K.mana;
+        // with a Stats component (3.3) the hero spends those instead: abilities, rules and items share them
+        bool statStamina = w.HasStat(entity, "Stamina"), statMana = w.HasStat(entity, "Mana");
+        if (statStamina) { stamina = w.GetStat(entity, "Stamina"); staminaMax = w.StatMax(entity, "Stamina"); }
+        if (statMana) { mana = w.GetStat(entity, "Mana"); manaMax = w.StatMax(entity, "Mana"); }
+        float stamina0 = stamina;
         bool sprinting = wantRun && glm::length(move) > 0.1f && rb->grounded;
         if (sprinting) stamina -= 9.0f * dt;
-        else if (!climbing && attackTimer <= 0.0f) stamina += 22.0f * dt;
+        else if (!climbing && attackTimer <= 0.0f && !statStamina) stamina += 22.0f * dt;
         stamina = glm::clamp(stamina, 0.0f, staminaMax);
         if (stamina <= 0.0f) exhausted = 1.5f;
         exhausted -= dt;
-        mana = std::min(manaMax, mana + 6.0f * dt);
-        w.game.stamina = stamina; w.game.staminaMax = staminaMax;
-        w.game.mana = mana; w.game.manaMax = manaMax;
+        if (!statMana) mana = std::min(manaMax, mana + 6.0f * dt);
+        if (statStamina && stamina != stamina0) w.SetStat(entity, "Stamina", stamina);
+        w.game.stamina = stamina; w.game.staminaMax = statStamina ? 0.0f : staminaMax;   // stats have their own bars
+        w.game.mana = mana; w.game.manaMax = statMana ? 0.0f : manaMax;
 
         // ---- climbing
         if (PB("canClimb") && !climbing && !m.swimming && !blocked && Input::AxisVertical() > 0.5f) {
@@ -238,6 +248,12 @@ public:
 
         // ---- attacks / blocking / bow / spells
         bool hasWeapon = TryGet<ScriptComponent>() && Get<ScriptComponent>().Has("Weapon");
+        float abilityBusy = 0.0f;
+        if (auto* ab = TryGet<AbilitiesComponent>()) {   // abilities on the mouse buttons take the place of the class's attacks
+            for (auto& a : ab->list) hasWeapon |= a.realTime && (a.key == "Mouse Left" || a.key == "Mouse Right");
+            abilityBusy = ab->busy;
+            if (abilityBusy > 0.0f) facing = tf.rotation.y;   // turned toward what it aimed at
+        }
         attackTimer -= dt; comboWindow -= dt; castTimer -= dt; shotCooldown -= dt;
         blocking = false; aiming = false;
         if (!blocked && !hasWeapon && PB("canFight") && rb->grounded && dodgeTimer <= 0.0f && !gliding) {
@@ -273,6 +289,8 @@ public:
             MeleeHit(dmg, !K.weaponRight.empty() ? 2.4f : 1.7f);
         }
         if (hp) hp->damageScale = blocking ? 0.2f : 1.0f;
+        if (statMana && mana != w.GetStat(entity, "Mana")) w.SetStat(entity, "Mana", mana);       // class spells spent some
+        if (statStamina && stamina != w.GetStat(entity, "Stamina")) w.SetStat(entity, "Stamina", stamina);
 
         // ---- movement
         float target = 0.0f;
@@ -337,6 +355,7 @@ public:
         // ---- animation
         static const char* atk[3] = {"Attack1", "Attack2", "Attack3"};
         if (dodgeTimer > 0.0f) PlayAnim(entity, {"Dodge", "Jump"}, 1.0f, false);
+        else if (abilityBusy > 0.0f) {}   // the ability plays its own animation
         else if (strikeTimer > 0.0f) PlayAnim(entity, {PS("animStrike").c_str(), "Attack", "Punch"}, 1.0f, false);
         else if (attackTimer > 0.0f) PlayAnim(entity, {atk[combo], "Strike", "Attack"}, Stats().attackSpeed, false);
         else if (castTimer > 0.0f && K.attack != 1) PlayAnim(entity, {"Cast", "Strike"}, 1.0f, false);

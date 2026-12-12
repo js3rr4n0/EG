@@ -1,0 +1,4500 @@
+{
+ "engine": "Ember",
+ "version": 3,
+ "name": "Ashford Fields",
+ "gravity": [
+  0,
+  -20,
+  0
+ ],
+ "hud": {
+  "title": "ASHFORD FIELDS",
+  "objective": "Drive the bandits out: beat their captain at the end of the road",
+  "compass": true,
+  "minimap": true,
+  "health": true,
+  "score": true,
+  "scoreLabel": "Gold",
+  "timer": false,
+  "crosshair": false,
+  "classSelect": false
+ },
+ "environment": {
+  "dayNight": true,
+  "timeOfDay": 16.0,
+  "dayLength": 0,
+  "weather": 0,
+  "cloudCover": 0.4,
+  "shadows": true,
+  "shadowDistance": 70,
+  "drawSky": true,
+  "clouds": true,
+  "bloom": 0.08,
+  "godRays": 0.6,
+  "contrast": 1.05,
+  "saturation": 1.1,
+  "vignette": 0.25,
+  "fogDensity": 0.003,
+  "fogColor": [
+   0.75,
+   0.78,
+   0.72
+  ]
+ },
+ "entities": [
+  {
+   "id": "1001",
+   "name": "Meadow",
+   "transform": {
+    "position": [
+     0,
+     -0.5,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     160,
+     1,
+     160
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "texture": "textures/nature/ground_grass_albedo.png",
+    "normalMap": "textures/nature/ground_grass_normal.png",
+    "triplanar": true,
+    "triplanarScale": 0.3,
+    "color": [
+     0.85,
+     0.95,
+     0.7,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1002",
+   "name": "Road",
+   "transform": {
+    "position": [
+     0,
+     0.02,
+     -10
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     3.6,
+     0.05,
+     90
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "texture": "textures/nature/paving_albedo.png",
+    "triplanar": true,
+    "triplanarScale": 0.4,
+    "color": [
+     0.72,
+     0.62,
+     0.5,
+     1
+    ]
+   }
+  },
+  {
+   "id": "1003",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     50.685,
+     0,
+     -48.8
+    ],
+    "rotation": [
+     0,
+     81.06,
+     0
+    ],
+    "scale": [
+     0.917,
+     0.917,
+     0.917
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 1"
+   }
+  },
+  {
+   "id": "1004",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     9.616,
+     0,
+     -57.978
+    ],
+    "rotation": [
+     0,
+     278.8,
+     0
+    ],
+    "scale": [
+     1.313,
+     1.313,
+     1.313
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 3"
+   }
+  },
+  {
+   "id": "1005",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     27.091,
+     0,
+     -24.589
+    ],
+    "rotation": [
+     0,
+     145.82,
+     0
+    ],
+    "scale": [
+     1.315,
+     1.315,
+     1.315
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 3"
+   }
+  },
+  {
+   "id": "1006",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -19.84,
+     0,
+     -29.341
+    ],
+    "rotation": [
+     0,
+     101.78,
+     0
+    ],
+    "scale": [
+     0.995,
+     0.995,
+     0.995
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 5"
+   }
+  },
+  {
+   "id": "1007",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -60.191,
+     0,
+     -58.645
+    ],
+    "rotation": [
+     0,
+     345.21,
+     0
+    ],
+    "scale": [
+     0.965,
+     0.965,
+     0.965
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 6"
+   }
+  },
+  {
+   "id": "1008",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     45.056,
+     0,
+     -35.235
+    ],
+    "rotation": [
+     0,
+     124.04,
+     0
+    ],
+    "scale": [
+     0.957,
+     0.957,
+     0.957
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 4"
+   }
+  },
+  {
+   "id": "1009",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     58.365,
+     0,
+     -47.369
+    ],
+    "rotation": [
+     0,
+     93.0,
+     0
+    ],
+    "scale": [
+     1.049,
+     1.049,
+     1.049
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 1"
+   }
+  },
+  {
+   "id": "1010",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -63.918,
+     0,
+     45.269
+    ],
+    "rotation": [
+     0,
+     244.75,
+     0
+    ],
+    "scale": [
+     1.326,
+     1.326,
+     1.326
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 6"
+   }
+  },
+  {
+   "id": "1011",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     29.901,
+     0,
+     18.446
+    ],
+    "rotation": [
+     0,
+     235.24,
+     0
+    ],
+    "scale": [
+     1.097,
+     1.097,
+     1.097
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 4"
+   }
+  },
+  {
+   "id": "1012",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     18.278,
+     0,
+     0.797
+    ],
+    "rotation": [
+     0,
+     194.59,
+     0
+    ],
+    "scale": [
+     1.04,
+     1.04,
+     1.04
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 4"
+   }
+  },
+  {
+   "id": "1013",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     69.091,
+     0,
+     18.395
+    ],
+    "rotation": [
+     0,
+     358.21,
+     0
+    ],
+    "scale": [
+     1.27,
+     1.27,
+     1.27
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 6"
+   }
+  },
+  {
+   "id": "1014",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -63.893,
+     0,
+     -51.128
+    ],
+    "rotation": [
+     0,
+     80.33,
+     0
+    ],
+    "scale": [
+     0.909,
+     0.909,
+     0.909
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 5"
+   }
+  },
+  {
+   "id": "1015",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     20.551,
+     0,
+     -4.816
+    ],
+    "rotation": [
+     0,
+     358.08,
+     0
+    ],
+    "scale": [
+     1.114,
+     1.114,
+     1.114
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 2"
+   }
+  },
+  {
+   "id": "1016",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -54.272,
+     0,
+     -43.145
+    ],
+    "rotation": [
+     0,
+     258.01,
+     0
+    ],
+    "scale": [
+     1.499,
+     1.499,
+     1.499
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 1"
+   }
+  },
+  {
+   "id": "1017",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     24.621,
+     0,
+     -13.127
+    ],
+    "rotation": [
+     0,
+     51.37,
+     0
+    ],
+    "scale": [
+     1.46,
+     1.46,
+     1.46
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 6"
+   }
+  },
+  {
+   "id": "1018",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     46.978,
+     0,
+     4.356
+    ],
+    "rotation": [
+     0,
+     105.73,
+     0
+    ],
+    "scale": [
+     1.287,
+     1.287,
+     1.287
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 3"
+   }
+  },
+  {
+   "id": "1019",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -59.579,
+     0,
+     -17.77
+    ],
+    "rotation": [
+     0,
+     64.22,
+     0
+    ],
+    "scale": [
+     1.214,
+     1.214,
+     1.214
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 6"
+   }
+  },
+  {
+   "id": "1020",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -43.032,
+     0,
+     30.875
+    ],
+    "rotation": [
+     0,
+     299.04,
+     0
+    ],
+    "scale": [
+     1.068,
+     1.068,
+     1.068
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 3"
+   }
+  },
+  {
+   "id": "1021",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     66.301,
+     0,
+     49.589
+    ],
+    "rotation": [
+     0,
+     270.39,
+     0
+    ],
+    "scale": [
+     1.373,
+     1.373,
+     1.373
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 3"
+   }
+  },
+  {
+   "id": "1022",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -30.221,
+     0,
+     -34.014
+    ],
+    "rotation": [
+     0,
+     145.11,
+     0
+    ],
+    "scale": [
+     1.228,
+     1.228,
+     1.228
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 4"
+   }
+  },
+  {
+   "id": "1023",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -59.812,
+     0,
+     -39.742
+    ],
+    "rotation": [
+     0,
+     339.66,
+     0
+    ],
+    "scale": [
+     1.294,
+     1.294,
+     1.294
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 1"
+   }
+  },
+  {
+   "id": "1024",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     59.606,
+     0,
+     -22.486
+    ],
+    "rotation": [
+     0,
+     124.27,
+     0
+    ],
+    "scale": [
+     1.166,
+     1.166,
+     1.166
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 3"
+   }
+  },
+  {
+   "id": "1025",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     56.321,
+     0,
+     22.483
+    ],
+    "rotation": [
+     0,
+     100.29,
+     0
+    ],
+    "scale": [
+     1.22,
+     1.22,
+     1.22
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 3"
+   }
+  },
+  {
+   "id": "1026",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -35.961,
+     0,
+     14.161
+    ],
+    "rotation": [
+     0,
+     201.62,
+     0
+    ],
+    "scale": [
+     0.944,
+     0.944,
+     0.944
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 3"
+   }
+  },
+  {
+   "id": "1027",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     50.986,
+     0,
+     13.033
+    ],
+    "rotation": [
+     0,
+     356.1,
+     0
+    ],
+    "scale": [
+     1.172,
+     1.172,
+     1.172
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 2"
+   }
+  },
+  {
+   "id": "1028",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -37.555,
+     0,
+     1.661
+    ],
+    "rotation": [
+     0,
+     189.93,
+     0
+    ],
+    "scale": [
+     1.091,
+     1.091,
+     1.091
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 3"
+   }
+  },
+  {
+   "id": "1029",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     57.867,
+     0,
+     -52.543
+    ],
+    "rotation": [
+     0,
+     1.72,
+     0
+    ],
+    "scale": [
+     1.449,
+     1.449,
+     1.449
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 4"
+   }
+  },
+  {
+   "id": "1030",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     61.32,
+     0,
+     11.997
+    ],
+    "rotation": [
+     0,
+     288.97,
+     0
+    ],
+    "scale": [
+     1.129,
+     1.129,
+     1.129
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 6"
+   }
+  },
+  {
+   "id": "1031",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     33.937,
+     0,
+     12.408
+    ],
+    "rotation": [
+     0,
+     161.64,
+     0
+    ],
+    "scale": [
+     1.032,
+     1.032,
+     1.032
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 6"
+   }
+  },
+  {
+   "id": "1032",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -49.337,
+     0,
+     49.679
+    ],
+    "rotation": [
+     0,
+     120.15,
+     0
+    ],
+    "scale": [
+     0.908,
+     0.908,
+     0.908
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 6"
+   }
+  },
+  {
+   "id": "1033",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -40.338,
+     0,
+     -54.477
+    ],
+    "rotation": [
+     0,
+     67.66,
+     0
+    ],
+    "scale": [
+     0.909,
+     0.909,
+     0.909
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 1"
+   }
+  },
+  {
+   "id": "1034",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -56.698,
+     0,
+     -5.974
+    ],
+    "rotation": [
+     0,
+     18.42,
+     0
+    ],
+    "scale": [
+     1.429,
+     1.429,
+     1.429
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 4"
+   }
+  },
+  {
+   "id": "1035",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -52.05,
+     0,
+     40.421
+    ],
+    "rotation": [
+     0,
+     227.48,
+     0
+    ],
+    "scale": [
+     1.307,
+     1.307,
+     1.307
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 6"
+   }
+  },
+  {
+   "id": "1036",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -60.679,
+     0,
+     -4.972
+    ],
+    "rotation": [
+     0,
+     337.35,
+     0
+    ],
+    "scale": [
+     1.487,
+     1.487,
+     1.487
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 5"
+   }
+  },
+  {
+   "id": "1037",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     44.5,
+     0,
+     -68.043
+    ],
+    "rotation": [
+     0,
+     286.45,
+     0
+    ],
+    "scale": [
+     0.97,
+     0.97,
+     0.97
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 1"
+   }
+  },
+  {
+   "id": "1038",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -46.786,
+     0,
+     -49.187
+    ],
+    "rotation": [
+     0,
+     41.65,
+     0
+    ],
+    "scale": [
+     1.432,
+     1.432,
+     1.432
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 2"
+   }
+  },
+  {
+   "id": "1039",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     55.463,
+     0,
+     13.76
+    ],
+    "rotation": [
+     0,
+     98.29,
+     0
+    ],
+    "scale": [
+     1.127,
+     1.127,
+     1.127
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 3"
+   }
+  },
+  {
+   "id": "1040",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -35.241,
+     0,
+     -37.041
+    ],
+    "rotation": [
+     0,
+     53.65,
+     0
+    ],
+    "scale": [
+     1.058,
+     1.058,
+     1.058
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 4"
+   }
+  },
+  {
+   "id": "1041",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     37.564,
+     0,
+     -50.394
+    ],
+    "rotation": [
+     0,
+     341.22,
+     0
+    ],
+    "scale": [
+     1.188,
+     1.188,
+     1.188
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 3"
+   }
+  },
+  {
+   "id": "1042",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -6.92,
+     0,
+     36.856
+    ],
+    "rotation": [
+     0,
+     170.05,
+     0
+    ],
+    "scale": [
+     1.373,
+     1.373,
+     1.373
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 6"
+   }
+  },
+  {
+   "id": "1043",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     69.203,
+     0,
+     -12.339
+    ],
+    "rotation": [
+     0,
+     40.39,
+     0
+    ],
+    "scale": [
+     1.314,
+     1.314,
+     1.314
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 5"
+   }
+  },
+  {
+   "id": "1044",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -42.939,
+     0,
+     30.419
+    ],
+    "rotation": [
+     0,
+     172.92,
+     0
+    ],
+    "scale": [
+     1.285,
+     1.285,
+     1.285
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 2"
+   }
+  },
+  {
+   "id": "1045",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -21.71,
+     0,
+     -26.36
+    ],
+    "rotation": [
+     0,
+     152.85,
+     0
+    ],
+    "scale": [
+     1.084,
+     1.084,
+     1.084
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 3"
+   }
+  },
+  {
+   "id": "1046",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -56.373,
+     0,
+     -42.354
+    ],
+    "rotation": [
+     0,
+     193.37,
+     0
+    ],
+    "scale": [
+     0.912,
+     0.912,
+     0.912
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 6"
+   }
+  },
+  {
+   "id": "1047",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -40.469,
+     0,
+     11.103
+    ],
+    "rotation": [
+     0,
+     237.03,
+     0
+    ],
+    "scale": [
+     1.282,
+     1.282,
+     1.282
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 3"
+   }
+  },
+  {
+   "id": "1048",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -7.89,
+     0,
+     43.67
+    ],
+    "rotation": [
+     0,
+     206.22,
+     0
+    ],
+    "scale": [
+     0.929,
+     0.929,
+     0.929
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 2"
+   }
+  },
+  {
+   "id": "1049",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     21.335,
+     0,
+     20.974
+    ],
+    "rotation": [
+     0,
+     122.59,
+     0
+    ],
+    "scale": [
+     1.3,
+     1.3,
+     1.3
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 3"
+   }
+  },
+  {
+   "id": "1050",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -46.336,
+     0,
+     25.706
+    ],
+    "rotation": [
+     0,
+     171.81,
+     0
+    ],
+    "scale": [
+     1.466,
+     1.466,
+     1.466
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 1"
+   }
+  },
+  {
+   "id": "1051",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -26.627,
+     0,
+     -55.482
+    ],
+    "rotation": [
+     0,
+     158.57,
+     0
+    ],
+    "scale": [
+     0.937,
+     0.937,
+     0.937
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 2"
+   }
+  },
+  {
+   "id": "1052",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     64.791,
+     0,
+     -63.698
+    ],
+    "rotation": [
+     0,
+     6.63,
+     0
+    ],
+    "scale": [
+     1.361,
+     1.361,
+     1.361
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 5"
+   }
+  },
+  {
+   "id": "1053",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -22.462,
+     0,
+     8.527
+    ],
+    "rotation": [
+     0,
+     40.27,
+     0
+    ],
+    "scale": [
+     1.224,
+     1.224,
+     1.224
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 4"
+   }
+  },
+  {
+   "id": "1054",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -37.949,
+     0,
+     36.046
+    ],
+    "rotation": [
+     0,
+     191.99,
+     0
+    ],
+    "scale": [
+     0.918,
+     0.918,
+     0.918
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 1"
+   }
+  },
+  {
+   "id": "1055",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -15.296,
+     0,
+     29.39
+    ],
+    "rotation": [
+     0,
+     200.9,
+     0
+    ],
+    "scale": [
+     0.954,
+     0.954,
+     0.954
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 5"
+   }
+  },
+  {
+   "id": "1056",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     38.646,
+     0,
+     5.72
+    ],
+    "rotation": [
+     0,
+     208.06,
+     0
+    ],
+    "scale": [
+     1.16,
+     1.16,
+     1.16
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 6"
+   }
+  },
+  {
+   "id": "1057",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -62.488,
+     0,
+     -12.041
+    ],
+    "rotation": [
+     0,
+     297.87,
+     0
+    ],
+    "scale": [
+     1.213,
+     1.213,
+     1.213
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 2"
+   }
+  },
+  {
+   "id": "1058",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     67.66,
+     0,
+     -6.052
+    ],
+    "rotation": [
+     0,
+     40.56,
+     0
+    ],
+    "scale": [
+     1.215,
+     1.215,
+     1.215
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 2"
+   }
+  },
+  {
+   "id": "1059",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -40.917,
+     0,
+     -39.351
+    ],
+    "rotation": [
+     0,
+     99.05,
+     0
+    ],
+    "scale": [
+     1.039,
+     1.039,
+     1.039
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 5"
+   }
+  },
+  {
+   "id": "1060",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -21.898,
+     0,
+     4.26
+    ],
+    "rotation": [
+     0,
+     137.39,
+     0
+    ],
+    "scale": [
+     1.229,
+     1.229,
+     1.229
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 3"
+   }
+  },
+  {
+   "id": "1061",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -42.527,
+     0,
+     -68.326
+    ],
+    "rotation": [
+     0,
+     250.62,
+     0
+    ],
+    "scale": [
+     1.14,
+     1.14,
+     1.14
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 1"
+   }
+  },
+  {
+   "id": "1062",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -14.659,
+     0,
+     -46.396
+    ],
+    "rotation": [
+     0,
+     272.9,
+     0
+    ],
+    "scale": [
+     1.091,
+     1.091,
+     1.091
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 3"
+   }
+  },
+  {
+   "id": "1063",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -64.522,
+     0,
+     -30.836
+    ],
+    "rotation": [
+     0,
+     228.22,
+     0
+    ],
+    "scale": [
+     1.223,
+     1.223,
+     1.223
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 5"
+   }
+  },
+  {
+   "id": "1064",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -18.648,
+     0,
+     30.975
+    ],
+    "rotation": [
+     0,
+     173.68,
+     0
+    ],
+    "scale": [
+     1.193,
+     1.193,
+     1.193
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 5"
+   }
+  },
+  {
+   "id": "1065",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     22.148,
+     0,
+     45.498
+    ],
+    "rotation": [
+     0,
+     110.32,
+     0
+    ],
+    "scale": [
+     1.339,
+     1.339,
+     1.339
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 3"
+   }
+  },
+  {
+   "id": "1066",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -40.212,
+     0,
+     -68.52
+    ],
+    "rotation": [
+     0,
+     29.83,
+     0
+    ],
+    "scale": [
+     1.013,
+     1.013,
+     1.013
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 3"
+   }
+  },
+  {
+   "id": "1067",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -36.528,
+     0,
+     44.525
+    ],
+    "rotation": [
+     0,
+     242.75,
+     0
+    ],
+    "scale": [
+     1.095,
+     1.095,
+     1.095
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 3"
+   }
+  },
+  {
+   "id": "1068",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -68.945,
+     0,
+     -5.596
+    ],
+    "rotation": [
+     0,
+     149.09,
+     0
+    ],
+    "scale": [
+     1.183,
+     1.183,
+     1.183
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 5"
+   }
+  },
+  {
+   "id": "1069",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -36.342,
+     0,
+     30.893
+    ],
+    "rotation": [
+     0,
+     254.27,
+     0
+    ],
+    "scale": [
+     1.425,
+     1.425,
+     1.425
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 4"
+   }
+  },
+  {
+   "id": "1070",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     67.566,
+     0,
+     -33.9
+    ],
+    "rotation": [
+     0,
+     116.88,
+     0
+    ],
+    "scale": [
+     1.494,
+     1.494,
+     1.494
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 4"
+   }
+  },
+  {
+   "id": "1071",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -27.821,
+     0,
+     40.81
+    ],
+    "rotation": [
+     0,
+     197.82,
+     0
+    ],
+    "scale": [
+     1.14,
+     1.14,
+     1.14
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 5"
+   }
+  },
+  {
+   "id": "1072",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -64.228,
+     0,
+     -37.222
+    ],
+    "rotation": [
+     0,
+     353.38,
+     0
+    ],
+    "scale": [
+     1.367,
+     1.367,
+     1.367
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 5"
+   }
+  },
+  {
+   "id": "1073",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -21.213,
+     0,
+     -67.286
+    ],
+    "rotation": [
+     0,
+     144.26,
+     0
+    ],
+    "scale": [
+     1.281,
+     1.281,
+     1.281
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 6"
+   }
+  },
+  {
+   "id": "1074",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     55.244,
+     0,
+     -10.13
+    ],
+    "rotation": [
+     0,
+     244.6,
+     0
+    ],
+    "scale": [
+     0.996,
+     0.996,
+     0.996
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 2"
+   }
+  },
+  {
+   "id": "1075",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -33.753,
+     0,
+     17.584
+    ],
+    "rotation": [
+     0,
+     332.0,
+     0
+    ],
+    "scale": [
+     0.921,
+     0.921,
+     0.921
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 3"
+   }
+  },
+  {
+   "id": "1076",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     6.455,
+     0,
+     -69.994
+    ],
+    "rotation": [
+     0,
+     140.47,
+     0
+    ],
+    "scale": [
+     1.285,
+     1.285,
+     1.285
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 3"
+   }
+  },
+  {
+   "id": "1077",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -68.367,
+     0,
+     -57.706
+    ],
+    "rotation": [
+     0,
+     260.04,
+     0
+    ],
+    "scale": [
+     1.277,
+     1.277,
+     1.277
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 3"
+   }
+  },
+  {
+   "id": "1078",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     63.24,
+     0,
+     -33.1
+    ],
+    "rotation": [
+     0,
+     11.74,
+     0
+    ],
+    "scale": [
+     1.007,
+     1.007,
+     1.007
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 4"
+   }
+  },
+  {
+   "id": "1079",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     50.156,
+     0,
+     -35.821
+    ],
+    "rotation": [
+     0,
+     189.5,
+     0
+    ],
+    "scale": [
+     1.401,
+     1.401,
+     1.401
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 1"
+   }
+  },
+  {
+   "id": "1080",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -53.797,
+     0,
+     6.061
+    ],
+    "rotation": [
+     0,
+     136.59,
+     0
+    ],
+    "scale": [
+     1.365,
+     1.365,
+     1.365
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 6"
+   }
+  },
+  {
+   "id": "1081",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -36.021,
+     0,
+     -31.936
+    ],
+    "rotation": [
+     0,
+     286.0,
+     0
+    ],
+    "scale": [
+     1.133,
+     1.133,
+     1.133
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 1"
+   }
+  },
+  {
+   "id": "1082",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -48.643,
+     0,
+     17.208
+    ],
+    "rotation": [
+     0,
+     173.32,
+     0
+    ],
+    "scale": [
+     1.213,
+     1.213,
+     1.213
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 1"
+   }
+  },
+  {
+   "id": "1083",
+   "name": "Rock",
+   "transform": {
+    "position": [
+     17.25,
+     0,
+     -25.056
+    ],
+    "rotation": [
+     0,
+     248.61,
+     0
+    ],
+    "scale": [
+     1.172,
+     1.172,
+     1.172
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Rock 1"
+   }
+  },
+  {
+   "id": "1084",
+   "name": "Rock",
+   "transform": {
+    "position": [
+     -7.636,
+     0,
+     13.237
+    ],
+    "rotation": [
+     0,
+     223.57,
+     0
+    ],
+    "scale": [
+     0.965,
+     0.965,
+     0.965
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Rock 6"
+   }
+  },
+  {
+   "id": "1085",
+   "name": "Rock",
+   "transform": {
+    "position": [
+     20.531,
+     0,
+     -23.276
+    ],
+    "rotation": [
+     0,
+     185.2,
+     0
+    ],
+    "scale": [
+     1.18,
+     1.18,
+     1.18
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Rock 2"
+   }
+  },
+  {
+   "id": "1086",
+   "name": "Rock",
+   "transform": {
+    "position": [
+     5.316,
+     0,
+     -41.65
+    ],
+    "rotation": [
+     0,
+     32.73,
+     0
+    ],
+    "scale": [
+     0.627,
+     0.627,
+     0.627
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Rock 2"
+   }
+  },
+  {
+   "id": "1087",
+   "name": "Rock",
+   "transform": {
+    "position": [
+     -11.775,
+     0,
+     -44.249
+    ],
+    "rotation": [
+     0,
+     123.51,
+     0
+    ],
+    "scale": [
+     0.54,
+     0.54,
+     0.54
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Rock 2"
+   }
+  },
+  {
+   "id": "1088",
+   "name": "Rock",
+   "transform": {
+    "position": [
+     11.944,
+     0,
+     -28.327
+    ],
+    "rotation": [
+     0,
+     317.18,
+     0
+    ],
+    "scale": [
+     0.525,
+     0.525,
+     0.525
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Rock 1"
+   }
+  },
+  {
+   "id": "1089",
+   "name": "Rock",
+   "transform": {
+    "position": [
+     11.359,
+     0,
+     -19.698
+    ],
+    "rotation": [
+     0,
+     46.86,
+     0
+    ],
+    "scale": [
+     0.993,
+     0.993,
+     0.993
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Rock 6"
+   }
+  },
+  {
+   "id": "1090",
+   "name": "Rock",
+   "transform": {
+    "position": [
+     -20.098,
+     0,
+     -42.331
+    ],
+    "rotation": [
+     0,
+     144.72,
+     0
+    ],
+    "scale": [
+     1.09,
+     1.09,
+     1.09
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Rock 6"
+   }
+  },
+  {
+   "id": "1091",
+   "name": "Rock",
+   "transform": {
+    "position": [
+     -6.384,
+     0,
+     -20.292
+    ],
+    "rotation": [
+     0,
+     280.78,
+     0
+    ],
+    "scale": [
+     1.016,
+     1.016,
+     1.016
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Rock 5"
+   }
+  },
+  {
+   "id": "1092",
+   "name": "Rock",
+   "transform": {
+    "position": [
+     -10.195,
+     0,
+     7.638
+    ],
+    "rotation": [
+     0,
+     54.77,
+     0
+    ],
+    "scale": [
+     0.913,
+     0.913,
+     0.913
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Rock 3"
+   }
+  },
+  {
+   "id": "1093",
+   "name": "Rock",
+   "transform": {
+    "position": [
+     -17.073,
+     0,
+     18.349
+    ],
+    "rotation": [
+     0,
+     262.16,
+     0
+    ],
+    "scale": [
+     0.647,
+     0.647,
+     0.647
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Rock 5"
+   }
+  },
+  {
+   "id": "1094",
+   "name": "Rock",
+   "transform": {
+    "position": [
+     8.216,
+     0,
+     1.606
+    ],
+    "rotation": [
+     0,
+     236.96,
+     0
+    ],
+    "scale": [
+     0.803,
+     0.803,
+     0.803
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Rock 5"
+   }
+  },
+  {
+   "id": "1095",
+   "name": "Rock",
+   "transform": {
+    "position": [
+     -4.499,
+     0,
+     -14.599
+    ],
+    "rotation": [
+     0,
+     13.84,
+     0
+    ],
+    "scale": [
+     0.589,
+     0.589,
+     0.589
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Rock 1"
+   }
+  },
+  {
+   "id": "1096",
+   "name": "Cottage",
+   "transform": {
+    "position": [
+     -9,
+     0,
+     20
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 1,
+     "width": 6,
+     "depth": 5,
+     "roof": 1,
+     "wallMaterial": 0,
+     "wallColor": [
+      0.9,
+      0.86,
+      0.76,
+      1
+     ],
+     "windows": 1
+    }
+   },
+   "snap": {
+    "offset": -0.1,
+    "align": false
+   }
+  },
+  {
+   "id": "1097",
+   "name": "Cottage",
+   "transform": {
+    "position": [
+     9,
+     0,
+     22
+    ],
+    "rotation": [
+     0,
+     -90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 1,
+     "width": 6,
+     "depth": 5,
+     "roof": 1,
+     "wallMaterial": 0,
+     "wallColor": [
+      0.9,
+      0.86,
+      0.76,
+      1
+     ],
+     "windows": 1
+    }
+   },
+   "snap": {
+    "offset": -0.1,
+    "align": false
+   }
+  },
+  {
+   "id": "1098",
+   "name": "Cottage",
+   "transform": {
+    "position": [
+     -8,
+     0,
+     30
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 1,
+     "width": 6,
+     "depth": 5,
+     "roof": 1,
+     "wallMaterial": 0,
+     "wallColor": [
+      0.9,
+      0.86,
+      0.76,
+      1
+     ],
+     "windows": 1
+    }
+   },
+   "snap": {
+    "offset": -0.1,
+    "align": false
+   }
+  },
+  {
+   "id": "1099",
+   "name": "Villager 1",
+   "transform": {
+    "position": [
+     -3,
+     0,
+     22
+    ],
+    "rotation": [
+     0,
+     292.14,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     1.02,
+     0.9,
+     0.71,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25
+   },
+   "behaviours": [
+    {
+     "type": "Wanderer",
+     "setup": true,
+     "params": {
+      "radius": 4
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "hair": {
+    "style": 0,
+    "strands": 110,
+    "length": 0.14,
+    "color": [
+     0.35,
+     0.12,
+     0.06
+    ]
+   },
+   "team": "Villagers",
+   "health": {
+    "hp": 40,
+    "maxHp": 40,
+    "destroyOnDeath": true
+   }
+  },
+  {
+   "id": "1100",
+   "name": "Villager 2",
+   "transform": {
+    "position": [
+     4,
+     0,
+     26
+    ],
+    "rotation": [
+     0,
+     347.41,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.64,
+     0.67,
+     0.79,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25
+   },
+   "behaviours": [
+    {
+     "type": "Wanderer",
+     "setup": true,
+     "params": {
+      "radius": 4
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "hair": {
+    "style": 0,
+    "strands": 110,
+    "length": 0.14,
+    "color": [
+     0.55,
+     0.36,
+     0.18
+    ]
+   },
+   "team": "Villagers",
+   "health": {
+    "hp": 40,
+    "maxHp": 40,
+    "destroyOnDeath": true
+   }
+  },
+  {
+   "id": "1101",
+   "name": "Hero",
+   "transform": {
+    "position": [
+     0,
+     0.1,
+     16
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb"
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2
+   },
+   "behaviours": [
+    {
+     "type": "ThirdPersonCharacter",
+     "setup": true,
+     "params": {
+      "useClassScreen": false,
+      "class": 0
+     }
+    }
+   ],
+   "hair": {
+    "style": 1,
+    "strands": 160,
+    "length": 0.3,
+    "color": [
+     0.1,
+     0.06,
+     0.035
+    ]
+   },
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "tag": "Player",
+   "health": {
+    "hp": 120,
+    "maxHp": 120
+   },
+   "stats": {
+    "list": [
+     {
+      "name": "Mana",
+      "value": 60,
+      "min": 0,
+      "max": 60,
+      "perSecond": 4,
+      "color": [
+       0.4,
+       0.5,
+       1.0
+      ],
+      "hud": true
+     }
+    ],
+    "showMood": false
+   },
+   "abilities": {
+    "list": [
+     {
+      "name": "Sword slash",
+      "kind": 0,
+      "key": "Mouse Left",
+      "damage": 20,
+      "damageType": "Physical",
+      "range": 2.2,
+      "cooldown": 0.45,
+      "anim": "Attack",
+      "hitEffect": "Sparks",
+      "sound": "sounds/land.wav"
+     },
+     {
+      "name": "Fireball",
+      "kind": 2,
+      "key": "Q",
+      "damage": 25,
+      "damageType": "Fire",
+      "range": 40,
+      "cooldown": 0.8,
+      "anim": "",
+      "hitEffect": "Fire",
+      "color": [
+       1,
+       0.5,
+       0.15
+      ],
+      "speed": 22,
+      "radius": 2,
+      "costStat": "Mana",
+      "cost": 10,
+      "effect": "Fire",
+      "power": 1.7
+     },
+     {
+      "name": "Ground slam",
+      "kind": 3,
+      "key": "R",
+      "damage": 30,
+      "damageType": "Physical",
+      "range": 4,
+      "cooldown": 3.0,
+      "anim": "Attack",
+      "hitEffect": "Sparks",
+      "radius": 4,
+      "knockback": 10,
+      "effect": "Debris Dust",
+      "minLevel": 2
+     },
+     {
+      "name": "Heal",
+      "kind": 4,
+      "key": "3",
+      "damage": 0,
+      "damageType": "Physical",
+      "range": 0,
+      "cooldown": 4.0,
+      "anim": "Cast",
+      "hitEffect": "",
+      "selfStats": [
+       [
+        "Health",
+        35
+       ]
+      ],
+      "costStat": "Mana",
+      "cost": 15,
+      "effect": "Fireflies",
+      "power": 1.5
+     },
+     {
+      "name": "Dash",
+      "kind": 5,
+      "key": "V",
+      "damage": 0,
+      "damageType": "Physical",
+      "range": 6,
+      "cooldown": 1.2,
+      "anim": "Run",
+      "hitEffect": "",
+      "costStat": "Mana",
+      "cost": 10,
+      "effect": "Debris Dust",
+      "turnBased": false,
+      "minLevel": 3
+     },
+     {
+      "name": "Ice shard",
+      "kind": 2,
+      "key": "1",
+      "damage": 20,
+      "damageType": "Ice",
+      "range": 40,
+      "cooldown": 0.6,
+      "anim": "",
+      "hitEffect": "Mist",
+      "color": [
+       0.6,
+       0.85,
+       1
+      ],
+      "speed": 30,
+      "size": 0.15,
+      "costStat": "Mana",
+      "cost": 8,
+      "power": 1.6,
+      "minLevel": 4
+     }
+    ],
+    "playerKeys": true
+   },
+   "progression": {
+    "level": 1,
+    "maxLevel": 50,
+    "xp": 0,
+    "xpFirst": 60,
+    "xpGrowth": 1.4,
+    "perLevel": [
+     [
+      "Health",
+      15
+     ],
+     [
+      "Mana",
+      10
+     ]
+    ],
+    "xpGives": 0,
+    "moneyGives": 0
+   }
+  },
+  {
+   "id": "1102",
+   "name": "Knight 1",
+   "transform": {
+    "position": [
+     -2.2,
+     0.1,
+     14.5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.35,
+     0.5,
+     0.95,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2
+   },
+   "behaviours": [
+    {
+     "type": "Enemy",
+     "setup": true,
+     "params": {
+      "sightRange": 16,
+      "patrolRadius": 2,
+      "damage": 12,
+      "chaseSpeed": 4.2
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "health": {
+    "hp": 90,
+    "maxHp": 90,
+    "destroyOnDeath": true,
+    "scoreOnDeath": 0,
+    "deathEffect": "Dust",
+    "invulnerableTime": 0.25
+   },
+   "hair": {
+    "style": 3,
+    "strands": 90,
+    "length": 0.12,
+    "color": [
+     0.08,
+     0.05,
+     0.03
+    ]
+   },
+   "tag": "Ally",
+   "team": "Player",
+   "abilities": {
+    "list": [
+     {
+      "name": "Sword slash",
+      "kind": 0,
+      "key": "",
+      "damage": 12,
+      "damageType": "Physical",
+      "range": 2.2,
+      "cooldown": 0.9,
+      "anim": "Attack",
+      "hitEffect": "Sparks",
+      "sound": "sounds/land.wav"
+     }
+    ],
+    "playerKeys": false
+   }
+  },
+  {
+   "id": "1103",
+   "name": "Knight 2",
+   "transform": {
+    "position": [
+     2.2,
+     0.1,
+     14.5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.35,
+     0.5,
+     0.95,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2
+   },
+   "behaviours": [
+    {
+     "type": "Enemy",
+     "setup": true,
+     "params": {
+      "sightRange": 16,
+      "patrolRadius": 2,
+      "damage": 12,
+      "chaseSpeed": 4.2
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "health": {
+    "hp": 90,
+    "maxHp": 90,
+    "destroyOnDeath": true,
+    "scoreOnDeath": 0,
+    "deathEffect": "Dust",
+    "invulnerableTime": 0.25
+   },
+   "hair": {
+    "style": 3,
+    "strands": 90,
+    "length": 0.12,
+    "color": [
+     0.08,
+     0.05,
+     0.03
+    ]
+   },
+   "tag": "Ally",
+   "team": "Player",
+   "abilities": {
+    "list": [
+     {
+      "name": "Sword slash",
+      "kind": 0,
+      "key": "",
+      "damage": 12,
+      "damageType": "Physical",
+      "range": 2.2,
+      "cooldown": 0.9,
+      "anim": "Attack",
+      "hitEffect": "Sparks",
+      "sound": "sounds/land.wav"
+     }
+    ],
+    "playerKeys": false
+   }
+  },
+  {
+   "id": "1104",
+   "name": "Bandit 1",
+   "transform": {
+    "position": [
+     -4,
+     0.1,
+     -6
+    ],
+    "rotation": [
+     0,
+     16.73,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.7,
+     0.25,
+     0.2,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2
+   },
+   "behaviours": [
+    {
+     "type": "Enemy",
+     "setup": true,
+     "params": {
+      "sightRange": 15,
+      "patrolRadius": 4,
+      "damage": 12
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "health": {
+    "hp": 55,
+    "maxHp": 55,
+    "destroyOnDeath": true,
+    "scoreOnDeath": 0,
+    "deathEffect": "Dust",
+    "invulnerableTime": 0.25
+   },
+   "hair": {
+    "style": 3,
+    "strands": 90,
+    "length": 0.12,
+    "color": [
+     0.08,
+     0.05,
+     0.03
+    ]
+   },
+   "team": "Bandits",
+   "abilities": {
+    "list": [
+     {
+      "name": "Sword slash",
+      "kind": 0,
+      "key": "",
+      "damage": 9,
+      "damageType": "Physical",
+      "range": 2.2,
+      "cooldown": 1.1,
+      "anim": "Attack",
+      "hitEffect": "Sparks",
+      "sound": "sounds/land.wav"
+     }
+    ],
+    "playerKeys": false
+   },
+   "progression": {
+    "level": 1,
+    "maxLevel": 50,
+    "xp": 0,
+    "xpFirst": 100,
+    "xpGrowth": 1.35,
+    "perLevel": [],
+    "xpGives": 25,
+    "moneyGives": 10
+   }
+  },
+  {
+   "id": "1105",
+   "name": "Bandit 2",
+   "transform": {
+    "position": [
+     3,
+     0.1,
+     -9
+    ],
+    "rotation": [
+     0,
+     152.15,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.7,
+     0.25,
+     0.2,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2
+   },
+   "behaviours": [
+    {
+     "type": "Enemy",
+     "setup": true,
+     "params": {
+      "sightRange": 15,
+      "patrolRadius": 4,
+      "damage": 12
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "health": {
+    "hp": 55,
+    "maxHp": 55,
+    "destroyOnDeath": true,
+    "scoreOnDeath": 0,
+    "deathEffect": "Dust",
+    "invulnerableTime": 0.25
+   },
+   "hair": {
+    "style": 3,
+    "strands": 90,
+    "length": 0.12,
+    "color": [
+     0.08,
+     0.05,
+     0.03
+    ]
+   },
+   "team": "Bandits",
+   "abilities": {
+    "list": [
+     {
+      "name": "Sword slash",
+      "kind": 0,
+      "key": "",
+      "damage": 9,
+      "damageType": "Physical",
+      "range": 2.2,
+      "cooldown": 1.1,
+      "anim": "Attack",
+      "hitEffect": "Sparks",
+      "sound": "sounds/land.wav"
+     }
+    ],
+    "playerKeys": false
+   },
+   "progression": {
+    "level": 1,
+    "maxLevel": 50,
+    "xp": 0,
+    "xpFirst": 100,
+    "xpGrowth": 1.35,
+    "perLevel": [],
+    "xpGives": 25,
+    "moneyGives": 10
+   }
+  },
+  {
+   "id": "1106",
+   "name": "Bandit 3",
+   "transform": {
+    "position": [
+     -2,
+     0.1,
+     -22
+    ],
+    "rotation": [
+     0,
+     234.92,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.7,
+     0.25,
+     0.2,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2
+   },
+   "behaviours": [
+    {
+     "type": "Enemy",
+     "setup": true,
+     "params": {
+      "sightRange": 15,
+      "patrolRadius": 4,
+      "damage": 12
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "health": {
+    "hp": 55,
+    "maxHp": 55,
+    "destroyOnDeath": true,
+    "scoreOnDeath": 0,
+    "deathEffect": "Dust",
+    "invulnerableTime": 0.25
+   },
+   "hair": {
+    "style": 3,
+    "strands": 90,
+    "length": 0.12,
+    "color": [
+     0.08,
+     0.05,
+     0.03
+    ]
+   },
+   "team": "Bandits",
+   "abilities": {
+    "list": [
+     {
+      "name": "Sword slash",
+      "kind": 0,
+      "key": "",
+      "damage": 9,
+      "damageType": "Physical",
+      "range": 2.2,
+      "cooldown": 1.1,
+      "anim": "Attack",
+      "hitEffect": "Sparks",
+      "sound": "sounds/land.wav"
+     }
+    ],
+    "playerKeys": false
+   },
+   "progression": {
+    "level": 1,
+    "maxLevel": 50,
+    "xp": 0,
+    "xpFirst": 100,
+    "xpGrowth": 1.35,
+    "perLevel": [],
+    "xpGives": 25,
+    "moneyGives": 10
+   }
+  },
+  {
+   "id": "1107",
+   "name": "Bandit 4",
+   "transform": {
+    "position": [
+     4,
+     0.1,
+     -25
+    ],
+    "rotation": [
+     0,
+     44.31,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.7,
+     0.25,
+     0.2,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2
+   },
+   "behaviours": [
+    {
+     "type": "Enemy",
+     "setup": true,
+     "params": {
+      "sightRange": 15,
+      "patrolRadius": 4,
+      "damage": 12
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "health": {
+    "hp": 55,
+    "maxHp": 55,
+    "destroyOnDeath": true,
+    "scoreOnDeath": 0,
+    "deathEffect": "Dust",
+    "invulnerableTime": 0.25
+   },
+   "hair": {
+    "style": 3,
+    "strands": 90,
+    "length": 0.12,
+    "color": [
+     0.08,
+     0.05,
+     0.03
+    ]
+   },
+   "team": "Bandits",
+   "abilities": {
+    "list": [
+     {
+      "name": "Sword slash",
+      "kind": 0,
+      "key": "",
+      "damage": 9,
+      "damageType": "Physical",
+      "range": 2.2,
+      "cooldown": 1.1,
+      "anim": "Attack",
+      "hitEffect": "Sparks",
+      "sound": "sounds/land.wav"
+     }
+    ],
+    "playerKeys": false
+   },
+   "progression": {
+    "level": 1,
+    "maxLevel": 50,
+    "xp": 0,
+    "xpFirst": 100,
+    "xpGrowth": 1.35,
+    "perLevel": [],
+    "xpGives": 25,
+    "moneyGives": 10
+   }
+  },
+  {
+   "id": "1108",
+   "name": "Bandit archer 1",
+   "transform": {
+    "position": [
+     -7,
+     0.1,
+     -14
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.75,
+     0.55,
+     0.25,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2
+   },
+   "behaviours": [
+    {
+     "type": "Enemy",
+     "setup": true,
+     "params": {
+      "sightRange": 22,
+      "patrolRadius": 2,
+      "damage": 12,
+      "chaseSpeed": 3.0
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "health": {
+    "hp": 40,
+    "maxHp": 40,
+    "destroyOnDeath": true,
+    "scoreOnDeath": 0,
+    "deathEffect": "Dust",
+    "invulnerableTime": 0.25
+   },
+   "hair": {
+    "style": 3,
+    "strands": 90,
+    "length": 0.12,
+    "color": [
+     0.08,
+     0.05,
+     0.03
+    ]
+   },
+   "team": "Bandits",
+   "abilities": {
+    "list": [
+     {
+      "name": "Bow",
+      "kind": 2,
+      "key": "",
+      "damage": 10,
+      "damageType": "Physical",
+      "range": 22,
+      "cooldown": 1.8,
+      "anim": "",
+      "hitEffect": "Sparks",
+      "color": [
+       0.55,
+       0.4,
+       0.25
+      ],
+      "speed": 45,
+      "gravity": 0.35,
+      "size": 0.08
+     }
+    ],
+    "playerKeys": false
+   },
+   "progression": {
+    "level": 1,
+    "maxLevel": 50,
+    "xp": 0,
+    "xpFirst": 100,
+    "xpGrowth": 1.35,
+    "perLevel": [],
+    "xpGives": 30,
+    "moneyGives": 12
+   }
+  },
+  {
+   "id": "1109",
+   "name": "Bandit archer 2",
+   "transform": {
+    "position": [
+     7,
+     0.1,
+     -18
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.75,
+     0.55,
+     0.25,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2
+   },
+   "behaviours": [
+    {
+     "type": "Enemy",
+     "setup": true,
+     "params": {
+      "sightRange": 22,
+      "patrolRadius": 2,
+      "damage": 12,
+      "chaseSpeed": 3.0
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "health": {
+    "hp": 40,
+    "maxHp": 40,
+    "destroyOnDeath": true,
+    "scoreOnDeath": 0,
+    "deathEffect": "Dust",
+    "invulnerableTime": 0.25
+   },
+   "hair": {
+    "style": 3,
+    "strands": 90,
+    "length": 0.12,
+    "color": [
+     0.08,
+     0.05,
+     0.03
+    ]
+   },
+   "team": "Bandits",
+   "abilities": {
+    "list": [
+     {
+      "name": "Bow",
+      "kind": 2,
+      "key": "",
+      "damage": 10,
+      "damageType": "Physical",
+      "range": 22,
+      "cooldown": 1.8,
+      "anim": "",
+      "hitEffect": "Sparks",
+      "color": [
+       0.55,
+       0.4,
+       0.25
+      ],
+      "speed": 45,
+      "gravity": 0.35,
+      "size": 0.08
+     }
+    ],
+    "playerKeys": false
+   },
+   "progression": {
+    "level": 1,
+    "maxLevel": 50,
+    "xp": 0,
+    "xpFirst": 100,
+    "xpGrowth": 1.35,
+    "perLevel": [],
+    "xpGives": 30,
+    "moneyGives": 12
+   }
+  },
+  {
+   "id": "1110",
+   "name": "Bandit mage",
+   "transform": {
+    "position": [
+     0,
+     0.1,
+     -32
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.55,
+     0.3,
+     0.75,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2
+   },
+   "behaviours": [
+    {
+     "type": "Enemy",
+     "setup": true,
+     "params": {
+      "sightRange": 20,
+      "patrolRadius": 3,
+      "damage": 12,
+      "chaseSpeed": 3.2
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "health": {
+    "hp": 70,
+    "maxHp": 70,
+    "destroyOnDeath": true,
+    "scoreOnDeath": 0,
+    "deathEffect": "Dust",
+    "invulnerableTime": 0.25
+   },
+   "hair": {
+    "style": 3,
+    "strands": 90,
+    "length": 0.12,
+    "color": [
+     0.08,
+     0.05,
+     0.03
+    ]
+   },
+   "team": "Bandits",
+   "abilities": {
+    "list": [
+     {
+      "name": "Fireball",
+      "kind": 2,
+      "key": "",
+      "damage": 16,
+      "damageType": "Fire",
+      "range": 40,
+      "cooldown": 2.2,
+      "anim": "",
+      "hitEffect": "Fire",
+      "color": [
+       1,
+       0.5,
+       0.15
+      ],
+      "speed": 22,
+      "radius": 2,
+      "costStat": "",
+      "cost": 10,
+      "effect": "Fire",
+      "power": 1.7
+     },
+     {
+      "name": "Heal",
+      "kind": 4,
+      "key": "",
+      "damage": 0,
+      "damageType": "Physical",
+      "range": 0,
+      "cooldown": 8,
+      "anim": "Cast",
+      "hitEffect": "",
+      "selfStats": [
+       [
+        "Health",
+        35
+       ]
+      ],
+      "costStat": "",
+      "cost": 15,
+      "effect": "Fireflies",
+      "power": 1.5
+     }
+    ],
+    "playerKeys": false
+   },
+   "progression": {
+    "level": 1,
+    "maxLevel": 50,
+    "xp": 0,
+    "xpFirst": 100,
+    "xpGrowth": 1.35,
+    "perLevel": [],
+    "xpGives": 45,
+    "moneyGives": 25
+   },
+   "resistances": {
+    "list": [
+     [
+      "Fire",
+      0.5
+     ],
+     [
+      "Ice",
+      1.5
+     ]
+    ],
+    "armor": 0
+   }
+  },
+  {
+   "id": "1111",
+   "name": "Ember imp",
+   "transform": {
+    "position": [
+     10,
+     0.1,
+     -38
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     1.0,
+     0.45,
+     0.15,
+     1
+    ],
+    "emissive": [
+     0.6,
+     0.15,
+     0.0
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2
+   },
+   "behaviours": [
+    {
+     "type": "Enemy",
+     "setup": true,
+     "params": {
+      "sightRange": 18,
+      "patrolRadius": 3,
+      "damage": 12
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "health": {
+    "hp": 50,
+    "maxHp": 50,
+    "destroyOnDeath": true,
+    "scoreOnDeath": 0,
+    "deathEffect": "Dust",
+    "invulnerableTime": 0.25
+   },
+   "hair": {
+    "style": 3,
+    "strands": 90,
+    "length": 0.12,
+    "color": [
+     0.08,
+     0.05,
+     0.03
+    ]
+   },
+   "team": "Bandits",
+   "abilities": {
+    "list": [
+     {
+      "name": "Fireball",
+      "kind": 2,
+      "key": "",
+      "damage": 12,
+      "damageType": "Fire",
+      "range": 40,
+      "cooldown": 2.5,
+      "anim": "",
+      "hitEffect": "Fire",
+      "color": [
+       1,
+       0.5,
+       0.15
+      ],
+      "speed": 22,
+      "radius": 2,
+      "costStat": "",
+      "cost": 10,
+      "effect": "Fire",
+      "power": 1.7
+     }
+    ],
+    "playerKeys": false
+   },
+   "resistances": {
+    "list": [
+     [
+      "Fire",
+      -1.0
+     ],
+     [
+      "Ice",
+      2.0
+     ]
+    ],
+    "armor": 0
+   },
+   "progression": {
+    "level": 1,
+    "maxLevel": 50,
+    "xp": 0,
+    "xpFirst": 100,
+    "xpGrowth": 1.35,
+    "perLevel": [],
+    "xpGives": 40,
+    "moneyGives": 15
+   }
+  },
+  {
+   "id": "1112",
+   "name": "Wolf 1",
+   "transform": {
+    "position": [
+     -16,
+     0.1,
+     -12
+    ],
+    "rotation": [
+     0,
+     250.21,
+     0
+    ],
+    "scale": [
+     0.7,
+     0.7,
+     0.7
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.45,
+     0.4,
+     0.35,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2
+   },
+   "behaviours": [
+    {
+     "type": "Enemy",
+     "setup": true,
+     "params": {
+      "sightRange": 14,
+      "patrolRadius": 5,
+      "damage": 12,
+      "chaseSpeed": 5.5,
+      "walkSpeed": 2
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "health": {
+    "hp": 35,
+    "maxHp": 35,
+    "destroyOnDeath": true,
+    "scoreOnDeath": 0,
+    "deathEffect": "Dust",
+    "invulnerableTime": 0.25
+   },
+   "hair": {
+    "style": 3,
+    "strands": 90,
+    "length": 0.12,
+    "color": [
+     0.08,
+     0.05,
+     0.03
+    ]
+   },
+   "team": "Wolves",
+   "abilities": {
+    "list": [
+     {
+      "name": "Bite",
+      "kind": 0,
+      "key": "",
+      "damage": 8,
+      "damageType": "Physical",
+      "range": 1.8,
+      "cooldown": 0.9,
+      "anim": "Attack",
+      "hitEffect": "Sparks"
+     }
+    ],
+    "playerKeys": false
+   },
+   "resistances": {
+    "list": [
+     [
+      "Fire",
+      2.0
+     ]
+    ],
+    "armor": 0
+   },
+   "progression": {
+    "level": 1,
+    "maxLevel": 50,
+    "xp": 0,
+    "xpFirst": 100,
+    "xpGrowth": 1.35,
+    "perLevel": [],
+    "xpGives": 15,
+    "moneyGives": 0
+   }
+  },
+  {
+   "id": "1113",
+   "name": "Wolf 2",
+   "transform": {
+    "position": [
+     -18,
+     0.1,
+     -15
+    ],
+    "rotation": [
+     0,
+     123.88,
+     0
+    ],
+    "scale": [
+     0.7,
+     0.7,
+     0.7
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.45,
+     0.4,
+     0.35,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2
+   },
+   "behaviours": [
+    {
+     "type": "Enemy",
+     "setup": true,
+     "params": {
+      "sightRange": 14,
+      "patrolRadius": 5,
+      "damage": 12,
+      "chaseSpeed": 5.5,
+      "walkSpeed": 2
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "health": {
+    "hp": 35,
+    "maxHp": 35,
+    "destroyOnDeath": true,
+    "scoreOnDeath": 0,
+    "deathEffect": "Dust",
+    "invulnerableTime": 0.25
+   },
+   "hair": {
+    "style": 3,
+    "strands": 90,
+    "length": 0.12,
+    "color": [
+     0.08,
+     0.05,
+     0.03
+    ]
+   },
+   "team": "Wolves",
+   "abilities": {
+    "list": [
+     {
+      "name": "Bite",
+      "kind": 0,
+      "key": "",
+      "damage": 8,
+      "damageType": "Physical",
+      "range": 1.8,
+      "cooldown": 0.9,
+      "anim": "Attack",
+      "hitEffect": "Sparks"
+     }
+    ],
+    "playerKeys": false
+   },
+   "resistances": {
+    "list": [
+     [
+      "Fire",
+      2.0
+     ]
+    ],
+    "armor": 0
+   },
+   "progression": {
+    "level": 1,
+    "maxLevel": 50,
+    "xp": 0,
+    "xpFirst": 100,
+    "xpGrowth": 1.35,
+    "perLevel": [],
+    "xpGives": 15,
+    "moneyGives": 0
+   }
+  },
+  {
+   "id": "1114",
+   "name": "Wolf 3",
+   "transform": {
+    "position": [
+     -14,
+     0.1,
+     -17
+    ],
+    "rotation": [
+     0,
+     233.34,
+     0
+    ],
+    "scale": [
+     0.7,
+     0.7,
+     0.7
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.45,
+     0.4,
+     0.35,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2
+   },
+   "behaviours": [
+    {
+     "type": "Enemy",
+     "setup": true,
+     "params": {
+      "sightRange": 14,
+      "patrolRadius": 5,
+      "damage": 12,
+      "chaseSpeed": 5.5,
+      "walkSpeed": 2
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "health": {
+    "hp": 35,
+    "maxHp": 35,
+    "destroyOnDeath": true,
+    "scoreOnDeath": 0,
+    "deathEffect": "Dust",
+    "invulnerableTime": 0.25
+   },
+   "hair": {
+    "style": 3,
+    "strands": 90,
+    "length": 0.12,
+    "color": [
+     0.08,
+     0.05,
+     0.03
+    ]
+   },
+   "team": "Wolves",
+   "abilities": {
+    "list": [
+     {
+      "name": "Bite",
+      "kind": 0,
+      "key": "",
+      "damage": 8,
+      "damageType": "Physical",
+      "range": 1.8,
+      "cooldown": 0.9,
+      "anim": "Attack",
+      "hitEffect": "Sparks"
+     }
+    ],
+    "playerKeys": false
+   },
+   "resistances": {
+    "list": [
+     [
+      "Fire",
+      2.0
+     ]
+    ],
+    "armor": 0
+   },
+   "progression": {
+    "level": 1,
+    "maxLevel": 50,
+    "xp": 0,
+    "xpFirst": 100,
+    "xpGrowth": 1.35,
+    "perLevel": [],
+    "xpGives": 15,
+    "moneyGives": 0
+   }
+  },
+  {
+   "id": "1115",
+   "name": "Watchtower",
+   "transform": {
+    "position": [
+     -6,
+     0,
+     -40
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1.6,
+     4.0,
+     1.6
+    ]
+   },
+   "tag": "Enemy",
+   "team": "Bandits",
+   "meshRenderer": {
+    "mesh": "Cylinder",
+    "texture": "textures/nature/stone_albedo.png",
+    "triplanar": true,
+    "triplanarScale": 0.5
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   },
+   "behaviours": [
+    {
+     "type": "Turret",
+     "params": {
+      "range": 24,
+      "rotate": false
+     }
+    }
+   ],
+   "abilities": {
+    "list": [
+     {
+      "name": "Bow",
+      "kind": 2,
+      "key": "",
+      "damage": 8,
+      "damageType": "Physical",
+      "range": 24,
+      "cooldown": 2.5,
+      "anim": "",
+      "hitEffect": "Sparks",
+      "color": [
+       0.55,
+       0.4,
+       0.25
+      ],
+      "speed": 45,
+      "gravity": 0.35,
+      "size": 0.08
+     }
+    ],
+    "playerKeys": false
+   },
+   "health": {
+    "hp": 160,
+    "maxHp": 160,
+    "destroyOnDeath": true,
+    "deathEffect": "Smoke"
+   },
+   "progression": {
+    "level": 1,
+    "maxLevel": 50,
+    "xp": 0,
+    "xpFirst": 100,
+    "xpGrowth": 1.35,
+    "perLevel": [],
+    "xpGives": 60,
+    "moneyGives": 40
+   },
+   "resistances": {
+    "list": [
+     [
+      "Physical",
+      0.5
+     ],
+     [
+      "Thunder",
+      1.5
+     ]
+    ],
+    "armor": 0
+   },
+   "snap": {
+    "offset": 2.0,
+    "align": false
+   }
+  },
+  {
+   "id": "1116",
+   "name": "Bandit captain",
+   "transform": {
+    "position": [
+     0,
+     0.1,
+     -46
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1.25,
+     1.25,
+     1.25
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.35,
+     0.12,
+     0.1,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2
+   },
+   "behaviours": [
+    {
+     "type": "Enemy",
+     "setup": true,
+     "params": {
+      "sightRange": 18,
+      "patrolRadius": 2,
+      "damage": 12,
+      "chaseSpeed": 3.8
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "health": {
+    "hp": 180,
+    "maxHp": 180,
+    "destroyOnDeath": true,
+    "scoreOnDeath": 0,
+    "deathEffect": "Dust",
+    "invulnerableTime": 0.25
+   },
+   "hair": {
+    "style": 3,
+    "strands": 90,
+    "length": 0.12,
+    "color": [
+     0.08,
+     0.05,
+     0.03
+    ]
+   },
+   "team": "Bandits",
+   "abilities": {
+    "list": [
+     {
+      "name": "Cleave",
+      "kind": 0,
+      "key": "",
+      "damage": 18,
+      "damageType": "Physical",
+      "range": 2.2,
+      "cooldown": 1.3,
+      "anim": "Attack",
+      "hitEffect": "Sparks",
+      "sound": "sounds/land.wav"
+     },
+     {
+      "name": "Ground slam",
+      "kind": 3,
+      "key": "",
+      "damage": 20,
+      "damageType": "Physical",
+      "range": 4,
+      "cooldown": 6,
+      "anim": "Attack",
+      "hitEffect": "Sparks",
+      "radius": 4,
+      "knockback": 10,
+      "effect": "Debris Dust"
+     }
+    ],
+    "playerKeys": false
+   },
+   "progression": {
+    "level": 1,
+    "maxLevel": 50,
+    "xp": 0,
+    "xpFirst": 100,
+    "xpGrowth": 1.35,
+    "perLevel": [],
+    "xpGives": 150,
+    "moneyGives": 100
+   },
+   "rules": [
+    {
+     "when": 6,
+     "once": true,
+     "value": 1.0,
+     "do": [
+      {
+       "action": 15,
+       "value": 1.0,
+       "text": "The bandit captain is beaten. Ashford is safe!"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "1117",
+   "name": "Main Camera",
+   "transform": {
+    "position": [
+     0,
+     3,
+     22
+    ],
+    "rotation": [
+     -12,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "camera": {
+    "primary": true,
+    "fov": 60,
+    "near": 0.1,
+    "far": 600
+   }
+  },
+  {
+   "id": "1118",
+   "name": "Game Rules",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "rules": [
+    {
+     "when": 0,
+     "once": true,
+     "value": 1.0,
+     "do": [
+      {
+       "action": 0,
+       "value": 7,
+       "text": "Click: sword   Q: fireball   3: heal   Tab: lock onto a foe. Reach level 2 for R."
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "combat": {
+  "teams": [
+   {
+    "name": "Player",
+    "color": [
+     0.35,
+     0.65,
+     1.0
+    ]
+   },
+   {
+    "name": "Bandits",
+    "color": [
+     1.0,
+     0.35,
+     0.3
+    ]
+   },
+   {
+    "name": "Wolves",
+    "color": [
+     0.7,
+     0.55,
+     0.4
+    ]
+   },
+   {
+    "name": "Villagers",
+    "color": [
+     0.7,
+     0.9,
+     0.6
+    ],
+    "peaceful": true
+   }
+  ],
+  "damageTypes": [
+   "Physical",
+   "Fire",
+   "Ice",
+   "Thunder",
+   "Poison",
+   "Holy",
+   "Dark"
+  ],
+  "lockOn": true,
+  "lockKey": "Tab",
+  "lockRange": 25,
+  "numbers": true,
+  "friendlyFire": false
+ }
+}
