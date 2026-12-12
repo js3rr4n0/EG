@@ -429,6 +429,11 @@ void Scene::DoStep(Entity self, Entity other, const RuleStep& st) {
             }
             break;
         }
+        case RuleAction::SetBrainState: {   // text: the state's name
+            std::vector<Entity> ts = st.target.empty() ? std::vector<Entity>{self} : targets();
+            for (auto& t : ts) SetBrainState(t, st.text);
+            break;
+        }
         case RuleAction::SetTeam: {
             std::vector<Entity> ts = st.target.empty() ? std::vector<Entity>{self} : targets();
             for (auto& t : ts) {
@@ -463,6 +468,7 @@ void Scene::UpdateGame(float dt) {
     UpdateChoiceMenu();
     UpdateSystems(dt);
     UpdateCombat(dt);
+    UpdateBrains(dt);
     for (size_t i = 0; i < m_corpses.size();) {   // fallen characters leave after a while
         if (game.time >= m_corpses[i].removeAt) {
             if (m_registry.valid(m_corpses[i].e)) DestroyEntity(Entity(m_corpses[i].e, this));

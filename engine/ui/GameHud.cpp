@@ -494,6 +494,15 @@ static void DrawCombatHud(Scene& s, HudContext& ctx, ImDrawList* dl, ImVec2 o, f
                         pop.text.c_str());
         dl->AddText(ctx.title, size, {p.x - ts.x * 0.5f, p.y - ts.y}, c, pop.text.c_str());
     }
+    for (auto [h, b, tf] : s.Registry().view<BrainComponent, TransformComponent>().each()) {   // brains: their state (testing)
+        if (!b.showState || b.current < 0 || b.current >= (int)b.states.size()) continue;
+        ImVec2 p;
+        if (!proj(tf.position + glm::vec3(0, 2.3f * std::max(0.5f, std::abs(tf.scale.y)), 0), p)) continue;
+        const char* name = b.states[b.current].name.c_str();
+        ImVec2 ns = Measure(ctx.text, 15 * sc, name);
+        dl->AddRectFilled({p.x - ns.x * 0.5f - 6, p.y - 2}, {p.x + ns.x * 0.5f + 6, p.y + ns.y + 2}, IM_COL32(20, 30, 40, 190), 4.0f);
+        Text(dl, ctx.text, 15 * sc, {p.x - ns.x * 0.5f, p.y}, IM_COL32(150, 230, 255, 255), name, false);
+    }
     Entity player = s.Player();
     if (Entity t = s.LockTarget()) {   // four corners turning around the target, its health under them
         ImVec2 p;

@@ -432,7 +432,8 @@ enum class RuleAction {
     AddScore, DamagePlayer, HealPlayer, GiveItem, Win, Lose, PlayCinematic, LoadScene, Push, SpawnCopy, Checkpoint,
     ShakeCamera, Ignite, Extinguish, SetWeather, SetTime, TakeItem, StartQuest, QuestStep, CompleteQuest, StartConversation, SetFlag,
     ChangeStat, SetStat, SleepUntil, SkipTime, OpenShop, OpenInventory,   // 3.3
-    Hurt, GiveXP, UseAbility, SetTeam, Count                              // 3.4
+    Hurt, GiveXP, UseAbility, SetTeam,                                    // 3.4
+    SetBrainState, Count                                                  // 3.5
 };
 struct RuleStep {
     RuleAction action = RuleAction::ShowMessage;

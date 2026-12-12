@@ -177,6 +177,7 @@ private:
     void DrawGameData();                                             // items and calendar of the whole game
     void DetailsCombat(Entity e);                                    // team, resistances, abilities, levels (3.4)
     void GameDataCombat();                                           // the Combat tab of Game data
+    void DetailsAI(Entity e);                                        // brain: states and rules (3.5)
     const std::vector<std::string>& EntityNames();
 
     // actions

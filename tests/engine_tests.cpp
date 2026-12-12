@@ -474,6 +474,71 @@ int main() {
               bp.TryGet<ProgressionComponent>() && bp.Get<ProgressionComponent>().level == s.LevelOf(p) &&
               b.FindByName("Ally").TryGet<TeamComponent>(), "teams, abilities and levels saved and loaded");
     }
+    {   // 21. 3.5 brains: states and rules, fighting, fleeing, needs, paths
+        Scene s;
+        auto body = [&](const char* name, glm::vec3 pos, float hp) {
+            Entity e = s.CreateEntity(name);
+            e.Transform().position = pos;
+            e.Add<BoxColliderComponent>();
+            auto& h = e.Add<HealthComponent>();
+            h.hp = h.maxHp = hp; h.invulnerableTime = 0.0f; h.ragdoll = false; h.destroyOnDeath = false;
+            return e;
+        };
+        Entity ground = s.CreateEntity("Ground");
+        ground.Transform().position = {0, -0.5f, 0};
+        ground.Transform().scale = {60, 1, 60};
+        ground.Add<BoxColliderComponent>();
+        Entity hero = body("Hero", {0, 0.5f, 6}, 500);
+        hero.Get<TagComponent>().tag = "Player";
+        Entity guard = body("Guard", {0, 0.5f, 0}, 100);
+        guard.Get<TagComponent>().tag = "Enemy";
+        AbilityDef slash; slash.name = "Slash"; slash.kind = (int)AbilityKind::Melee; slash.damage = 10; slash.range = 1.8f; slash.cooldown = 0.3f;
+        guard.Add<AbilitiesComponent>().list.push_back(slash);
+        auto& br = guard.Add<BrainComponent>();
+        br.sight = 12.0f;
+        BrainState wander; wander.name = "Wander"; wander.action = (int)BrainAction::Wander; wander.radius = 2.0f;
+        wander.next.push_back({(int)BrainCondition::SeesFoe, "", 0, 1});
+        BrainState fight; fight.name = "Fight"; fight.action = (int)BrainAction::Fight; fight.speed = 4.0f;
+        fight.next.push_back({(int)BrainCondition::HealthBelow, "", 30, 2});
+        fight.next.push_back({(int)BrainCondition::NoFoe, "", 1.0f, 0});
+        BrainState flee; flee.name = "Flee"; flee.action = (int)BrainAction::Flee; flee.speed = 5.0f;
+        RuleStep shout; shout.action = RuleAction::SetFlag; shout.text = "guard_fled"; shout.value = 1; flee.onEnter.push_back(shout);
+        br.states = {wander, fight, flee};
+        // a sim with needs and a fridge, behind a wall
+        Entity sim = body("Sim", {-10, 0.5f, 0}, 100);
+        sim.Add<StatsComponent>().stats.push_back({"Hunger", 10.0f, 0.0f, 100.0f, 0.0f});
+        BrainState needs; needs.name = "Live"; needs.action = (int)BrainAction::Needs; needs.speed = 3.0f;
+        sim.Add<BrainComponent>().states = {needs};
+        Entity wall = s.CreateEntity("Wall");
+        wall.Transform().position = {-10, 1, -3};
+        wall.Transform().scale = {6, 2, 0.4f};
+        wall.Add<BoxColliderComponent>();
+        Entity fridge = s.CreateEntity("Fridge");
+        fridge.Transform().position = {-10, 0.5f, -6};
+        InteractionDef eat; eat.name = "Eat"; eat.duration = 1.0f; eat.stats = {{"Hunger", 60.0f}};
+        fridge.Add<InteractableComponent>().actions.push_back(eat);
+        s.Start();
+        std::vector<glm::vec3> path;
+        CHECK(s.FindPath(sim, {-10, 0.5f, -6}, path) && path.size() >= 2, "a path goes around the wall (%d points)", (int)path.size());
+        float hero0 = hero.Get<HealthComponent>().hp;
+        for (int i = 0; i < 240; ++i) s.Update(1.0f / 60.0f);
+        CHECK(s.BrainStateName(guard) == "Fight" && hero.Get<HealthComponent>().hp < hero0, "the guard sees the player, goes to fight and hits (%s, %.0f)",
+              s.BrainStateName(guard).c_str(), hero.Get<HealthComponent>().hp);
+        guard.Get<HealthComponent>().hp = 20.0f;
+        float d0 = glm::distance(guard.Transform().position, hero.Transform().position);
+        for (int i = 0; i < 90; ++i) s.Update(1.0f / 60.0f);
+        CHECK(s.BrainStateName(guard) == "Flee" && s.Flag("guard_fled") == 1 &&
+              glm::distance(guard.Transform().position, hero.Transform().position) > d0 + 2.0f, "low health: it flees (and its actions run)");
+        for (int i = 0; i < 600 && s.GetStat(sim, "Hunger") < 50.0f; ++i) s.Update(1.0f / 60.0f);
+        CHECK(s.GetStat(sim, "Hunger") >= 50.0f, "a brain with needs walks around the wall to the fridge and eats (%.0f)", s.GetStat(sim, "Hunger"));
+        s.SetBrainState(guard, "Wander");
+        CHECK(s.BrainStateName(guard) == "Wander", "a rule can change the state");
+        Scene b;
+        SceneSerializer::FromString(b, SceneSerializer::ToString(s));
+        Entity bg = b.FindByName("Guard");
+        CHECK(bg && bg.TryGet<BrainComponent>() && bg.Get<BrainComponent>().states.size() == 3 && bg.Get<BrainComponent>().states[1].next.size() == 2 &&
+              bg.Get<BrainComponent>().states[2].onEnter.size() == 1, "brains saved and loaded");
+    }
     std::printf(g_failed ? "\n%d test(s) failed\n" : "\nall tests passed\n", g_failed);
     return g_failed ? 1 : 0;
 }

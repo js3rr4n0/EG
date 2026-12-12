@@ -338,6 +338,42 @@ static void CombatSceneFromJson(Scene& scene, const json& root) {
     Read(j, "numbers", c.numbers); Read(j, "friendlyFire", c.friendlyFire);
 }
 
+// ------------------------------------------------------------------ AI (3.5) ---
+static void BrainToJson(Entity e, json& je) {
+    auto* b = e.TryGet<BrainComponent>();
+    if (!b) return;
+    json states = json::array();
+    for (auto& st : b->states) {
+        json js = {{"name", st.name}, {"action", st.action}, {"speed", st.speed}, {"radius", st.radius}};
+        if (!st.target.empty()) js["target"] = st.target;
+        if (!st.arg.empty()) js["arg"] = st.arg;
+        if (st.damage != 10.0f) js["damage"] = st.damage;
+        if (!st.anim.empty()) js["anim"] = st.anim;
+        json next = json::array();
+        for (auto& r : st.next) next.push_back({r.when, r.arg, r.value, r.to});
+        if (!next.empty()) js["next"] = next;
+        if (!st.onEnter.empty()) js["onEnter"] = StepsToJson(st.onEnter);
+        states.push_back(js);
+    }
+    je["brain"] = {{"states", states}, {"sight", b->sight}, {"paths", b->paths}, {"showState", b->showState}};
+}
+static void BrainFromJson(Entity e, const json& je) {
+    if (!je.contains("brain")) return;
+    auto& j = je["brain"];
+    auto& b = e.GetOrAdd<BrainComponent>();
+    b.states.clear();
+    Read(j, "sight", b.sight); Read(j, "paths", b.paths); Read(j, "showState", b.showState);
+    for (auto& js : j.value("states", json::array())) {
+        BrainState st;
+        Read(js, "name", st.name); Read(js, "action", st.action); Read(js, "target", st.target); Read(js, "arg", st.arg);
+        Read(js, "speed", st.speed); Read(js, "radius", st.radius); Read(js, "damage", st.damage); Read(js, "anim", st.anim);
+        for (auto& r : js.value("next", json::array()))
+            if (r.is_array() && r.size() >= 4) st.next.push_back({r[0].get<int>(), r[1].get<std::string>(), r[2].get<float>(), r[3].get<int>()});
+        if (js.contains("onEnter")) st.onEnter = StepsFromJson(js["onEnter"]);
+        b.states.push_back(st);
+    }
+}
+
 static json EntityToJson(Entity e) {
     json je;
     auto& tag = e.Get<TagComponent>();
@@ -481,6 +517,7 @@ static json EntityToJson(Entity e) {
     }
     SystemsToJson(e, je);
     CombatToJson(e, je);
+    BrainToJson(e, je);
     return je;
 }
 
@@ -830,6 +867,7 @@ static Entity EntityFromJson(Scene& scene, const json& je, bool keepId) {
     }
     SystemsFromJson(e, je);
     CombatFromJson(e, je);
+    BrainFromJson(e, je);
     return e;
 }
 

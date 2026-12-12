@@ -4,6 +4,7 @@
 #include "ember/Story.h"
 #include "ember/Systems.h"
 #include "ember/Combat.h"
+#include "ember/AI.h"
 
 #include <entt/entt.hpp>
 #include <string>
@@ -413,6 +414,15 @@ public:
     void SetLockTarget(Entity e);
     void Popup(const glm::vec3& pos, const std::string& text, const glm::vec3& color = glm::vec3(1.0f));
 
+    // ------------------------------------------------------------------ AI (AI.h) ---
+    // A path around walls and furniture (grid built from the colliders near the walker). False: no way, or too far.
+    bool FindPath(Entity walker, const glm::vec3& to, std::vector<glm::vec3>& out, float radius = 0.28f);
+    void SetBrainState(Entity e, const std::string& state);
+    std::string BrainStateName(Entity e) const;
+    // Free will (life sims): how much an Interaction helps someone now, and the best one around for its stats.
+    float InteractionScore(Entity user, const InteractionDef& d, float distance) const;
+    bool ChooseInteraction(Entity user, Entity& object, int& action, bool asPlayer = false);
+
     // Resolve a rule target ("" self, "@player", "name:X", "tag:Y").
     std::vector<Entity> ResolveTargets(Entity self, const std::string& target);
 
@@ -495,6 +505,14 @@ private:
     float m_lastHour = -1.0f;
     void UpdateSystems(float dt);
     void UpdateCombat(float dt);
+    void UpdateBrains(float dt);
+    void BrainEnter(Entity e, BrainComponent& b, int state);
+    bool BrainMove(Entity e, BrainComponent& b, const glm::vec3& target, float speed, float stopDist, float dt);
+    void BrainStop(Entity e, BrainComponent& b);
+    void BrainFace(Entity e, BrainComponent& b, const glm::vec3& at, float dt);
+    bool BrainCheck(Entity e, BrainComponent& b, const BrainRule& r);
+    void BrainAct(Entity e, BrainComponent& b, float dt);
+    float m_brainDt = 1.0f / 60.0f;
     void UpdateProjectiles(float dt);
     void PlayerAbilityInput();
     glm::vec3 AimFor(Entity user, Entity target, glm::vec3& origin);

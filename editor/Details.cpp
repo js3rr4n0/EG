@@ -357,7 +357,8 @@ static const char* kActionNames[] = {"Show a message", "Set the objective", "Pla
                                      "Set on fire", "Put out fire", "Change the weather", "Change the time of day", "Take an item",
                                      "Start a quest", "Quest: next step", "Complete a quest", "Start a conversation", "Set a story flag",
                                      "Change a stat", "Set a stat", "Sleep until (next day)", "Skip time", "Open a shop", "Open the bag",
-                                     "Hurt (damage type)", "Give experience", "Use an ability", "Change team"};
+                                     "Hurt (damage type)", "Give experience", "Use an ability", "Change team",
+                                     "Change the brain's state"};
 static const char* kWeatherNames[] = {"Clear", "Cloudy", "Rain", "Storm", "Fog", "Snow"};
 
 bool Editor::TargetEditor(const char* id, std::string& target) {
@@ -515,6 +516,10 @@ bool Editor::StepsEditor(const char* id, std::vector<RuleStep>& steps) {
             case RuleAction::SetTeam:
                 TargetEditor("t", st.target);
                 TextField(T("Team"), st.text, T("empty = no team"));
+                break;
+            case RuleAction::SetBrainState:
+                TargetEditor("t", st.target);
+                TextField(T("State"), st.text, "Fight, Flee, Home...");
                 break;
             default: break;
         }
@@ -1019,6 +1024,7 @@ void Editor::DrawDetails() {
     DetailsRules(e);
     DetailsSystems(e);
     DetailsCombat(e);
+    DetailsAI(e);
     DetailsComponents(e);
 
     // add more
@@ -1046,6 +1052,14 @@ void Editor::DrawDetails() {
         item(ICON_HAND_POINTER, "Interactions", e.Has<InteractableComponent>(), [&] { e.Add<InteractableComponent>(); });
         item(ICON_BOX_OPEN, "Inventory", e.Has<InventoryComponent>(), [&] { e.Add<InventoryComponent>(); });
         item(ICON_STORE, "Shop", e.Has<ShopComponent>(), [&] { e.Add<ShopComponent>(); });
+        ImGui::SeparatorText(T("AI"));
+        item(ICON_ROBOT, "Brain (AI)", e.Has<BrainComponent>(), [&] {
+            auto& b = e.Add<BrainComponent>();
+            BrainState idle;
+            idle.name = "Wander";
+            idle.action = (int)BrainAction::Wander;
+            b.states.push_back(idle);
+        });
         ImGui::SeparatorText(T("Combat"));
         item(ICON_USERS, "Team", e.Has<TeamComponent>(), [&] { e.Add<TeamComponent>().team = e.Get<TagComponent>().tag == "Enemy" ? "Enemy" : "Player"; });
         item(ICON_SHIELD_HALVED, "Weaknesses and resistances", e.Has<ResistancesComponent>(), [&] { e.Add<ResistancesComponent>(); });

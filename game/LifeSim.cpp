@@ -4,7 +4,8 @@
 //   Sim (player)    - click the floor to walk, click anything with Interactions for a menu; Shift+click queues.
 //                     Camera: Q / E turn, wheel zooms, WASD moves it, right drag looks, Space follows the sim.
 //   Sim (resident)  - lives on their own: picks the action that best fills its lowest stats (free will), chats with others.
-// Walking uses a grid path finder built from the colliders around, so sims go through doors and around furniture.
+// Walking uses the engine's grid path finder (AI.h), so sims go through doors and around furniture; choosing what to
+// do uses the engine's free will (Scene::ChooseInteraction), the same one brains with a "Needs" state use.
 #include "Common.h"
 
 #include <algorithm>
@@ -14,133 +15,6 @@
 using namespace ember;
 using namespace ember::game;
 
-namespace {
-
-// --------------------------------------------------------------------------- path finding on a grid
-struct NavGrid {
-    static constexpr int N = 192;
-    static constexpr float kCell = 0.25f;
-    glm::vec3 origin{0.0f};
-    std::vector<uint8_t> blocked;
-
-    void Build(Scene& w, const glm::vec3& centre, float feetY, Entity self, float radius) {
-        origin = centre - glm::vec3(N * kCell * 0.5f, 0.0f, N * kCell * 0.5f);
-        blocked.assign(N * N, 0);
-        auto& reg = w.Registry();
-        for (auto [h, tf, bc] : reg.view<TransformComponent, BoxColliderComponent>().each()) {
-            if (bc.isTrigger || h == self.Handle()) continue;
-            Entity e(h, &w);
-            if (!e.Get<TagComponent>().active) continue;
-            if (auto* sc = e.TryGet<ScriptComponent>(); sc && (sc->Has("SimPlayer") || sc->Has("SimResident"))) continue;
-            if (auto* rb = e.TryGet<RigidBodyComponent>(); rb && rb->type == BodyType::Dynamic) continue;
-            glm::quat q(glm::radians(tf.rotation));
-            glm::vec3 half = bc.halfExtents * glm::abs(tf.scale);
-            glm::vec3 c = tf.position + q * (bc.offset * tf.scale);
-            glm::mat3 R = glm::mat3_cast(q);
-            glm::vec3 ext(0.0f);
-            for (int k = 0; k < 3; ++k) ext += glm::abs(R[k]) * half[k];
-            if (c.y + ext.y < feetY + 0.3f || c.y - ext.y > feetY + 1.7f) continue;   // floors and things overhead
-            glm::quat iq = glm::inverse(q);
-            int x0 = std::max(0, (int)((c.x - ext.x - radius - origin.x) / kCell)), x1 = std::min(N - 1, (int)((c.x + ext.x + radius - origin.x) / kCell));
-            int z0 = std::max(0, (int)((c.z - ext.z - radius - origin.z) / kCell)), z1 = std::min(N - 1, (int)((c.z + ext.z + radius - origin.z) / kCell));
-            for (int z = z0; z <= z1; ++z)
-                for (int x = x0; x <= x1; ++x) {
-                    glm::vec3 p = origin + glm::vec3((x + 0.5f) * kCell, 0.0f, (z + 0.5f) * kCell);
-                    p.y = c.y;
-                    glm::vec3 l = iq * (p - c);
-                    if (std::abs(l.x) <= half.x + radius && std::abs(l.z) <= half.z + radius) blocked[z * N + x] = 1;
-                }
-        }
-    }
-    bool Cell(const glm::vec3& p, int& x, int& z) const {
-        x = (int)std::floor((p.x - origin.x) / kCell);
-        z = (int)std::floor((p.z - origin.z) / kCell);
-        return x >= 0 && z >= 0 && x < N && z < N;
-    }
-    bool Free(int x, int z) const { return x >= 0 && z >= 0 && x < N && z < N && !blocked[z * N + x]; }
-    glm::vec3 Centre(int x, int z, float y) const { return origin + glm::vec3((x + 0.5f) * kCell, y, (z + 0.5f) * kCell); }
-    // nearest free cell to (x, z)
-    bool NearestFree(int& x, int& z, int maxRing = 12) const {
-        if (Free(x, z)) return true;
-        for (int r = 1; r <= maxRing; ++r)
-            for (int dz = -r; dz <= r; ++dz)
-                for (int dx = -r; dx <= r; ++dx) {
-                    if (std::max(std::abs(dx), std::abs(dz)) != r) continue;
-                    if (Free(x + dx, z + dz)) { x += dx; z += dz; return true; }
-                }
-        return false;
-    }
-    bool LineFree(int ax, int az, int bx, int bz) const {
-        int n = std::max(std::abs(bx - ax), std::abs(bz - az)) * 2 + 1;
-        for (int i = 0; i <= n; ++i) {
-            float t = (float)i / n;
-            if (!Free((int)std::round(ax + (bx - ax) * t), (int)std::round(az + (bz - az) * t))) return false;
-        }
-        return true;
-    }
-    bool FindPath(const glm::vec3& from, const glm::vec3& to, std::vector<glm::vec3>& out) const {
-        out.clear();
-        int sx, sz, gx, gz;
-        if (!Cell(from, sx, sz) || !Cell(to, gx, gz)) return false;
-        NearestFree(sx, sz, 4);
-        if (!NearestFree(gx, gz)) return false;
-        std::vector<float> cost(N * N, 1e9f);
-        std::vector<int> prev(N * N, -1);
-        using Node = std::pair<float, int>;
-        std::priority_queue<Node, std::vector<Node>, std::greater<Node>> open;
-        auto hdist = [&](int x, int z) { return std::sqrt((float)((x - gx) * (x - gx) + (z - gz) * (z - gz))); };
-        cost[sz * N + sx] = 0.0f;
-        open.push({hdist(sx, sz), sz * N + sx});
-        int goal = gz * N + gx, found = -1, expanded = 0;
-        while (!open.empty() && expanded < 40000) {
-            auto [f, id] = open.top();
-            open.pop();
-            if (id == goal) { found = id; break; }
-            ++expanded;
-            int x = id % N, z = id / N;
-            for (int dz = -1; dz <= 1; ++dz)
-                for (int dx = -1; dx <= 1; ++dx) {
-                    if (!dx && !dz) continue;
-                    int nx = x + dx, nz = z + dz;
-                    if (!Free(nx, nz)) continue;
-                    if (dx && dz && (!Free(x + dx, z) || !Free(x, z + dz))) continue;   // no corner cutting
-                    float c = cost[id] + (dx && dz ? 1.4142f : 1.0f);
-                    int nid = nz * N + nx;
-                    if (c < cost[nid]) { cost[nid] = c; prev[nid] = id; open.push({c + hdist(nx, nz), nid}); }
-                }
-        }
-        if (found < 0) return false;
-        std::vector<int> cells;
-        for (int id = found; id >= 0; id = prev[id]) cells.push_back(id);
-        std::reverse(cells.begin(), cells.end());
-        // string pulling: keep only the corners
-        size_t i = 0;
-        while (i + 1 < cells.size()) {
-            size_t j = cells.size() - 1;
-            while (j > i + 1 && !LineFree(cells[i] % N, cells[i] / N, cells[j] % N, cells[j] / N)) --j;
-            out.push_back(Centre(cells[j] % N, cells[j] / N, from.y));
-            i = j;
-        }
-        if (!out.empty() && found == goal) out.back() = glm::vec3(to.x, from.y, to.z);
-        return true;
-    }
-};
-
-
-// how much an action helps someone right now: emptier stats count more (squared), far away counts less
-float Score(Scene& w, Entity me, const InteractionDef& d, float dist) {
-    float s = 0.0f;
-    for (auto& c : d.stats) {
-        if (!w.HasStat(me, c.stat)) continue;
-        float mx = std::max(w.StatMax(me, c.stat), 1.0f), v = w.GetStat(me, c.stat);
-        float need = 1.0f - v / mx;
-        if (c.amount > 0.0f) s += std::min(c.amount, mx - v) / mx * (need * need * 3.0f + 0.1f);
-        else s += c.amount / mx * 0.15f;
-    }
-    return s / (1.0f + dist * 0.04f);
-}
-
-}   // namespace
 
 class SimBase : public Script {
 public:
@@ -190,11 +64,8 @@ public:
         if (queue.size() == 1 && !walking && !acting && !World().Doing(entity)) Begin(World());
     }
 
-    bool PlanPath(Scene& w, const glm::vec3& to) {
-        NavGrid g;
-        glm::vec3 from = Transform().position;
-        g.Build(w, (from + to) * 0.5f, from.y, entity, 0.28f);
-        if (!g.FindPath(from, to, path)) return false;
+    bool PlanPath(Scene& w, const glm::vec3& to) {   // the engine's path finder (AI.h)
+        if (!w.FindPath(entity, to, path)) return false;
         pathIdx = 0;
         return true;
     }
@@ -289,25 +160,8 @@ public:
         float lowest = 1.0f;
         for (auto& s : st->stats) lowest = std::min(lowest, (s.value - s.min) / std::max(s.max - s.min, 1.0f));
         if (lowest > threshold) return false;
-        glm::vec3 me = Transform().position;
-        float best = 0.02f;
-        Job pick;
-        bool found = false;
-        for (auto [h, ic, tag] : w.Registry().view<InteractableComponent, TagComponent>().each()) {
-            if (!tag.active || h == entity.Handle()) continue;
-            Entity e(h, &w);
-            if (w.Doing(e)) continue;   // busy people
-            if (auto* sb = FindBehaviour<SimBase>(e, "SimResident"); sb && sb->walking) continue;
-            float dist = glm::length(e.Transform().position - me);
-            for (int i = 0; i < (int)ic.actions.size(); ++i) {
-                const auto& d = ic.actions[i];
-                if (IsPlayerSim() ? d.aiOnly : d.playerOnly) continue;
-                if (!w.CanInteract(entity, e, i)) continue;
-                if (IsPlayerSim() && d.cost > w.game.score) continue;
-                float s = Score(w, entity, d, dist);
-                if (s > best) { best = s; pick = Job{e, i}; found = true; }
-            }
-        }
+        Job pick;   // the engine's free will (Scene::ChooseInteraction), shared with brains that look after their needs
+        bool found = w.ChooseInteraction(entity, pick.target, pick.action, IsPlayerSim());
         if (!found) return false;
         Enqueue(pick, false);
         return true;
