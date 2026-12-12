@@ -1,0 +1,3282 @@
+{
+ "engine": "Ember",
+ "version": 3,
+ "name": "Sunny Acres",
+ "gravity": [
+  0,
+  -20,
+  0
+ ],
+ "hud": {
+  "title": "",
+  "objective": "Grow crops and sell them at the store",
+  "compass": false,
+  "minimap": false,
+  "health": false,
+  "score": true,
+  "scoreLabel": "Gold",
+  "timer": false,
+  "crosshair": false,
+  "classSelect": false
+ },
+ "environment": {
+  "dayNight": true,
+  "timeOfDay": 10.5,
+  "dayLength": 14,
+  "weather": 0,
+  "cloudCover": 0.3,
+  "shadows": true,
+  "shadowDistance": 60,
+  "drawSky": true,
+  "clouds": true,
+  "bloom": 0.08,
+  "godRays": 0.6,
+  "contrast": 1.05,
+  "saturation": 1.15,
+  "temperature": 0.12,
+  "vignette": 0.25,
+  "fogDensity": 0.002,
+  "fogColor": [
+   0.75,
+   0.8,
+   0.85
+  ],
+  "volumetric": 0.3
+ },
+ "entities": [
+  {
+   "id": "1001",
+   "name": "Farmland",
+   "transform": {
+    "position": [
+     0,
+     -0.5,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     120,
+     1,
+     120
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "texture": "textures/nature/ground_grass_albedo.png",
+    "normalMap": "textures/nature/ground_grass_normal.png",
+    "triplanar": true,
+    "triplanarScale": 0.3,
+    "color": [
+     0.85,
+     1.0,
+     0.7,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1002",
+   "name": "Field Soil",
+   "transform": {
+    "position": [
+     -1,
+     0.01,
+     -6
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     9.4,
+     0.03,
+     6.4
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "texture": "textures/nature/ground_dirt_albedo.png",
+    "normalMap": "textures/nature/ground_dirt_normal.png",
+    "triplanar": true,
+    "triplanarScale": 0.5,
+    "color": [
+     0.85,
+     0.7,
+     0.55,
+     1
+    ]
+   }
+  },
+  {
+   "id": "1003",
+   "name": "Big Field",
+   "transform": {
+    "position": [
+     -1,
+     0,
+     -6
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "FarmField",
+     "params": {
+      "columns": 9,
+      "rows": 6,
+      "tile": 1.0,
+      "startTilled": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "1004",
+   "name": "Garden Soil",
+   "transform": {
+    "position": [
+     7.5,
+     0.01,
+     -6
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     4.4,
+     0.03,
+     3.4
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "texture": "textures/nature/ground_dirt_albedo.png",
+    "normalMap": "textures/nature/ground_dirt_normal.png",
+    "triplanar": true,
+    "triplanarScale": 0.5,
+    "color": [
+     0.85,
+     0.7,
+     0.55,
+     1
+    ]
+   }
+  },
+  {
+   "id": "1005",
+   "name": "Garden Bed",
+   "transform": {
+    "position": [
+     7.5,
+     0,
+     -6
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "FarmField",
+     "params": {
+      "columns": 4,
+      "rows": 3,
+      "tile": 1.0,
+      "startTilled": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "1006",
+   "name": "Fence",
+   "transform": {
+    "position": [
+     -6.2,
+     0,
+     -10.2
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Fence"
+   }
+  },
+  {
+   "id": "1007",
+   "name": "Fence",
+   "transform": {
+    "position": [
+     -3.6,
+     0,
+     -10.2
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Fence"
+   }
+  },
+  {
+   "id": "1008",
+   "name": "Fence",
+   "transform": {
+    "position": [
+     -1.0,
+     0,
+     -10.2
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Fence"
+   }
+  },
+  {
+   "id": "1009",
+   "name": "Fence",
+   "transform": {
+    "position": [
+     1.6,
+     0,
+     -10.2
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Fence"
+   }
+  },
+  {
+   "id": "1010",
+   "name": "Fence",
+   "transform": {
+    "position": [
+     4.2,
+     0,
+     -10.2
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Fence"
+   }
+  },
+  {
+   "id": "1011",
+   "name": "Fence",
+   "transform": {
+    "position": [
+     6.8,
+     0,
+     -10.2
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Fence"
+   }
+  },
+  {
+   "id": "1012",
+   "name": "Fence",
+   "transform": {
+    "position": [
+     9.4,
+     0,
+     -10.2
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Fence"
+   }
+  },
+  {
+   "id": "1013",
+   "name": "Fence",
+   "transform": {
+    "position": [
+     12.0,
+     0,
+     -10.2
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Fence"
+   }
+  },
+  {
+   "id": "1014",
+   "name": "Fence",
+   "transform": {
+    "position": [
+     14.6,
+     0,
+     -10.2
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Fence"
+   }
+  },
+  {
+   "id": "1015",
+   "name": "Fence",
+   "transform": {
+    "position": [
+     17.2,
+     0,
+     -10.2
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Fence"
+   }
+  },
+  {
+   "id": "1016",
+   "name": "Fence",
+   "transform": {
+    "position": [
+     -7.0,
+     0,
+     -8.8
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Fence"
+   }
+  },
+  {
+   "id": "1017",
+   "name": "Fence",
+   "transform": {
+    "position": [
+     -7.0,
+     0,
+     -6.2
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Fence"
+   }
+  },
+  {
+   "id": "1018",
+   "name": "Fence",
+   "transform": {
+    "position": [
+     -7.0,
+     0,
+     -3.6
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Fence"
+   }
+  },
+  {
+   "id": "1019",
+   "name": "Scarecrow Post",
+   "transform": {
+    "position": [
+     2.8,
+     0.9,
+     -9.4
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.12,
+     1.8,
+     0.12
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cylinder",
+    "color": [
+     0.45,
+     0.32,
+     0.2,
+     1
+    ]
+   }
+  },
+  {
+   "id": "1020",
+   "name": "Scarecrow Arms",
+   "transform": {
+    "position": [
+     2.8,
+     1.35,
+     -9.4
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1.4,
+     0.08,
+     0.08
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cylinder",
+    "color": [
+     0.45,
+     0.32,
+     0.2,
+     1
+    ]
+   }
+  },
+  {
+   "id": "1021",
+   "name": "Scarecrow Head",
+   "transform": {
+    "position": [
+     2.8,
+     1.95,
+     -9.4
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.42,
+     0.42,
+     0.42
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Sphere",
+    "color": [
+     0.9,
+     0.78,
+     0.5,
+     1
+    ]
+   }
+  },
+  {
+   "id": "1022",
+   "name": "Scarecrow Hat",
+   "transform": {
+    "position": [
+     2.8,
+     2.18,
+     -9.4
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.6,
+     0.12,
+     0.6
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cylinder",
+    "color": [
+     0.35,
+     0.25,
+     0.15,
+     1
+    ]
+   }
+  },
+  {
+   "id": "1023",
+   "name": "Scarecrow Shirt",
+   "transform": {
+    "position": [
+     2.8,
+     1.25,
+     -9.4
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.55,
+     0.6,
+     0.25
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "color": [
+     0.7,
+     0.25,
+     0.2,
+     1
+    ]
+   }
+  },
+  {
+   "id": "1024",
+   "name": "Farmhouse",
+   "transform": {
+    "position": [
+     -13,
+     0,
+     3
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "Bed",
+     "params": {
+      "radius": 5.0
+     }
+    }
+   ],
+   "shape": {
+    "type": "Building",
+    "params": {
+     "floors": 1,
+     "width": 7,
+     "depth": 6,
+     "roof": 1,
+     "wallMaterial": 3,
+     "wallColor": [
+      0.9,
+      0.82,
+      0.68,
+      1
+     ],
+     "litWindows": 1.0
+    }
+   }
+  },
+  {
+   "id": "1025",
+   "name": "House Path",
+   "transform": {
+    "position": [
+     -7.5,
+     0.02,
+     3
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     8,
+     0.05,
+     1.8
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "texture": "textures/nature/paving_albedo.png",
+    "triplanar": true,
+    "triplanarScale": 0.5,
+    "color": [
+     0.8,
+     0.72,
+     0.6,
+     1
+    ]
+   }
+  },
+  {
+   "id": "1026",
+   "name": "Front Path",
+   "transform": {
+    "position": [
+     0,
+     0.02,
+     3
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     7,
+     0.05,
+     1.8
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "texture": "textures/nature/paving_albedo.png",
+    "triplanar": true,
+    "triplanarScale": 0.5,
+    "color": [
+     0.8,
+     0.72,
+     0.6,
+     1
+    ]
+   }
+  },
+  {
+   "id": "1027",
+   "name": "Store Counter",
+   "transform": {
+    "position": [
+     10,
+     0,
+     4
+    ],
+    "rotation": [
+     0,
+     -90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Counter",
+    "color": [
+     0.75,
+     0.55,
+     0.38,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     1.0,
+     0.45,
+     0.33
+    ],
+    "offset": [
+     0,
+     0.45,
+     0
+    ],
+    "isTrigger": false
+   },
+   "behaviours": [
+    {
+     "type": "Shop",
+     "params": {
+      "name": "General Store",
+      "radius": 2.8
+     }
+    }
+   ]
+  },
+  {
+   "id": "1028",
+   "name": "Stall Post",
+   "transform": {
+    "position": [
+     10.5,
+     1.3,
+     2.8
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.12,
+     2.6,
+     0.12
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cylinder",
+    "color": [
+     0.5,
+     0.35,
+     0.22,
+     1
+    ]
+   }
+  },
+  {
+   "id": "1029",
+   "name": "Stall Post",
+   "transform": {
+    "position": [
+     11.9,
+     1.3,
+     2.8
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.12,
+     2.6,
+     0.12
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cylinder",
+    "color": [
+     0.5,
+     0.35,
+     0.22,
+     1
+    ]
+   }
+  },
+  {
+   "id": "1030",
+   "name": "Stall Post",
+   "transform": {
+    "position": [
+     10.5,
+     1.3,
+     5.2
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.12,
+     2.6,
+     0.12
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cylinder",
+    "color": [
+     0.5,
+     0.35,
+     0.22,
+     1
+    ]
+   }
+  },
+  {
+   "id": "1031",
+   "name": "Stall Post",
+   "transform": {
+    "position": [
+     11.9,
+     1.3,
+     5.2
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.12,
+     2.6,
+     0.12
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cylinder",
+    "color": [
+     0.5,
+     0.35,
+     0.22,
+     1
+    ]
+   }
+  },
+  {
+   "id": "1032",
+   "name": "Stall Canopy",
+   "transform": {
+    "position": [
+     11.2,
+     2.65,
+     4
+    ],
+    "rotation": [
+     0,
+     0,
+     -8
+    ],
+    "scale": [
+     2.2,
+     0.08,
+     3.0
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "color": [
+     0.85,
+     0.25,
+     0.2,
+     1
+    ]
+   }
+  },
+  {
+   "id": "1033",
+   "name": "Crate",
+   "transform": {
+    "position": [
+     12.6,
+     0.5,
+     2.6
+    ],
+    "rotation": [
+     0,
+     -1.9,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Crate"
+   }
+  },
+  {
+   "id": "1034",
+   "name": "Crop Pumpkin",
+   "transform": {
+    "position": [
+     12.6,
+     1.0,
+     2.6
+    ],
+    "rotation": [
+     0,
+     83.06,
+     0
+    ],
+    "scale": [
+     0.7,
+     0.7,
+     0.7
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Crop Pumpkin 3"
+   }
+  },
+  {
+   "id": "1035",
+   "name": "Crate",
+   "transform": {
+    "position": [
+     12.6,
+     0.5,
+     3.8
+    ],
+    "rotation": [
+     0,
+     -5.34,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Crate"
+   }
+  },
+  {
+   "id": "1036",
+   "name": "Crop Corn",
+   "transform": {
+    "position": [
+     12.6,
+     1.0,
+     3.8
+    ],
+    "rotation": [
+     0,
+     328.98,
+     0
+    ],
+    "scale": [
+     0.7,
+     0.7,
+     0.7
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Crop Corn 3"
+   }
+  },
+  {
+   "id": "1037",
+   "name": "Crate",
+   "transform": {
+    "position": [
+     12.6,
+     0.5,
+     5.0
+    ],
+    "rotation": [
+     0,
+     1.25,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Crate"
+   }
+  },
+  {
+   "id": "1038",
+   "name": "Crop Tomato",
+   "transform": {
+    "position": [
+     12.6,
+     1.0,
+     5.0
+    ],
+    "rotation": [
+     0,
+     248.45,
+     0
+    ],
+    "scale": [
+     0.7,
+     0.7,
+     0.7
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Crop Tomato 3"
+   }
+  },
+  {
+   "id": "1039",
+   "name": "Rosa",
+   "transform": {
+    "position": [
+     11.2,
+     0.05,
+     4
+    ],
+    "rotation": [
+     0,
+     -90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.88,
+     0.77,
+     0.97,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.25
+   },
+   "behaviours": [
+    {
+     "type": "NPC",
+     "setup": true,
+     "params": {
+      "lookAtPlayer": true,
+      "radius": 2.0,
+      "lines": "Seeds for sale! Step up to the counter and press E.|Pumpkins sell for a fortune, but they take their time.",
+      "name": "Rosa"
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "hair": {
+    "style": 0,
+    "strands": 110,
+    "length": 0.14,
+    "color": [
+     0.05,
+     0.04,
+     0.035
+    ]
+   }
+  },
+  {
+   "id": "1040",
+   "name": "Well",
+   "transform": {
+    "position": [
+     4.5,
+     0,
+     3.5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1.4,
+     0.9,
+     1.4
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cylinder",
+    "texture": "textures/nature/stone_albedo.png",
+    "triplanar": true,
+    "triplanarScale": 0.6
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0.5,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "1041",
+   "name": "Pond",
+   "transform": {
+    "position": [
+     -4,
+     0.06,
+     13
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     10,
+     1,
+     6
+    ]
+   },
+   "water": {
+    "shallowColor": [
+     0.16,
+     0.32,
+     0.3
+    ],
+    "deepColor": [
+     0.03,
+     0.08,
+     0.1
+    ],
+    "clarity": 0.5,
+    "waveStrength": 0.5
+   }
+  },
+  {
+   "id": "1042",
+   "name": "Lily Pads",
+   "transform": {
+    "position": [
+     -6,
+     0.08,
+     12
+    ],
+    "rotation": [
+     0,
+     40,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Lily Pads"
+   }
+  },
+  {
+   "id": "1043",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -22.123,
+     0,
+     -35.638
+    ],
+    "rotation": [
+     0,
+     158.18,
+     0
+    ],
+    "scale": [
+     0.978,
+     0.978,
+     0.978
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 2"
+   }
+  },
+  {
+   "id": "1044",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     31.805,
+     0,
+     -4.024
+    ],
+    "rotation": [
+     0,
+     92.7,
+     0
+    ],
+    "scale": [
+     1.246,
+     1.246,
+     1.246
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 5"
+   }
+  },
+  {
+   "id": "1045",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     38.077,
+     0,
+     14.937
+    ],
+    "rotation": [
+     0,
+     11.88,
+     0
+    ],
+    "scale": [
+     1.333,
+     1.333,
+     1.333
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 6"
+   }
+  },
+  {
+   "id": "1046",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     8.469,
+     0,
+     38.887
+    ],
+    "rotation": [
+     0,
+     263.64,
+     0
+    ],
+    "scale": [
+     0.963,
+     0.963,
+     0.963
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 6"
+   }
+  },
+  {
+   "id": "1047",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     27.686,
+     0,
+     3.239
+    ],
+    "rotation": [
+     0,
+     51.69,
+     0
+    ],
+    "scale": [
+     1.35,
+     1.35,
+     1.35
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 2"
+   }
+  },
+  {
+   "id": "1048",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     30.243,
+     0,
+     10.574
+    ],
+    "rotation": [
+     0,
+     223.16,
+     0
+    ],
+    "scale": [
+     1.204,
+     1.204,
+     1.204
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 2"
+   }
+  },
+  {
+   "id": "1049",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -37.742,
+     0,
+     16.361
+    ],
+    "rotation": [
+     0,
+     20.66,
+     0
+    ],
+    "scale": [
+     1.1,
+     1.1,
+     1.1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 1"
+   }
+  },
+  {
+   "id": "1050",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -16.686,
+     0,
+     -29.321
+    ],
+    "rotation": [
+     0,
+     238.8,
+     0
+    ],
+    "scale": [
+     1.147,
+     1.147,
+     1.147
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 4"
+   }
+  },
+  {
+   "id": "1051",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     3.394,
+     0,
+     27.422
+    ],
+    "rotation": [
+     0,
+     28.03,
+     0
+    ],
+    "scale": [
+     1.373,
+     1.373,
+     1.373
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 4"
+   }
+  },
+  {
+   "id": "1052",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -35.845,
+     0,
+     18.076
+    ],
+    "rotation": [
+     0,
+     194.32,
+     0
+    ],
+    "scale": [
+     1.34,
+     1.34,
+     1.34
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 6"
+   }
+  },
+  {
+   "id": "1053",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -28.592,
+     0,
+     6.628
+    ],
+    "rotation": [
+     0,
+     290.57,
+     0
+    ],
+    "scale": [
+     1.258,
+     1.258,
+     1.258
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 6"
+   }
+  },
+  {
+   "id": "1054",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     27.674,
+     0,
+     -32.409
+    ],
+    "rotation": [
+     0,
+     270.49,
+     0
+    ],
+    "scale": [
+     0.955,
+     0.955,
+     0.955
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 6"
+   }
+  },
+  {
+   "id": "1055",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -11.955,
+     0,
+     -41.306
+    ],
+    "rotation": [
+     0,
+     148.77,
+     0
+    ],
+    "scale": [
+     1.255,
+     1.255,
+     1.255
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 1"
+   }
+  },
+  {
+   "id": "1056",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -26.286,
+     0,
+     -21.485
+    ],
+    "rotation": [
+     0,
+     305.43,
+     0
+    ],
+    "scale": [
+     1.381,
+     1.381,
+     1.381
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 2"
+   }
+  },
+  {
+   "id": "1057",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     6.041,
+     0,
+     32.341
+    ],
+    "rotation": [
+     0,
+     165.47,
+     0
+    ],
+    "scale": [
+     1.261,
+     1.261,
+     1.261
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 4"
+   }
+  },
+  {
+   "id": "1058",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     33.558,
+     0,
+     19.279
+    ],
+    "rotation": [
+     0,
+     195.17,
+     0
+    ],
+    "scale": [
+     1.365,
+     1.365,
+     1.365
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 2"
+   }
+  },
+  {
+   "id": "1059",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -7.258,
+     0,
+     42.435
+    ],
+    "rotation": [
+     0,
+     117.27,
+     0
+    ],
+    "scale": [
+     1.362,
+     1.362,
+     1.362
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 4"
+   }
+  },
+  {
+   "id": "1060",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     7.406,
+     0,
+     -30.72
+    ],
+    "rotation": [
+     0,
+     158.77,
+     0
+    ],
+    "scale": [
+     0.94,
+     0.94,
+     0.94
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 5"
+   }
+  },
+  {
+   "id": "1061",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     13.642,
+     0,
+     22.823
+    ],
+    "rotation": [
+     0,
+     65.03,
+     0
+    ],
+    "scale": [
+     1.233,
+     1.233,
+     1.233
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 1"
+   }
+  },
+  {
+   "id": "1062",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     36.298,
+     0,
+     -2.794
+    ],
+    "rotation": [
+     0,
+     224.17,
+     0
+    ],
+    "scale": [
+     1.146,
+     1.146,
+     1.146
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 1"
+   }
+  },
+  {
+   "id": "1063",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     5.262,
+     0,
+     38.488
+    ],
+    "rotation": [
+     0,
+     42.67,
+     0
+    ],
+    "scale": [
+     1.399,
+     1.399,
+     1.399
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 5"
+   }
+  },
+  {
+   "id": "1064",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -1.89,
+     0,
+     -29.607
+    ],
+    "rotation": [
+     0,
+     278.49,
+     0
+    ],
+    "scale": [
+     1.096,
+     1.096,
+     1.096
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 3"
+   }
+  },
+  {
+   "id": "1065",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     32.678,
+     0,
+     -25.771
+    ],
+    "rotation": [
+     0,
+     10.74,
+     0
+    ],
+    "scale": [
+     1.195,
+     1.195,
+     1.195
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 2"
+   }
+  },
+  {
+   "id": "1066",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -23.078,
+     0,
+     -27.299
+    ],
+    "rotation": [
+     0,
+     233.89,
+     0
+    ],
+    "scale": [
+     0.989,
+     0.989,
+     0.989
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 6"
+   }
+  },
+  {
+   "id": "1067",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     43.618,
+     0,
+     -7.563
+    ],
+    "rotation": [
+     0,
+     15.09,
+     0
+    ],
+    "scale": [
+     1.233,
+     1.233,
+     1.233
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 6"
+   }
+  },
+  {
+   "id": "1068",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -23.293,
+     0,
+     31.22
+    ],
+    "rotation": [
+     0,
+     331.9,
+     0
+    ],
+    "scale": [
+     1.353,
+     1.353,
+     1.353
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 3"
+   }
+  },
+  {
+   "id": "1069",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -6.545,
+     0,
+     30.22
+    ],
+    "rotation": [
+     0,
+     136.7,
+     0
+    ],
+    "scale": [
+     1.015,
+     1.015,
+     1.015
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 1"
+   }
+  },
+  {
+   "id": "1070",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     21.278,
+     0,
+     -22.968
+    ],
+    "rotation": [
+     0,
+     211.46,
+     0
+    ],
+    "scale": [
+     1.052,
+     1.052,
+     1.052
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 4"
+   }
+  },
+  {
+   "id": "1071",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -10.964,
+     0,
+     -28.506
+    ],
+    "rotation": [
+     0,
+     180.05,
+     0
+    ],
+    "scale": [
+     1.197,
+     1.197,
+     1.197
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 2"
+   }
+  },
+  {
+   "id": "1072",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -42.944,
+     0,
+     4.384
+    ],
+    "rotation": [
+     0,
+     104.91,
+     0
+    ],
+    "scale": [
+     1.024,
+     1.024,
+     1.024
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 4"
+   }
+  },
+  {
+   "id": "1073",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     38.764,
+     0,
+     -15.353
+    ],
+    "rotation": [
+     0,
+     19.55,
+     0
+    ],
+    "scale": [
+     1.313,
+     1.313,
+     1.313
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 6"
+   }
+  },
+  {
+   "id": "1074",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     14.785,
+     0,
+     -33.007
+    ],
+    "rotation": [
+     0,
+     272.59,
+     0
+    ],
+    "scale": [
+     1.215,
+     1.215,
+     1.215
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 4"
+   }
+  },
+  {
+   "id": "1075",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     10.51,
+     0,
+     -30.359
+    ],
+    "rotation": [
+     0,
+     131.99,
+     0
+    ],
+    "scale": [
+     0.986,
+     0.986,
+     0.986
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 1"
+   }
+  },
+  {
+   "id": "1076",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     7.502,
+     0,
+     41.918
+    ],
+    "rotation": [
+     0,
+     184.97,
+     0
+    ],
+    "scale": [
+     0.974,
+     0.974,
+     0.974
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 6"
+   }
+  },
+  {
+   "id": "1077",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -27.954,
+     0,
+     -17.775
+    ],
+    "rotation": [
+     0,
+     84.03,
+     0
+    ],
+    "scale": [
+     1.325,
+     1.325,
+     1.325
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 5"
+   }
+  },
+  {
+   "id": "1078",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     40.105,
+     0,
+     6.061
+    ],
+    "rotation": [
+     0,
+     261.74,
+     0
+    ],
+    "scale": [
+     1.093,
+     1.093,
+     1.093
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 2"
+   }
+  },
+  {
+   "id": "1079",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     30.981,
+     0,
+     8.848
+    ],
+    "rotation": [
+     0,
+     183.71,
+     0
+    ],
+    "scale": [
+     0.992,
+     0.992,
+     0.992
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 1"
+   }
+  },
+  {
+   "id": "1080",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -36.143,
+     0,
+     -16.412
+    ],
+    "rotation": [
+     0,
+     68.28,
+     0
+    ],
+    "scale": [
+     0.99,
+     0.99,
+     0.99
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 4"
+   }
+  },
+  {
+   "id": "1081",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     32.862,
+     0,
+     20.089
+    ],
+    "rotation": [
+     0,
+     336.74,
+     0
+    ],
+    "scale": [
+     1.328,
+     1.328,
+     1.328
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 1"
+   }
+  },
+  {
+   "id": "1082",
+   "name": "Tree",
+   "transform": {
+    "position": [
+     -6.336,
+     0,
+     -27.291
+    ],
+    "rotation": [
+     0,
+     139.93,
+     0
+    ],
+    "scale": [
+     0.933,
+     0.933,
+     0.933
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Tree 3"
+   }
+  },
+  {
+   "id": "1083",
+   "name": "Bush",
+   "transform": {
+    "position": [
+     6.787,
+     0,
+     10.098
+    ],
+    "rotation": [
+     0,
+     134.0,
+     0
+    ],
+    "scale": [
+     0.918,
+     0.918,
+     0.918
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 1"
+   }
+  },
+  {
+   "id": "1084",
+   "name": "Bush",
+   "transform": {
+    "position": [
+     -17.127,
+     0,
+     -4.434
+    ],
+    "rotation": [
+     0,
+     57.74,
+     0
+    ],
+    "scale": [
+     0.783,
+     0.783,
+     0.783
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 2"
+   }
+  },
+  {
+   "id": "1085",
+   "name": "Bush",
+   "transform": {
+    "position": [
+     -13.635,
+     0,
+     -16.424
+    ],
+    "rotation": [
+     0,
+     303.43,
+     0
+    ],
+    "scale": [
+     0.726,
+     0.726,
+     0.726
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 2"
+   }
+  },
+  {
+   "id": "1086",
+   "name": "Bush",
+   "transform": {
+    "position": [
+     -7.066,
+     0,
+     -19.372
+    ],
+    "rotation": [
+     0,
+     18.92,
+     0
+    ],
+    "scale": [
+     0.77,
+     0.77,
+     0.77
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 3"
+   }
+  },
+  {
+   "id": "1087",
+   "name": "Bush",
+   "transform": {
+    "position": [
+     -15.265,
+     0,
+     -19.373
+    ],
+    "rotation": [
+     0,
+     53.72,
+     0
+    ],
+    "scale": [
+     0.888,
+     0.888,
+     0.888
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 3"
+   }
+  },
+  {
+   "id": "1088",
+   "name": "Bush",
+   "transform": {
+    "position": [
+     13.995,
+     0,
+     11.187
+    ],
+    "rotation": [
+     0,
+     124.51,
+     0
+    ],
+    "scale": [
+     0.667,
+     0.667,
+     0.667
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 2"
+   }
+  },
+  {
+   "id": "1089",
+   "name": "Bush",
+   "transform": {
+    "position": [
+     10.857,
+     0,
+     10.886
+    ],
+    "rotation": [
+     0,
+     145.49,
+     0
+    ],
+    "scale": [
+     0.863,
+     0.863,
+     0.863
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 3"
+   }
+  },
+  {
+   "id": "1090",
+   "name": "Bush",
+   "transform": {
+    "position": [
+     -9.104,
+     0,
+     7.682
+    ],
+    "rotation": [
+     0,
+     325.45,
+     0
+    ],
+    "scale": [
+     0.698,
+     0.698,
+     0.698
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 1"
+   }
+  },
+  {
+   "id": "1091",
+   "name": "Bush",
+   "transform": {
+    "position": [
+     10.147,
+     0,
+     0.898
+    ],
+    "rotation": [
+     0,
+     69.58,
+     0
+    ],
+    "scale": [
+     0.866,
+     0.866,
+     0.866
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 2"
+   }
+  },
+  {
+   "id": "1092",
+   "name": "Bush",
+   "transform": {
+    "position": [
+     -8.657,
+     0,
+     17.051
+    ],
+    "rotation": [
+     0,
+     105.21,
+     0
+    ],
+    "scale": [
+     0.714,
+     0.714,
+     0.714
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 1"
+   }
+  },
+  {
+   "id": "1093",
+   "name": "Bush",
+   "transform": {
+    "position": [
+     13.819,
+     0,
+     19.795
+    ],
+    "rotation": [
+     0,
+     109.93,
+     0
+    ],
+    "scale": [
+     0.762,
+     0.762,
+     0.762
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 3"
+   }
+  },
+  {
+   "id": "1094",
+   "name": "Bush",
+   "transform": {
+    "position": [
+     1.891,
+     0,
+     8.753
+    ],
+    "rotation": [
+     0,
+     134.55,
+     0
+    ],
+    "scale": [
+     0.981,
+     0.981,
+     0.981
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 2"
+   }
+  },
+  {
+   "id": "1095",
+   "name": "Bush",
+   "transform": {
+    "position": [
+     17.163,
+     0,
+     -3.414
+    ],
+    "rotation": [
+     0,
+     339.93,
+     0
+    ],
+    "scale": [
+     0.78,
+     0.78,
+     0.78
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 3"
+   }
+  },
+  {
+   "id": "1096",
+   "name": "Bush",
+   "transform": {
+    "position": [
+     -11.153,
+     0,
+     13.073
+    ],
+    "rotation": [
+     0,
+     22.09,
+     0
+    ],
+    "scale": [
+     0.844,
+     0.844,
+     0.844
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 1"
+   }
+  },
+  {
+   "id": "1097",
+   "name": "Bush",
+   "transform": {
+    "position": [
+     -13.077,
+     0,
+     -3.157
+    ],
+    "rotation": [
+     0,
+     31.72,
+     0
+    ],
+    "scale": [
+     0.827,
+     0.827,
+     0.827
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 2"
+   }
+  },
+  {
+   "id": "1098",
+   "name": "Bush",
+   "transform": {
+    "position": [
+     19.27,
+     0,
+     9.141
+    ],
+    "rotation": [
+     0,
+     228.32,
+     0
+    ],
+    "scale": [
+     0.783,
+     0.783,
+     0.783
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 1"
+   }
+  },
+  {
+   "id": "1099",
+   "name": "Bush",
+   "transform": {
+    "position": [
+     2.005,
+     0,
+     9.271
+    ],
+    "rotation": [
+     0,
+     314.7,
+     0
+    ],
+    "scale": [
+     0.952,
+     0.952,
+     0.952
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 1"
+   }
+  },
+  {
+   "id": "1100",
+   "name": "Bush",
+   "transform": {
+    "position": [
+     12.507,
+     0,
+     18.343
+    ],
+    "rotation": [
+     0,
+     349.91,
+     0
+    ],
+    "scale": [
+     0.908,
+     0.908,
+     0.908
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bush 1"
+   }
+  },
+  {
+   "id": "1101",
+   "name": "Butterflies",
+   "transform": {
+    "position": [
+     -1,
+     1.0,
+     -6
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "particles": {
+    "preset": "Falling Leaves"
+   }
+  },
+  {
+   "id": "1102",
+   "name": "Kitchen Garden Soil",
+   "transform": {
+    "position": [
+     -11.5,
+     0.01,
+     -6
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     4.2,
+     0.03,
+     3.2
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "texture": "textures/nature/ground_dirt_albedo.png",
+    "normalMap": "textures/nature/ground_dirt_normal.png",
+    "triplanar": true,
+    "triplanarScale": 0.5,
+    "color": [
+     0.85,
+     0.7,
+     0.55,
+     1
+    ]
+   }
+  },
+  {
+   "id": "1103",
+   "name": "Crop Pumpkin",
+   "transform": {
+    "position": [
+     -13.0,
+     0.02,
+     -7.0
+    ],
+    "rotation": [
+     0,
+     31.28,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Crop Pumpkin 2"
+   }
+  },
+  {
+   "id": "1104",
+   "name": "Crop Pumpkin",
+   "transform": {
+    "position": [
+     -12.0,
+     0.02,
+     -7.0
+    ],
+    "rotation": [
+     0,
+     245.57,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Crop Pumpkin 3"
+   }
+  },
+  {
+   "id": "1105",
+   "name": "Crop Pumpkin",
+   "transform": {
+    "position": [
+     -11.0,
+     0.02,
+     -7.0
+    ],
+    "rotation": [
+     0,
+     98.76,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Crop Pumpkin 3"
+   }
+  },
+  {
+   "id": "1106",
+   "name": "Crop Corn",
+   "transform": {
+    "position": [
+     -10.0,
+     0.02,
+     -7.0
+    ],
+    "rotation": [
+     0,
+     348.98,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Crop Corn 2"
+   }
+  },
+  {
+   "id": "1107",
+   "name": "Crop Corn",
+   "transform": {
+    "position": [
+     -13.0,
+     0.02,
+     -6.0
+    ],
+    "rotation": [
+     0,
+     139.68,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Crop Corn 3"
+   }
+  },
+  {
+   "id": "1108",
+   "name": "Crop Corn",
+   "transform": {
+    "position": [
+     -12.0,
+     0.02,
+     -6.0
+    ],
+    "rotation": [
+     0,
+     322.36,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Crop Corn 3"
+   }
+  },
+  {
+   "id": "1109",
+   "name": "Crop Tomato",
+   "transform": {
+    "position": [
+     -11.0,
+     0.02,
+     -6.0
+    ],
+    "rotation": [
+     0,
+     55.1,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Crop Tomato 2"
+   }
+  },
+  {
+   "id": "1110",
+   "name": "Crop Tomato",
+   "transform": {
+    "position": [
+     -10.0,
+     0.02,
+     -6.0
+    ],
+    "rotation": [
+     0,
+     284.85,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Crop Tomato 3"
+   }
+  },
+  {
+   "id": "1111",
+   "name": "Crop Tomato",
+   "transform": {
+    "position": [
+     -13.0,
+     0.02,
+     -5.0
+    ],
+    "rotation": [
+     0,
+     231.72,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Crop Tomato 3"
+   }
+  },
+  {
+   "id": "1112",
+   "name": "Crop Turnip",
+   "transform": {
+    "position": [
+     -12.0,
+     0.02,
+     -5.0
+    ],
+    "rotation": [
+     0,
+     333.39,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Crop Turnip 2"
+   }
+  },
+  {
+   "id": "1113",
+   "name": "Crop Turnip",
+   "transform": {
+    "position": [
+     -11.0,
+     0.02,
+     -5.0
+    ],
+    "rotation": [
+     0,
+     293.38,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Crop Turnip 3"
+   }
+  },
+  {
+   "id": "1114",
+   "name": "Crop Turnip",
+   "transform": {
+    "position": [
+     -10.0,
+     0.02,
+     -5.0
+    ],
+    "rotation": [
+     0,
+     281.92,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Crop Turnip 3"
+   }
+  },
+  {
+   "id": "1115",
+   "name": "Fence",
+   "transform": {
+    "position": [
+     -12.8,
+     0,
+     -7.9
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Fence"
+   }
+  },
+  {
+   "id": "1116",
+   "name": "Fence",
+   "transform": {
+    "position": [
+     -10.2,
+     0,
+     -7.9
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Fence"
+   }
+  },
+  {
+   "id": "1117",
+   "name": "Farmer",
+   "transform": {
+    "position": [
+     0,
+     0.1,
+     1.5
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.95,
+     0.85,
+     0.75,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2
+   },
+   "hair": {
+    "style": 1,
+    "strands": 150,
+    "length": 0.28,
+    "color": [
+     0.45,
+     0.25,
+     0.12
+    ]
+   },
+   "snap": {
+    "offset": 0.05,
+    "align": false
+   },
+   "behaviours": [
+    {
+     "type": "TopDownCharacter",
+     "setup": true,
+     "params": {
+      "faceMouse": false,
+      "cameraHeight": 8.5,
+      "cameraAngle": 50,
+      "speed": 4.0,
+      "runSpeed": 6.5
+     }
+    },
+    {
+     "type": "Farmer"
+    }
+   ]
+  },
+  {
+   "id": "1118",
+   "name": "Main Camera",
+   "transform": {
+    "position": [
+     0,
+     9,
+     8
+    ],
+    "rotation": [
+     -50,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "camera": {
+    "primary": true,
+    "fov": 50,
+    "near": 0.1,
+    "far": 400
+   }
+  },
+  {
+   "id": "1119",
+   "name": "Game Rules",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "rules": [
+    {
+     "when": 0,
+     "once": true,
+     "value": 1.0,
+     "do": [
+      {
+       "action": 11,
+       "value": 80
+      },
+      {
+       "action": 14,
+       "value": 1.0,
+       "text": "Turnip seeds"
+      },
+      {
+       "action": 14,
+       "value": 1.0,
+       "text": "Turnip seeds"
+      },
+      {
+       "action": 14,
+       "value": 1.0,
+       "text": "Turnip seeds"
+      },
+      {
+       "action": 14,
+       "value": 1.0,
+       "text": "Turnip seeds"
+      },
+      {
+       "action": 14,
+       "value": 1.0,
+       "text": "Turnip seeds"
+      },
+      {
+       "action": 14,
+       "value": 1.0,
+       "text": "Turnip seeds"
+      },
+      {
+       "action": 14,
+       "value": 1.0,
+       "text": "Turnip seeds"
+      },
+      {
+       "action": 14,
+       "value": 1.0,
+       "text": "Turnip seeds"
+      },
+      {
+       "action": 14,
+       "value": 1.0,
+       "text": "Potato seeds"
+      },
+      {
+       "action": 14,
+       "value": 1.0,
+       "text": "Potato seeds"
+      },
+      {
+       "action": 14,
+       "value": 1.0,
+       "text": "Potato seeds"
+      },
+      {
+       "action": 14,
+       "value": 1.0,
+       "text": "Potato seeds"
+      },
+      {
+       "action": 0,
+       "value": 8,
+       "text": "1 hoe, 2 watering can, 3+ seeds. Click (or F) on the tile in front of you. Sleep at the farmhouse (E)."
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -176,7 +176,7 @@ Editor::Editor(Window& window, std::string startScene) : m_window(window) {
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable | ImGuiConfigFlags_NavEnableKeyboard;
-    io.IniFilename = "ember_editor_v31.ini";
+    io.IniFilename = "ember_editor_v32.ini";
     LoadPrefs();
     float xs = 1.0f, ys = 1.0f;
     glfwGetWindowContentScale(window.Native(), &xs, &ys);
@@ -306,6 +306,8 @@ void Editor::Frame(float dt) {
     DrawAnimation();
     DrawCinematics();
     DrawStory();
+    DrawTextureCreator();
+    DrawModeler();
     DrawPopups();
     DrawCommandPalette();
     DrawExport();
@@ -405,6 +407,8 @@ void Editor::DrawDockspace() {
         ImGuiID bottom = ImGui::DockBuilderSplitNode(center, ImGuiDir_Down, 0.26f, nullptr, &center);
         ImGuiID leftBottom = ImGui::DockBuilderSplitNode(left, ImGuiDir_Down, 0.4f, nullptr, &left);
         ImGui::DockBuilderDockWindow(WinName("Story").c_str(), center);
+        ImGui::DockBuilderDockWindow(WinName("Textures").c_str(), center);
+        ImGui::DockBuilderDockWindow(WinName("Modeler").c_str(), center);
         ImGui::DockBuilderDockWindow(WinName("Viewport").c_str(), center);
         ImGui::DockBuilderDockWindow(WinName("Library").c_str(), left);
         ImGui::DockBuilderDockWindow(WinName("Scene").c_str(), leftBottom);

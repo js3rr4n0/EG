@@ -104,6 +104,8 @@ private:
     void DrawAnimation();
     void DrawCinematics();
     void DrawStory();
+    void DrawTextureCreator();   // TextureCreator.cpp
+    void DrawModeler();          // Modeler.cpp
     // ease of use: search box that does anything (Ctrl+K), getting-started card
     void DrawCommandPalette();
     void DrawGettingStarted(ImVec2 viewportMin, ImVec2 viewportMax);
@@ -297,7 +299,10 @@ private:
 bool Vec3Control(const char* label, glm::vec3& v, float reset = 0.0f, float speed = 0.05f);
 std::vector<std::string> ListAssets(const std::string& sub, std::initializer_list<const char*> exts);
 bool AssetCombo(const char* label, std::string& value, const std::vector<std::string>& options);
-std::string WinName(const char* english);            // "Translated###English" (stable docking ids)
+std::string WinName(const char* english);
+bool MakeTextureGallery(const std::string& path);   // TextureCreator.cpp
+bool MakeStarterModels();                           // Modeler.cpp
+bool MakeTexture(int pattern, const std::string& name, const glm::vec3* colors = nullptr);   // colors: main, second, gap            // "Translated###English" (stable docking ids)
 bool IconButton(const char* icon, const char* tip, bool active = false, const ImVec2& size = ImVec2(0, 0));
 // A drop-down whose entries are translated (English text in, current language shown).
 bool ComboT(const char* label, int* value, std::initializer_list<const char*> items);

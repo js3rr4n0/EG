@@ -84,6 +84,10 @@ public:
     // Hide + capture the mouse for mouse-look (third/first person games).
     static void SetCursorLocked(bool locked);
     static bool CursorLocked();
+    // Scripted input (automated tests, demos): holds a key / mouse button down until released, moves the pointer.
+    static void Simulate(int key, bool down);
+    static void SimulateMouse(int button, bool down);
+    static void SimulateMouseMove(glm::vec2 pos);
 };
 
 } // namespace ember

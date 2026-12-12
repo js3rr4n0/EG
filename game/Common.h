@@ -11,11 +11,16 @@ inline float Wrap180(float a) { while (a > 180.0f) a -= 360.0f; while (a < -180.
 inline float Damp(float k, float dt) { return 1.0f - std::exp(-k * dt); }
 inline glm::vec3 YawForward(float yawDeg) { float r = glm::radians(yawDeg); return {-std::sin(r), 0.0f, -std::cos(r)}; }   // engine forward (-Z)
 inline float YawOf(const glm::vec3& d) { return glm::degrees(std::atan2(-d.x, -d.z)); }
+// Farming / life sim calendar (Farming.cpp): a new day starts at midnight, NextDay = sleep until 6:00.
+void AdvanceCalendar(Scene& w);
+void NextDay(Scene& w, bool passedOut);
+void TrackMidnight(Scene& w, float& lastTime);   // call every frame: a day passes when the clock goes past 24:00
 inline bool IsPlayer(Entity e) { return e.Valid() && e.Get<TagComponent>().tag == "Player"; }
 
 // Gameplay input is ignored during dialogue, cinematics and after winning / losing.
 inline bool Blocked(Scene& w) {
-    return w.InDialog() || w.game.result != 0 || w.game.choosingClass || w.game.battle.active || (bool)w.ActiveCinematic();
+    return w.InDialog() || w.game.result != 0 || w.game.choosingClass || w.game.battle.active || w.game.choice.open ||
+           w.game.actionProgress >= 0.0f || (bool)w.ActiveCinematic();
 }
 
 // Copy a world matrix into a Transform (position, Euler rotation, scale).

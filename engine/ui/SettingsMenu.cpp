@@ -124,6 +124,7 @@ static void PresetRow(GraphicsSettings& s) {
         s.refreshRate = keep.refreshRate; s.vsync = keep.vsync; s.fpsLimit = keep.fpsLimit; s.fov = keep.fov;
         s.brightness = keep.brightness; s.contrast = keep.contrast; s.saturation = keep.saturation;
         s.motionBlur = keep.motionBlur; s.filmGrain = keep.filmGrain; s.lensEffects = keep.lensEffects; s.chromaticAberration = keep.chromaticAberration;
+        s.artStyle = keep.artStyle;
         Renderer::ApplySettings();
     }
     ImGui::PopID();
@@ -329,6 +330,13 @@ static bool TabEffects(GraphicsSettings& s) {
     changed |= Check("Lens effects", s.lensEffects, "Rain drops, frost, heat shimmer and dust on the camera when the weather calls for it.");
     changed |= Slider("Chromatic aberration", s.chromaticAberration, 0.0f, 1.0f, "%.2f", "Lens colour fringing toward the screen corners.");
     changed |= Slider("Vignette", s.vignette, 0.0f, 2.0f, "%.2f", "Darker screen corners (relative to the scene setting).");
+    {   // art style: the game's own or one the player likes
+        static std::vector<const char*> styles;
+        if (styles.empty()) { styles.push_back("As the game looks"); for (auto* n : ArtStyleNames()) styles.push_back(n); }
+        int v = s.artStyle + 1;
+        if (Choice("Art style", v, styles.data(), (int)styles.size(), "Draws the game as pixel art, retro, cartoon, comic, sketch... "
+                                                                     "Only changes how it looks.")) { s.artStyle = v - 1; changed = true; }
+    }
     ImGui::EndTable();
     return changed;
 }

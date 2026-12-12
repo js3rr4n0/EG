@@ -1,4 +1,5 @@
 #pragma once
+#include <ember/Props.h>
 // Asset cache: built-in primitives, procedural models (trees, rocks, ferns...), imported models and textures.
 #include "ember/Model.h"
 #include <memory>
@@ -20,6 +21,12 @@ public:
     // Drops cached shape models ("shape:...") that are no longer used (after editing sliders).
     static void PurgeShapes(const std::unordered_set<std::string>& keep);
     static std::shared_ptr<Texture> GetTexture(const std::string& path, bool pixelArt = false);
+    // The file changed on disk (texture creator): the next GetTexture loads it again.
+    static void ReloadTexture(const std::string& path);
+    // Models: a "<name>.model.json" from the Modeler changed on disk; or a model shown under a name without a file
+    // (the Modeler's live preview). parts = what proc::PropPart lists hold.
+    static void ReloadModel(const std::string& name);
+    static void SetModelParts(const std::string& name, const std::vector<proc::PropPart>& parts);
     static Texture* White();
     static Texture* FlatNormal();
     // Shared nature materials (used by procedural models and terrain foliage)

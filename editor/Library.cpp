@@ -20,9 +20,9 @@ using json = nlohmann::json;
 
 namespace editor {
 
-static const char* kCategories[] = {"Characters", "Enemies", "Vehicles", "Buildings", "Street", "Nature", "Items",
+static const char* kCategories[] = {"Characters", "Enemies", "Vehicles", "Buildings", "Street", "Nature", "Items", "Farm & home",
                                     "Effects", "Lights & sound", "Logic", "2D", "Shapes", "Models", "My objects"};
-static const char* kCategoryIcons[] = {ICON_PERSON, ICON_SKULL, ICON_CAR, ICON_HOUSE, ICON_ROAD, ICON_TREE, ICON_GEM,
+static const char* kCategoryIcons[] = {ICON_PERSON, ICON_SKULL, ICON_CAR, ICON_HOUSE, ICON_ROAD, ICON_TREE, ICON_GEM, ICON_SEEDLING,
                                        ICON_FIRE, ICON_LIGHTBULB, ICON_PUZZLE_PIECE, ICON_GAMEPAD, ICON_CUBE, ICON_BOX_OPEN, ICON_STAR};
 
 static std::string ReadFile(const fs::path& p) {
@@ -58,17 +58,19 @@ void Editor::LoadLibrary() {
     LoadItems(root / "library" / "library.json", m_library, false);
     LoadItems(root / "library" / "my_objects.json", m_library, true);
     // imported models (glTF / FBX / OBJ dropped into assets/models)
-    for (auto& m : ListAssets("models", {".glb", ".gltf", ".fbx", ".obj"})) {
+    for (auto& m : ListAssets("models", {".glb", ".gltf", ".fbx", ".obj", ".model.json"})) {
         LibraryItem it;
         it.id = "model:" + m;
         it.name = it.nameEs = fs::path(m).stem().string();
+        bool made = it.name.size() > 6 && it.name.compare(it.name.size() - 6, 6, ".model") == 0;   // from the Modeler
+        if (made) it.name = it.nameEs = it.name.substr(0, it.name.size() - 6);
         it.category = "Models";
         it.icon = "box-open";
         json e = {{"name", it.name}, {"transform", {{"position", {0, 0, 0}}, {"rotation", {0, 0, 0}}, {"scale", {1, 1, 1}}}},
                   {"meshRenderer", {{"mesh", m}}}};
         it.entityJson = e.dump();
-        it.tip = "Imported model: " + m;
-        it.tipEs = "Modelo importado: " + m;
+        it.tip = (made ? "Made in the Modeler: " : "Imported model: ") + m;
+        it.tipEs = (made ? "Hecho en el Modelador: " : "Modelo importado: ") + m;
         m_library.push_back(std::move(it));
     }
 }

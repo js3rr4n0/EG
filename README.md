@@ -7,6 +7,37 @@ Pick a starting template, drag objects in from the Library, give them behaviours
 
 ![Start screen with templates](docs/v3-hub-en.jpg)
 
+## What's new in 3.2
+
+- **Farming like Stardew Valley** (new *Farm life* template). A *Farm field* split in tiles: till it with the hoe, plant seeds, water them, and each watered crop grows one stage a day. Five crops (turnip, potato, tomato and corn that grow back, pumpkin), a calendar with seasons (nothing grows in winter), rain waters everything, optional sprinklers. A *Shop* to buy seeds and sell the harvest for gold, a *Bed* to sleep until 6:00 (stay up past 2:00 and you pass out). The tool bar (`1`-`9`) and the calendar show on screen.
+- **Life sim like The Sims** (new *Life sim* template, a furnished house). Click the floor to walk; click furniture or a person to see what you can do. Six needs (hunger, energy, fun, social, hygiene, bladder) go down with time and set the mood. Sims find their way through doors and around furniture. Twelve kinds of furniture with their own actions (cook, nap, shower, watch TV, work from the computer for money...), your own actions written as `Name:Need+amount:seconds:money`. *Residents* live on their own (free will) and come to chat. Shift+click queues actions. Walls between the camera and your sim cut away. `Q`/`E` turn the camera.
+- **Texture creator** (new *Textures* window). 14 tileable patterns: bricks, stone tiles, wood planks, cobblestone, hexagons, metal plates with rivets, rock, fabric, roof tiles, marble, checker floor, sand ripples, noise, or start from any picture. Change sizes, gaps, rounded edges, colours, wear and dirt; paint colour or relief with a brush; see it lit from any side. Saves the colour and a **normal map** (the relief) as PNGs and puts them on the selected object; for 2D sprites the light can be baked into the colour so they look carved too. The *Life sim* floors were made with it.
+- **Modeler** (new *Modeler* window). Join boxes, spheres, cylinders, cones, rings, ramps and capsules; round the edges of boxes; draw an outline and **extrude** it or **spin** it into a vase or column; then **sculpt** with brushes (pull, push, smooth, flatten, with left-right mirror) and **paint** colours on the model. Saved as `models/made/<name>.model.json`, placed in the world in one click and listed in the Library.
+- **Art styles** for the whole picture (*World > Art style*, and in the game's graphics menu): pixel art, retro 8-bit, handheld green, 16-bit, cel shading with ink outlines, comic book, pencil sketch, watercolour, oil painting, CRT arcade, VHS tape, noir, old photo, night vision, thermal camera, blueprint and **128-bit era** (a soft 480-line picture with fine colour dithering, like GameCube and PS2 games). Each is one extra pass at the end of the frame and does not touch the materials.
+- New Library group **Farm & home** (20 objects), items that stack ("Potion x3"), long messages wrap on small screens.
+
+| Farm life | Life sim |
+|---|---|
+| ![Farm](docs/v32-farm.jpg) | ![Life sim](docs/v32-lifesim.jpg) |
+| **Texture creator** | **Modeler** |
+| ![Textures](docs/v32-textures-en.jpg) | ![Modeler](docs/v32-modeler-en.jpg) |
+
+![Patterns of the texture creator](docs/v32-texture-patterns.jpg)
+
+![Made in the Modeler: table, mushroom, snowman, lamp, sculpted boulder, vase - in front of a brick wall from the texture creator](docs/v32-models.jpg)
+
+![The art styles](docs/v32-styles.jpg)
+
+![128-bit era: normal picture on the left, the style on the right](docs/v32-128bit.jpg)
+
+### Honest notes for 3.2
+
+- The Modeler is for blocking out and simple low-poly models: joining shapes, extruding, spinning, rounding, sculpting and painting. It is not Blender: no editing single vertices or edges, no booleans (cutting one shape out of another), no UV unwrapping or rigging. For complex models, make them in Blender and import the `.glb`.
+- Painting colour on a model works per triangle, so the edges of a painted spot follow the triangles (raise the *Detail* for finer spots).
+- Cel shading and the other art styles are filters on the finished picture (bands of light, outlines found from depth and normals), not per-material toon shaders.
+- Sims walk on a flat grid around them; stairs and several floors in one house are not supported yet.
+- The *128-bit era* style copies how those games looked on a TV (resolution, softness, colour dithering); the low-poly models and small textures of that time are up to your content.
+
 ## What's new in 3.1
 
 - **Your games live in their own folders.** *New game* asks for a name and makes a folder (`Documents/Ember Projects/<name>`) with its levels, models, textures, sounds and exports. The start screen lists your games with a picture of each one. New **Blank** template with nothing but the sky.

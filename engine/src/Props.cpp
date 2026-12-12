@@ -254,6 +254,145 @@ std::vector<PropPart> PortalRing() {
     return {{stone, sm}, {base, sm}, {runes, rm}, {surface, pm}};
 }
 
+// Furniture (life sims, houses) - all face -Z, sizes in metres --------------------
+std::vector<PropPart> Furniture(const std::string& kind) {
+    MeshData a, b, c, d;   // main, second colour, metal / dark, glow
+    glm::vec3 ca(0.6f, 0.45f, 0.3f), cb(0.9f, 0.9f, 0.88f), cc(0.15f, 0.15f, 0.17f), cd(0.6f, 0.8f, 1.0f);
+    float ra = 0.6f;
+    if (kind == "Bed") {
+        Box(a, {0, 0.22f, 0}, {1.5f, 0.3f, 2.1f});                       // frame
+        Box(a, {0, 0.55f, 1.02f}, {1.5f, 0.9f, 0.08f});                  // headboard
+        Box(b, {0, 0.42f, -0.05f}, {1.4f, 0.16f, 1.95f});                // mattress
+        Box(d, {0, 0.53f, -0.35f}, {1.42f, 0.06f, 1.3f});                // blanket
+        Box(b, {-0.35f, 0.56f, 0.78f}, {0.55f, 0.12f, 0.32f});
+        Box(b, {0.35f, 0.56f, 0.78f}, {0.55f, 0.12f, 0.32f});
+        cd = {0.35f, 0.45f, 0.75f};
+    } else if (kind == "Fridge") {
+        Box(b, {0, 0.95f, 0}, {0.75f, 1.9f, 0.7f});
+        Box(c, {0.3f, 1.35f, -0.37f}, {0.04f, 0.4f, 0.04f});
+        Box(c, {0.3f, 0.6f, -0.37f}, {0.04f, 0.3f, 0.04f});
+        Box(c, {0, 1.05f, -0.355f}, {0.74f, 0.015f, 0.02f});
+    } else if (kind == "Stove") {
+        Box(b, {0, 0.45f, 0}, {0.75f, 0.9f, 0.65f});
+        Box(c, {0, 0.91f, 0}, {0.72f, 0.03f, 0.62f});
+        for (int i = 0; i < 4; ++i) Cyl(c, {i % 2 ? 0.17f : -0.17f, 0.935f, i / 2 ? 0.14f : -0.14f}, {0.2f, 0.02f, 0.2f});
+        Box(c, {0, 0.45f, -0.33f}, {0.6f, 0.5f, 0.02f});
+    } else if (kind == "Sofa") {
+        Box(a, {0, 0.25f, 0}, {2.0f, 0.4f, 0.9f});
+        Box(a, {0, 0.6f, 0.38f}, {2.0f, 0.7f, 0.2f});
+        Box(a, {-0.92f, 0.45f, 0}, {0.18f, 0.5f, 0.9f});
+        Box(a, {0.92f, 0.45f, 0}, {0.18f, 0.5f, 0.9f});
+        Box(d, {-0.42f, 0.5f, -0.05f}, {0.8f, 0.14f, 0.7f});
+        Box(d, {0.42f, 0.5f, -0.05f}, {0.8f, 0.14f, 0.7f});
+        ca = {0.35f, 0.4f, 0.55f}; cd = {0.45f, 0.5f, 0.65f}; ra = 0.9f;
+    } else if (kind == "TV") {
+        Box(a, {0, 0.25f, 0}, {1.6f, 0.5f, 0.45f});                       // cabinet
+        Box(c, {0, 0.95f, 0.05f}, {1.3f, 0.75f, 0.06f});                  // screen frame
+        Box(d, {0, 0.95f, 0.015f}, {1.22f, 0.67f, 0.01f});                // screen (glows)
+        Box(c, {0, 0.55f, 0.05f}, {0.1f, 0.12f, 0.1f});
+        cd = {0.3f, 0.55f, 0.9f};
+    } else if (kind == "Table") {
+        Box(a, {0, 0.74f, 0}, {1.4f, 0.06f, 0.9f});
+        for (int i = 0; i < 4; ++i) Box(a, {i % 2 ? 0.62f : -0.62f, 0.36f, i / 2 ? 0.38f : -0.38f}, {0.06f, 0.72f, 0.06f});
+    } else if (kind == "Chair") {
+        Box(a, {0, 0.45f, 0}, {0.45f, 0.05f, 0.45f});
+        Box(a, {0, 0.75f, 0.2f}, {0.45f, 0.6f, 0.05f});
+        for (int i = 0; i < 4; ++i) Box(a, {i % 2 ? 0.19f : -0.19f, 0.22f, i / 2 ? 0.19f : -0.19f}, {0.04f, 0.44f, 0.04f});
+    } else if (kind == "Shower") {
+        Box(b, {0, 0.05f, 0}, {1.0f, 0.1f, 1.0f});                        // tray, open at the front (-Z)
+        Box(d, {-0.48f, 1.05f, 0}, {0.02f, 1.9f, 1.0f});                  // glass side
+        Cyl(c, {0.0f, 1.15f, 0.45f}, {0.03f, 2.1f, 0.03f}, {0, 0, 0}, 8);
+        Cyl(c, {0.0f, 2.2f, 0.28f}, {0.22f, 0.03f, 0.22f});
+        Box(c, {0.0f, 2.21f, 0.38f}, {0.03f, 0.03f, 0.18f});
+        cd = {0.7f, 0.85f, 0.95f};
+    } else if (kind == "Toilet") {
+        Box(b, {0, 0.2f, 0}, {0.38f, 0.4f, 0.5f});
+        Cyl(b, {0, 0.42f, -0.08f}, {0.42f, 0.08f, 0.55f});
+        Box(b, {0, 0.6f, 0.24f}, {0.42f, 0.45f, 0.2f});
+    } else if (kind == "Desk") {
+        Box(a, {0, 0.74f, 0}, {1.3f, 0.05f, 0.65f});
+        Box(a, {-0.55f, 0.37f, 0}, {0.05f, 0.74f, 0.6f});
+        Box(a, {0.55f, 0.37f, 0}, {0.05f, 0.74f, 0.6f});
+        Box(c, {0, 1.05f, 0.15f}, {0.6f, 0.38f, 0.04f});                  // monitor
+        Box(d, {0, 1.05f, 0.125f}, {0.55f, 0.33f, 0.01f});
+        Box(c, {0, 0.82f, 0.18f}, {0.06f, 0.14f, 0.06f});
+        Box(c, {0, 0.775f, -0.12f}, {0.45f, 0.02f, 0.15f});               // keyboard
+        cd = {0.35f, 0.75f, 0.55f};
+    } else if (kind == "Bookshelf") {
+        Box(a, {0, 1.0f, 0}, {1.0f, 2.0f, 0.35f});
+        for (int s = 0; s < 4; ++s)
+            for (int k = 0; k < 7; ++k)
+                Box(k % 3 == 0 ? d : b, {-0.4f + k * 0.13f, 0.3f + s * 0.45f, -0.03f}, {0.08f, 0.3f + 0.04f * (k % 2), 0.25f});
+        cb = {0.7f, 0.25f, 0.2f}; cd = {0.25f, 0.4f, 0.6f};
+    } else if (kind == "Plant pot") {
+        Cyl(a, {0, 0.2f, 0}, {0.35f, 0.4f, 0.35f}, {0, 0, 0}, 14);
+        for (int i = 0; i < 7; ++i) b.Append(Sphere(8, 6), TRS({std::cos(i * 0.9f) * 0.14f, 0.55f + (i % 3) * 0.12f, std::sin(i * 0.9f) * 0.14f}, glm::vec3(0.16f)));
+        ca = {0.65f, 0.35f, 0.22f}; cb = {0.25f, 0.55f, 0.22f};
+    } else if (kind == "Counter") {
+        Box(a, {0, 0.45f, 0}, {2.0f, 0.9f, 0.65f});
+        Box(b, {0, 0.92f, 0}, {2.05f, 0.05f, 0.7f});
+        cb = {0.85f, 0.82f, 0.78f};
+    }
+    std::vector<PropPart> parts;
+    if (!a.vertices.empty()) parts.push_back({a, Mat(ca, ra)});
+    if (!b.vertices.empty()) parts.push_back({b, Mat(cb, 0.4f)});
+    if (!c.vertices.empty()) parts.push_back({c, Mat(cc, 0.35f, 0.6f)});
+    if (!d.vertices.empty()) {
+        bool glow = kind == "TV" || kind == "Desk";
+        Material m = Mat(cd, 0.3f, 0.0f, glow ? cd * 2.0f : glm::vec3(0.0f));
+        if (kind == "Shower") { m.translucency = 0.8f; m.roughness = 0.05f; }
+        parts.push_back({d, m});
+    }
+    return parts;
+}
+
+// Farming ----------------------------------------------------------------------
+// A crop on a 1 m tile: kind 0 turnip, 1 potato, 2 tomato, 3 corn, 4 pumpkin; stage 0 seeds, 1 sprout, 2 growing, 3 ripe.
+std::vector<PropPart> Crop(int kind, int stage) {
+    MeshData mound, leaves, stem, fruit;
+    mound.Append(Sphere(10, 6), TRS({0, 0.0f, 0}, {0.36f, 0.08f, 0.36f}));
+    if (stage == 0) {
+        for (int i = 0; i < 5; ++i) mound.Append(Sphere(6, 4), TRS({std::cos(i * 1.3f) * 0.12f, 0.07f, std::sin(i * 1.3f) * 0.12f}, glm::vec3(0.025f)));
+    }
+    auto leaf = [&](float yaw, float tilt, float len, float width, float y) {   // an oval leaf leaning out from the stem
+        float r = glm::radians(yaw), t = glm::radians(tilt);
+        glm::vec3 out(std::sin(r), 0.0f, std::cos(r));
+        glm::vec3 c = out * (std::cos(t) * len * 0.5f) + glm::vec3(0.0f, y + std::sin(t) * len * 0.5f, 0.0f);
+        leaves.Append(Sphere(8, 5), TRS(c, {width, 0.025f, len}, {-tilt, yaw, 0}));
+    };
+    float grow = stage == 1 ? 0.45f : stage == 2 ? 0.8f : 1.0f;
+    if (stage >= 1) {
+        int n = kind == 3 ? 4 : 6;
+        for (int i = 0; i < n; ++i) leaf(i * 360.0f / n + kind * 17.0f, 40.0f + 12.0f * (i % 2), 0.34f * grow * (kind == 4 ? 1.35f : 1.0f), 0.16f * grow, 0.04f);
+    }
+    if (kind == 2 && stage >= 2) {   // tomato: a stake and a vine
+        Cyl(stem, {0, 0.45f, 0}, {0.025f, 0.9f, 0.025f}, {0, 0, 0}, 6);
+        for (int i = 0; i < 5; ++i) leaf(i * 72.0f + 20.0f, 20.0f, 0.2f, 0.1f, 0.25f + i * 0.13f);
+        if (stage == 3) for (int i = 0; i < 6; ++i) fruit.Append(Sphere(10, 8), TRS({std::cos(i * 2.1f) * 0.12f, 0.3f + i * 0.09f, std::sin(i * 2.1f) * 0.12f}, glm::vec3(0.065f)));
+    }
+    if (kind == 3 && stage >= 2) {   // corn: a tall stalk
+        float h = stage == 2 ? 0.9f : 1.7f;
+        Cyl(stem, {0, h * 0.5f, 0}, {0.04f, h, 0.04f}, {0, 0, 0}, 8);
+        for (int i = 0; i < 6; ++i) leaf(i * 120.0f + 15.0f * i, 25.0f, 0.42f, 0.07f, 0.2f + i * h * 0.13f);
+        if (stage == 3) for (int i = 0; i < 2; ++i) fruit.Append(Sphere(10, 10), TRS({i ? 0.09f : -0.09f, h * 0.55f + i * 0.14f, 0.03f}, {0.075f, 0.2f, 0.075f}, {i ? -18.0f : 18.0f, 0, i ? -20.0f : 20.0f}));
+    }
+    if (stage == 3) {
+        if (kind == 0) fruit.Append(Sphere(12, 10), TRS({0, 0.1f, 0}, {0.17f, 0.16f, 0.17f}));                        // turnip bulb
+        if (kind == 1) for (int i = 0; i < 4; ++i) fruit.Append(Sphere(8, 6), TRS({std::cos(i * 1.6f) * 0.24f, 0.07f, std::sin(i * 1.6f) * 0.24f}, {0.11f, 0.08f, 0.08f}));
+        if (kind == 4) fruit.Append(Sphere(16, 12), TRS({0.05f, 0.18f, 0.05f}, {0.3f, 0.22f, 0.3f}));                // pumpkin
+    }
+    glm::vec3 fruitCol[] = {{0.92f, 0.85f, 0.95f}, {0.62f, 0.45f, 0.28f}, {0.85f, 0.12f, 0.08f}, {0.95f, 0.8f, 0.25f}, {0.95f, 0.5f, 0.1f}};
+    Material lm = Mat({0.25f, 0.55f, 0.18f}, 0.6f);
+    lm.doubleSided = true;
+    lm.translucency = 0.4f;
+    lm.wind = 0.5f;
+    std::vector<PropPart> parts = {{mound, Mat({0.3f, 0.2f, 0.12f}, 0.95f)}};
+    if (!leaves.vertices.empty()) parts.push_back({leaves, lm});
+    if (!stem.vertices.empty()) parts.push_back({stem, Mat(kind == 2 ? glm::vec3(0.5f, 0.38f, 0.22f) : glm::vec3(0.4f, 0.6f, 0.25f), 0.7f)});
+    if (!fruit.vertices.empty()) parts.push_back({fruit, Mat(fruitCol[glm::clamp(kind, 0, 4)], 0.35f)});
+    return parts;
+}
+
 // Water life ------------------------------------------------------------------
 std::vector<PropPart> Fish() {   // ~0.35 m long, faces -Z
     MeshData body, fins, eye;

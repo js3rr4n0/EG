@@ -61,6 +61,7 @@ struct MeshRendererComponent {
     float wind = 0.0f;
     float translucency = 0.0f;
     bool useModelMaterials = true;     // imported/procedural models keep their own materials (tinted by color)
+    float cutAbove = 1e9f;             // runtime, not saved: hides everything above this height (cut-away walls)
     int front = 0;                     // which way the model faces: 0 auto (glTF/FBX: +Z), 1 -Z, 2 +Z
     // True if the visible model has to be turned 180 degrees so it looks where the object goes (-Z).
     bool FacesBackward() const {

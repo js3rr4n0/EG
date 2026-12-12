@@ -5023,6 +5023,1211 @@
   }
  },
  {
+  "id": "farm_field",
+  "name": {
+   "en": "Farm field",
+   "es": "Campo de cultivo"
+  },
+  "category": "Farm & home",
+  "icon": "seedling",
+  "entity": {
+   "name": "Farm field",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     8.2,
+     0.03,
+     6.2
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "texture": "textures/nature/ground_dirt_albedo.png",
+    "normalMap": "textures/nature/ground_dirt_normal.png",
+    "triplanar": true,
+    "triplanarScale": 0.5,
+    "color": [
+     0.85,
+     0.7,
+     0.55,
+     1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "FarmField",
+     "params": {
+      "columns": 8,
+      "rows": 6
+     }
+    }
+   ],
+   "snap": {
+    "offset": 0.0,
+    "align": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Till, water, plant and harvest with the Farmer. Crops grow one stage a day.",
+   "es": "Ara, riega, siembra y cosecha con el Granjero. Los cultivos crecen una etapa por día."
+  }
+ },
+ {
+  "id": "farmer",
+  "name": {
+   "en": "Farmer (player)",
+   "es": "Granjero (jugador)"
+  },
+  "category": "Farm & home",
+  "icon": "person-digging",
+  "entity": {
+   "name": "Farmer",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb"
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2
+   },
+   "hair": {
+    "style": 1,
+    "strands": 150,
+    "length": 0.28,
+    "color": [
+     0.45,
+     0.25,
+     0.12
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "TopDownCharacter",
+     "setup": true,
+     "params": {
+      "faceMouse": false,
+      "cameraHeight": 8.5,
+      "cameraAngle": 50,
+      "speed": 4.0
+     }
+    },
+    {
+     "type": "Farmer"
+    }
+   ]
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Seen from above. 1-9 pick a tool, click uses it on the tile in front.",
+   "es": "Visto desde arriba. 1-9 eligen herramienta, clic la usa en la casilla de enfrente."
+  }
+ },
+ {
+  "id": "shop_counter",
+  "name": {
+   "en": "Shop counter",
+   "es": "Mostrador de tienda"
+  },
+  "category": "Farm & home",
+  "icon": "store",
+  "entity": {
+   "name": "Shop",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     -90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Counter",
+    "color": [
+     0.75,
+     0.55,
+     0.38,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     1.0,
+     0.45,
+     0.33
+    ],
+    "offset": [
+     0,
+     0.45,
+     0
+    ],
+    "isTrigger": false
+   },
+   "behaviours": [
+    {
+     "type": "Shop",
+     "params": {
+      "name": "General Store"
+     }
+    }
+   ]
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "E nearby: buy seeds, sell your crops.",
+   "es": "E cerca: compra semillas, vende tu cosecha."
+  }
+ },
+ {
+  "id": "bed_sleep",
+  "name": {
+   "en": "Bed (sleep, new day)",
+   "es": "Cama (dormir, nuevo día)"
+  },
+  "category": "Farm & home",
+  "icon": "bed",
+  "entity": {
+   "name": "Bed",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bed"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.75,
+     0.45,
+     1.05
+    ],
+    "offset": [
+     0,
+     0.45,
+     0
+    ],
+    "isTrigger": false
+   },
+   "behaviours": [
+    {
+     "type": "Bed"
+    }
+   ]
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "E nearby: sleep until morning. For farming games.",
+   "es": "E cerca: dormir hasta la mañana. Para juegos de granja."
+  }
+ },
+ {
+  "id": "sim_player",
+  "name": {
+   "en": "Sim (player)",
+   "es": "Sim (jugador)"
+  },
+  "category": "Farm & home",
+  "icon": "house",
+  "entity": {
+   "name": "Sim",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     0.9,
+     0.85,
+     1.0,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2
+   },
+   "hair": {
+    "style": 1,
+    "strands": 150,
+    "length": 0.26,
+    "color": [
+     0.15,
+     0.09,
+     0.05
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "SimPlayer",
+     "setup": true
+    }
+   ]
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Life sim: click to walk and use furniture. Has needs.",
+   "es": "Simulador de vida: clic para caminar y usar muebles. Tiene necesidades."
+  }
+ },
+ {
+  "id": "sim_resident",
+  "name": {
+   "en": "Sim (resident)",
+   "es": "Sim (residente)"
+  },
+  "category": "Farm & home",
+  "icon": "users",
+  "entity": {
+   "name": "Resident",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/explorer.glb",
+    "color": [
+     1.0,
+     0.8,
+     0.75,
+     1
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2
+   },
+   "hair": {
+    "style": 2,
+    "strands": 150,
+    "length": 0.45,
+    "color": [
+     0.55,
+     0.3,
+     0.15
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "SimResident",
+     "setup": true
+    }
+   ]
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Lives on their own: eats, sleeps, watches TV, comes to chat.",
+   "es": "Vive solo: come, duerme, ve TV, viene a platicar."
+  }
+ },
+ {
+  "id": "fridge",
+  "name": {
+   "en": "Fridge",
+   "es": "Refrigeradora"
+  },
+  "category": "Farm & home",
+  "icon": "couch",
+  "entity": {
+   "name": "Fridge",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Fridge"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.38,
+     0.95,
+     0.36
+    ],
+    "offset": [
+     0,
+     0.95,
+     0
+    ],
+    "isTrigger": false
+   },
+   "behaviours": [
+    {
+     "type": "SimObject",
+     "params": {
+      "kind": 0,
+      "spot": 0.45
+     }
+    }
+   ]
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Sims use it from the side it faces.",
+   "es": "Los sims lo usan desde el lado hacia donde mira."
+  }
+ },
+ {
+  "id": "stove",
+  "name": {
+   "en": "Stove",
+   "es": "Cocina"
+  },
+  "category": "Farm & home",
+  "icon": "couch",
+  "entity": {
+   "name": "Stove",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Stove"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.38,
+     0.46,
+     0.33
+    ],
+    "offset": [
+     0,
+     0.46,
+     0
+    ],
+    "isTrigger": false
+   },
+   "behaviours": [
+    {
+     "type": "SimObject",
+     "params": {
+      "kind": 1,
+      "spot": 0.45
+     }
+    }
+   ]
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Sims use it from the side it faces.",
+   "es": "Los sims lo usan desde el lado hacia donde mira."
+  }
+ },
+ {
+  "id": "home_bed",
+  "name": {
+   "en": "Bed (sim)",
+   "es": "Cama (sim)"
+  },
+  "category": "Farm & home",
+  "icon": "couch",
+  "entity": {
+   "name": "Bed (sim)",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bed"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.75,
+     0.45,
+     1.05
+    ],
+    "offset": [
+     0,
+     0.45,
+     0
+    ],
+    "isTrigger": false
+   },
+   "behaviours": [
+    {
+     "type": "SimObject",
+     "params": {
+      "kind": 2,
+      "spot": 0.45
+     }
+    }
+   ]
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Sims use it from the side it faces.",
+   "es": "Los sims lo usan desde el lado hacia donde mira."
+  }
+ },
+ {
+  "id": "sofa",
+  "name": {
+   "en": "Sofa",
+   "es": "Sofá"
+  },
+  "category": "Farm & home",
+  "icon": "couch",
+  "entity": {
+   "name": "Sofa",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Sofa"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     1.0,
+     0.45,
+     0.45
+    ],
+    "offset": [
+     0,
+     0.45,
+     0
+    ],
+    "isTrigger": false
+   },
+   "behaviours": [
+    {
+     "type": "SimObject",
+     "params": {
+      "kind": 3,
+      "spot": 0.45
+     }
+    }
+   ]
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Sims use it from the side it faces.",
+   "es": "Los sims lo usan desde el lado hacia donde mira."
+  }
+ },
+ {
+  "id": "chair",
+  "name": {
+   "en": "Chair",
+   "es": "Silla"
+  },
+  "category": "Farm & home",
+  "icon": "couch",
+  "entity": {
+   "name": "Chair",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Chair"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.23,
+     0.45,
+     0.23
+    ],
+    "offset": [
+     0,
+     0.45,
+     0
+    ],
+    "isTrigger": false
+   },
+   "behaviours": [
+    {
+     "type": "SimObject",
+     "params": {
+      "kind": 4,
+      "spot": 0.3
+     }
+    }
+   ]
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Sims use it from the side it faces.",
+   "es": "Los sims lo usan desde el lado hacia donde mira."
+  }
+ },
+ {
+  "id": "tv",
+  "name": {
+   "en": "TV",
+   "es": "TV"
+  },
+  "category": "Farm & home",
+  "icon": "couch",
+  "entity": {
+   "name": "TV",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "TV"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.8,
+     0.6,
+     0.25
+    ],
+    "offset": [
+     0,
+     0.6,
+     0
+    ],
+    "isTrigger": false
+   },
+   "behaviours": [
+    {
+     "type": "SimObject",
+     "params": {
+      "kind": 5,
+      "spot": 1.6
+     }
+    }
+   ]
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Sims use it from the side it faces.",
+   "es": "Los sims lo usan desde el lado hacia donde mira."
+  }
+ },
+ {
+  "id": "shower",
+  "name": {
+   "en": "Shower",
+   "es": "Ducha"
+  },
+  "category": "Farm & home",
+  "icon": "couch",
+  "entity": {
+   "name": "Shower",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Shower"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.05,
+     0.5
+    ],
+    "offset": [
+     0,
+     0.05,
+     0
+    ],
+    "isTrigger": false
+   },
+   "behaviours": [
+    {
+     "type": "SimObject",
+     "params": {
+      "kind": 6,
+      "spot": -0.5
+     }
+    }
+   ]
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Sims use it from the side it faces.",
+   "es": "Los sims lo usan desde el lado hacia donde mira."
+  }
+ },
+ {
+  "id": "toilet",
+  "name": {
+   "en": "Toilet",
+   "es": "Inodoro"
+  },
+  "category": "Farm & home",
+  "icon": "couch",
+  "entity": {
+   "name": "Toilet",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Toilet"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.22,
+     0.4,
+     0.3
+    ],
+    "offset": [
+     0,
+     0.4,
+     0
+    ],
+    "isTrigger": false
+   },
+   "behaviours": [
+    {
+     "type": "SimObject",
+     "params": {
+      "kind": 7,
+      "spot": 0.45
+     }
+    }
+   ]
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Sims use it from the side it faces.",
+   "es": "Los sims lo usan desde el lado hacia donde mira."
+  }
+ },
+ {
+  "id": "computer",
+  "name": {
+   "en": "Computer desk",
+   "es": "Escritorio con computadora"
+  },
+  "category": "Farm & home",
+  "icon": "couch",
+  "entity": {
+   "name": "Computer desk",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Desk"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.65,
+     0.4,
+     0.33
+    ],
+    "offset": [
+     0,
+     0.4,
+     0
+    ],
+    "isTrigger": false
+   },
+   "behaviours": [
+    {
+     "type": "SimObject",
+     "params": {
+      "kind": 8,
+      "spot": 0.45
+     }
+    }
+   ]
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Sims use it from the side it faces.",
+   "es": "Los sims lo usan desde el lado hacia donde mira."
+  }
+ },
+ {
+  "id": "bookshelf",
+  "name": {
+   "en": "Bookshelf",
+   "es": "Librero"
+  },
+  "category": "Farm & home",
+  "icon": "couch",
+  "entity": {
+   "name": "Bookshelf",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Bookshelf"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     1.0,
+     0.18
+    ],
+    "offset": [
+     0,
+     1.0,
+     0
+    ],
+    "isTrigger": false
+   },
+   "behaviours": [
+    {
+     "type": "SimObject",
+     "params": {
+      "kind": 9,
+      "spot": 0.45
+     }
+    }
+   ]
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Sims use it from the side it faces.",
+   "es": "Los sims lo usan desde el lado hacia donde mira."
+  }
+ },
+ {
+  "id": "plant_pot",
+  "name": {
+   "en": "Plant pot",
+   "es": "Maceta"
+  },
+  "category": "Farm & home",
+  "icon": "couch",
+  "entity": {
+   "name": "Plant pot",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Plant pot"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.2,
+     0.3,
+     0.2
+    ],
+    "offset": [
+     0,
+     0.3,
+     0
+    ],
+    "isTrigger": false
+   },
+   "behaviours": [
+    {
+     "type": "SimObject",
+     "params": {
+      "kind": 10,
+      "spot": 0.45
+     }
+    }
+   ]
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Sims use it from the side it faces.",
+   "es": "Los sims lo usan desde el lado hacia donde mira."
+  }
+ },
+ {
+  "id": "sink",
+  "name": {
+   "en": "Kitchen sink",
+   "es": "Lavaplatos"
+  },
+  "category": "Farm & home",
+  "icon": "couch",
+  "entity": {
+   "name": "Kitchen sink",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Counter"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     1.0,
+     0.46,
+     0.34
+    ],
+    "offset": [
+     0,
+     0.46,
+     0
+    ],
+    "isTrigger": false
+   },
+   "behaviours": [
+    {
+     "type": "SimObject",
+     "params": {
+      "kind": 11,
+      "spot": 0.45
+     }
+    }
+   ]
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Sims use it from the side it faces.",
+   "es": "Los sims lo usan desde el lado hacia donde mira."
+  }
+ },
+ {
+  "id": "table",
+  "name": {
+   "en": "Table",
+   "es": "Mesa"
+  },
+  "category": "Farm & home",
+  "icon": "table-cells",
+  "entity": {
+   "name": "Table",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Table"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.7,
+     0.38,
+     0.45
+    ],
+    "offset": [
+     0,
+     0.38,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "",
+   "es": ""
+  }
+ },
+ {
+  "id": "house_wall",
+  "name": {
+   "en": "House wall (cuts away)",
+   "es": "Pared de casa (se recorta)"
+  },
+  "category": "Farm & home",
+  "icon": "border-all",
+  "entity": {
+   "name": "Wall",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     4,
+     2.7,
+     0.15
+    ]
+   },
+   "tag": "Wall",
+   "meshRenderer": {
+    "mesh": "Cube",
+    "color": [
+     0.93,
+     0.9,
+     0.84,
+     1
+    ],
+    "roughness": 0.8
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ]
+   },
+   "snap": {
+    "offset": 1.35,
+    "align": false
+   }
+  },
+  "ground": true,
+  "mode": "3d",
+  "tip": {
+   "en": "Walls tagged Wall go down when they hide your sim.",
+   "es": "Las paredes con etiqueta Wall se bajan cuando tapan a tu sim."
+  }
+ },
+ {
   "id": "cube",
   "name": {
    "en": "Cube",

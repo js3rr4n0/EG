@@ -86,6 +86,40 @@
   "thumbnail": "templates/hd2d/thumb.png"
  },
  {
+  "id": "farm",
+  "name": {
+   "en": "Farm life",
+   "es": "Vida de granja"
+  },
+  "description": {
+   "en": "Till, plant, water and harvest like Stardew Valley: five crops, seasons, a store to buy seeds and sell your harvest, and a bed to start a new day.",
+   "es": "Ara, siembra, riega y cosecha como en Stardew Valley: cinco cultivos, estaciones, una tienda para comprar semillas y vender la cosecha, y una cama para empezar un nuevo día."
+  },
+  "tags": [
+   "3D",
+   "Farming"
+  ],
+  "scene": "templates/farm/scene.json",
+  "thumbnail": "templates/farm/thumb.png"
+ },
+ {
+  "id": "lifesim",
+  "name": {
+   "en": "Life sim",
+   "es": "Simulador de vida"
+  },
+  "description": {
+   "en": "A house like The Sims: click to walk and use things, keep your sim's needs up (hunger, energy, fun, social, hygiene, bladder), work for money and chat with Mia, who lives her own life. Walls cut away.",
+   "es": "Una casa como en Los Sims: haz clic para caminar y usar cosas, cuida las necesidades de tu sim (hambre, energía, diversión, social, higiene, vejiga), trabaja para ganar dinero y habla con Mia, que vive su propia vida. Las paredes se recortan."
+  },
+  "tags": [
+   "3D",
+   "Life sim"
+  ],
+  "scene": "templates/lifesim/scene.json",
+  "thumbnail": "templates/lifesim/thumb.png"
+ },
+ {
   "id": "fighting",
   "name": {
    "en": "Versus fighting (2.5D)",

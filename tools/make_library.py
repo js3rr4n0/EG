@@ -283,6 +283,60 @@ item("coin_2d", "Coin (2D)", "Moneda (2D)", "2D", "coins", E("Coin", scale=(0.9,
      ground=False, mode="2d")
 item("cloud_2d", "Cloud (2D)", "Nube (2D)", "2D", "cloud", E("Cloud", scale=(6, 2.2, 1), spriteRenderer={"texture": "textures/cloud.png", "order": -10}), ground=False, mode="2d")
 
+# ----------------------------------------------------------------- farm & home (3.2) ---
+DIRT = {"mesh": "Cube", "texture": "textures/nature/ground_dirt_albedo.png", "normalMap": "textures/nature/ground_dirt_normal.png",
+        "triplanar": True, "triplanarScale": 0.5, "color": [0.85, 0.7, 0.55, 1]}
+item("farm_field", "Farm field", "Campo de cultivo", "Farm & home", "seedling",
+     E("Farm field", meshRenderer=dict(DIRT), behaviours=[beh("FarmField", setup=False, columns=8, rows=6)], scale=(8.2, 0.03, 6.2),
+       snap={"offset": 0.0, "align": False}),
+     tip_en="Till, water, plant and harvest with the Farmer. Crops grow one stage a day.",
+     tip_es="Ara, riega, siembra y cosecha con el Granjero. Los cultivos crecen una etapa por día.")
+item("farmer", "Farmer (player)", "Granjero (jugador)", "Farm & home", "person-digging",
+     E("Farmer", meshRenderer=EXPLORER, animator=ANIM, hair={"style": 1, "strands": 150, "length": 0.28, "color": [0.45, 0.25, 0.12]},
+       behaviours=[beh("TopDownCharacter", faceMouse=False, cameraHeight=8.5, cameraAngle=50, speed=4.0), beh("Farmer", setup=False)]),
+     tip_en="Seen from above. 1-9 pick a tool, click uses it on the tile in front.",
+     tip_es="Visto desde arriba. 1-9 eligen herramienta, clic la usa en la casilla de enfrente.")
+item("shop_counter", "Shop counter", "Mostrador de tienda", "Farm & home", "store",
+     E("Shop", -90, meshRenderer={"mesh": "Counter", "color": [0.75, 0.55, 0.38, 1]},
+       boxCollider={"halfExtents": [1.0, 0.45, 0.33], "offset": [0, 0.45, 0], "isTrigger": False},
+       behaviours=[beh("Shop", setup=False, name="General Store")]),
+     tip_en="E nearby: buy seeds, sell your crops.", tip_es="E cerca: compra semillas, vende tu cosecha.")
+item("bed_sleep", "Bed (sleep, new day)", "Cama (dormir, nuevo día)", "Farm & home", "bed",
+     E("Bed", meshRenderer={"mesh": "Bed"}, boxCollider={"halfExtents": [0.75, 0.45, 1.05], "offset": [0, 0.45, 0], "isTrigger": False},
+       behaviours=[beh("Bed", setup=False)]),
+     tip_en="E nearby: sleep until morning. For farming games.", tip_es="E cerca: dormir hasta la mañana. Para juegos de granja.")
+item("sim_player", "Sim (player)", "Sim (jugador)", "Farm & home", "house",
+     E("Sim", meshRenderer={"mesh": "models/explorer.glb", "color": [0.9, 0.85, 1.0, 1]}, animator=ANIM,
+       hair={"style": 1, "strands": 150, "length": 0.26, "color": [0.15, 0.09, 0.05]}, behaviours=[beh("SimPlayer")]),
+     tip_en="Life sim: click to walk and use furniture. Has needs.", tip_es="Simulador de vida: clic para caminar y usar muebles. Tiene necesidades.")
+item("sim_resident", "Sim (resident)", "Sim (residente)", "Farm & home", "users",
+     E("Resident", meshRenderer={"mesh": "models/explorer.glb", "color": [1.0, 0.8, 0.75, 1]}, animator=ANIM,
+       hair={"style": 2, "strands": 150, "length": 0.45, "color": [0.55, 0.3, 0.15]}, behaviours=[beh("SimResident")]),
+     tip_en="Lives on their own: eats, sleeps, watches TV, comes to chat.", tip_es="Vive solo: come, duerme, ve TV, viene a platicar.")
+FURN = [("fridge", "Fridge", "Refrigeradora", "Fridge", 0, (0.38, 0.95, 0.36), 0.45),
+        ("stove", "Stove", "Cocina", "Stove", 1, (0.38, 0.46, 0.33), 0.45),
+        ("home_bed", "Bed (sim)", "Cama (sim)", "Bed", 2, (0.75, 0.45, 1.05), 0.45),
+        ("sofa", "Sofa", "Sofá", "Sofa", 3, (1.0, 0.45, 0.45), 0.45),
+        ("chair", "Chair", "Silla", "Chair", 4, (0.23, 0.45, 0.23), 0.3),
+        ("tv", "TV", "TV", "TV", 5, (0.8, 0.6, 0.25), 1.6),
+        ("shower", "Shower", "Ducha", "Shower", 6, (0.5, 0.05, 0.5), -0.5),
+        ("toilet", "Toilet", "Inodoro", "Toilet", 7, (0.22, 0.4, 0.3), 0.45),
+        ("computer", "Computer desk", "Escritorio con computadora", "Desk", 8, (0.65, 0.4, 0.33), 0.45),
+        ("bookshelf", "Bookshelf", "Librero", "Bookshelf", 9, (0.5, 1.0, 0.18), 0.45),
+        ("plant_pot", "Plant pot", "Maceta", "Plant pot", 10, (0.2, 0.3, 0.2), 0.45),
+        ("sink", "Kitchen sink", "Lavaplatos", "Counter", 11, (1.0, 0.46, 0.34), 0.45)]
+for iid, en, es, mesh, kind, half, spot in FURN:
+    item(iid, en, es, "Farm & home", "couch",
+         E(en, meshRenderer={"mesh": mesh}, boxCollider={"halfExtents": list(half), "offset": [0, half[1], 0], "isTrigger": False},
+           behaviours=[beh("SimObject", setup=False, kind=kind, spot=spot)]),
+         tip_en="Sims use it from the side it faces.", tip_es="Los sims lo usan desde el lado hacia donde mira.")
+item("table", "Table", "Mesa", "Farm & home", "table-cells",
+     E("Table", meshRenderer={"mesh": "Table"}, boxCollider={"halfExtents": [0.7, 0.38, 0.45], "offset": [0, 0.38, 0], "isTrigger": False}))
+item("house_wall", "House wall (cuts away)", "Pared de casa (se recorta)", "Farm & home", "border-all",
+     E("Wall", tag="Wall", scale=(4, 2.7, 0.15), meshRenderer={"mesh": "Cube", "color": [0.93, 0.9, 0.84, 1], "roughness": 0.8},
+       boxCollider={"halfExtents": [0.5, 0.5, 0.5]}, snap={"offset": 1.35, "align": False}),
+     tip_en="Walls tagged Wall go down when they hide your sim.", tip_es="Las paredes con etiqueta Wall se bajan cuando tapan a tu sim.")
+
 # ----------------------------------------------------------------- primitives ---
 for iid, en, es, mesh, icon in [("cube", "Cube", "Cubo", "Cube", "cube"), ("sphere", "Sphere", "Esfera", "Sphere", "circle"),
                                 ("cylinder", "Cylinder", "Cilindro", "Cylinder", "database" if False else "circle"),

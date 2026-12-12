@@ -146,7 +146,13 @@ void Scene::ShowMessage(const std::string& text, float seconds) {
 void Scene::AddScore(int amount) { game.score += amount; }
 
 void Scene::GiveItem(const std::string& item) {
-    if (!item.empty() && !HasItem(item)) game.items.push_back(item);
+    if (!item.empty()) game.items.push_back(item);   // items stack: "Potion x3", "Turnip seeds x8"
+}
+bool Scene::TakeItem(const std::string& item) {
+    auto it = std::find(game.items.begin(), game.items.end(), item);
+    if (it == game.items.end()) return false;
+    game.items.erase(it);
+    return true;
 }
 bool Scene::HasItem(const std::string& item) const {
     return std::find(game.items.begin(), game.items.end(), item) != game.items.end();
@@ -398,6 +404,7 @@ static bool InsideBounds(entt::registry& reg, entt::entity h, const glm::vec3& p
 void Scene::UpdateGame(float dt) {
     game.time += dt;
     UpdateTalk(dt);
+    UpdateChoiceMenu();
     for (size_t i = 0; i < m_corpses.size();) {   // fallen characters leave after a while
         if (game.time >= m_corpses[i].removeAt) {
             if (m_registry.valid(m_corpses[i].e)) DestroyEntity(Entity(m_corpses[i].e, this));

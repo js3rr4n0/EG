@@ -40,12 +40,16 @@ struct Material {
     float wind = 0.0f;               // 0..1 vertex sway (foliage)
     float translucency = 0.0f;       // light passing through thin leaves
     bool terrain = false;            // internal: terrain splat shader
+    float cutAbove = 1e9f;           // nothing above this world height is drawn (cut-away walls in life sims)
     bool nightGlow = false;          // emissive only after sunset (lit windows, street lamps, headlights)
     float seaLevel = -10000.0f;      // internal (terrain): beaches
     float snowHeight = 0.0f;         // internal (terrain): snow-capped peaks
     glm::vec4 terrainCut{0.0f};      // internal (terrain): x,z centre, w radius; y 1 = cut inside (horizon), 2 = cut outside (chunks)
     bool operator==(const Material& o) const;
 };
+
+// Names of the art styles (Environment::style), in order. "None" first.
+const std::vector<const char*>& ArtStyleNames();
 
 struct Environment {
     glm::vec3 skyTop{0.32f, 0.52f, 0.85f};
@@ -88,6 +92,11 @@ struct Environment {
     float heat = 0.0f;               // hot air: the picture shimmers above the ground (deserts, lava)
     float dust = 0.0f;               // sand / dust storm: brown haze, grit on the camera lens
     bool lensEffects = true;         // rain drops, frost, heat and mud on the camera lens while playing
+    // art style: a filter over the whole picture (pixel art, retro, cel shading, comic, sketch...). See ArtStyleNames().
+    int style = 0;
+    float styleAmount = 1.0f;        // 0..1 mixes with the normal picture
+    float stylePixel = 4.0f;         // pixel styles: size of a pixel on screen
+    float styleOutline = 1.0f;       // outline width (cel, comic, sketch, blueprint)
     // derived each frame (not saved)
     glm::vec4 lens{0.0f};            // what is on the lens now: x water drops, y frost, z heat shimmer, w dust
     float wetness = 0.0f, snow = 0.0f, lightning = 0.0f, night = 0.0f, rain = 0.0f;
@@ -139,6 +148,7 @@ struct GraphicsSettings {
     bool motionBlur = false;
     float motionBlurStrength = 0.5f;
     float filmGrain = 0.0f;
+    int artStyle = -1;               // -1 = the game's own style, else the player's choice (accessibility, taste)
     float chromaticAberration = 0.0f;
     float vignette = 1.0f;           // multiplier on the scene's vignette
     float brightness = 1.0f;         // exposure multiplier

@@ -97,6 +97,45 @@ void Editor::DrawWorld() {
     ImGui::SliderFloat(T("Sun rays"), &env.godRays, 0.0f, 2.0f);
     ImGui::SliderFloat(T("Dark corners"), &env.vignette, 0.0f, 1.0f);
 
+    ImGui::SeparatorText(T("Art style"));
+    {
+        static const char* styles[] = {"None", "Pixel art", "Retro 8-bit", "Handheld green", "16-bit", "Cel shading", "Comic book",
+                                       "Pencil sketch", "Watercolour", "Oil painting", "CRT arcade", "VHS tape", "Noir", "Old photo",
+                                       "Night vision", "Thermal camera", "Blueprint", "128-bit era"};
+        static const char* styleTips[] = {"The normal picture.",
+                                          "Big square pixels and fewer colours.",
+                                          "Big pixels in 16 colours with dithering, like old home computers and consoles.",
+                                          "Four shades of green, like an old handheld console.",
+                                          "Smaller pixels and 32 shades per colour, like 16-bit consoles.",
+                                          "Cartoon look: flat bands of light and ink outlines.",
+                                          "Ink outlines, bold colours and printed dots in the shadows.",
+                                          "Pencil on paper: outlines and hatching in the shadows.",
+                                          "Soft colours that pool on grainy paper.",
+                                          "Thick brush strokes that smooth the details away.",
+                                          "An arcade screen: scan lines, colour dots and curved glass.",
+                                          "An old video tape: wobbling lines, colour bleeding and noise.",
+                                          "Black and white with strong contrast and film grain.",
+                                          "Brown old photograph with scratches.",
+                                          "Green night vision goggles.",
+                                          "Heat camera: warm things glow yellow, the sky is cold.",
+                                          "White lines on blue paper, like a technical drawing.",
+                                          "A soft 480-line picture with fine colour dithering, like GameCube and PS2 games."};
+        int st = std::clamp(env.style, 0, 17);
+        if (ImGui::BeginCombo(T("Style"), T(styles[st]))) {
+            for (int i = 0; i < 18; ++i) {
+                if (ImGui::Selectable(T(styles[i]), i == st)) env.style = i;
+                if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T(styleTips[i]));
+            }
+            ImGui::EndCombo();
+        }
+        ImGui::TextDisabled("%s", T(styleTips[st]));
+        if (st > 0) {
+            ImGui::SliderFloat(T("Style strength"), &env.styleAmount, 0.0f, 1.0f, "%.2f");
+            if (st >= 1 && st <= 4) ImGui::SliderFloat(T("Pixel size"), &env.stylePixel, 1.0f, 16.0f, "%.0f");
+            if (st == 5 || st == 6 || st == 7 || st == 8 || st == 16) ImGui::SliderFloat(T("Outline width"), &env.styleOutline, 0.5f, 4.0f, "%.1f");
+        }
+    }
+
     if (ImGui::CollapsingHeader(T("Advanced"))) {
         char buf[128];
         std::snprintf(buf, sizeof(buf), "%s", m_scene->name.c_str());

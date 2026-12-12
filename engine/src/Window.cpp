@@ -120,16 +120,24 @@ void Input::Attach(Window* window) {
     });
 }
 
+static std::array<bool, GLFW_KEY_LAST + 1> g_simKeys{};
+static std::array<bool, 8> g_simMouse{};
+static bool g_simMoved = false;
+static glm::vec2 g_simPos{0.0f};
+void Input::Simulate(int key, bool down) { if (key >= 0 && key <= GLFW_KEY_LAST) g_simKeys[key] = down; }
+void Input::SimulateMouse(int button, bool down) { if (button >= 0 && button < 8) g_simMouse[button] = down; }
+void Input::SimulateMouseMove(glm::vec2 pos) { g_simMoved = true; g_simPos = pos; }
+
 void Input::NewFrame() {
     if (!g_input) return;
     g_prevKeys = g_keys;
     g_prevMouse = g_mouse;
-    for (int k = 32; k <= GLFW_KEY_LAST; ++k) g_keys[k] = glfwGetKey(g_input, k) == GLFW_PRESS;
-    for (int b = 0; b < 8; ++b) g_mouse[b] = glfwGetMouseButton(g_input, b) == GLFW_PRESS;
+    for (int k = 32; k <= GLFW_KEY_LAST; ++k) g_keys[k] = glfwGetKey(g_input, k) == GLFW_PRESS || g_simKeys[k];
+    for (int b = 0; b < 8; ++b) g_mouse[b] = glfwGetMouseButton(g_input, b) == GLFW_PRESS || g_simMouse[b];
     double x, y;
     glfwGetCursorPos(g_input, &x, &y);
     g_prevMousePos = g_mousePos;
-    g_mousePos = {(float)x, (float)y};
+    g_mousePos = g_simMoved ? g_simPos : glm::vec2((float)x, (float)y);
     g_scroll = g_scrollAccum;
     g_scrollAccum = 0.0f;
 }

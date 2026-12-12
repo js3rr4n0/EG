@@ -25,7 +25,9 @@ std::vector<PropPart> Crate();
 std::vector<PropPart> Tent();
 std::vector<PropPart> Campfire();
 std::vector<PropPart> Fish();
-std::vector<PropPart> PortalRing();       // "Fish": ~0.35 m, faces -Z (the Fish school behaviour moves them)
+std::vector<PropPart> PortalRing();
+std::vector<PropPart> Crop(int kind, int stage);
+std::vector<PropPart> Furniture(const std::string& kind);       // "Fish": ~0.35 m, faces -Z (the Fish school behaviour moves them)
 std::vector<PropPart> Seaweed();    // "Seaweed": swaying ribbons for lakes and the sea floor
 std::vector<PropPart> LilyPads();   // "Lily Pads": floating pads with a flower
 

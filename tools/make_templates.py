@@ -36,8 +36,8 @@ def do(action, target="", text="", value=1.0, vec=None, delay=0.0):
     return s
 
 
-def beh(kind, setup=True, **params):
-    b = {"type": kind}
+def beh(behaviour_type, setup=True, **params):
+    b = {"type": behaviour_type}
     if setup: b["setup"] = True
     if params: b["params"] = params
     return b
@@ -1050,6 +1050,206 @@ def rpg():
     b.save("rpg", "The Whispering Woods", env, hud)
 
 
+# ================================================================ FARM ===
+def farm():
+    b = Builder(41)
+    r = b.rng
+    GRASS = {"mesh": "Cube", "texture": "textures/nature/ground_grass_albedo.png", "normalMap": "textures/nature/ground_grass_normal.png",
+             "triplanar": True, "triplanarScale": 0.3, "color": [0.85, 1.0, 0.7, 1]}
+    DIRT = {"mesh": "Cube", "texture": "textures/nature/ground_dirt_albedo.png", "normalMap": "textures/nature/ground_dirt_normal.png",
+            "triplanar": True, "triplanarScale": 0.5, "color": [0.85, 0.7, 0.55, 1]}
+    PATH = {"mesh": "Cube", "texture": "textures/nature/paving_albedo.png", "triplanar": True, "triplanarScale": 0.5, "color": [0.8, 0.72, 0.6, 1]}
+    BOX = {"halfExtents": [0.5, 0.5, 0.5], "offset": [0, 0, 0], "isTrigger": False}
+    b.ent("Farmland", (0, -0.5, 0), 0, (120, 1, 120), meshRenderer=GRASS, boxCollider=BOX)
+    # the fields: one ready to plant, one to till yourself
+    b.ent("Field Soil", (-1, 0.01, -6), 0, (9.4, 0.03, 6.4), meshRenderer=DIRT)
+    b.ent("Big Field", (-1, 0, -6), 0, behaviours=[beh("FarmField", setup=False, columns=9, rows=6, tile=1.0, startTilled=False)])
+    b.ent("Garden Soil", (7.5, 0.01, -6), 0, (4.4, 0.03, 3.4), meshRenderer=DIRT)
+    b.ent("Garden Bed", (7.5, 0, -6), 0, behaviours=[beh("FarmField", setup=False, columns=4, rows=3, tile=1.0, startTilled=True)])
+    for k in range(10):
+        b.ent("Fence", (-6.2 + k * 2.6, 0, -10.2), 0, meshRenderer={"mesh": "Fence"})
+    for k in range(3):
+        b.ent("Fence", (-7.0, 0, -8.8 + k * 2.6), 90, meshRenderer={"mesh": "Fence"})
+    # scarecrow
+    b.ent("Scarecrow Post", (2.8, 0.9, -9.4), 0, (0.12, 1.8, 0.12), meshRenderer={"mesh": "Cylinder", "color": [0.45, 0.32, 0.2, 1]})
+    b.ent("Scarecrow Arms", (2.8, 1.35, -9.4), 0, (1.4, 0.08, 0.08), meshRenderer={"mesh": "Cylinder", "color": [0.45, 0.32, 0.2, 1]})
+    b.ent("Scarecrow Head", (2.8, 1.95, -9.4), 0, 0.42, meshRenderer={"mesh": "Sphere", "color": [0.9, 0.78, 0.5, 1]})
+    b.ent("Scarecrow Hat", (2.8, 2.18, -9.4), 0, (0.6, 0.12, 0.6), meshRenderer={"mesh": "Cylinder", "color": [0.35, 0.25, 0.15, 1]})
+    b.ent("Scarecrow Shirt", (2.8, 1.25, -9.4), 0, (0.55, 0.6, 0.25), meshRenderer={"mesh": "Cube", "color": [0.7, 0.25, 0.2, 1]})
+    # the farmhouse: sleep there to start a new day
+    b.shape("Farmhouse", "Building", (-13, 0, 3), 90, {"floors": 1, "width": 7, "depth": 6, "roof": 1, "wallMaterial": 3,
+            "wallColor": [0.9, 0.82, 0.68, 1], "litWindows": 1.0}, behaviours=[beh("Bed", setup=False, radius=5.0)])
+    b.ent("House Path", (-7.5, 0.02, 3), 0, (8, 0.05, 1.8), meshRenderer=PATH)
+    b.ent("Front Path", (0, 0.02, 3), 0, (7, 0.05, 1.8), meshRenderer=PATH)
+    # the general store: buy seeds, sell what you grow
+    b.ent("Store Counter", (10, 0, 4), -90, meshRenderer={"mesh": "Counter", "color": [0.75, 0.55, 0.38, 1]},
+          boxCollider={"halfExtents": [1.0, 0.45, 0.33], "offset": [0, 0.45, 0], "isTrigger": False},
+          behaviours=[beh("Shop", setup=False, name="General Store", radius=2.8)])
+    for (dz) in (-1.2, 1.2):
+        b.ent("Stall Post", (10.5, 1.3, 4 + dz), 0, (0.12, 2.6, 0.12), meshRenderer={"mesh": "Cylinder", "color": [0.5, 0.35, 0.22, 1]})
+        b.ent("Stall Post", (11.9, 1.3, 4 + dz), 0, (0.12, 2.6, 0.12), meshRenderer={"mesh": "Cylinder", "color": [0.5, 0.35, 0.22, 1]})
+    b.ent("Stall Canopy", (11.2, 2.65, 4), (0, 0, -8), (2.2, 0.08, 3.0), meshRenderer={"mesh": "Cube", "color": [0.85, 0.25, 0.2, 1]})
+    for i, crop in enumerate(["Pumpkin", "Corn", "Tomato"]):
+        b.ent("Crate", (12.6, 0.5, 2.6 + i * 1.2), r.uniform(-8, 8), meshRenderer={"mesh": "Crate"})
+        b.ent("Crop " + crop, (12.6, 1.0, 2.6 + i * 1.2), r.uniform(0, 360), 0.7, meshRenderer={"mesh": "Crop %s 3" % crop})
+    rosa = person(b, "Rosa", (11.2, 0.05, 4), -90, kind="NPC", lookAtPlayer=True, radius=2.0,
+                  lines="Seeds for sale! Step up to the counter and press E.|Pumpkins sell for a fortune, but they take their time.")
+    rosa["behaviours"][0]["params"]["name"] = "Rosa"
+    # well, pond, trees
+    b.ent("Well", (4.5, 0, 3.5), 0, (1.4, 0.9, 1.4), meshRenderer={"mesh": "Cylinder", "texture": "textures/nature/stone_albedo.png",
+          "triplanar": True, "triplanarScale": 0.6}, boxCollider={"halfExtents": [0.5, 0.5, 0.5], "offset": [0, 0.5, 0], "isTrigger": False})
+    b.ent("Pond", (-4, 0.06, 13), 0, (10, 1, 6), water={"shallowColor": [0.16, 0.32, 0.3], "deepColor": [0.03, 0.08, 0.1], "clarity": 0.5,
+          "waveStrength": 0.5})
+    b.ent("Lily Pads", (-6, 0.08, 12), 40, meshRenderer={"mesh": "Lily Pads"})
+    for k in range(40):
+        a = r.uniform(0, math.tau)
+        rr = r.uniform(26, 45)
+        b.ent("Tree", (math.cos(a) * rr, 0, math.sin(a) * rr), r.uniform(0, 360), r.uniform(0.9, 1.4), meshRenderer={"mesh": "Tree %d" % r.randint(1, 6)})
+    for k in range(20):
+        x, z = r.uniform(-20, 20), r.uniform(-20, 20)
+        if abs(x) < 9 and abs(z + 4) < 8: continue
+        if abs(z - 3) < 2: continue
+        b.ent("Bush", (x, 0, z), r.uniform(0, 360), r.uniform(0.6, 1.0), meshRenderer={"mesh": "Bush %d" % r.randint(1, 3)})
+    b.ent("Butterflies", (-1, 1.0, -6), particles={"preset": "Falling Leaves"})
+    # the neighbour's kitchen garden (just to look at)
+    b.ent("Kitchen Garden Soil", (-11.5, 0.01, -6), 0, (4.2, 0.03, 3.2), meshRenderer=DIRT)
+    for k in range(12):
+        crop = ["Pumpkin", "Corn", "Tomato", "Turnip"][k // 3]
+        b.ent("Crop " + crop, (-13 + (k % 4) * 1.0, 0.02, -7 + (k // 4) * 1.0), r.uniform(0, 360), meshRenderer={"mesh": "Crop %s %d" % (crop, 3 if k % 3 else 2)})
+    for k in range(2):
+        b.ent("Fence", (-12.8 + k * 2.6, 0, -7.9), 0, meshRenderer={"mesh": "Fence"})
+    # the farmer
+    b.ent("Farmer", (0, 0.1, 1.5), 180, meshRenderer={"mesh": "models/explorer.glb", "color": [0.95, 0.85, 0.75, 1]},
+          animator={"clip": "Idle", "blendTime": 0.2}, hair={"style": 1, "strands": 150, "length": 0.28, "color": [0.45, 0.25, 0.12]},
+          snap={"offset": 0.05, "align": False},
+          behaviours=[beh("TopDownCharacter", faceMouse=False, cameraHeight=8.5, cameraAngle=50, speed=4.0, runSpeed=6.5),
+                      beh("Farmer", setup=False)])
+    camera(b, (0, 9, 8), (-50, 0, 0), far=400, fov=50)
+    b.ent("Game Rules", rules=[
+        rule("GameStart", [do("AddScore", value=80)] + [do("GiveItem", text="Turnip seeds")] * 8 + [do("GiveItem", text="Potato seeds")] * 4 +
+             [do("ShowMessage", text="1 hoe, 2 watering can, 3+ seeds. Click (or F) on the tile in front of you. Sleep at the farmhouse (E).", value=8)])])
+    env = {"dayNight": True, "timeOfDay": 10.5, "dayLength": 14, "weather": 0, "cloudCover": 0.3, "shadows": True, "shadowDistance": 60,
+           "drawSky": True, "clouds": True, "bloom": 0.08, "godRays": 0.6, "contrast": 1.05, "saturation": 1.15, "temperature": 0.12,
+           "vignette": 0.25, "fogDensity": 0.002, "fogColor": [0.75, 0.8, 0.85], "volumetric": 0.3}
+    hud = {"title": "", "objective": "Grow crops and sell them at the store", "compass": False, "minimap": False, "health": False,
+           "score": True, "scoreLabel": "Gold", "timer": False, "crosshair": False, "classSelect": False}
+    b.save("farm", "Sunny Acres", env, hud)
+
+
+# ================================================================ LIFE SIM ===
+def lifesim():
+    b = Builder(51)
+    r = b.rng
+    GRASS = {"mesh": "Cube", "texture": "textures/nature/ground_grass_albedo.png", "normalMap": "textures/nature/ground_grass_normal.png",
+             "triplanar": True, "triplanarScale": 0.3, "color": [0.85, 1.0, 0.75, 1]}
+    PATH = {"mesh": "Cube", "texture": "textures/nature/paving_albedo.png", "triplanar": True, "triplanarScale": 0.5, "color": [0.85, 0.82, 0.78, 1]}
+    BOX = {"halfExtents": [0.5, 0.5, 0.5], "offset": [0, 0, 0], "isTrigger": False}
+    b.ent("Lawn", (0, -0.5, 0), 0, (90, 1, 90), meshRenderer=GRASS, boxCollider=BOX)
+    # floors: wood in the living room and bedroom, tiles in the kitchen and bathroom
+    # floor textures made with the Texture creator (Textures window)
+    WOOD = {"mesh": "Cube", "roughness": 0.45, "texture": "textures/made/wood_floor.png", "normalMap": "textures/made/wood_floor_normal.png",
+            "tiling": [5, 3.5]}
+    b.ent("Floor", (0, 0.05, 0), 0, (14.3, 0.1, 10.3), meshRenderer=WOOD, boxCollider=BOX)
+    b.ent("Kitchen Tiles", (-3.5, 0.101, -2.5), 0, (7, 0.004, 5), meshRenderer={"mesh": "Cube", "roughness": 0.25, "tiling": [3.5, 2.5],
+          "texture": "textures/made/checker_floor.png", "normalMap": "textures/made/checker_floor_normal.png"})
+    b.ent("Bathroom Tiles", (5, 0.101, 2.5), 0, (4, 0.004, 5), meshRenderer={"mesh": "Cube", "roughness": 0.25, "tiling": [2, 2.5],
+          "texture": "textures/made/bath_tiles.png", "normalMap": "textures/made/bath_tiles_normal.png"})
+    WALL = {"mesh": "Cube", "color": [0.93, 0.9, 0.84, 1], "roughness": 0.8}
+    H = 2.7
+    def wall(x1, z1, x2, z2, gaps=(), color=None):
+        horizontal = abs(z1 - z2) < 1e-6
+        a, c = (x1, x2) if horizontal else (z1, z2)
+        cuts = [a] + [v for g in sorted(gaps) for v in g] + [c]
+        for i in range(0, len(cuts), 2):
+            s, e = cuts[i], cuts[i + 1]
+            if e - s < 0.05: continue
+            mid, ln = (s + e) / 2, e - s
+            pos = (mid, 0.1 + H / 2, z1) if horizontal else (x1, 0.1 + H / 2, mid)
+            sc = (ln, H, 0.15) if horizontal else (0.15, H, ln)
+            b.ent("Wall", pos, 0, sc, tag="Wall", meshRenderer=dict(WALL, color=color or WALL["color"]), boxCollider=BOX)
+        for (g0, g1) in gaps:   # a lintel over each door
+            mid = (g0 + g1) / 2
+            pos = (mid, 0.1 + H - 0.25, z1) if horizontal else (x1, 0.1 + H - 0.25, mid)
+            sc = (g1 - g0, 0.5, 0.15) if horizontal else (0.15, 0.5, g1 - g0)
+            b.ent("Wall", pos, 0, sc, tag="Wall", meshRenderer=dict(WALL, color=color or WALL["color"]), boxCollider=BOX)
+    wall(-7, -5, 7, -5)                                   # north
+    wall(-7, 5, 7, 5, gaps=[(-3.6, -2.4)])                # south, front door
+    wall(-7, -5, -7, 5)                                   # west
+    wall(7, -5, 7, 5)                                     # east
+    wall(-7, 0, 0, 0, gaps=[(-4.6, -2.4)], color=[0.95, 0.88, 0.7, 1])   # kitchen / living room (wide opening)
+    wall(0, -5, 0, 0)                                     # kitchen / bedroom
+    wall(0, 0, 7, 0, gaps=[(1.0, 2.1)], color=[0.78, 0.84, 0.92, 1])       # bedroom door
+    wall(3, 0, 3, 5, gaps=[(0.6, 1.7)], color=[0.8, 0.9, 0.92, 1])         # bathroom door
+    def obj(name, mesh, pos, yaw, kind, half, actions="", spot=0.45, color=None, label=""):
+        mr = {"mesh": mesh}
+        if color: mr["color"] = color
+        return b.ent(name, (pos[0], 0.1, pos[1]), yaw, meshRenderer=mr,
+                     boxCollider={"halfExtents": list(half), "offset": [0, half[1], 0], "isTrigger": False},
+                     behaviours=[beh("SimObject", setup=False, kind=kind, actions=actions, spot=spot, name=label)])
+    K = {"Fridge": 0, "Stove": 1, "Bed": 2, "Sofa": 3, "Chair": 4, "TV": 5, "Shower": 6, "Toilet": 7, "Computer": 8, "Bookshelf": 9,
+         "Plant": 10, "Sink": 11, "Exercise": 12, "Custom": 13}
+    # kitchen
+    obj("Fridge", "Fridge", (-6.4, -4.45), 180, K["Fridge"], (0.38, 0.95, 0.36))
+    obj("Stove", "Stove", (-5.3, -4.55), 180, K["Stove"], (0.38, 0.46, 0.33))
+    obj("Kitchen Sink", "Counter", (-3.6, -4.55), 180, K["Sink"], (1.0, 0.46, 0.34), label="Sink")
+    b.ent("Dining Table", (-3.4, 0.1, -2.0), 0, meshRenderer={"mesh": "Table"}, boxCollider={"halfExtents": [0.7, 0.38, 0.45], "offset": [0, 0.38, 0], "isTrigger": False})
+    obj("Chair", "Chair", (-4.45, -2.0), -90, K["Chair"], (0.23, 0.45, 0.23), actions="Eat at the table:Hunger+0.25,Social+0.05:5:-4", spot=0.3)
+    obj("Chair", "Chair", (-2.35, -2.0), 90, K["Chair"], (0.23, 0.45, 0.23), actions="Eat at the table:Hunger+0.25,Social+0.05:5:-4", spot=0.3)
+    # living room
+    obj("Sofa", "Sofa", (-6.35, 2.6), -90, K["Sofa"], (1.0, 0.45, 0.45))
+    obj("TV", "TV", (-2.4, 2.6), 90, K["TV"], (0.8, 0.6, 0.25), spot=1.6)
+    obj("Bookshelf", "Bookshelf", (-5.6, 0.32), 180, K["Bookshelf"], (0.5, 1.0, 0.18))
+    obj("Plant", "Plant pot", (-6.5, 4.5), 0, K["Plant"], (0.2, 0.3, 0.2))
+    # bedroom
+    obj("Bed", "Bed", (5.2, -3.85), 180, K["Bed"], (0.75, 0.45, 1.05))
+    obj("Computer Desk", "Desk", (1.6, -4.55), 180, K["Computer"], (0.65, 0.4, 0.33), label="Computer")
+    obj("Plant", "Plant pot", (6.4, -0.6), 0, K["Plant"], (0.2, 0.3, 0.2))
+    b.ent("Bedroom Shelf", (3.4, 0.1, -4.75), 180, meshRenderer={"mesh": "Bookshelf"},
+          boxCollider={"halfExtents": [0.5, 1.0, 0.18], "offset": [0, 1.0, 0], "isTrigger": False},
+          behaviours=[beh("SimObject", setup=False, kind=K["Bookshelf"])])
+    # bathroom
+    obj("Toilet", "Toilet", (3.7, 4.55), 0, K["Toilet"], (0.22, 0.4, 0.3))
+    obj("Shower", "Shower", (6.4, 4.4), 0, K["Shower"], (0.5, 0.05, 0.5), spot=-0.5)
+    obj("Bathroom Sink", "Counter", (6.55, 1.6), 90, K["Sink"], (1.0, 0.46, 0.34), label="Sink", color=[0.9, 0.92, 0.95, 1])
+    # lights in every room
+    for (x, z, c) in [(-3.5, -2.5, [1.0, 0.92, 0.8]), (-3.5, 2.5, [1.0, 0.85, 0.7]), (3.5, -2.5, [1.0, 0.85, 0.7]), (5, 2.5, [0.9, 0.95, 1.0]),
+                      (1.5, 2.5, [1.0, 0.9, 0.75])]:
+        b.ent("Ceiling Light", (x, 2.5, z), 0, pointLight={"color": c, "intensity": 2.2, "range": 6.5})
+    # outside: path, fence, trees, a mailbox
+    b.ent("Garden Path", (-3, 0.02, 9), 0, (1.6, 0.05, 8), meshRenderer=PATH)
+    b.ent("Sidewalk", (0, 0.02, 13.5), 0, (40, 0.05, 2.4), meshRenderer=PATH)
+    for k in range(14):
+        x = -17 + k * 2.6
+        if abs(x + 3) < 1.6: continue
+        b.ent("Fence", (x, 0, 12), 0, meshRenderer={"mesh": "Fence"})
+    b.ent("Mailbox", (-1.6, 0.6, 11.6), 0, (0.3, 0.35, 0.5), meshRenderer={"mesh": "Cube", "color": [0.2, 0.35, 0.7, 1]})
+    b.ent("Mailbox Post", (-1.6, 0.3, 11.6), 0, (0.08, 0.6, 0.08), meshRenderer={"mesh": "Cylinder", "color": [0.4, 0.3, 0.2, 1]})
+    for k in range(24):
+        a = r.uniform(0, math.tau)
+        rr = r.uniform(14, 30)
+        x, z = math.cos(a) * rr, math.sin(a) * rr
+        if abs(x) < 9 and z > 10 and z < 16: continue
+        b.ent("Tree", (x, 0, z), r.uniform(0, 360), r.uniform(0.9, 1.3), meshRenderer={"mesh": "Tree %d" % r.randint(1, 6)})
+    for (x, z) in [(-8.5, 6), (-6, 6.5), (1, 6.4), (5, 6.5), (8.5, 3), (8.4, -2), (-8.6, -3)]:
+        b.ent("Bush", (x, 0, z), r.uniform(0, 360), r.uniform(0.6, 0.9), meshRenderer={"mesh": "Bush %d" % r.randint(1, 3)})
+    # the people
+    b.ent("Alex", (-3.2, 0.15, 3.2), 200, meshRenderer={"mesh": "models/explorer.glb", "color": [0.9, 0.85, 1.0, 1]},
+          animator={"clip": "Idle", "blendTime": 0.25}, hair={"style": 1, "strands": 150, "length": 0.26, "color": [0.15, 0.09, 0.05]},
+          behaviours=[beh("SimPlayer", money=500, cameraDistance=13)])
+    b.ent("Mia", (-2.6, 0.15, -1.0), 30, meshRenderer={"mesh": "models/explorer.glb", "color": [1.0, 0.8, 0.75, 1]},
+          animator={"clip": "Idle", "blendTime": 0.25}, hair={"style": 2, "strands": 150, "length": 0.45, "color": [0.55, 0.3, 0.15]},
+          behaviours=[beh("SimResident")])
+    camera(b, (8, 12, 12), (-48, 45, 0), far=400, fov=45)
+    b.ent("Game Rules", rules=[
+        rule("GameStart", [do("ShowMessage", text="Click the floor to walk, click furniture or Mia to do things. Q / E turn the camera.", value=7)])])
+    env = {"dayNight": True, "timeOfDay": 8.0, "dayLength": 24, "weather": 0, "cloudCover": 0.3, "shadows": True, "shadowDistance": 50,
+           "drawSky": True, "clouds": True, "bloom": 0.06, "godRays": 0.3, "contrast": 1.05, "saturation": 1.1, "temperature": 0.08,
+           "vignette": 0.2, "fogDensity": 0.002, "fogColor": [0.75, 0.8, 0.85], "volumetric": 0.2, "ssao": True}
+    hud = {"title": "", "objective": "", "compass": False, "minimap": False, "health": False,
+           "score": True, "scoreLabel": "$", "timer": False, "crosshair": False, "classSelect": False}
+    b.save("lifesim", "Maple Street", env, hud)
+
+
 TEMPLATES = [
     ("blank", blank, "Blank", "En blanco", "Nothing at all: just the sky. Start from zero and add everything yourself from the Library.",
      "Nada de nada: solo el cielo. Empieza desde cero y agrega todo tú mismo desde la Biblioteca.", ["3D", "2D"]),
@@ -1071,6 +1271,17 @@ TEMPLATES = [
      "and a quest.",
      "Personajes en pixel art en un diorama 3D con desenfoque tilt-shift, como Octopath Traveler: un pueblo al atardecer, gente "
      "con quien hablar y una misión.", ["3D", "2.5D", "Pixel art"]),
+    ("farm", farm, "Farm life", "Vida de granja",
+     "Till, plant, water and harvest like Stardew Valley: five crops, seasons, a store to buy seeds and sell your harvest, and a bed "
+     "to start a new day.",
+     "Ara, siembra, riega y cosecha como en Stardew Valley: cinco cultivos, estaciones, una tienda para comprar semillas y vender la "
+     "cosecha, y una cama para empezar un nuevo día.", ["3D", "Farming"]),
+    ("lifesim", lifesim, "Life sim", "Simulador de vida",
+     "A house like The Sims: click to walk and use things, keep your sim's needs up (hunger, energy, fun, social, hygiene, bladder), "
+     "work for money and chat with Mia, who lives her own life. Walls cut away.",
+     "Una casa como en Los Sims: haz clic para caminar y usar cosas, cuida las necesidades de tu sim (hambre, energía, diversión, "
+     "social, higiene, vejiga), trabaja para ganar dinero y habla con Mia, que vive su propia vida. Las paredes se recortan.",
+     ["3D", "Life sim"]),
     ("fighting", fighting, "Versus fighting (2.5D)", "Peleas versus (2.5D)",
      "Two fighters seen from the side like Street Fighter or Mortal Kombat: punches, kicks, blocks, a special move, rounds and "
      "a computer opponent (or a second player).",

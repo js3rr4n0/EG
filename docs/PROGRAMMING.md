@@ -91,10 +91,27 @@ if (w.Flag("met_the_mayor")) { }
 // camera for a moment (battles, cutscenes)
 w.SetCameraOverride(true, glm::vec3(0, 5, 10), glm::vec3(0, 1, 0), 45.0f);
 w.SetCameraOverride(false);
+
+// farming and life sims (3.2): calendar, bars, tool bar, timed actions, a menu of choices
+w.game.day; w.game.season;                                    // "Spring" 1..28, then Summer, Fall, Winter
+w.game.needs = {{"Hunger", 0.7f, {1, 0.6f, 0.3f}}};           // bars bottom-left, w.game.mood above them
+w.game.toolbar = {"Hoe", "Watering can"}; w.game.toolSelected = 0;
+w.game.actionProgress = 0.5f; w.game.actionLabel = "Cooking...";   // progress bar, -1 hides it
+w.game.freeMouse = true;                                      // the mouse pointer stays free (click to move)
+w.OpenChoiceMenu("General Store", {"Buy seeds", "Sell crops"}, [&](int i) { /* -1 = closed */ },
+                 {"20 gold", "+35 gold"}, {true, true}, /*keepOpen*/ true);
+w.TakeItem("Turnip seeds");                                   // items stack: GiveItem twice = 2
+glm::vec3 o, d; w.ScreenRay(mouse.x, mouse.y, width, height, o, d);   // a ray under the mouse
+
+// models made from shapes in code (what the Modeler saves)
+ModelDesc m; ModelPart p; p.shape = ModelShape::Box; p.bevel = 0.2f; m.parts.push_back(p);
+m.sculpt.push_back({{0, 0.5f, 0.5f}, 0.3f, 0.1f, 0});         // position, radius, strength, 0 pull / 1 push / 2 smooth / 3 flatten
+Assets::SetModelParts("my_box", BuildModel(m).parts);         // then mesh = "my_box"
+w.environment.style = 5;                                      // art style: 5 = cel shading (ArtStyleNames())
 ```
 
 ## Where to look
 
-- `game/` - every built-in behaviour: heroes (`Hero.cpp`), enemies and people (`AI.cpp`), items and portals (`Items.cpp`), versus fights (`Fighting.cpp`), turn-based battles (`Battle.cpp`), pixel-art characters (`HD2D.cpp`), fish (`Water.cpp`). They are the best examples.
+- `game/` - every built-in behaviour: heroes (`Hero.cpp`), enemies and people (`AI.cpp`), items and portals (`Items.cpp`), versus fights (`Fighting.cpp`), turn-based battles (`Battle.cpp`), pixel-art characters (`HD2D.cpp`), fish (`Water.cpp`), farming (`Farming.cpp`), life sims (`LifeSim.cpp`). They are the best examples.
 - `engine/include/ember/` - the engine: `Scene.h` (the level and everything you can ask it), `Components.h` (what an object can have), `Story.h` (conversations and quests), `Renderer.h` (graphics settings), `Script.h` (behaviours).
 - `tools/make_templates.py` - how the templates are built, object by object.

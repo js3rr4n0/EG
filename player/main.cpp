@@ -5,6 +5,7 @@
 //   --talk <conversation> <person>: start a conversation from the Story window after 30 frames (testing)
 //   --pick 1,0,2: with --talk, every 30 frames pick that answer (0 = continue to the next line)
 //   --journal: open the quest log just before the last frame (screenshots)
+//   --input "30 tap F; 40 click 640 360; 50 down W; 80 up W": scripted keys and mouse by frame (tests)
 //   In game: P = photo mode (path traced still picture), F12 = screenshot, F9 = record video
 #include <ember/Ember.h>
 #include <ember/GpuSelect.h>
@@ -14,6 +15,8 @@
 #include <glad/gl.h>
 #include <GLFW/glfw3.h>
 #include <imgui.h>
+#include <sstream>
+#include <cctype>
 #include <imgui_impl_glfw.h>
 #include <imgui_impl_opengl3.h>
 #include <nlohmann/json.hpp>
@@ -78,6 +81,52 @@ static void DrawCinematicOverlay(Hud& hud, Scene& scene, int w, int h) {
     }
 }
 
+// --input "30 tap F; 40 click 640 360; 50 down W; 80 up W; 90 move 300 200; 95 rclick 10 10"
+static int KeyFromName(const std::string& n) {
+    if (n.size() == 1 && std::isalnum((unsigned char)n[0])) return std::toupper((unsigned char)n[0]);
+    static const std::pair<const char*, int> names[] = {{"Space", 32}, {"Enter", 257}, {"Tab", 258}, {"Backspace", 259}, {"Right", 262},
+                                                        {"Left", 263}, {"Down", 264}, {"Up", 265}, {"Shift", 340}, {"Ctrl", 341}};
+    for (auto& [k, v] : names) if (n == k) return v;
+    if (n.size() >= 2 && n[0] == 'F' && std::isdigit((unsigned char)n[1])) return 289 + std::atoi(n.c_str() + 1);   // F1..F12
+    return -1;
+}
+static void RunInputScript(const std::string& script, int frame) {
+    static std::vector<std::pair<int, int>> releases;   // frame, key (mouse buttons as -1 - button)
+    for (auto it = releases.begin(); it != releases.end();) {
+        if (it->first <= frame) {
+            if (it->second >= 0) ember::Input::Simulate(it->second, false);
+            else ember::Input::SimulateMouse(-1 - it->second, false);
+            it = releases.erase(it);
+        } else ++it;
+    }
+    if (script.empty()) return;
+    std::stringstream all(script);
+    std::string ev;
+    while (std::getline(all, ev, ';')) {
+        std::stringstream ss(ev);
+        int f = -1;
+        std::string what, a;
+        ss >> f >> what;
+        if (f != frame) continue;
+        if (what == "tap" || what == "down" || what == "up") {
+            ss >> a;
+            int k = KeyFromName(a);
+            if (k < 0) continue;
+            ember::Input::Simulate(k, what != "up");
+            if (what == "tap") releases.push_back({frame + 2, k});
+        } else if (what == "click" || what == "rclick" || what == "move") {
+            float x = 0, y = 0;
+            ss >> x >> y;
+            ember::Input::SimulateMouseMove({x, y});
+            if (what == "move") continue;
+            int b = what == "click" ? 0 : 1;
+            ember::Input::SimulateMouse(b, true);
+            releases.push_back({frame + 2, -1 - b});
+        }
+    }
+}
+
+
 int main(int argc, char** argv) {
     std::string scenePath = "scenes/lost_sanctuary.scene.json", gameName;
     bool sceneGiven = false;
@@ -90,7 +139,7 @@ int main(int argc, char** argv) {
     const char* screenshot = nullptr;
     bool useCam = false, fullscreen = false, forceFull = false, noHud = false, photo = false;
     int photoAt = -1;
-    std::string talkId, talkWith, picks;
+    std::string talkId, talkWith, picks, inputScript;
     int openJournalAt = -1;
     float camArgs[5] = {0, 0, 0, 0, 0};
     for (int i = 1; i < argc; ++i) {
@@ -110,6 +159,7 @@ int main(int argc, char** argv) {
         else if (!std::strcmp(argv[i], "--talk") && i + 2 < argc) { talkId = argv[++i]; talkWith = argv[++i]; }
         else if (!std::strcmp(argv[i], "--pick") && i + 1 < argc) picks = argv[++i];
         else if (!std::strcmp(argv[i], "--journal")) openJournalAt = 1;
+        else if (!std::strcmp(argv[i], "--input") && i + 1 < argc) inputScript = argv[++i];
         else if (!std::strcmp(argv[i], "--camera") && i + 5 < argc) {
             useCam = true;
             for (int k = 0; k < 5; ++k) camArgs[k] = (float)std::atof(argv[++i]);
@@ -267,6 +317,7 @@ int main(int argc, char** argv) {
     while (!window.ShouldClose()) {
         auto frameStart = std::chrono::steady_clock::now();
         window.PollEvents();
+        RunInputScript(inputScript, frameCount);
         Input::NewFrame();
         Input::SetEnabled(true);   // system keys always work; gameplay input is gated below
         float dt = headless ? fixedDt : std::min(std::chrono::duration<float>(frameStart - last).count(), 0.1f);
@@ -280,6 +331,7 @@ int main(int argc, char** argv) {
             bool escNow = glfwGetKey(window.Native(), GLFW_KEY_ESCAPE) == GLFW_PRESS;
             if (escNow && !escWas) {
                 if (showSettings) showSettings = false;
+                else if (scene.game.choice.open) scene.CloseChoiceMenu();
                 else if (inTitle) {}
                 else if (gameHud.mapOpen || gameHud.journalOpen) { gameHud.mapOpen = false; gameHud.journalOpen = false; }
                 else { paused = !paused; pauseMenu = ui::MenuState(); Input::SetCursorLocked(!paused && !headless); }
@@ -294,7 +346,7 @@ int main(int argc, char** argv) {
         if (Input::KeyPressed(Key::F3)) hud.overlay = (hud.overlay + 1) % 3;
         if (Input::KeyPressed(Key::M) && !paused && scene.hud.minimap && !scene.InDialog()) gameHud.mapOpen = !gameHud.mapOpen;
         if (Input::KeyPressed(Key::J) && !paused && !scene.quests.empty() && !scene.InDialog()) gameHud.journalOpen = !gameHud.journalOpen;
-        bool wantMouse = inTitle || scene.game.battle.menuOpen || scene.game.result != 0 || scene.game.choosingClass || (scene.InDialog() && !scene.Talk().choices.empty());
+        bool wantMouse = inTitle || scene.game.battle.menuOpen || scene.game.choice.open || scene.game.freeMouse || scene.game.result != 0 || scene.game.choosingClass || (scene.InDialog() && !scene.Talk().choices.empty());
         {
             static bool menuScreen = false;   // result / class screens and answers in a conversation use the mouse
             if (wantMouse && Input::CursorLocked()) Input::SetCursorLocked(false);

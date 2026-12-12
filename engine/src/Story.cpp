@@ -375,6 +375,63 @@ RenderCamera Scene::OverrideCamera(const RenderCamera& gameCam, int w, int h) {
     return rc;
 }
 
+void Scene::ScreenRay(float x, float y, float w, float h, glm::vec3& origin, glm::vec3& dir) const {
+    glm::mat4 inv = glm::inverse(m_lastViewProj);
+    glm::vec2 n(x / std::max(w, 1.0f) * 2.0f - 1.0f, 1.0f - y / std::max(h, 1.0f) * 2.0f);
+    glm::vec4 a = inv * glm::vec4(n, -1.0f, 1.0f), b = inv * glm::vec4(n, 1.0f, 1.0f);
+    origin = glm::vec3(a) / a.w;
+    dir = glm::normalize(glm::vec3(b) / b.w - origin);
+}
+
+// ------------------------------------------------------------- choice menu ----
+void Scene::OpenChoiceMenu(const std::string& title, const std::vector<std::string>& options, std::function<void(int)> onPick,
+                           const std::vector<std::string>& details, const std::vector<bool>& ok, bool keepOpen) {
+    auto& c = game.choice;
+    int keepSel = c.open ? c.selected : 0;
+    c.open = true;
+    c.title = title;
+    c.options = options;
+    c.details = details;
+    c.details.resize(options.size());
+    c.ok = ok;
+    c.ok.resize(options.size(), true);
+    c.selected = std::clamp(keepSel, 0, std::max(0, (int)options.size() - 1));
+    c.hover = c.clicked = -1;
+    c.openedAt = game.time;
+    c.onPick = std::move(onPick);
+    c.keepOpen = keepOpen;
+}
+
+void Scene::CloseChoiceMenu(bool picked) {
+    auto& c = game.choice;
+    if (!c.open) return;
+    auto cb = c.onPick;
+    c.open = false;
+    c.onPick = nullptr;
+    if (!picked && cb) cb(-1);
+}
+
+void Scene::UpdateChoiceMenu() {
+    auto& c = game.choice;
+    if (!c.open) return;
+    int n = (int)c.options.size();
+    if (n == 0) { CloseChoiceMenu(); return; }
+    if (c.hover >= 0 && c.hover < n) c.selected = c.hover;
+    if (Input::KeyPressed(Key::W) || Input::KeyPressed(Key::Up)) c.selected = (c.selected + n - 1) % n;
+    if (Input::KeyPressed(Key::S) || Input::KeyPressed(Key::Down)) c.selected = (c.selected + 1) % n;
+    int pick = -1;
+    for (int k = 0; k < std::min(n, 9); ++k) if (Input::KeyPressed(Key::D1 + k)) pick = k;
+    if (c.clicked >= 0) { pick = c.clicked; c.clicked = -1; }
+    if (game.time - c.openedAt > 0.15f && (Input::KeyPressed(Key::E) || Input::KeyPressed(Key::Enter) || Input::KeyPressed(Key::Space))) pick = c.selected;
+    if (Input::KeyPressed(Key::Q) || Input::KeyPressed(Key::Backspace) || Input::MousePressed(Mouse::Right)) { CloseChoiceMenu(); return; }
+    if (pick < 0) return;
+    if (!c.ok[pick]) { Audio::Play("sounds/land.wav", 0.3f); return; }
+    c.selected = pick;
+    auto cb = c.onPick;
+    if (!c.keepOpen) { c.open = false; c.onPick = nullptr; }
+    if (cb) cb(pick);
+}
+
 bool Scene::WorldToScreen(const glm::vec3& p, float w, float h, glm::vec2& out) const {
     glm::vec4 c = m_lastViewProj * glm::vec4(p, 1.0f);
     if (c.w <= 0.01f) return false;

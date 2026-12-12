@@ -770,6 +770,7 @@ static Material MaterialFrom(const MeshRendererComponent& mr) {
     m.orm = mr.ormMap.empty() ? nullptr : Assets::GetTexture(mr.ormMap).get();
     m.tiling = mr.tiling;
     m.uvOffset = mr.uvOffset;
+    m.cutAbove = mr.cutAbove;
     m.metallic = mr.metallic;
     m.roughness = mr.roughness;
     m.normalStrength = mr.normalStrength;

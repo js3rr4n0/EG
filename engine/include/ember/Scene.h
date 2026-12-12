@@ -192,6 +192,28 @@ public:
         std::string trackedQuest;                     // shown under the objective
         struct StoryToast { std::string head, text; float time = 0.0f; };
         std::vector<StoryToast> storyToasts;          // "NEW QUEST", "QUEST COMPLETE"
+        // a list of choices on screen (shops, "what to do with this" in life sims...). Open it with OpenChoiceMenu.
+        struct ChoiceMenu {
+            bool open = false;
+            std::string title, footer;
+            std::vector<std::string> options, details;
+            std::vector<bool> ok;
+            int selected = 0, hover = -1, clicked = -1;
+            float openedAt = 0.0f;
+            std::function<void(int)> onPick;          // index chosen, -1 when closed without choosing
+            bool keepOpen = false;                    // shops: stays open after buying
+        } choice;
+        // farming / life-sim clock and the bars the HUD shows (Farm and Needs behaviours fill them)
+        int day = 1;
+        std::string season;                           // "Spring" ... empty = no calendar on screen
+        struct NeedBar { std::string name; float value = 1.0f; glm::vec3 color{1.0f}; };
+        std::vector<NeedBar> needs;
+        std::string mood;
+        std::vector<std::string> toolbar;             // farming tools / seeds, the selected one is toolSelected
+        int toolSelected = 0;
+        float actionProgress = -1.0f;                 // 0..1 progress bar of a timed action (eating, sleeping...), -1 none
+        std::string actionLabel;
+        bool freeMouse = false;                       // the game wants the mouse pointer (click to move, menus)
         // turn-based battles (Battler behaviour): what the HUD shows, and what the player clicked
         struct BattleHud {
             bool active = false;
@@ -246,6 +268,13 @@ public:
     void StopRagdoll(Entity e);                       // back to its animations
     // Adds one particle to an emitter by hand (splashes, impacts) - it uses the emitter's look and lifetime.
     void EmitParticle(Entity emitter, const glm::vec3& position, const glm::vec3& velocity = glm::vec3(0.0f));
+    // Shows a list of choices; onPick gets the index (or -1 if the player backs out). W S / 1-9 / mouse, E to pick, Q / Esc to close.
+    void OpenChoiceMenu(const std::string& title, const std::vector<std::string>& options, std::function<void(int)> onPick,
+                        const std::vector<std::string>& details = {}, const std::vector<bool>& ok = {}, bool keepOpen = false);
+    void CloseChoiceMenu(bool picked = false);
+    void UpdateChoiceMenu();
+    // A ray from a pixel of the last rendered view into the world (click to move, picking).
+    void ScreenRay(float x, float y, float w, float h, glm::vec3& origin, glm::vec3& dir) const;
     // A camera position that wins over the game camera (battles, cutscene-like moments). Blends in and out.
     struct CameraOverride {
         bool active = false;
@@ -292,6 +321,7 @@ public:
     void ShowMessage(const std::string& text, float seconds = 3.0f);
     void AddScore(int amount);
     void GiveItem(const std::string& item);
+    bool TakeItem(const std::string& item);   // removes one; false if there was none
     bool HasItem(const std::string& item) const;
     void Win(const std::string& text = "");
     void Lose(const std::string& text = "");

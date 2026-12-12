@@ -80,13 +80,19 @@ void Editor::DrawCommandPalette() {
     add(T("Photo mode (path tracing)"), "photo picture foto imagen", ICON_CAMERA_RETRO, [this] { m_photoMode = true; });
     add(T("Switch the editor view between 2D and 3D"), "2d 3d view vista", ICON_CUBE, [this] { m_camera.mode2D = !m_camera.mode2D; });
     add(T("Start screen"), "hub templates start plantillas inicio", ICON_HOUSE, [this] { m_showHub = true; });
-    for (const char* win : {"Library", "Details", "World", "Game", "Story", "Animation", "Test", "Level"})
+    for (const char* win : {"Library", "Details", "World", "Game", "Story", "Textures", "Modeler", "Animation", "Test", "Level"})
         add(std::string(T("Open")) + ": " + T(win), std::string("window panel ventana ") + win, ICON_LIST,
             [this, win] { m_focusQueue.push_back(win); });
     const char* weathers[] = {"Clear", "Cloudy", "Rain", "Storm", "Fog", "Snow"};
     for (int i = 0; i < 6; ++i)
         add(std::string(T("Weather")) + ": " + T(weathers[i]), std::string("weather clima ") + weathers[i], ICON_CLOUD_SUN_RAIN,
             [this, i] { m_scene->environment.weather = i; Snapshot(); });
+    {
+        const auto& styles = ArtStyleNames();
+        for (int i = 0; i < (int)styles.size(); ++i)
+            add(std::string(T("Art style")) + ": " + T(styles[i]), std::string("style estilo look filter filtro shader ") + styles[i], ICON_PALETTE,
+                [this, i] { m_scene->environment.style = i; Snapshot(); });
+    }
     struct TimeOfDay { const char* name; float h; };
     for (auto [name, h] : {TimeOfDay{"Morning", 8.0f}, TimeOfDay{"Noon", 12.5f}, TimeOfDay{"Sunset", 18.3f}, TimeOfDay{"Night", 22.5f}})
         add(std::string(T("Time of day")) + ": " + T(name), std::string("time hora dia ") + name, ICON_SUN,

@@ -541,7 +541,7 @@ struct BattleDirector {
         if (goldGain) w.AddScore(goldGain);
         for (auto& d : drops) { w.GiveItem(d); text += "   " + d; }
         hud.rewards = text;
-        Audio::Play("sounds/win.wav", 0.5f);
+        Audio::Play("sounds/coin.wav", 0.5f);
     }
 };
 

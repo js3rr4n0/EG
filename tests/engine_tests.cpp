@@ -288,6 +288,55 @@ int main() {
         CHECK(b.QuestStatus("cat") == 2 && b.game.score == 50, "last step completes the quest and pays the reward");
         CHECK(!b.Check(b.FindDialogue("hello")->when), "a finished quest blocks its intro conversation");
     }
+    {   // 18. 3.2: stacked items, art style saved, modeler models built and saved, cut-away material
+        Scene s;
+        s.GiveItem("Turnip seeds");
+        s.GiveItem("Turnip seeds");
+        s.TakeItem("Turnip seeds");
+        CHECK(s.game.items.size() == 1 && s.HasItem("Turnip seeds"), "items stack (seeds x2, one used)");
+        s.environment.style = 6;
+        s.environment.styleOutline = 2.5f;
+        Scene b;
+        SceneSerializer::FromString(b, SceneSerializer::ToString(s));
+        CHECK(b.environment.style == 6 && std::abs(b.environment.styleOutline - 2.5f) < 1e-4f, "art style saved and loaded");
+        CHECK(ArtStyleNames().size() == 18 && std::string(ArtStyleNames()[5]) == "Cel shading", "18 art styles");
+        ModelDesc d;
+        ModelPart box;
+        box.shape = ModelShape::Box;
+        box.bevel = 0.2f;
+        d.parts.push_back(box);
+        ModelPart ring;
+        ring.shape = ModelShape::Torus;
+        ring.position = {0, 1, 0};
+        ring.color = {1, 0, 0};
+        d.parts.push_back(ring);
+        auto built = BuildModel(d);
+        CHECK(built.parts.size() == 2 && built.merged.indices.size() / 3 == built.triPart.size(), "two shapes join into one model (%zu parts)",
+              built.parts.size());
+        float nearest = 9.0f;   // how close the box gets to its sharp corner
+        for (auto& v : built.merged.vertices) if (v.position.y < 0.6f) nearest = std::min(nearest, glm::length(v.position - glm::vec3(0.5f)));
+        CHECK(nearest > 0.05f, "rounded box: corners rounded off (%.3f from the sharp corner)", nearest);
+        float before = 0.0f;
+        for (auto& v : built.merged.vertices) before = std::max(before, v.position.z);
+        d.sculpt.push_back({{0.0f, 0.0f, 0.5f}, 0.3f, 0.2f, 0});
+        auto sculpted = BuildModel(d);
+        float after = 0.0f;
+        for (auto& v : sculpted.merged.vertices) after = std::max(after, v.position.z);
+        CHECK(after > before + 0.1f, "sculpt brush pulls the surface out (%.2f -> %.2f)", before, after);
+        d.paint.push_back({{0.0f, 1.0f, 0.5f}, 0.2f, {0, 0, 1}});
+        auto painted = BuildModel(d);
+        CHECK(painted.parts.size() == 3, "painting adds a colour (%zu materials)", painted.parts.size());
+        std::string mp = "test_model.model.json";
+        SaveModelDesc(mp, d);
+        ModelDesc l;
+        bool ok = LoadModelDesc(mp, l);
+        std::remove(mp.c_str());
+        CHECK(ok && l.parts.size() == 2 && l.parts[0].bevel == 0.2f && l.sculpt.size() == 1 && l.paint.size() == 1 && l.parts[1].shape == ModelShape::Torus,
+              "model saved and loaded");
+        Material m1, m2;
+        m2.cutAbove = 0.4f;
+        CHECK(!(m1 == m2), "cut-away walls draw in their own batch");
+    }
     std::printf(g_failed ? "\n%d test(s) failed\n" : "\nall tests passed\n", g_failed);
     return g_failed ? 1 : 0;
 }

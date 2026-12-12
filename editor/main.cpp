@@ -37,7 +37,7 @@ static void DumpStrings(const char* path) {   // every behaviour / shape text, f
 
 int main(int argc, char** argv) {
     using namespace ember;
-    std::string scene, shot, focus, select, lang, dump, project, newName, newTemplate, newParent;
+    std::string scene, shot, focus, select, lang, dump, project, newName, newTemplate, newParent, gallery;
     int frames = -1;
     bool testDrive = false, play = false;
     std::string search;
@@ -54,6 +54,7 @@ int main(int argc, char** argv) {
         else if (!std::strcmp(argv[i], "--focus") && i + 1 < argc) focus = argv[++i];
         else if (!std::strcmp(argv[i], "--select") && i + 1 < argc) select = argv[++i];
         else if (!std::strcmp(argv[i], "--library-thumbnails")) thumbs = true;
+        else if (!std::strcmp(argv[i], "--texture-gallery") && i + 1 < argc) gallery = argv[++i];
         else if (!std::strcmp(argv[i], "--project") && i + 1 < argc) project = argv[++i];
         else if (!std::strcmp(argv[i], "--new-game") && i + 2 < argc) {
             newName = argv[++i];
@@ -74,6 +75,17 @@ int main(int argc, char** argv) {
 #ifdef EMBER_ASSET_DIR
     if (std::filesystem::exists(EMBER_ASSET_DIR)) SetAssetRoot(EMBER_ASSET_DIR);
 #endif
+    if (!gallery.empty()) {
+        if (gallery == "models") return editor::MakeStarterModels() ? 0 : 1;
+        if (gallery == "templates") {   // the ready-made textures used by the templates
+            glm::vec3 bath[3] = {{0.75f, 0.88f, 0.92f}, {0.68f, 0.82f, 0.88f}, {0.85f, 0.88f, 0.9f}};
+            glm::vec3 wood[3] = {{0.62f, 0.43f, 0.27f}, {0.45f, 0.29f, 0.16f}, {0.2f, 0.13f, 0.08f}};
+            bool ok = editor::MakeTexture(2, "wood_floor", wood) && editor::MakeTexture(10, "checker_floor") && editor::MakeTexture(1, "bath_tiles", bath) &&
+                      editor::MakeTexture(0, "red_bricks");
+            return ok ? 0 : 1;
+        }
+        return editor::MakeTextureGallery(gallery) ? 0 : 1;
+    }
 
     Window window({"Ember Editor", 1600, 900, true, frames < 0 && !thumbs});
     Assets::Init();

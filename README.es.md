@@ -7,6 +7,37 @@ Elige una plantilla, arrastra objetos desde la Biblioteca, dales comportamientos
 
 ![Pantalla de inicio con plantillas](docs/v3-hub-es.jpg)
 
+## Novedades de la 3.2
+
+- **Granja como Stardew Valley** (nueva plantilla *Vida de granja*). Un *Campo de cultivo* dividido en casillas: ara con la azada, siembra, riega, y cada cultivo regado crece una etapa por día. Cinco cultivos (nabo, papa, tomate y maíz que vuelven a crecer, calabaza), un calendario con estaciones (en invierno nada crece), la lluvia riega todo, aspersores opcionales. Una *Tienda* para comprar semillas y vender la cosecha por oro, una *Cama* para dormir hasta las 6:00 (si te desvelas pasadas las 2:00, te desmayas). La barra de herramientas (`1`-`9`) y el calendario salen en pantalla.
+- **Simulador de vida como Los Sims** (nueva plantilla *Simulador de vida*, una casa amueblada). Haz clic en el piso para caminar; clic en un mueble o una persona para ver qué puedes hacer. Seis necesidades (hambre, energía, diversión, social, higiene, vejiga) bajan con el tiempo y marcan el ánimo. Los sims encuentran el camino por las puertas y alrededor de los muebles. Doce tipos de muebles con sus acciones (cocinar, siesta, ducharse, ver TV, trabajar en la computadora por dinero...), y tus propias acciones escritas como `Nombre:Necesidad+cantidad:segundos:dinero`. Los *residentes* viven solos (libre albedrío) y vienen a platicar. Shift+clic pone acciones en cola. Las paredes entre la cámara y tu sim se recortan. `Q`/`E` giran la cámara.
+- **Creador de texturas** (nueva ventana *Texturas*). 14 patrones repetibles: ladrillos, baldosas de piedra, tablas de madera, empedrado, hexágonos, placas de metal con remaches, roca, tela, tejas, mármol, piso de ajedrez, ondas de arena, ruido, o empieza desde cualquier imagen. Cambia tamaños, juntas, bordes redondeados, colores, desgaste y suciedad; pinta color o relieve con un pincel; mírala iluminada desde cualquier lado. Guarda el color y un **mapa de normales** (el relieve) como PNG y los pone en el objeto seleccionado; en sprites 2D la luz se puede hornear en el color para que también se vean tallados. Los pisos del *Simulador de vida* se hicieron con él.
+- **Modelador** (nueva ventana *Modelador*). Une cajas, esferas, cilindros, conos, anillos, rampas y cápsulas; redondea los bordes de las cajas; dibuja un contorno y **extrúyelo** o **gíralo** para hacer un jarrón o una columna; luego **esculpe** con pinceles (sacar, hundir, suavizar, aplanar, con espejo izquierda-derecha) y **pinta** colores en el modelo. Se guarda como `models/made/<nombre>.model.json`, se pone en el mundo con un clic y aparece en la Biblioteca.
+- **Estilos artísticos** para toda la imagen (*Mundo > Estilo artístico*, y en el menú de gráficos del juego): pixel art, retro 8 bits, verde de consola portátil, 16 bits, cel shading con contornos de tinta, cómic, boceto a lápiz, acuarela, pintura al óleo, pantalla de arcade (CRT), cinta VHS, cine negro, foto antigua, visión nocturna, cámara térmica, plano técnico y **era de 128 bits** (una imagen suave de 480 líneas con tramado fino de color, como los juegos de GameCube y PS2). Cada uno es una sola pasada extra al final del cuadro y no toca los materiales.
+- Nuevo grupo de la Biblioteca **Granja y hogar** (20 objetos), objetos que se acumulan ("Poción x3"), los mensajes largos se parten en pantallas pequeñas.
+
+| Vida de granja | Simulador de vida |
+|---|---|
+| ![Granja](docs/v32-farm.jpg) | ![Simulador de vida](docs/v32-lifesim.jpg) |
+| **Creador de texturas** | **Modelador** |
+| ![Texturas](docs/v32-textures-es.jpg) | ![Modelador](docs/v32-modeler-es.jpg) |
+
+![Patrones del creador de texturas](docs/v32-texture-patterns.jpg)
+
+![Hechos en el Modelador: mesa, hongo, muñeco de nieve, lámpara, roca esculpida, jarrón, frente a una pared de ladrillos del creador de texturas](docs/v32-models.jpg)
+
+![Los estilos artísticos](docs/v32-styles.jpg)
+
+![Era de 128 bits: a la izquierda la imagen normal, a la derecha el estilo](docs/v32-128bit.jpg)
+
+### Notas honestas de la 3.2
+
+- El Modelador sirve para bocetar y para modelos sencillos de pocos polígonos: unir formas, extruir, girar, redondear, esculpir y pintar. No es Blender: no edita vértices ni aristas sueltas, no tiene booleanas (recortar una forma con otra), ni desplegado de UV ni esqueletos. Para modelos complejos, hazlos en Blender e importa el `.glb`.
+- Pintar color en un modelo funciona por triángulo, así que los bordes de una mancha siguen los triángulos (sube el *Detalle* para manchas más finas).
+- El cel shading y los demás estilos son filtros sobre la imagen terminada (franjas de luz, contornos sacados de la profundidad y las normales), no shaders de caricatura por material.
+- Los sims caminan sobre una cuadrícula plana a su alrededor; todavía no hay escaleras ni varios pisos en una misma casa.
+- El estilo *era de 128 bits* imita cómo se veían esos juegos en la tele (resolución, suavidad, tramado de color); los modelos de pocos polígonos y las texturas pequeñas de esa época dependen de tu contenido.
+
 ## Novedades de la 3.1
 
 - **Cada juego vive en su propia carpeta.** *Juego nuevo* pide un nombre y crea una carpeta (`Documentos/Ember Projects/<nombre>`) con sus niveles, modelos, texturas, sonidos y exportaciones. La pantalla de inicio muestra tus juegos con una imagen de cada uno. Nueva plantilla **En blanco** con solo el cielo.

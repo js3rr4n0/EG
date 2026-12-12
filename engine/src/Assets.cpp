@@ -9,6 +9,7 @@
 #include <sstream>
 #include "ember/Props.h"
 #include "ember/Shapes.h"
+#include "ember/ModelBuilder.h"
 #include <tuple>
 #include <unordered_map>
 
@@ -16,6 +17,8 @@ namespace ember {
 
 static std::unordered_map<std::string, std::unique_ptr<Model>> g_models;
 static std::unordered_map<std::string, std::shared_ptr<Texture>> g_textures;
+static std::vector<std::shared_ptr<Texture>> g_retired;
+static std::vector<std::unique_ptr<Model>> g_retiredModels;
 static std::unique_ptr<Texture> g_white, g_flatNormal;
 static std::vector<std::string> g_names = {
     "Cube", "Sphere", "Plane", "Quad", "Cylinder", "Arch", "Stairs",
@@ -24,7 +27,8 @@ static std::vector<std::string> g_names = {
     "Fern 1", "Fern 2", "Fern 3", "Vines 1", "Vines 2", "Vines 3",
     "Car 1", "Car 2", "Car 3", "Car 4", "Car 5", "Car 6", "Glider", "Sword", "Shield", "Bow", "Staff", "Barrel", "Explosive Barrel",
     "Lamp Post", "Flag Pole", "Building 1", "Building 2", "Building 3", "Building 4", "Building 5", "Building 6", "Building 7",
-    "Building 8", "Building 9", "Building 10", "Building 11", "Building 12", "Fence", "Crate", "Tent", "Campfire", "Fish", "Seaweed", "Lily Pads", "Portal"};
+    "Building 8", "Building 9", "Building 10", "Building 11", "Building 12", "Fence", "Crate", "Tent", "Campfire", "Fish", "Seaweed", "Lily Pads", "Portal", "Bed", "Fridge", "Stove", "Sofa", "TV", "Table", "Chair", "Shower",
+    "Toilet", "Desk", "Bookshelf", "Plant pot", "Counter"};
 
 static Texture* Tex(const char* path) { auto t = Assets::GetTexture(path); return t.get(); }
 
@@ -155,6 +159,13 @@ static std::unique_ptr<Model> Build(const std::string& name) {
         if (parts.empty()) return nullptr;
         return FromParts(parts);
     }
+    if (name.size() > 11 && name.compare(name.size() - 11, 11, ".model.json") == 0) {   // made in the Modeler
+        ModelDesc desc;
+        if (!LoadModelDesc(name, desc)) return nullptr;
+        auto built = BuildModel(desc);
+        if (built.parts.empty()) return nullptr;
+        return FromParts(built.parts);
+    }
     if (name.rfind("Car ", 0) == 0) return FromParts(proc::Car((int)num("Car ") - 1));
     if (name.rfind("Building ", 0) == 0) return FromParts(proc::Building((int)num("Building ") - 1));
     if (name == "Glider") return FromParts(proc::Glider());
@@ -174,6 +185,14 @@ static std::unique_ptr<Model> Build(const std::string& name) {
     if (name == "Seaweed") return FromParts(proc::Seaweed());
     if (name == "Lily Pads") return FromParts(proc::LilyPads());
     if (name == "Portal") return FromParts(proc::PortalRing());
+    for (const char* f : {"Bed", "Fridge", "Stove", "Sofa", "TV", "Table", "Chair", "Shower", "Toilet", "Desk", "Bookshelf", "Plant pot", "Counter"})
+        if (name == f) return FromParts(proc::Furniture(name));
+    if (name.rfind("Crop ", 0) == 0) {   // "Crop Turnip 2"
+        static const char* kinds[] = {"Turnip", "Potato", "Tomato", "Corn", "Pumpkin"};
+        for (int k = 0; k < 5; ++k)
+            for (int st = 0; st < 4; ++st)
+                if (name == std::string("Crop ") + kinds[k] + " " + std::to_string(st)) return FromParts(proc::Crop(k, st));
+    }
     if (name == "Cube") return Single(proc::Cube());
     if (name == "Sphere") return Single(proc::Sphere());
     if (name == "Plane") return Single(proc::Plane(1));
@@ -216,7 +235,7 @@ void Assets::Init() {
     g_flatNormal = std::make_unique<Texture>(1, 1, flat, true);
 }
 
-void Assets::Shutdown() { g_models.clear(); g_textures.clear(); g_white.reset(); g_flatNormal.reset(); }
+void Assets::Shutdown() { g_models.clear(); g_retiredModels.clear(); g_textures.clear(); g_retired.clear(); g_white.reset(); g_flatNormal.reset(); }
 
 Model* Assets::GetModel(const std::string& name) {
     if (!GpuReady()) return nullptr;
@@ -226,7 +245,8 @@ Model* Assets::GetModel(const std::string& name) {
     Model* raw = m.get();
     if (raw) {
         raw->path = name;
-        if (!ShapeRegistry::IsShape(name) && std::find(g_names.begin(), g_names.end(), name) == g_names.end()) g_names.push_back(name);
+        if (!ShapeRegistry::IsShape(name) && name.rfind("__", 0) != 0 && std::find(g_names.begin(), g_names.end(), name) == g_names.end())
+            g_names.push_back(name);
     }
     g_models[name] = std::move(m);   // cache failures too
     if (raw && name.rfind("Tree ", 0) == 0 && name.find("LOD") == std::string::npos) {
@@ -235,6 +255,22 @@ Model* Assets::GetModel(const std::string& name) {
     }
     if (!raw && name != "Cube") return GetModel("Cube");
     return raw;
+}
+
+void Assets::ReloadModel(const std::string& name) {
+    auto it = g_models.find(name);
+    if (it == g_models.end()) return;
+    if (it->second) g_retiredModels.push_back(std::move(it->second));   // may still be in this frame's draw lists
+    g_models.erase(it);
+}
+
+void Assets::SetModelParts(const std::string& name, const std::vector<proc::PropPart>& parts) {
+    ReloadModel(name);
+    if (!GpuReady() || parts.empty()) return;
+    auto m = FromParts(parts);
+    m->path = name;
+    g_models[name] = std::move(m);
+    if (g_retiredModels.size() > 64) g_retiredModels.erase(g_retiredModels.begin(), g_retiredModels.begin() + 32);
 }
 
 void Assets::PurgeShapes(const std::unordered_set<std::string>& keep) {
@@ -259,6 +295,15 @@ std::shared_ptr<Texture> Assets::GetTexture(const std::string& path, bool pixelA
     auto t = Texture::Load(path, pixelArt);
     g_textures[key] = t;
     return t;
+}
+
+void Assets::ReloadTexture(const std::string& path) {
+    for (const std::string& key : {path, path + "#px"}) {
+        auto it = g_textures.find(key);
+        if (it == g_textures.end()) continue;
+        if (it->second) g_retired.push_back(it->second);   // may still be drawn this frame
+        g_textures.erase(it);
+    }
 }
 
 Texture* Assets::White() { return g_white.get(); }

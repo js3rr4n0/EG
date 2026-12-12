@@ -17,7 +17,8 @@
 #include "ember/Serializer.h"
 #include "ember/WorldMap.h"
 #include "ember/Shapes.h"
+#include "ember/ModelBuilder.h"
 
 namespace ember {
-constexpr const char* kVersion = "3.1.0";
+constexpr const char* kVersion = "3.2.0";
 }

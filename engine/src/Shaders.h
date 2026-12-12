@@ -261,6 +261,7 @@ uniform sampler2D uAlbedo, uNormalMap, uORM, uMoss, uMossNormal;
 uniform vec4 uColor; uniform vec3 uEmissive;
 uniform float uMetallic, uRoughness, uNormalStrength, uAlphaCutoff, uMossAmount, uTranslucency, uTriScale;
 uniform int uHasNormal, uHasORM, uUnlit, uDoubleSided, uNightGlow;
+uniform float uCutAbove;
 vec3 Emission() { return uNightGlow == 1 ? uEmissive * smoothstep(0.15, 0.7, uWeather.w) : uEmissive; }
 #ifdef TERRAIN
 uniform sampler2D uLayerA[4];
@@ -283,6 +284,7 @@ vec3 TriNormal(sampler2D tex, vec3 p, vec3 w, vec3 N) {
 }
 
 void main() {
+  if (vWorld.y > uCutAbove) discard;
   vec3 N = SafeNorm(vNormal, vec3(0, 1, 0));
   if (uDoubleSided == 1 && !gl_FrontFacing) N = -N;
   vec4 base;
@@ -1314,6 +1316,83 @@ uniform float uBloomStr, uExposure, uContrast, uSaturation, uTemperature, uVigne
 uniform vec3 uWater;
 uniform int uTonemap, uHasBloom, uHasRays;
 uniform vec4 uLens;   // what is on the camera lens: x water drops, y frost, z heat shimmer, w dust
+// art styles (Environment::style): 1 pixel art, 2 retro 8-bit, 3 handheld green, 4 16-bit, 5 cel shading, 6 comic,
+// 7 pencil sketch, 8 watercolour, 9 oil painting, 10 CRT arcade, 11 VHS tape, 12 noir, 13 old photo, 14 night vision,
+// 15 thermal camera, 16 blueprint, 17 128-bit era (soft 480p with fine dithering)
+uniform int uStyle;
+uniform float uStyleAmount, uStylePixel, uStyleOutline;
+uniform sampler2D uStyleDepth, uStyleNormal;
+uniform vec3 uDepthParams;   // near, far, orthographic
+float StyleDepth(vec2 uv) {
+  float d = texture(uStyleDepth, uv).r;
+  if (uDepthParams.z > 0.5) return uDepthParams.x + d * (uDepthParams.y - uDepthParams.x);
+  float z = d * 2.0 - 1.0;
+  return 2.0 * uDepthParams.x * uDepthParams.y / max(uDepthParams.y + uDepthParams.x - z * (uDepthParams.y - uDepthParams.x), 1e-4);
+}
+// ink lines where the depth jumps or surfaces turn (0 none .. 1 line)
+float StyleEdges(vec2 uv, float width) {
+  vec2 t = width / vec2(textureSize(uStyleDepth, 0));
+  float d0 = StyleDepth(uv);
+  vec4 g0 = texture(uStyleNormal, uv);
+  vec3 n0 = g0.xyz * 2.0 - 1.0;
+  float nd = 0.0;
+  vec2 offs[4] = vec2[](vec2(t.x, 0.0), vec2(-t.x, 0.0), vec2(0.0, t.y), vec2(0.0, -t.y));
+  float ds[4];
+  for (int i = 0; i < 4; ++i) {
+    ds[i] = StyleDepth(uv + offs[i]);
+    vec4 g = texture(uStyleNormal, uv + offs[i]);
+    if (g.a > 0.0 && g0.a > 0.0) nd += 1.0 - clamp(dot(n0, g.xyz * 2.0 - 1.0), 0.0, 1.0);
+  }
+  // second difference of 1/depth: zero on any flat surface (1/depth changes evenly across the screen on a plane, even
+  // a floor going away to the horizon), large where an object's outline stands in front of something farther
+  float dd;
+  if (uDepthParams.z > 0.5) dd = abs(ds[0] + ds[1] - 2.0 * d0) + abs(ds[2] + ds[3] - 2.0 * d0);
+  else dd = (abs(1.0 / ds[0] + 1.0 / ds[1] - 2.0 / d0) + abs(1.0 / ds[2] + 1.0 / ds[3] - 2.0 / d0)) * d0 * d0;
+  float depthEdge = smoothstep(0.03, 0.12, dd / max(min(d0, 400.0), 0.2));
+  float normalEdge = smoothstep(0.35, 0.9, nd);
+  return clamp(max(depthEdge, normalEdge) * (1.0 - smoothstep(150.0, 400.0, d0)), 0.0, 1.0);
+}
+float Bayer4(vec2 p) {
+  ivec2 q = ivec2(mod(p, 4.0));
+  int m[16] = int[](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
+  return (float(m[q.y * 4 + q.x]) + 0.5) / 16.0 - 0.5;
+}
+vec3 NearestColor(vec3 c, int pal) {
+  // 0: a 16 colour home-computer style palette, 1: four greens of an old handheld
+  vec3 best = c; float bd = 1e9;
+  if (pal == 1) {
+    vec3 g[4] = vec3[](vec3(0.06, 0.22, 0.06), vec3(0.19, 0.38, 0.19), vec3(0.55, 0.67, 0.06), vec3(0.61, 0.74, 0.06));
+    float l = dot(c, vec3(0.3, 0.59, 0.11));
+    return g[int(clamp(l * 4.0, 0.0, 3.0))];
+  }
+  vec3 p[16] = vec3[](vec3(0.0), vec3(0.11, 0.15, 0.33), vec3(0.47, 0.16, 0.33), vec3(0.0, 0.5, 0.33), vec3(0.65, 0.33, 0.21),
+                      vec3(0.37, 0.34, 0.31), vec3(0.76, 0.76, 0.78), vec3(1.0, 0.96, 0.91), vec3(1.0, 0.0, 0.3), vec3(1.0, 0.64, 0.0),
+                      vec3(1.0, 0.93, 0.15), vec3(0.0, 0.89, 0.21), vec3(0.16, 0.68, 1.0), vec3(0.51, 0.46, 0.61), vec3(1.0, 0.47, 0.66),
+                      vec3(1.0, 0.8, 0.67));
+  for (int i = 0; i < 16; ++i) { vec3 d = (c - p[i]) * vec3(0.3, 0.59, 0.11); float e = dot(d, d) + dot(c - p[i], c - p[i]) * 0.2; if (e < bd) { bd = e; best = p[i]; } }
+  return best;
+}
+// oil paint: Kuwahara filter (the smoothest of four corners wins) on the HDR picture
+vec3 Kuwahara(vec2 uv, int r) {
+  vec2 ts = 1.0 / vec2(textureSize(uHdr, 0)) * 1.5;
+  vec3 mean[4]; float var[4];
+  for (int k = 0; k < 4; ++k) {
+    vec2 dir = vec2(k == 0 || k == 3 ? -1.0 : 1.0, k < 2 ? -1.0 : 1.0);
+    vec3 s = vec3(0.0), s2 = vec3(0.0);
+    for (int j = 0; j <= r; ++j)
+      for (int i = 0; i <= r; ++i) {
+        vec3 c = min(SafeColor(texture(uHdr, uv + vec2(i, j) * dir * ts).rgb), vec3(8.0));
+        s += c; s2 += c * c;
+      }
+    float n = float((r + 1) * (r + 1));
+    mean[k] = s / n;
+    vec3 v = s2 / n - mean[k] * mean[k];
+    var[k] = v.r + v.g + v.b;
+  }
+  vec3 best = mean[0]; float bv = var[0];
+  for (int k = 1; k < 4; ++k) if (var[k] < bv) { bv = var[k]; best = mean[k]; }
+  return best;
+}
 vec3 ACES(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
 vec3 SoftTone(vec3 x) { x = max(x, 0.0); vec3 y = x / (1.0 + x * 0.9); return pow(y, vec3(0.95)); }
 vec2 Hash22(vec2 p) { return vec2(Hash12(p), Hash12(p + 17.31)); }
@@ -1358,6 +1437,22 @@ void main() {
   vec2 uv = vUV;
   float asp = uScreen.x / max(uScreen.y, 1.0);
   float dropMask = 0.0, fogged = 0.0, frost = 0.0;
+  vec2 res = vec2(textureSize(uHdr, 0));
+  bool pixelStyle = uStyle >= 1 && uStyle <= 4;
+  float px = uStylePixel * (uStyle == 2 || uStyle == 3 ? 1.5 : uStyle == 4 ? 0.75 : 1.0);
+  if (pixelStyle) uv = (floor(uv * res / px) + 0.5) * px / res;   // big square pixels
+  bool outside = false;
+  if (uStyle == 10) {   // CRT: curved glass
+    vec2 cc = uv * 2.0 - 1.0;
+    cc *= 1.0 + vec2(cc.y * cc.y, cc.x * cc.x) * 0.06 * uStyleAmount;
+    uv = cc * 0.5 + 0.5;
+    outside = any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)));
+  }
+  if (uStyle == 11) {   // VHS: lines wobble, a tracking band rolls by
+    float line = floor(vUV.y * 240.0);
+    float band = smoothstep(0.0, 0.04, abs(fract(vUV.y - uTime * 0.07) - 0.5));
+    uv.x += (Hash12(vec2(line, floor(uTime * 24.0))) - 0.5) * 0.004 * uStyleAmount + (1.0 - band) * 0.01 * uStyleAmount;
+  }
   vec2 bendSum = vec2(0.0);
   if (uLens.z > 0.01) {   // heat shimmer: the air wobbles, strongest low in the picture
     float k = uLens.z * (1.0 - smoothstep(0.15, 0.8, vUV.y) * 0.65);
@@ -1381,6 +1476,20 @@ void main() {
     uv += (vec2(VNoise(vUV * 140.0), VNoise(vUV * 140.0 + 5.0)) - 0.5) * 0.02 * frost;
   }
   vec3 c = SafeColor(texture(uHdr, uv).rgb);
+  float px17 = max(1.0, res.y / 480.0);
+  if (uStyle == 17) {   // a 480-line picture blown up: soft, with the slight vertical blur of a "deflicker" filter
+    vec2 o = vec2(px17) * 0.5 / res;
+    vec3 soft = (SafeColor(texture(uHdr, uv + o).rgb) + SafeColor(texture(uHdr, uv - o).rgb) + SafeColor(texture(uHdr, uv + vec2(o.x, -o.y)).rgb) +
+                 SafeColor(texture(uHdr, uv + vec2(-o.x, o.y)).rgb)) * 0.25;
+    vec3 flick = (SafeColor(texture(uHdr, uv + vec2(0.0, o.y * 2.0)).rgb) + SafeColor(texture(uHdr, uv - vec2(0.0, o.y * 2.0)).rgb)) * 0.5;
+    c = mix(c, soft * 0.7 + flick * 0.3, uStyleAmount);
+  }
+  if (uStyle == 9) c = mix(c, Kuwahara(uv, 3), uStyleAmount);
+  if (uStyle == 8) c = mix(c, Blur5(uv, 2.5), 0.6 * uStyleAmount);
+  if (uStyle == 11) {   // VHS colour bleeding
+    c.r = SafeColor(texture(uHdr, uv + vec2(0.004, 0.0) * uStyleAmount).rgb).r;
+    c.b = SafeColor(texture(uHdr, uv - vec2(0.003, 0.0) * uStyleAmount).rgb).b;
+  }
   if (fogged + frost > 0.01) c = mix(c, Blur5(uv, 3.0 + 4.0 * frost), clamp(fogged + frost, 0.0, 1.0));
   if (dropMask > 0.0) {   // a drop shows the world bent and a little darker, with a bright glint at its top
     float rim = smoothstep(0.45, 0.95, length(bendSum));
@@ -1397,7 +1506,7 @@ void main() {
     c.r = SafeColor(texture(uHdr, uv - d).rgb).r;
     c.b = SafeColor(texture(uHdr, uv + d).rgb).b;
   }
-  if (uHasBloom == 1) c += SafeColor(texture(uBloom, vUV).rgb) * uBloomStr;
+  if (uHasBloom == 1) c += SafeColor(texture(uBloom, pixelStyle ? uv : vUV).rgb) * uBloomStr;
   if (uHasRays == 1) c += SafeColor(texture(uRays, vUV).rgb);
   if (uSkyParams.y > 0.5) {   // under water: absorb red, tint, darken
     float lum = dot(c, vec3(0.3, 0.5, 0.2));
@@ -1427,7 +1536,126 @@ void main() {
     float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
     c += n * uGrain * 0.16 * (1.0 - abs(lum * 2.0 - 1.0) * 0.6);
   }
-  c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;   // dither
+  if (uStyle > 0) {
+    vec3 base = clamp(c, 0.0, 1.0), s = base;
+    float lum = dot(base, vec3(0.2126, 0.7152, 0.0722));
+    vec2 fc = gl_FragCoord.xy;
+    vec2 cell = floor(vUV * res / px);
+    switch (uStyle) {
+    case 1: s = floor(base * 10.0 + 0.5) / 10.0; break;                                  // pixel art: few colour steps
+    case 2: s = NearestColor(base + Bayer4(cell) * 0.18, 0); break;                     // 8-bit: 16 colours, dithered
+    case 3: s = NearestColor(base + Bayer4(cell) * 0.2, 1); break;                      // handheld: 4 greens
+    case 4: s = floor((base + Bayer4(cell) / 32.0) * 31.0 + 0.5) / 31.0; break;          // 16-bit: 32 levels
+    case 5: {                                                                            // cel shading
+      float bands = 4.0;
+      float q = floor(lum * bands + 0.5) / bands;
+      s = base / max(lum, 1e-3) * mix(lum, max(q, 0.08), 0.85);
+      s = mix(vec3(dot(s, vec3(0.33))), s, 1.25);
+      s *= 1.0 - StyleEdges(vUV, uStyleOutline) * 0.9;
+      break;
+    }
+    case 6: {                                                                            // comic book
+      float q = floor(lum * 3.0 + 0.6) / 3.0;
+      s = base / max(lum, 1e-3) * max(q, 0.12);
+      s = mix(vec3(dot(s, vec3(0.33))), s, 1.45);
+      vec2 g = mat2(0.707, -0.707, 0.707, 0.707) * fc / max(5.0 * uStyleOutline, 3.0);
+      float dotR = sqrt(clamp(1.0 - lum * 1.4, 0.0, 1.0)) * 0.55;
+      float halftone = 1.0 - smoothstep(dotR - 0.08, dotR, length(fract(g) - 0.5));
+      s *= 1.0 - halftone * 0.55;
+      s *= 1.0 - StyleEdges(vUV, uStyleOutline * 1.6);
+      break;
+    }
+    case 7: {                                                                            // pencil sketch on paper
+      vec3 paper = vec3(0.96, 0.94, 0.89) * (0.96 + 0.04 * VNoise(fc * 0.35));
+      float shade = 1.0;
+      float h1 = abs(fract((fc.x + fc.y) / 7.0) - 0.5), h2 = abs(fract((fc.x - fc.y) / 7.0) - 0.5);
+      if (lum < 0.62) shade -= (1.0 - smoothstep(0.08, 0.2, h1)) * 0.35;
+      if (lum < 0.36) shade -= (1.0 - smoothstep(0.08, 0.2, h2)) * 0.35;
+      if (lum < 0.16) shade -= 0.25;
+      float e = StyleEdges(vUV, uStyleOutline);
+      s = paper * shade * (1.0 - e * 0.85) + base * 0.06;
+      break;
+    }
+    case 8: {                                                                            // watercolour
+      float blot = VNoise(fc * 0.02) - 0.5;   // pigment pools unevenly instead of in rings
+      vec3 soft = floor(base * 6.0 + 0.5 + blot * 0.9) / 6.0;
+      float grain = VNoise(fc * 0.25) * 0.6 + VNoise(fc * 0.06) * 0.4;
+      s = mix(soft, vec3(1.0), 0.18) * (0.92 + 0.12 * grain);
+      s *= 1.0 - StyleEdges(vUV, uStyleOutline) * 0.35;
+      s = mix(s, vec3(0.97, 0.95, 0.9), smoothstep(0.85, 1.0, lum) * 0.5);
+      break;
+    }
+    case 9: s = mix(vec3(dot(base, vec3(0.33))), base, 1.15) * (0.95 + 0.08 * VNoise(fc * 0.5)); break;   // oil paint (brush texture)
+    case 10: {                                                                           // CRT arcade monitor
+      float scan = 0.75 + 0.25 * sin(fc.y * 3.14159);
+      vec3 mask = vec3(1.0);
+      int tri = int(mod(fc.x, 3.0));
+      mask = tri == 0 ? vec3(1.0, 0.7, 0.7) : tri == 1 ? vec3(0.7, 1.0, 0.7) : vec3(0.7, 0.7, 1.0);
+      s = base * scan * mask * 1.25;
+      vec2 d2 = vUV - 0.5;
+      s *= 1.0 - dot(d2, d2) * 1.2;
+      if (outside) s = vec3(0.0);
+      break;
+    }
+    case 11: {                                                                           // VHS tape
+      s = mix(vec3(lum), base, 0.75) * vec3(1.02, 0.98, 1.05);
+      float noise = Hash12(vec2(floor(fc.y * 0.5), floor(uTime * 30.0)));
+      s += (noise - 0.5) * 0.06;
+      float band = 1.0 - smoothstep(0.0, 0.04, abs(fract(vUV.y - uTime * 0.07) - 0.5));
+      s += band * (Hash12(fc + uTime) - 0.3) * 0.25;
+      break;
+    }
+    case 12: {                                                                           // noir
+      float l = smoothstep(0.05, 0.85, lum);
+      s = vec3(l * l * (3.0 - 2.0 * l));
+      s += (Hash12(fc + fract(uTime) * 100.0) - 0.5) * 0.08;
+      vec2 d2 = vUV - 0.5;
+      s *= 1.0 - dot(d2, d2) * 1.6;
+      break;
+    }
+    case 13: {                                                                           // old photo (sepia)
+      s = vec3(lum * 1.07, lum * 0.87, lum * 0.62) + vec3(0.05, 0.03, 0.0);
+      s *= 0.92 + 0.08 * VNoise(fc * 0.02 + uTime * 0.2);
+      float scratch = step(0.997, Hash12(vec2(floor(fc.x * 0.5), floor(uTime * 12.0))));
+      s += scratch * 0.15;
+      vec2 d2 = vUV - 0.5;
+      s *= 1.0 - dot(d2, d2) * 1.3;
+      break;
+    }
+    case 14: {                                                                           // night vision
+      float l = clamp(lum * 2.6 + 0.04, 0.0, 1.0);
+      s = vec3(0.12, 1.0, 0.25) * l;
+      s += (Hash12(fc + fract(uTime * 13.0) * 300.0) - 0.5) * 0.18;
+      s *= 0.9 + 0.1 * sin(fc.y * 1.5);
+      vec2 d2 = (vUV - 0.5) * vec2(asp, 1.0);
+      s *= 1.0 - smoothstep(0.38, 0.5, length(d2));
+      break;
+    }
+    case 15: {                                                                           // thermal camera
+      float t = texture(uStyleNormal, vUV).a > 0.0 ? clamp(lum * 1.3, 0.0, 1.0) : 0.04;   // the sky is cold
+      vec3 a = vec3(0.0, 0.0, 0.12), b = vec3(0.35, 0.0, 0.6), c2 = vec3(0.9, 0.1, 0.2), d = vec3(1.0, 0.75, 0.0), e2 = vec3(1.0, 1.0, 0.9);
+      s = t < 0.25 ? mix(a, b, t * 4.0) : t < 0.5 ? mix(b, c2, (t - 0.25) * 4.0) : t < 0.75 ? mix(c2, d, (t - 0.5) * 4.0) : mix(d, e2, (t - 0.75) * 4.0);
+      break;
+    }
+    case 16: {                                                                           // blueprint
+      vec3 paper = vec3(0.1, 0.27, 0.56);
+      vec2 g = fract(fc / 24.0);
+      float grid = max(1.0 - smoothstep(0.0, 0.04, min(g.x, g.y)), 0.0) * 0.25;
+      float e = StyleEdges(vUV, uStyleOutline);
+      s = paper * (0.85 + lum * 0.3) + vec3(0.85, 0.92, 1.0) * max(e, grid);
+      break;
+    }
+    case 17: {                                                                           // 128-bit era: 6 bits per colour, dithered
+      vec3 q = floor((base + Bayer4(floor(fc / px17)) / 64.0) * 63.0 + 0.5) / 63.0;
+      s = mix(vec3(dot(q, vec3(0.33))), q, 1.08);
+      s = (s - 0.5) * 1.04 + 0.5;
+      break;
+    }
+    }
+    c = mix(base, s, clamp(uStyleAmount, 0.0, 1.0));
+    if (uStyle == 10 && outside) c = vec3(0.0);
+  }
+  if (uStyle < 1 || uStyle > 4) c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;   // dither
   FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
 }
 )";

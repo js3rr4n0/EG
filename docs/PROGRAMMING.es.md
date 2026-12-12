@@ -93,10 +93,27 @@ if (w.Flag("met_the_mayor")) { }
 // la cámara por un momento (batallas, escenas)
 w.SetCameraOverride(true, glm::vec3(0, 5, 10), glm::vec3(0, 1, 0), 45.0f);
 w.SetCameraOverride(false);
+
+// granjas y simuladores de vida (3.2): calendario, barras, barra de herramientas, acciones con tiempo, un menú de opciones
+w.game.day; w.game.season;                                    // "Spring" 1..28, luego Summer, Fall, Winter
+w.game.needs = {{"Hunger", 0.7f, {1, 0.6f, 0.3f}}};           // barras abajo a la izquierda, w.game.mood encima
+w.game.toolbar = {"Hoe", "Watering can"}; w.game.toolSelected = 0;
+w.game.actionProgress = 0.5f; w.game.actionLabel = "Cooking...";   // barra de progreso, -1 la oculta
+w.game.freeMouse = true;                                      // el puntero del ratón queda libre (clic para moverse)
+w.OpenChoiceMenu("General Store", {"Buy seeds", "Sell crops"}, [&](int i) { /* -1 = cerrado */ },
+                 {"20 gold", "+35 gold"}, {true, true}, /*keepOpen*/ true);
+w.TakeItem("Turnip seeds");                                   // los objetos se acumulan: GiveItem dos veces = 2
+glm::vec3 o, d; w.ScreenRay(mouse.x, mouse.y, width, height, o, d);   // un rayo bajo el ratón
+
+// modelos hechos con formas desde código (lo que guarda el Modelador)
+ModelDesc m; ModelPart p; p.shape = ModelShape::Box; p.bevel = 0.2f; m.parts.push_back(p);
+m.sculpt.push_back({{0, 0.5f, 0.5f}, 0.3f, 0.1f, 0});         // posición, radio, fuerza, 0 sacar / 1 hundir / 2 suavizar / 3 aplanar
+Assets::SetModelParts("mi_caja", BuildModel(m).parts);        // luego mesh = "mi_caja"
+w.environment.style = 5;                                      // estilo artístico: 5 = cel shading (ArtStyleNames())
 ```
 
 ## Dónde mirar
 
-- `game/`: todos los comportamientos incluidos: héroes (`Hero.cpp`), enemigos y gente (`AI.cpp`), objetos y portales (`Items.cpp`), peleas versus (`Fighting.cpp`), batallas por turnos (`Battle.cpp`), personajes en pixel art (`HD2D.cpp`), peces (`Water.cpp`). Son los mejores ejemplos.
+- `game/`: todos los comportamientos incluidos: héroes (`Hero.cpp`), enemigos y gente (`AI.cpp`), objetos y portales (`Items.cpp`), peleas versus (`Fighting.cpp`), batallas por turnos (`Battle.cpp`), personajes en pixel art (`HD2D.cpp`), peces (`Water.cpp`), granjas (`Farming.cpp`), simuladores de vida (`LifeSim.cpp`). Son los mejores ejemplos.
 - `engine/include/ember/`: el motor: `Scene.h` (el nivel y todo lo que le puedes pedir), `Components.h` (lo que puede tener un objeto), `Story.h` (conversaciones y misiones), `Renderer.h` (opciones gráficas), `Script.h` (comportamientos).
 - `tools/make_templates.py`: cómo se construyen las plantillas, objeto por objeto.

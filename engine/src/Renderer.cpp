@@ -21,12 +21,19 @@ namespace ember {
 
 using namespace shaders;
 
+const std::vector<const char*>& ArtStyleNames() {
+    static const std::vector<const char*> names = {"None", "Pixel art", "Retro 8-bit", "Handheld green", "16-bit", "Cel shading", "Comic book",
+                                                   "Pencil sketch", "Watercolour", "Oil painting", "CRT arcade", "VHS tape", "Noir",
+                                                   "Old photo", "Night vision", "Thermal camera", "Blueprint", "128-bit era"};
+    return names;
+}
+
 bool Material::operator==(const Material& o) const {
     return color == o.color && albedo == o.albedo && normal == o.normal && orm == o.orm && tiling == o.tiling && uvOffset == o.uvOffset &&
            metallic == o.metallic && roughness == o.roughness && normalStrength == o.normalStrength && emissive == o.emissive &&
            alphaCutoff == o.alphaCutoff && doubleSided == o.doubleSided && unlit == o.unlit && triplanar == o.triplanar &&
            triplanarScale == o.triplanarScale && moss == o.moss && wind == o.wind && translucency == o.translucency && terrain == o.terrain &&
-           seaLevel == o.seaLevel && snowHeight == o.snowHeight && nightGlow == o.nightGlow && terrainCut == o.terrainCut;
+           seaLevel == o.seaLevel && snowHeight == o.snowHeight && nightGlow == o.nightGlow && terrainCut == o.terrainCut && cutAbove == o.cutAbove;
 }
 
 // ============================================================== state =======
@@ -608,6 +615,7 @@ static void BindMaterial(Shader& s, const Material& m) {
     s.Set("uUnlit", m.unlit ? 1 : 0);
     s.Set("uDoubleSided", m.doubleSided ? 1 : 0);
     s.Set("uNightGlow", m.nightGlow ? 1 : 0);
+    s.Set("uCutAbove", m.cutAbove);
     if (m.terrain) { s.Set("uSeaLevel", m.seaLevel); s.Set("uSnowHeight", m.snowHeight); s.Set("uTerrainCut", m.terrainCut); }
 }
 
@@ -1653,6 +1661,19 @@ void Renderer::EndScene() {
     R->composite->Set("uTime", now);
     R->composite->Set("uWater", Lin(env.underwaterColor));
     R->composite->Set("uLens", styled && set.lensEffects && !cam.orthographic && !pt ? env.lens : glm::vec4(0.0f));
+    {   // art style: the player's choice wins over the game's
+        int style = set.artStyle >= 0 ? set.artStyle : env.style;
+        style = std::clamp(style, 0, (int)ArtStyleNames().size() - 1);
+        glActiveTexture(GL_TEXTURE3); glBindTexture(GL_TEXTURE_2D, R->depthCopy->Depth());
+        glActiveTexture(GL_TEXTURE4); glBindTexture(GL_TEXTURE_2D, R->hdr->Color(1));
+        R->composite->Set("uStyleDepth", 3);
+        R->composite->Set("uStyleNormal", 4);
+        R->composite->Set("uStyle", style);
+        R->composite->Set("uStyleAmount", set.artStyle >= 0 ? 1.0f : env.styleAmount);
+        R->composite->Set("uStylePixel", std::max(1.0f, env.stylePixel * R->inH / 1080.0f * (set.artStyle >= 0 ? 1.0f : 1.0f)));
+        R->composite->Set("uStyleOutline", std::max(0.5f, env.styleOutline * std::max(1.0f, R->inH / 1080.0f)));
+        R->composite->Set("uDepthParams", glm::vec3(cam.nearClip, cam.farClip, cam.orthographic ? 1.0f : 0.0f));
+    }
     DrawFullscreen();
 
     // ---- 7. Final: FXAA + upscale into the caller's framebuffer ------------------
@@ -1661,7 +1682,8 @@ void Renderer::EndScene() {
     R->final->Bind();
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, R->ldr->Color());
-    bool pixel = set.upscaler == 2 || cam.orthographic;
+    int styleNow = set.artStyle >= 0 ? set.artStyle : env.style;
+    bool pixel = set.upscaler == 2 || cam.orthographic || (styleNow >= 1 && styleNow <= 4);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, pixel ? GL_NEAREST : GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, pixel ? GL_NEAREST : GL_LINEAR);
     R->final->Set("uSrc", 0);

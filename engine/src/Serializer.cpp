@@ -337,7 +337,8 @@ std::string SceneSerializer::ToString(Scene& scene) {
         {"weather", env.weather}, {"cloudCover", env.cloudCover}, {"volumetric", env.volumetric},
         {"aoIntensity", env.aoIntensity}, {"aoRadius", env.aoRadius}, {"cloudBase", env.cloudBase}, {"cloudThickness", env.cloudThickness},
         {"cloudDensity", env.cloudDensity}, {"cloudSpeed", env.cloudSpeed}, {"heat", env.heat}, {"dust", env.dust},
-        {"lensEffects", env.lensEffects}};
+        {"lensEffects", env.lensEffects}, {"style", env.style}, {"styleAmount", env.styleAmount}, {"stylePixel", env.stylePixel},
+        {"styleOutline", env.styleOutline}};
 
     json entities = json::array();
     scene.Each([&](Entity e) { entities.push_back(EntityToJson(e)); });
@@ -623,6 +624,8 @@ bool SceneSerializer::FromString(Scene& scene, const std::string& text) {
             Read(j, "cloudBase", env.cloudBase); Read(j, "cloudThickness", env.cloudThickness);
             Read(j, "cloudDensity", env.cloudDensity); Read(j, "cloudSpeed", env.cloudSpeed);
             Read(j, "heat", env.heat); Read(j, "dust", env.dust); Read(j, "lensEffects", env.lensEffects);
+            Read(j, "style", env.style); Read(j, "styleAmount", env.styleAmount); Read(j, "stylePixel", env.stylePixel);
+            Read(j, "styleOutline", env.styleOutline);
         }
         for (auto& je : root.value("entities", json::array())) EntityFromJson(scene, je, true);
     } catch (const std::exception& ex) {
