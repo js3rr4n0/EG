@@ -1480,7 +1480,18 @@ def village():
               "color": [0.85, 0.15, 0.1], "stats": [["Health", 10]]}]
     growth = [growth_def("Apple tree", [stage("Tree 1", 0.5), stage("Tree 1", 0.85), stage("Tree 1", 1.0), stage("Tree 1", 1.0, (1.0, 0.6, 0.55, 1))],
                          25, by_time=True, harvest="Apple", count=3, regrow=2)]
-    b.save("village", "Hollow Glen", env, hud, extra={"combat": combat_settings(teams, lock=False), "items": items, "growth": growth})
+    es = {"Hollow Glen": "Valle Hueco", "HOLLOW GLEN": "VALLE HUECO", "Apples  {item:Apple}": "Manzanas  {item:Apple}",
+          "Day {day}   {time}": "Día {day}   {time}",
+          "Live in the village: pick apples, meet the villagers, keep the wolves away":
+              "Vive en la aldea: recoge manzanas, conoce a los aldeanos, mantén lejos a los lobos",
+          "Apple": "Manzana", "Crunchy. Restores a little health.": "Crujiente. Recupera un poco de vida.", "Food": "Comida",
+          "Apple tree": "Manzano",
+          "T: beast form   E: pick apples, use the save stone   Esc: save / load":
+              "T: forma de bestia   E: recoger manzanas, usar la piedra de guardado   Esc: guardar / cargar",
+          "Bite": "Mordisco", "Beast": "Bestia", "Save stone": "Piedra de guardado", "Save the game": "Guardar la partida",
+          "Load the saved game": "Cargar la partida guardada", "Pick apples": "Recoger manzanas"}
+    b.save("village", "Hollow Glen", env, hud, extra={"combat": combat_settings(teams, lock=False), "items": items, "growth": growth,
+                                                      "translations": {"es": es}})
 
 
 # ================================================================ FARM ===

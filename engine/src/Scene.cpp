@@ -1,4 +1,5 @@
 #include "ember/Scene.h"
+#include "ember/GameText.h"
 #include "ember/Script.h"
 #include "ember/Audio.h"
 #include "ember/Core.h"
@@ -123,7 +124,10 @@ const std::string& Entity::Name() { return Get<TagComponent>().name; }
 
 // --------------------------------------------------------------- Scene -----
 Scene::Scene() = default;
-Scene::~Scene() { if (m_running) Stop(); }
+Scene::~Scene() {
+    if (m_running) Stop();
+    for (auto& [lang, table] : translations) ForgetGameTexts(&table);   // GT must not read a table that is gone
+}
 
 Entity Scene::CreateEntity(const std::string& name, uint64_t id) {
     Entity e(m_registry.create(), this);

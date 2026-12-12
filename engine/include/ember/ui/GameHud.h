@@ -4,6 +4,8 @@
 // win / lose screens. Used by the player app and by the editor's test mode.
 #include "ember/WorldMap.h"
 #include <imgui.h>
+#include <utility>
+#include <vector>
 
 namespace ember {
 class Scene;
@@ -17,6 +19,7 @@ struct HudContext {
     bool journalOpen = false;          // quest log (J)
     float elapsed = 0.0f;
     bool showHelp = true;
+    bool behindWindows = false;        // a menu or settings page is open over the game: draw under it, no centre message
 };
 
 enum class HudAction { None, Restart, Quit };
@@ -25,7 +28,9 @@ enum class HudAction { None, Restart, Quit };
 HudAction GameHud(Scene& scene, HudContext& ctx, ImVec2 origin, ImVec2 size, float dt, bool interactive = true);
 
 // The game maker's own HUD pieces (Game data > HUD). `selected` gets an outline (the editor's preview).
-void DrawHudElements(Scene& scene, ImDrawList* dl, ImFont* text, ImFont* title, ImVec2 origin, ImVec2 size, int selected = -1);
+// rects (optional): where each element was drawn (min, max; zero size when hidden), for picking and dragging in editors.
+void DrawHudElements(Scene& scene, ImDrawList* dl, ImFont* text, ImFont* title, ImVec2 origin, ImVec2 size, int selected = -1,
+                     std::vector<std::pair<ImVec2, ImVec2>>* rects = nullptr);
 // "{score}", "{stat:Mana}"... filled in with the values of now.
 std::string FillHudText(Scene& scene, const std::string& text);
 

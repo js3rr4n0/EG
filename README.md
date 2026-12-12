@@ -7,6 +7,28 @@ Pick a starting template, drag objects in from the Library, give them behaviours
 
 ![Start screen with templates](docs/v3-hub-en.jpg)
 
+## What's new in 3.6
+
+A polish update: games in Spanish, gamepads, and loose ends from the last three versions tied up.
+
+- **Games in Spanish (or English)**. Everything the engine shows players - HUD, menus, settings, messages like "Game saved", shops, the help line, the loading screen - comes in Spanish. Players choose the language in *Settings > Display > Language*; the game maker sets the starting language in *Game data > Translations*.
+- **Translate your own texts** (*Game data > Translations*). *Find the texts of my game* collects every text a player can read in your game - item names and descriptions, conversations and answers, quests, messages from rules, HUD pieces, menu buttons, names of people, shops, actions, abilities and forms - into a two-column table: write the Spanish next to each one. The village template comes translated.
+- **Gamepads**. Xbox, PlayStation, Switch Pro and most other controllers work in every game with no setup: left stick moves (analog: a small push walks), right stick looks, the d-pad and A choose in menus, Start pauses, B goes back. Each button presses a key you can change in the new *Settings > Controls* tab (defaults: A Space, B Q, X E, Y F, LB R, RB 1, RT / LT left / right mouse button, L3 Shift, R3 Tab, Back M). Mouse look speed and inverted look are there too.
+- **Drag HUD pieces** with the mouse on the preview in *Game data > HUD* (Shift: steps of 10); click a piece to open its settings.
+- **Turn into a Brain**: the older character behaviours (Fighter, Wandering animal, Pedestrian) get a button that replaces them with a Brain doing the same, ready to be changed state by state.
+- Smaller things: fighters and turrets look for foes 5 times a second instead of every frame (less work with many enemies); the centre message no longer covers the pause menu; the HUD goes under the settings page instead of over it; the player has `--settings <tab>` and `--dump-texts <file>` for testing and translating.
+
+| The game in Spanish | Translating your texts |
+|---|---|
+| ![Pause menu in Spanish](docs/v36-game-es.jpg) | ![Translations](docs/v36-translations-en.jpg) |
+
+### Honest notes for 3.6
+
+- Two languages: English and Spanish. The table is ready for more (`Scene::translations` takes any language code), but the engine's own texts only come in these two and Settings only offers these two.
+- Numbers and words built together ("Level 3!", "Sold for 40") are translated piece by piece, so the word order stays the English one.
+- Gamepad buttons press keys, so a game made for the keyboard works as it is; there are no per-game button layouts or button pictures in the HUD yet. Rumble isn't supported (GLFW has no rumble).
+- Undo already covered every panel (it takes a snapshot whenever an edit ends); 3.6 only checked the new ones.
+
 ## What's new in 3.5
 
 The last of the three "systems" updates: characters that think for themselves, things that grow and change, your own HUD, saved games and a camera you choose apart from the character.
@@ -28,7 +50,7 @@ The last of the three "systems" updates: characters that think for themselves, t
 - A saved game keeps every object and its parts, but behaviours start again from their settings (a door half open, a cinematic half played). Farm fields keep their tiles; other behaviours don't keep their inner state yet.
 - Brains follow the first rule that holds, in order; there is no planning or memory beyond the current foe. Paths are found on a grid around the walker (about 48 m indoors), long walks outdoors go in a straight line when nothing is in the way.
 - Forms change the look, size, speed and abilities; the speed works with the hero, first-person, top-down and platformer characters.
-- The HUD designer places pieces on a 1600 x 900 layout scaled to the window; there is no dragging with the mouse yet.
+- The HUD designer places pieces on a 1600 x 900 layout scaled to the window (dragging with the mouse came in 3.6).
 
 ## What's new in 3.4
 

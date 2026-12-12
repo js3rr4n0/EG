@@ -149,7 +149,14 @@ std::vector<glm::vec3> path; w.FindPath(guard, w.Player().Transform().position, 
 w.Water(plant); w.GrowAll(1.0f); if (w.IsRipe(plant)) w.Harvest(plant, w.Player());   // componente Growth
 w.ChangeForm(player, w.FindForm(player, "Beast")); w.ChangeForm(player, -1);           // componente Forms
 w.SaveGame("slot1"); w.LoadGame("slot1");                                               // saves/slot1.json
+// idioma y mandos (3.6)
+w.ShowMessage(std::string(GT("Not enough")) + " " + GT(stat));   // GT: el texto en el idioma del juego (tabla del motor + Datos del juego > Traducciones)
+if (GameLanguage() == "es") { /* ... */ }
+if (Input::PadPressed(GLFW_GAMEPAD_BUTTON_X)) { /* botones crudos; los botones también pulsan teclas (Ajustes > Controles) */ }
+glm::vec2 stick = Input::PadStick(1);                           // stick derecho, -1..1
 ```
+
+Los textos nuevos del motor que ven los jugadores pasan por `GT("...")`; `python3 tools/make_game_lang.py` lista los que no tienen español (agrégalos a `tools/game_lang_es.py`).
 
 ## Dónde mirar
 

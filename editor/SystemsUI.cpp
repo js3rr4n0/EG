@@ -343,7 +343,7 @@ void Editor::DrawGameData() {
     if (!ImGui::Begin(WinName("Game data").c_str(), nullptr, ImGuiWindowFlags_NoFocusOnAppearing)) { ImGui::End(); return; }
     Scene& s = *m_scene;
     ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyle().Colors[ImGuiCol_TextDisabled]);
-    ImGui::TextWrapped("%s", T("Things the whole game shares: items, teams and damage types, kinds of growth, your HUD pieces and the calendar."));
+    ImGui::TextWrapped("%s", T("Things the whole game shares: items, teams and damage types, kinds of growth, your HUD pieces, the calendar and translations."));
     ImGui::PopStyleColor();
     if (ImGui::BeginTabBar("##gamedata")) {
         if (ImGui::BeginTabItem((std::string(ICON_BOX_OPEN "  ") + T("Items")).c_str(), nullptr, TabFlag("Items"))) {
@@ -461,9 +461,73 @@ void Editor::DrawGameData() {
             Note(T("Time runs with World > Day length. Rules: \"When a new day starts\", \"When the clock reaches\"; actions: \"Sleep until\", \"Skip time\"."));
             ImGui::EndTabItem();
         }
+        if (ImGui::BeginTabItem((std::string(ICON_LANGUAGE "  ") + T("Translations")).c_str(), nullptr, TabFlag("Translations"))) {
+            GameDataTranslations();
+            ImGui::EndTabItem();
+        }
         ImGui::EndTabBar();
     }
     ImGui::End();
+}
+
+// ------------------------------------------------------------ translations (3.6) ---
+void Editor::GameDataTranslations() {
+    Scene& s = *m_scene;
+    ImGui::PushItemWidth(-160.0f);
+    int start = s.gameLanguage == "es" ? 1 : 0;
+    if (ComboT(T("The game starts in"), &start, {"English", "Español"})) { s.gameLanguage = start == 1 ? "es" : "en"; Snapshot(); }
+    ImGui::PopItemWidth();
+    Note(T("Players can change the language in Settings. The engine's own texts (menus, settings, \"Game saved\", shops...) are already in Spanish; here you translate your texts: item names, conversations, messages, quests, HUD pieces..."));
+    auto& table = s.translations["es"];
+    if (ImGui::Button((std::string(ICON_MAGNIFYING_GLASS "  ") + T("Find the texts of my game")).c_str())) {
+        for (auto& t : s.PlayerTexts()) if (!table.count(t) && !EngineTranslates(t, "es")) table[t] = "";
+        Snapshot();
+    }
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Adds every text a player can read in this game that has no Spanish yet."));
+    int done = 0;
+    for (auto& [en, es] : table) if (!es.empty()) ++done;
+    ImGui::SameLine();
+    ImGui::TextDisabled(T("%d of %d translated"), done, (int)table.size());
+    static char filter[64] = "";
+    static bool onlyMissing = false;
+    ImGui::SetNextItemWidth(200.0f);
+    ImGui::InputTextWithHint("##trfilter", T("Search"), filter, sizeof(filter));
+    ImGui::SameLine();
+    ImGui::Checkbox(T("Only untranslated"), &onlyMissing);
+    std::string removeKey;
+    if (ImGui::BeginTable("##tr", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable, {0, 0})) {
+        ImGui::TableSetupScrollFreeze(0, 1);
+        ImGui::TableSetupColumn(T("English (as written)"), ImGuiTableColumnFlags_WidthStretch, 1.0f);
+        ImGui::TableSetupColumn(T("Spanish"), ImGuiTableColumnFlags_WidthStretch, 1.0f);
+        ImGui::TableSetupColumn("##x", ImGuiTableColumnFlags_WidthFixed, 24.0f);
+        ImGui::TableHeadersRow();
+        int i = 0;
+        std::string f = filter;
+        for (auto& c : f) c = (char)std::tolower((unsigned char)c);
+        for (auto& [en, es] : table) {
+            ++i;
+            if (onlyMissing && !es.empty()) continue;
+            if (!f.empty()) {
+                std::string a = en + " " + es;
+                for (auto& c : a) c = (char)std::tolower((unsigned char)c);
+                if (a.find(f) == std::string::npos) continue;
+            }
+            ImGui::PushID(i);
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextWrapped("%s", en.c_str());
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-1.0f);
+            TextField("##es", es, T("(not translated: shown in English)"));
+            ImGui::TableNextColumn();
+            if (ImGui::SmallButton(ICON_XMARK)) removeKey = en;
+            ImGui::PopID();
+        }
+        ImGui::EndTable();
+    }
+    if (!removeKey.empty()) { table.erase(removeKey); Snapshot(); }
+    if (table.empty()) Note(T("Nothing to translate yet. Press \"Find the texts of my game\"."));
 }
 
 }   // namespace editor

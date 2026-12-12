@@ -5,6 +5,7 @@
 #include "ember/Core.h"
 #include "ember/Model.h"
 #include "ember/Scene.h"
+#include "ember/GameText.h"
 #include "ember/Window.h"
 
 #include <algorithm>
@@ -204,12 +205,12 @@ bool Scene::CanUseAbility(Entity user, int index, std::string* whyNot) const {
     EnsureRuntime(*c);
     const AbilityDef& a = c->list[index];
     if (auto* h = user.TryGet<HealthComponent>(); h && h->dead) return fail("");
-    if (a.minLevel > 1 && LevelOf(user) < a.minLevel) return fail(a.name + " unlocks at level " + std::to_string(a.minLevel));
-    if (!a.needsFlag.empty() && !Flag(a.needsFlag)) return fail(a.name + " is locked");
+    if (a.minLevel > 1 && LevelOf(user) < a.minLevel) return fail(GT(a.name) + " " + GT("unlocks at level") + " " + std::to_string(a.minLevel));
+    if (!a.needsFlag.empty() && !Flag(a.needsFlag)) return fail(GT(a.name) + " " + GT("is locked"));
     if (c->cooldown[index] > 0.0f) return fail("");
     if (a.ammo > 0 && c->ammo[index] <= 0) return fail("Out of ammo");
-    if (!a.costStat.empty() && a.cost > 0.0f && GetStat(user, a.costStat) < a.cost) return fail("Not enough " + a.costStat);
-    if (!a.needsItem.empty() && CountItem(user, a.needsItem) <= 0) return fail("You need " + a.needsItem);
+    if (!a.costStat.empty() && a.cost > 0.0f && GetStat(user, a.costStat) < a.cost) return fail(std::string(GT("Not enough")) + " " + GT(a.costStat));
+    if (!a.needsItem.empty() && CountItem(user, a.needsItem) <= 0) return fail(std::string(GT("You need:")) + " " + GT(a.needsItem));
     if (whyNot) whyNot->clear();
     return true;
 }
@@ -508,9 +509,9 @@ void Scene::GiveXP(Entity e, int amount) {
             }
         }
         if (player) {
-            std::string msg = "Level " + std::to_string(p.level) + "!";
+            std::string msg = std::string(GT("Level")) + " " + std::to_string(p.level) + "!";
             if (auto* c = e.TryGet<AbilitiesComponent>())
-                for (auto& a : c->list) if (a.minLevel == p.level) msg += "  New: " + a.name;
+                for (auto& a : c->list) if (a.minLevel == p.level) msg += std::string("  ") + GT("New:") + " " + GT(a.name);
             ShowMessage(msg, 2.5f);
             SpawnEffect("Fireflies", e.Transform().position + glm::vec3(0, 1, 0), 0.8f);
         }

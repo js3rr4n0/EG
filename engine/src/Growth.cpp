@@ -2,6 +2,7 @@
 #include "ember/Audio.h"
 #include "ember/Core.h"
 #include "ember/Scene.h"
+#include "ember/GameText.h"
 #include "ember/Window.h"
 
 #include <algorithm>
@@ -100,7 +101,7 @@ bool Scene::Harvest(Entity plant, Entity by) {
     }
     if (!d->harvest.empty() && d->harvestCount > 0) {
         if (by.Valid()) GiveItemTo(by, d->harvest, d->harvestCount);
-        if (player) ShowMessage("+" + std::to_string(d->harvestCount) + " " + d->harvest, 1.5f);
+        if (player) ShowMessage("+" + std::to_string(d->harvestCount) + " " + GT(d->harvest), 1.5f);
     }
     SpawnEffect("Falling Leaves", plant.Transform().position + glm::vec3(0, 0.4f, 0), 0.35f);
     if (d->regrowTo >= 0) {
@@ -149,7 +150,7 @@ bool Scene::ChangeFormImpl(Entity e, int form, bool quiet) {
         if (f->cooldown > 0.0f) return false;
         const FormDef& d = f->forms[form];
         if (!d.costStat.empty() && d.cost > 0.0f) {
-            if (GetStat(e, d.costStat) < d.cost) { if (player) ShowMessage("Not enough " + d.costStat, 1.2f); return false; }
+            if (GetStat(e, d.costStat) < d.cost) { if (player) ShowMessage(std::string(GT("Not enough")) + " " + GT(d.costStat), 1.2f); return false; }
             ChangeStat(e, d.costStat, -d.cost);
         }
     }
@@ -201,7 +202,7 @@ bool Scene::ChangeFormImpl(Entity e, int form, bool quiet) {
         f->cooldown = form >= 0 ? f->forms[form].cooldown : 0.5f;
         std::string fx = form >= 0 ? f->forms[form].effect : "Sparks";
         if (!fx.empty()) SpawnEffect(fx, tf.position + glm::vec3(0, 1.0f, 0), 0.6f);
-        if (player) ShowMessage(form >= 0 ? name + "!" : "Back to normal", 1.2f);
+        if (player) ShowMessage(form >= 0 ? GT(name) + "!" : GT(std::string("Back to normal")), 1.2f);
         NotifyRules(e, RuleTrigger::ChangesForm, {}, name);
     }
     return true;

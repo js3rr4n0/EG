@@ -120,7 +120,7 @@ const std::vector<BrainPreset>& BrainPresets() {
     return p;
 }
 [[maybe_unused]] const char* kBrainTexts[] = {"Guard", "Patrol route", "Shy animal", "Predator", "Archer", "Companion", "Coward",
-    "Villager with a day", "Sim with needs", "Watch", "Fight", "Flee", "Back to post", "Patrol", "Graze", "Run away", "Roam", "Hunt",
+    "Villager with a day", "Sim with needs", "Watch", "Fight", "Flee", "Back to post", "Back to its spot", "Patrol", "Graze", "Run away", "Roam", "Hunt",
     "Shoot", "Follow", "Walk", "Home", "Work", "Stroll", "Live", "Idle", "Wander", "Go to", "Chase", "Keep away", "Needs", "Use something",
     "Always", "Sees a foe", "No foe for (s)", "Health below (%)", "Health above (%)", "Stat below", "Stat above", "In this state for (s)",
     "Hour is after", "Hour is before", "Flag is set", "Player closer than (m)", "Player further than (m)", "Further from home than (m)",
@@ -141,6 +141,39 @@ const char* kActionHelp[] = {"Stands still", "Walks to random spots around its h
                              "Walks to whatever Interaction best fills its lowest stats", "Walks to the target object and does the action named below"};
 
 }   // namespace
+
+// ------------------------------------------------------- old behaviours -> brains (3.6) ---
+bool CanBecomeBrain(const std::string& t) { return t == "Enemy" || t == "Wanderer" || t == "Pedestrian"; }
+
+bool BrainFromBehaviour(Entity e, const BehaviourSlot& sl) {
+    auto num = [&](const char* k, float def) { auto it = sl.params.num.find(k); return it == sl.params.num.end() ? def : it->second; };
+    auto text = [&](const char* k, const char* def) { auto it = sl.params.text.find(k); return it == sl.params.text.end() ? std::string(def) : it->second; };
+    BrainComponent b;
+    if (sl.type == "Enemy") {
+        b.sight = num("sightRange", 15.0f);
+        auto patrol = S("Patrol", A::Wander, num("walkSpeed", 1.5f), num("patrolRadius", 6.0f));
+        patrol.next = {R(C::SeesFoe, 1), R(C::GetsHit, 1)};
+        auto fight = S("Fight", A::Fight, num("chaseSpeed", 4.0f), num("attackRange", 1.6f));
+        fight.damage = num("damage", 15.0f);
+        fight.next = {R(C::NoFoe, 2, 4.0f)};
+        auto back = S("Back to its spot", A::GoTo, num("walkSpeed", 1.5f));
+        back.next = {R(C::SeesFoe, 1), R(C::Arrived, 0)};
+        b.states = {patrol, fight, back};
+    } else if (sl.type == "Wanderer") {
+        auto walk = S("Wander", A::Wander, num("speed", 1.4f), num("radius", 12.0f));
+        b.states = {walk};
+    } else if (sl.type == "Pedestrian") {
+        auto walk = S("Walk", A::Wander, num("walkSpeed", 1.3f), num("radius", 20.0f));
+        walk.next = {R(C::GetsHit, 1)};
+        auto run = S("Run away", A::Flee, num("runSpeed", 4.5f));
+        run.next = {R(C::InStateFor, 0, 6.0f)};
+        b.states = {walk, run};
+    } else return false;
+    (void)text;
+    e.Add<BrainComponent>(b);
+    return true;
+}
+
 
 void Editor::DetailsAI(Entity e) {
     auto* b = e.TryGet<BrainComponent>();

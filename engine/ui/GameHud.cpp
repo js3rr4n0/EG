@@ -1,6 +1,7 @@
 #include "ember/ui/GameHud.h"
 #include "ember/Scene.h"
 #include "ember/Assets.h"
+#include "ember/GameText.h"
 #include "ember/Script.h"
 #include "ember/Window.h"
 
@@ -17,11 +18,16 @@ namespace ember::ui {
 static const ImU32 kGold = IM_COL32(240, 205, 130, 255);
 static const ImU32 kWhite = IM_COL32(240, 240, 240, 240);
 
+// Every text the HUD draws or measures goes through GT (the game's language, GameText.h).
 static void Text(ImDrawList* dl, ImFont* f, float size, ImVec2 p, ImU32 col, const char* t, bool shadow = true) {
+    t = GT(t);
     if (shadow) dl->AddText(f, size, {p.x + 1.5f, p.y + 1.5f}, IM_COL32(0, 0, 0, (col >> 24) * 160 / 255), t);
     dl->AddText(f, size, p, col, t);
 }
-static ImVec2 Measure(ImFont* f, float size, const char* t) { return f->CalcTextSizeA(size, FLT_MAX, 0.0f, t); }
+static ImVec2 Measure(ImFont* f, float size, const char* t) { return f->CalcTextSizeA(size, FLT_MAX, 0.0f, GT(t)); }
+static void AddT(ImDrawList* dl, ImFont* f, float size, ImVec2 p, ImU32 col, const char* t, const char* = nullptr, float wrap = 0.0f) {
+    dl->AddText(f, size, p, col, GT(t), nullptr, wrap);
+}
 
 static float CameraYaw(Scene& s) {
     if (Entity c = s.ActiveCinematic()) return 0.0f;
@@ -172,7 +178,7 @@ static void Compass(ImDrawList* dl, HudContext& ctx, float heading, ImVec2 cente
         if (b % 45 == 0) {
             const char* n = names[b / 45];
             ImVec2 ts = Measure(ctx.text, 20.0f, n);
-            dl->AddText(ctx.text, 20.0f, {x - ts.x * 0.5f, center.y - 14}, col, n);
+            AddT(dl, ctx.text, 20.0f, {x - ts.x * 0.5f, center.y - 14}, col, n);
         } else dl->AddLine({x, center.y + 6}, {x, center.y + 12}, col, 1.5f);
     }
     dl->AddTriangleFilled({center.x - 6, center.y + 22}, {center.x + 6, center.y + 22}, {center.x, center.y + 14}, IM_COL32(255, 190, 90, 230));
@@ -180,7 +186,8 @@ static void Compass(ImDrawList* dl, HudContext& ctx, float heading, ImVec2 cente
 
 
 // Wraps text into lines that fit the width (by words).
-static std::vector<std::string> Wrap(ImFont* f, float size, const std::string& text, float width) {
+static std::vector<std::string> Wrap(ImFont* f, float size, const std::string& original, float width) {
+    std::string text = GT(original);
     std::vector<std::string> out;
     std::string line, word;
     auto flush = [&]() {
@@ -268,10 +275,10 @@ static void DrawConversation(Scene& s, HudContext& ctx, ImDrawList* dl, ImVec2 o
             dl->AddRectFilled({bc.x - r, bc.y - r}, {bc.x + r, bc.y + r}, sel ? IM_COL32(10, 24, 24, alpha) : IM_COL32(0, 0, 0, alpha * 140 / 255), 3.0f);
             dl->AddRect({bc.x - r, bc.y - r}, {bc.x + r, bc.y + r}, sel ? IM_COL32(10, 24, 24, alpha) : IM_COL32(200, 230, 225, alpha * 200 / 255), 3.0f, 0, 1.5f);
             ImVec2 nsz = Measure(ctx.title, 18.0f * scale, num);
-            dl->AddText(ctx.title, 18.0f * scale, {bc.x - nsz.x * 0.5f, bc.y - nsz.y * 0.5f}, sel ? IM_COL32(120, 220, 205, alpha) : IM_COL32(230, 240, 238, alpha), num);
+            AddT(dl, ctx.title, 18.0f * scale, {bc.x - nsz.x * 0.5f, bc.y - nsz.y * 0.5f}, sel ? IM_COL32(120, 220, 205, alpha) : IM_COL32(230, 240, 238, alpha), num);
             std::string txt = t.choices[i];
             ImVec2 ts = Measure(ctx.text, choiceSize, txt.c_str());
-            if (sel) dl->AddText(ctx.text, choiceSize, {bc.x + 26 * scale, bc.y - ts.y * 0.5f}, IM_COL32(8, 18, 18, alpha), txt.c_str());
+            if (sel) AddT(dl, ctx.text, choiceSize, {bc.x + 26 * scale, bc.y - ts.y * 0.5f}, IM_COL32(8, 18, 18, alpha), txt.c_str());
             else Text(dl, ctx.text, choiceSize, {bc.x + 26 * scale, bc.y - ts.y * 0.5f}, IM_COL32(225, 232, 230, alpha * 235 / 255), txt.c_str());
         }
         y += t.choices.size() * choiceH;
@@ -378,12 +385,12 @@ static void DrawChoiceMenu(Scene& s, HudContext& ctx, ImDrawList* dl, ImVec2 o, 
                                              IM_COL32(240, 205, 130, 200));
         char num[8];
         std::snprintf(num, sizeof(num), "%d", (int)i + 1);
-        dl->AddText(ctx.text, 15 * sc, {a.x + 8, a.y + 11 * sc}, sel ? IM_COL32(30, 20, 5, 255) : IM_COL32(170, 170, 170, 200), num);
+        AddT(dl, ctx.text, 15 * sc, {a.x + 8, a.y + 11 * sc}, sel ? IM_COL32(30, 20, 5, 255) : IM_COL32(170, 170, 170, 200), num);
         ImU32 tc = !ok ? IM_COL32(120, 120, 120, 220) : sel ? IM_COL32(25, 18, 5, 255) : kWhite;
-        dl->AddText(ctx.title, 21 * sc, {a.x + 32 * sc, a.y + 7 * sc}, tc, c.options[i].c_str());
+        AddT(dl, ctx.title, 21 * sc, {a.x + 32 * sc, a.y + 7 * sc}, tc, c.options[i].c_str());
         if (!c.details[i].empty()) {
             ImVec2 ds = Measure(ctx.text, 16 * sc, c.details[i].c_str());
-            dl->AddText(ctx.text, 16 * sc, {b.x - ds.x - 10, a.y + 10 * sc}, sel ? IM_COL32(40, 30, 10, 255) : IM_COL32(200, 205, 215, 230), c.details[i].c_str());
+            AddT(dl, ctx.text, 16 * sc, {b.x - ds.x - 10, a.y + 10 * sc}, sel ? IM_COL32(40, 30, 10, 255) : IM_COL32(200, 205, 215, 230), c.details[i].c_str());
         }
     }
     std::string hint = c.footer.empty() ? "W S / 1-9 choose    E pick    Q close" : c.footer;
@@ -408,7 +415,7 @@ static void DrawLifeHud(Scene& s, HudContext& ctx, ImDrawList* dl, ImVec2 o, flo
         float t = s.environment.timeOfDay;
         char buf[64];
         int day = s.calendar.enabled ? s.DayOfSeason() : (g.day - 1) % 28 + 1;
-        std::snprintf(buf, sizeof(buf), "%s %d    %02d:%02d", g.season.c_str(), day, (int)t % 24, (int)((t - std::floor(t)) * 60.0f));
+        std::snprintf(buf, sizeof(buf), "%s %d    %02d:%02d", GT(g.season.c_str()), day, (int)t % 24, (int)((t - std::floor(t)) * 60.0f));
         ImVec2 ts = Measure(ctx.title, 24 * sc, buf);
         ImVec2 a(o.x + W - ts.x - 60 * sc, o.y + 96 * sc);
         dl->AddRectFilled({a.x - 14, a.y - 6}, {a.x + ts.x + 14, a.y + ts.y + 6}, IM_COL32(10, 12, 18, 190), 8.0f);
@@ -443,7 +450,7 @@ static void DrawLifeHud(Scene& s, HudContext& ctx, ImDrawList* dl, ImVec2 o, flo
             dl->AddRect(a, b, sel ? IM_COL32(255, 240, 200, 255) : IM_COL32(150, 150, 160, 150), 6.0f, 0, sel ? 2.5f : 1.0f);
             char num[4];
             std::snprintf(num, sizeof(num), "%d", i + 1);
-            dl->AddText(ctx.text, 13 * sc, {a.x + 5, a.y + 3}, sel ? IM_COL32(40, 30, 10, 255) : IM_COL32(200, 200, 200, 200), num);
+            AddT(dl, ctx.text, 13 * sc, {a.x + 5, a.y + 3}, sel ? IM_COL32(40, 30, 10, 255) : IM_COL32(200, 200, 200, 200), num);
             // the label wraps into the slot
             std::string label = g.toolbar[i];
             float fs = 14 * sc;
@@ -451,7 +458,7 @@ static void DrawLifeHud(Scene& s, HudContext& ctx, ImDrawList* dl, ImVec2 o, flo
             float ty = (a.y + b.y) * 0.5f - lines.size() * fs * 0.6f + 4;
             for (auto& l : lines) {
                 ImVec2 ls = Measure(ctx.text, fs, l.c_str());
-                dl->AddText(ctx.text, fs, {(a.x + b.x) * 0.5f - ls.x * 0.5f, ty}, sel ? IM_COL32(25, 18, 5, 255) : kWhite, l.c_str());
+                AddT(dl, ctx.text, fs, {(a.x + b.x) * 0.5f - ls.x * 0.5f, ty}, sel ? IM_COL32(25, 18, 5, 255) : kWhite, l.c_str());
                 ty += fs * 1.15f;
             }
         }
@@ -491,9 +498,9 @@ static void DrawCombatHud(Scene& s, HudContext& ctx, ImDrawList* dl, ImVec2 o, f
         ImVec2 ts = Measure(ctx.title, size, pop.text.c_str());
         ImU32 c = IM_COL32((int)(pop.color.r * 255), (int)(pop.color.g * 255), (int)(pop.color.b * 255), (int)(255 * a));
         for (int k = 0; k < 4; ++k)
-            dl->AddText(ctx.title, size, {p.x - ts.x * 0.5f + (k % 2 ? 1.5f : -1.5f), p.y - ts.y + (k < 2 ? 1.5f : -1.5f)}, IM_COL32(0, 0, 0, (int)(190 * a)),
+            AddT(dl, ctx.title, size, {p.x - ts.x * 0.5f + (k % 2 ? 1.5f : -1.5f), p.y - ts.y + (k < 2 ? 1.5f : -1.5f)}, IM_COL32(0, 0, 0, (int)(190 * a)),
                         pop.text.c_str());
-        dl->AddText(ctx.title, size, {p.x - ts.x * 0.5f, p.y - ts.y}, c, pop.text.c_str());
+        AddT(dl, ctx.title, size, {p.x - ts.x * 0.5f, p.y - ts.y}, c, pop.text.c_str());
     }
     for (auto [h, b, tf] : s.Registry().view<BrainComponent, TransformComponent>().each()) {   // brains: their state (testing)
         if (!b.showState || b.current < 0 || b.current >= (int)b.states.size()) continue;
@@ -535,8 +542,8 @@ static void DrawCombatHud(Scene& s, HudContext& ctx, ImDrawList* dl, ImVec2 o, f
     if (auto* f = player.TryGet<FormsComponent>(); f && f->current >= 0 && f->current < (int)f->forms.size()) {   // the form it is in
         const FormDef& d = f->forms[f->current];
         char buf[96];
-        if (d.duration > 0.0f) std::snprintf(buf, sizeof(buf), "%s   %.0fs", d.name.c_str(), std::max(0.0f, f->timeLeft));
-        else std::snprintf(buf, sizeof(buf), "%s", d.name.c_str());
+        if (d.duration > 0.0f) std::snprintf(buf, sizeof(buf), "%s   %.0fs", GT(d.name.c_str()), std::max(0.0f, f->timeLeft));
+        else std::snprintf(buf, sizeof(buf), "%s", GT(d.name.c_str()));
         ImVec2 ts = Measure(ctx.text, 18.0f, buf);
         ImVec2 p(o.x + 40, o.y + HealthBarY(s, H) - (player.Has<ProgressionComponent>() ? 66 : 36));
         dl->AddRectFilled({p.x - 8, p.y - 3}, {p.x + ts.x + 8, p.y + ts.y + 3}, IM_COL32(60, 30, 90, 200), 10.0f);
@@ -546,7 +553,7 @@ static void DrawCombatHud(Scene& s, HudContext& ctx, ImDrawList* dl, ImVec2 o, f
     if (auto* pr = player.TryGet<ProgressionComponent>()) {
         ImVec2 p(o.x + 40, o.y + HealthBarY(s, H) - 34);
         char buf[32];
-        std::snprintf(buf, sizeof(buf), "Lv %d", pr->level);
+        std::snprintf(buf, sizeof(buf), "%s %d", GT("Lv"), pr->level);
         Text(dl, ctx.title, 22.0f, {p.x, p.y - 6}, kGold, buf);
         float lx = p.x + Measure(ctx.title, 22.0f, buf).x + 12, bw = 300 - (lx - p.x);
         int need = s.XpToNext(player);
@@ -585,12 +592,12 @@ static void DrawCombatHud(Scene& s, HudContext& ctx, ImDrawList* dl, ImVec2 o, f
         float ty = (A.y + B.y) * 0.5f - lines.size() * fs * 0.6f + 2;
         for (auto& l : lines) {
             ImVec2 ls = Measure(ctx.text, fs, l.c_str());
-            dl->AddText(ctx.text, fs, {(A.x + B.x) * 0.5f - ls.x * 0.5f, ty}, locked ? IM_COL32(140, 140, 150, 200) : kWhite, l.c_str());
+            AddT(dl, ctx.text, fs, {(A.x + B.x) * 0.5f - ls.x * 0.5f, ty}, locked ? IM_COL32(140, 140, 150, 200) : kWhite, l.c_str());
             ty += fs * 1.1f;
         }
         // key at the top left
         std::string key = a.key == "Mouse Left" ? "LMB" : a.key == "Mouse Right" ? "RMB" : a.key == "Mouse Middle" ? "MMB" : a.key;
-        dl->AddText(ctx.text, 12.5f * sc, {A.x + 5, A.y + 3}, kGold, key.c_str());
+        AddT(dl, ctx.text, 12.5f * sc, {A.x + 5, A.y + 3}, kGold, key.c_str());
         // cooldown: a dark curtain that slides down
         float cd = s.AbilityCooldown(player, i);
         if (cd > 0.0f && a.cooldown > 0.0f) {
@@ -599,13 +606,13 @@ static void DrawCombatHud(Scene& s, HudContext& ctx, ImDrawList* dl, ImVec2 o, f
         }
         // locked / cost / ammo at the bottom
         char buf[48] = "";
-        if (locked && a.minLevel > 1) std::snprintf(buf, sizeof(buf), "Lv %d", a.minLevel);
+        if (locked && a.minLevel > 1) std::snprintf(buf, sizeof(buf), "%s %d", GT("Lv"), a.minLevel);
         else if (a.ammo > 0 && i < (int)c->ammo.size()) std::snprintf(buf, sizeof(buf), "%d", c->ammo[i]);
         else if (!a.costStat.empty() && a.cost > 0.0f) std::snprintf(buf, sizeof(buf), "%d", (int)a.cost);
         if (buf[0]) {
             ImVec2 bs = Measure(ctx.text, 12.5f * sc, buf);
             ImU32 bc = !locked && !ready && cd <= 0.0f ? IM_COL32(255, 110, 90, 255) : a.costStat == "Mana" ? IM_COL32(130, 180, 255, 255) : IM_COL32(220, 220, 220, 220);
-            dl->AddText(ctx.text, 12.5f * sc, {B.x - bs.x - 5, B.y - bs.y - 3}, bc, buf);
+            AddT(dl, ctx.text, 12.5f * sc, {B.x - bs.x - 5, B.y - bs.y - 3}, bc, buf);
         }
         if (locked) dl->AddRectFilled(A, B, IM_COL32(0, 0, 0, 90), 7.0f);
     }
@@ -628,7 +635,7 @@ std::string FillHudText(Scene& s, const std::string& text) {
         else if (key == "level") out += num((float)(p ? s.LevelOf(p) : 1));
         else if (key == "xp") out += p && p.Has<ProgressionComponent>() ? num((float)p.Get<ProgressionComponent>().xp) + " / " + num((float)s.XpToNext(p)) : "";
         else if (key == "day") out += num((float)(s.calendar.enabled ? s.DayOfSeason() : s.game.day));
-        else if (key == "season") out += s.calendar.enabled ? s.SeasonName() : "";
+        else if (key == "season") out += s.calendar.enabled ? GT(s.SeasonName()) : "";
         else if (key == "time") {
             float t = s.environment.timeOfDay;
             char b[16];
@@ -638,7 +645,7 @@ std::string FillHudText(Scene& s, const std::string& text) {
         else if (key == "max") out += p ? num(s.StatMax(p, arg)) : "";
         else if (key == "item") out += num((float)(p ? s.CountItem(p, arg) : 0));
         else if (key == "flag") out += num((float)s.Flag(arg));
-        else if (key == "form") { int f = p ? s.FormOf(p) : -1; out += f >= 0 ? p.Get<FormsComponent>().forms[f].name : ""; }
+        else if (key == "form") { int f = p ? s.FormOf(p) : -1; out += f >= 0 ? GT(p.Get<FormsComponent>().forms[f].name) : ""; }
         else if (key == "state") out += p ? s.BrainStateName(p) : "";
         else if (key == "lives") out += num((float)s.game.lives);
         else out += "{" + text.substr(i + 1, e - i - 1) + "}";
@@ -647,7 +654,9 @@ std::string FillHudText(Scene& s, const std::string& text) {
     return out;
 }
 
-void DrawHudElements(Scene& s, ImDrawList* dl, ImFont* text, ImFont* title, ImVec2 o, ImVec2 size, int selected) {
+void DrawHudElements(Scene& s, ImDrawList* dl, ImFont* text, ImFont* title, ImVec2 o, ImVec2 size, int selected,
+                     std::vector<std::pair<ImVec2, ImVec2>>* rects) {
+    if (rects) rects->assign(s.hud.elements.size(), {ImVec2(0, 0), ImVec2(0, 0)});
     if (!text) text = ImGui::GetFont();
     if (!title) title = text;
     float k = std::min(size.x / 1600.0f, size.y / 900.0f);   // designed at 1600 x 900
@@ -659,7 +668,7 @@ void DrawHudElements(Scene& s, ImDrawList* dl, ImFont* text, ImFont* title, ImVe
     for (size_t i = 0; i < s.hud.elements.size(); ++i) {
         auto& el = s.hud.elements[i];
         if (!el.showIf.empty() && !s.Flag(el.showIf) && (int)i != selected) continue;
-        std::string label = el.type == 0 || el.type == 1 ? FillHudText(s, el.text) : "";
+        std::string label = el.type == 0 || el.type == 1 ? FillHudText(s, GT(el.text)) : "";
         if (el.type == 0 && label.find_first_not_of(' ') == std::string::npos && (int)i != selected) continue;   // nothing to show ({form} when normal)
         ImVec2 sz(el.size.x * k, el.size.y * k);
         if (el.type == 0) sz = Measure(el.fontSize > 30 ? title : text, el.fontSize * k, label.c_str());
@@ -667,6 +676,7 @@ void DrawHudElements(Scene& s, ImDrawList* dl, ImFont* text, ImFont* title, ImVe
         float x = ax == 0 ? el.offset.x * k : ax == 1 ? size.x * 0.5f - sz.x * 0.5f + el.offset.x * k : size.x - sz.x - el.offset.x * k;
         float y = ay == 0 ? el.offset.y * k : ay == 1 ? size.y * 0.5f - sz.y * 0.5f + el.offset.y * k : size.y - sz.y - el.offset.y * k;
         ImVec2 a(o.x + x, o.y + y), b(a.x + sz.x, a.y + sz.y);
+        if (rects) (*rects)[i] = {a, b};
         switch (el.type) {
             case 0:
                 if (el.back.a > 0.01f) dl->AddRectFilled({a.x - 10 * k, a.y - 4 * k}, {b.x + 10 * k, b.y + 4 * k}, col(el.back), 6.0f * k);
@@ -730,7 +740,7 @@ static void DrawBattleHud(Scene& s, HudContext& ctx, ImDrawList* dl, ImVec2 o, f
             ImVec2 ts = Measure(ctx.text, 15 * sc, b.order[i].c_str());
             ImU32 col = party ? IM_COL32(60, 110, 200, 220) : IM_COL32(180, 50, 50, 220);
             dl->AddRectFilled({x, y}, {x + ts.x + 16, y + ts.y + 8}, col, 4.0f);
-            dl->AddText(ctx.text, 15 * sc, {x + 8, y + 4}, kWhite, b.order[i].c_str());
+            AddT(dl, ctx.text, 15 * sc, {x + 8, y + 4}, kWhite, b.order[i].c_str());
             x += ts.x + 22;
         }
     }
@@ -761,9 +771,9 @@ static void DrawBattleHud(Scene& s, HudContext& ctx, ImDrawList* dl, ImVec2 o, f
         ImVec2 ts = Measure(ctx.title, size, pop.text.c_str());
         ImU32 c = IM_COL32((int)(pop.color.r * 255), (int)(pop.color.g * 255), (int)(pop.color.b * 255), (int)(255 * a));
         for (int k = 0; k < 4; ++k)
-            dl->AddText(ctx.title, size, {p.x - ts.x * 0.5f + (k % 2 ? 2.0f : -2.0f), p.y - ts.y + (k < 2 ? 2.0f : -2.0f)}, IM_COL32(0, 0, 0, (int)(200 * a)),
+            AddT(dl, ctx.title, size, {p.x - ts.x * 0.5f + (k % 2 ? 2.0f : -2.0f), p.y - ts.y + (k < 2 ? 2.0f : -2.0f)}, IM_COL32(0, 0, 0, (int)(200 * a)),
                         pop.text.c_str());
-        dl->AddText(ctx.title, size, {p.x - ts.x * 0.5f, p.y - ts.y}, c, pop.text.c_str());
+        AddT(dl, ctx.title, size, {p.x - ts.x * 0.5f, p.y - ts.y}, c, pop.text.c_str());
     }
     // the party (bottom right)
     {
@@ -779,7 +789,7 @@ static void DrawBattleHud(Scene& s, HudContext& ctx, ImDrawList* dl, ImVec2 o, f
             float y = y0 + r++ * rowH;
             if (u.acting) dl->AddRectFilled({x0 - 8, y - 4}, {x0 + pw + 8, y + rowH - 8}, IM_COL32(240, 205, 130, 50), 6.0f);
             char lv[32];
-            std::snprintf(lv, sizeof(lv), "Lv %d%s", u.level, u.defending ? "  DEF" : "");
+            std::snprintf(lv, sizeof(lv), "%s %d%s", GT("Lv"), u.level, u.defending ? (std::string("  ") + GT("DEF")).c_str() : "");
             Text(dl, ctx.title, 21 * sc, {x0, y}, !u.alive ? IM_COL32(170, 80, 70, 255) : u.acting ? kGold : kWhite, u.name.c_str());
             Text(dl, ctx.text, 15 * sc, {x0, y + 26 * sc}, IM_COL32(200, 210, 230, 220), lv);
             auto bar = [&](float bx, float v, float m, ImU32 c1, ImU32 c2, const char* label) {
@@ -787,7 +797,7 @@ static void DrawBattleHud(Scene& s, HudContext& ctx, ImDrawList* dl, ImVec2 o, f
                 dl->AddRectFilled({bx, y + 26 * sc}, {bx + bw, y + 34 * sc}, IM_COL32(0, 0, 0, 200), 2.0f);
                 dl->AddRectFilledMultiColor({bx, y + 26 * sc}, {bx + bw * glm::clamp(v / std::max(m, 1.0f), 0.0f, 1.0f), y + 34 * sc}, c1, c2, c2, c1);
                 char t[48];
-                std::snprintf(t, sizeof(t), "%s %d/%d", label, (int)v, (int)m);
+                std::snprintf(t, sizeof(t), "%s %d/%d", GT(label), (int)v, (int)m);
                 Text(dl, ctx.text, 15 * sc, {bx, y + 4 * sc}, IM_COL32(235, 240, 245, 255), t);
             };
             bar(x0 + 120 * sc, u.hp, u.maxHp, IM_COL32(90, 220, 110, 255), IM_COL32(180, 240, 120, 255), "HP");
@@ -814,12 +824,12 @@ static void DrawBattleHud(Scene& s, HudContext& ctx, ImDrawList* dl, ImVec2 o, f
                                                  IM_COL32(240, 205, 130, 200));
             char num[8];
             std::snprintf(num, sizeof(num), "%d", (int)i + 1);
-            dl->AddText(ctx.text, 15 * sc, {a.x + 8, a.y + 11 * sc}, sel ? IM_COL32(30, 20, 5, 255) : IM_COL32(170, 170, 170, 200), num);
+            AddT(dl, ctx.text, 15 * sc, {a.x + 8, a.y + 11 * sc}, sel ? IM_COL32(30, 20, 5, 255) : IM_COL32(170, 170, 170, 200), num);
             ImU32 tc = !ok ? IM_COL32(120, 120, 120, 200) : sel ? IM_COL32(25, 18, 5, 255) : kWhite;
-            dl->AddText(ctx.title, 22 * sc, {a.x + 32 * sc, a.y + 6 * sc}, tc, b.options[i].c_str());
+            AddT(dl, ctx.title, 22 * sc, {a.x + 32 * sc, a.y + 6 * sc}, tc, b.options[i].c_str());
             if (i < b.details.size() && !b.details[i].empty()) {
                 ImVec2 ds = Measure(ctx.text, 15 * sc, b.details[i].c_str());
-                dl->AddText(ctx.text, 15 * sc, {c.x - ds.x - 10, a.y + 11 * sc}, sel ? IM_COL32(40, 30, 10, 255) : IM_COL32(190, 200, 210, 220), b.details[i].c_str());
+                AddT(dl, ctx.text, 15 * sc, {c.x - ds.x - 10, a.y + 11 * sc}, sel ? IM_COL32(40, 30, 10, 255) : IM_COL32(190, 200, 210, 220), b.details[i].c_str());
             }
         }
         const char* hint = "W S / 1-9 choose    E confirm    Q back";
@@ -896,7 +906,7 @@ static void DrawFightHud(Scene& s, HudContext& ctx, ImDrawList* dl, ImVec2 o, fl
         // combo counter
         if (f.combo[i] >= 2 && f.comboTime[i] > 0.0f) {
             char buf[32];
-            std::snprintf(buf, sizeof(buf), "%d HITS", f.combo[i]);
+            std::snprintf(buf, sizeof(buf), "%d %s", f.combo[i], GT("HITS"));
             float a2 = std::min(1.0f, f.comboTime[i] * 2.0f);
             ImVec2 cs = Measure(ctx.title, 40 * sc, buf);
             float cx = i == 0 ? o.x + 40 * sc : o.x + W - 40 * sc - cs.x;
@@ -929,10 +939,10 @@ static void DrawFightHud(Scene& s, HudContext& ctx, ImDrawList* dl, ImVec2 o, fl
                                     IM_COL32(0, 0, 0, 0), IM_COL32(0, 0, 0, a * 150 / 255));
         for (int k = 0; k < 6; ++k) {   // thick dark outline
             float ox = std::cos(k * 1.047f) * 4 * sc, oy = std::sin(k * 1.047f) * 4 * sc;
-            dl->AddText(ctx.title, size, {p.x + ox, p.y + oy}, IM_COL32(40, 8, 0, a), f.banner.c_str());
+            AddT(dl, ctx.title, size, {p.x + ox, p.y + oy}, IM_COL32(40, 8, 0, a), f.banner.c_str());
         }
         bool fight = f.banner == "FIGHT!";
-        dl->AddText(ctx.title, size, p, fight ? IM_COL32(255, 220, 90, a) : IM_COL32(255, 120, 60, a), f.banner.c_str());
+        AddT(dl, ctx.title, size, p, fight ? IM_COL32(255, 220, 90, a) : IM_COL32(255, 120, 60, a), f.banner.c_str());
         if (!f.sub.empty()) {
             ImVec2 ss = Measure(ctx.title, 30 * sc, f.sub.c_str());
             Text(dl, ctx.title, 30 * sc, {mid - ss.x * 0.5f, p.y + bs.y + 4 * sc}, IM_COL32(255, 245, 225, a), f.sub.c_str());
@@ -951,7 +961,7 @@ HudAction GameHud(Scene& s, HudContext& ctx, ImVec2 o, ImVec2 size, float dt, bo
     if (!ctx.text) ctx.text = ImGui::GetFont();
     if (!ctx.title) ctx.title = ctx.text;
     ctx.elapsed += dt;
-    ImDrawList* dl = ImGui::GetForegroundDrawList();
+    ImDrawList* dl = ctx.behindWindows ? ImGui::GetBackgroundDrawList() : ImGui::GetForegroundDrawList();
     dl->PushClipRect(o, {o.x + size.x, o.y + size.y}, true);
     auto& g = s.game;
     auto& hud = s.hud;
@@ -1007,7 +1017,7 @@ HudAction GameHud(Scene& s, HudContext& ctx, ImVec2 o, ImVec2 size, float dt, bo
             Text(dl, ctx.text, 21.0f, {p.x + 54, p.y + 36}, kWhite, s.hudObjective.c_str());
         }
         if (!g.items.empty()) {
-            std::string items = "Items: ";   // grouped: "Turnip x5, Potion x2"
+            std::string items = GT("Items: ");   // grouped: "Turnip x5, Potion x2"
             std::vector<std::pair<std::string, int>> counts;
             for (auto& it : g.items) {
                 bool found = false;
@@ -1015,7 +1025,7 @@ HudAction GameHud(Scene& s, HudContext& ctx, ImVec2 o, ImVec2 size, float dt, bo
                 if (!found) counts.push_back({it, 1});
             }
             for (size_t i = 0; i < counts.size(); ++i)
-                items += (i ? ", " : "") + counts[i].first + (counts[i].second > 1 ? " x" + std::to_string(counts[i].second) : "");
+                items += (i ? ", " : "") + GT(counts[i].first) + (counts[i].second > 1 ? " x" + std::to_string(counts[i].second) : "");
             Text(dl, ctx.text, 17.0f, {p.x + 54, p.y + 64}, IM_COL32(200, 220, 255, 230), items.c_str());
         }
     }
@@ -1044,7 +1054,7 @@ HudAction GameHud(Scene& s, HudContext& ctx, ImVec2 o, ImVec2 size, float dt, bo
     if (hud.score && (g.score != 0 || g.collectiblesTotal > 0)) {
         char buf[96];
         if (g.collectiblesTotal > 0) std::snprintf(buf, sizeof(buf), "%d / %d", g.collectiblesTaken, g.collectiblesTotal);
-        else std::snprintf(buf, sizeof(buf), "%s  %d", hud.scoreLabel.c_str(), g.score);
+        else std::snprintf(buf, sizeof(buf), "%s  %d", GT(hud.scoreLabel.c_str()), g.score);
         ImVec2 ts = Measure(ctx.title, 28.0f, buf);
         float x = o.x + W - ts.x - 36;
         if (g.collectiblesTotal > 0) {
@@ -1053,7 +1063,7 @@ HudAction GameHud(Scene& s, HudContext& ctx, ImVec2 o, ImVec2 size, float dt, bo
             dl->AddCircle(c, 10, IM_COL32(120, 80, 10, 255), 0, 2.0f);
             if (g.score != 0) {
                 char sc[48];
-                std::snprintf(sc, sizeof(sc), "%s %d", hud.scoreLabel.c_str(), g.score);
+                std::snprintf(sc, sizeof(sc), "%s %d", GT(hud.scoreLabel.c_str()), g.score);
                 ImVec2 ss = Measure(ctx.text, 18.0f, sc);
                 Text(dl, ctx.text, 18.0f, {o.x + W - ss.x - 36, ty + 36}, kWhite, sc);
             }
@@ -1130,7 +1140,7 @@ HudAction GameHud(Scene& s, HudContext& ctx, ImVec2 o, ImVec2 size, float dt, bo
     }
     if (g.ammo >= 0) {
         char buf[32];
-        std::snprintf(buf, sizeof(buf), "AMMO  %d", g.ammo);
+        std::snprintf(buf, sizeof(buf), "%s  %d", GT("AMMO"), g.ammo);
         ImVec2 ts = Measure(ctx.title, 24.0f, buf);
         Text(dl, ctx.title, 24.0f, {o.x + W - ts.x - 36, infoY}, g.ammo > 0 ? kWhite : IM_COL32(255, 110, 90, 255), buf);
     }
@@ -1164,8 +1174,8 @@ HudAction GameHud(Scene& s, HudContext& ctx, ImVec2 o, ImVec2 size, float dt, bo
             Text(dl, ctx.text, 22.0f, {x + ks.x + 30, c.y}, IM_COL32(245, 225, 175, 255), rest.c_str());
         } else Text(dl, ctx.text, 22.0f, {c.x - ts.x * 0.5f, c.y}, IM_COL32(245, 225, 175, 255), txt);
     }
-    // centre message
-    if (g.messageTime > 0.0f && !g.message.empty()) {
+    // centre message (not under a menu: it would cover the menu's title)
+    if (g.messageTime > 0.0f && !g.message.empty() && !ctx.behindWindows) {
         float a = std::min(1.0f, g.messageTime * 2.0f);
         float fs = std::max(20.0f, std::min(30.0f, H / 30.0f));
         auto lines = Wrap(ctx.title, fs, g.message, W * 0.8f);   // long messages wrap on small windows
@@ -1225,14 +1235,14 @@ HudAction GameHud(Scene& s, HudContext& ctx, ImVec2 o, ImVec2 size, float dt, bo
             Text(dl, ctx.title, 34.0f, {a.x + (cw - ns.x) * 0.5f, a.y + 44}, IM_COL32(20, 20, 20, 255), num, false);
             ImVec2 ts = Measure(ctx.title, 26.0f, c.name.c_str());
             Text(dl, ctx.title, 26.0f, {a.x + (cw - ts.x) * 0.5f, a.y + 110}, kWhite, c.name.c_str());
-            dl->AddText(ctx.text, 15.0f, {a.x + 14, a.y + 146}, IM_COL32(210, 210, 200, 230), c.description.c_str(), nullptr, cw - 28);
+            AddT(dl, ctx.text, 15.0f, {a.x + 14, a.y + 146}, IM_COL32(210, 210, 200, 230), c.description.c_str(), nullptr, cw - 28);
             // stat bars
             struct Bar { const char* l; float v, max; ImU32 col; } bars[4] = {
                 {"Health", c.hp, 200.0f, IM_COL32(220, 70, 60, 255)}, {"Stamina", c.stamina, 200.0f, IM_COL32(230, 190, 60, 255)},
                 {"Mana", c.mana, 200.0f, IM_COL32(80, 140, 255, 255)}, {"Attack", c.damage, 50.0f, IM_COL32(230, 230, 230, 255)}};
             for (int k = 0; k < 4; ++k) {
                 float by = a.y + ch - 92 + k * 20;
-                dl->AddText(ctx.text, 13.0f, {a.x + 14, by - 2}, IM_COL32(190, 190, 180, 220), bars[k].l);
+                AddT(dl, ctx.text, 13.0f, {a.x + 14, by - 2}, IM_COL32(190, 190, 180, 220), bars[k].l);
                 float bx = a.x + 76, bw = cw - 90;
                 dl->AddRectFilled({bx, by + 3}, {bx + bw, by + 11}, IM_COL32(60, 60, 60, 200), 3.0f);
                 dl->AddRectFilled({bx, by + 3}, {bx + bw * std::min(1.0f, bars[k].v / bars[k].max), by + 11}, bars[k].col, 3.0f);
@@ -1242,7 +1252,7 @@ HudAction GameHud(Scene& s, HudContext& ctx, ImVec2 o, ImVec2 size, float dt, bo
         for (int i = 0; i < n; ++i)
             if (interactive && ImGui::IsKeyPressed((ImGuiKey)(ImGuiKey_1 + i))) { g.chosenClass = i; g.choosingClass = false; }
         char hintBuf[64];
-        std::snprintf(hintBuf, sizeof(hintBuf), "Click a class or press 1-%d", n);
+        std::snprintf(hintBuf, sizeof(hintBuf), "%s 1-%d", GT("Click a class or press"), n);
         const char* hint = hintBuf;
         ImVec2 hs2 = Measure(ctx.text, 18.0f, hint);
         Text(dl, ctx.text, 18.0f, {o.x + (W - hs2.x) * 0.5f, y0 + ch + 30}, IM_COL32(220, 220, 220, 220), hint);
@@ -1258,16 +1268,16 @@ HudAction GameHud(Scene& s, HudContext& ctx, ImVec2 o, ImVec2 size, float dt, bo
         Text(dl, ctx.text, 24.0f, {o.x + (W - rs.x) * 0.5f, o.y + H * 0.33f + 86}, kWhite, g.resultText.c_str());
         char stats[96];
         int t = (int)g.time;
-        std::snprintf(stats, sizeof(stats), "Time %02d:%02d   %s %d", t / 60, t % 60, hud.scoreLabel.c_str(), g.score);
+        std::snprintf(stats, sizeof(stats), "%s %02d:%02d   %s %d", GT("Time"), t / 60, t % 60, GT(hud.scoreLabel.c_str()), g.score);
         ImVec2 ss = Measure(ctx.text, 18.0f, stats);
         Text(dl, ctx.text, 18.0f, {o.x + (W - ss.x) * 0.5f, o.y + H * 0.33f + 124}, IM_COL32(200, 200, 200, 230), stats);
         if (interactive) {
             ImGui::SetNextWindowPos({o.x + W * 0.5f, o.y + H * 0.33f + 190}, ImGuiCond_Always, {0.5f, 0.0f});
             ImGui::SetNextWindowBgAlpha(0.0f);
             ImGui::Begin("##result", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings);
-            if (ImGui::Button("Play again  (R)", {220, 44}) || ImGui::IsKeyPressed(ImGuiKey_R)) action = HudAction::Restart;
+            if (ImGui::Button((std::string(GT("Play again")) + "  (R)").c_str(), {220, 44}) || ImGui::IsKeyPressed(ImGuiKey_R)) action = HudAction::Restart;
             ImGui::SameLine();
-            if (ImGui::Button("Quit", {140, 44})) action = HudAction::Quit;
+            if (ImGui::Button(GT("Quit"), {140, 44})) action = HudAction::Quit;
             ImGui::End();
         }
     }

@@ -17,8 +17,12 @@ enum MenuFlags {
 
 // Draws the tabs inside the current ImGui window. Returns true if a setting changed this frame.
 bool SettingsMenu(Window* window, int flags = 0);
+// Opens that tab ("Display", "Controls"...) the next time the menu is drawn.
+void SelectSettingsTab(const char* name);
 // Window mode, resolution, refresh rate and vsync from the settings.
 void ApplyDisplay(Window& window, const GraphicsSettings& s);
+// Mouse and gamepad options from the settings (call once per frame or after loading the settings).
+void ApplyControls(const GraphicsSettings& s);
 // Preset suggested for the GPU in use (0 low .. 3 ultra).
 int RecommendedPreset();
 // F3 overlay. mode 0 = off, 1 = FPS + GPU name, 2 = + GPU time per render pass.

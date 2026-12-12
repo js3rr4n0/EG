@@ -147,7 +147,14 @@ std::vector<glm::vec3> path; w.FindPath(guard, w.Player().Transform().position, 
 w.Water(plant); w.GrowAll(1.0f); if (w.IsRipe(plant)) w.Harvest(plant, w.Player());   // Growth component
 w.ChangeForm(player, w.FindForm(player, "Beast")); w.ChangeForm(player, -1);           // Forms component
 w.SaveGame("slot1"); w.LoadGame("slot1");                                               // saves/slot1.json
+// language and gamepads (3.6)
+w.ShowMessage(std::string(GT("Not enough")) + " " + GT(stat));   // GT: the text in the game's language (engine table + Game data > Translations)
+if (GameLanguage() == "es") { /* ... */ }
+if (Input::PadPressed(GLFW_GAMEPAD_BUTTON_X)) { /* raw buttons; buttons also press keys (Settings > Controls) */ }
+glm::vec2 stick = Input::PadStick(1);                           // right stick, -1..1
 ```
+
+New player-facing texts in the engine go through `GT("...")`; `python3 tools/make_game_lang.py` lists the ones without Spanish (add them to `tools/game_lang_es.py`).
 
 ## Where to look
 

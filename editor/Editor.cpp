@@ -275,6 +275,9 @@ void Editor::Run() {
 }
 
 void Editor::Frame(float dt) {
+    // the game's own texts: in the game's language while testing, in the editor's language otherwise (HUD previews)
+    ui::ApplyControls(Renderer::Settings());
+    if (m_scene) m_scene->UseLanguage(m_scene->Running() ? m_scene->gameLanguage : (CurrentLanguage() == Language::Spanish ? "es" : "en"));
     m_lastStats = Stats();
     Stats() = {};
     m_fpsAccum += dt; ++m_fpsFrames;

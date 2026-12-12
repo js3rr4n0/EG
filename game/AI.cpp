@@ -83,11 +83,14 @@ EMBER_BEHAVIOUR(Wanderer,
 class Enemy : public Script {
 public:
     glm::vec3 home{0.0f}, goal{0.0f};
-    float facing = 0.0f, attackTimer = 0.0f, wait = 0.0f, lostTimer = 0.0f, strike = 0.0f;
+    float facing = 0.0f, attackTimer = 0.0f, wait = 0.0f, lostTimer = 0.0f, strike = 0.0f, look = 0.0f;
     bool chasing = false;
-    Entity foe;
+    Entity foe, seen;
     uint32_t rng = 1;
-    void OnCreate() override { home = goal = Transform().position; rng = (uint32_t)entity.ID() | 1u; facing = Transform().rotation.y; }
+    void OnCreate() override {
+        home = goal = Transform().position; rng = (uint32_t)entity.ID() | 1u; facing = Transform().rotation.y;
+        look = (float)(rng % 10) * 0.02f;   // spread the looking over frames
+    }
     // How close it wants to be: the longest reach of its abilities (or the attack range).
     float Reach(Scene& w) {
         auto* c = TryGet<AbilitiesComponent>();
@@ -131,7 +134,10 @@ public:
         if (auto* h = TryGet<HealthComponent>(); h && h->dead) return;
         if (auto* c = TryGet<AbilitiesComponent>()) c->playerKeys = false;
         if (foe && (!foe.Get<TagComponent>().active || (foe.TryGet<HealthComponent>() && foe.Get<HealthComponent>().dead) || !w.Hostile(entity, foe))) foe = {};
-        if (Entity seen = w.NearestHostile(entity, P("sightRange"), true)) { foe = seen; chasing = true; lostTimer = 4.0f; }
+        // looking around casts rays: a few times a second is enough (3.6)
+        if ((look -= dt) <= 0.0f) { look = 0.2f; seen = w.NearestHostile(entity, P("sightRange"), true); }
+        if (seen && (!seen.Valid() || !seen.Get<TagComponent>().active || (seen.TryGet<HealthComponent>() && seen.Get<HealthComponent>().dead))) seen = {};
+        if (seen) { foe = seen; chasing = true; lostTimer = 4.0f; }
         else if (chasing && (lostTimer -= dt) <= 0.0f) { chasing = false; foe = {}; goal = home; }
         // hit back at whoever hurt it, even from out of sight
         if (auto* h = TryGet<HealthComponent>(); h && !foe) {
@@ -227,7 +233,8 @@ static AbilityDef TurretShot() {
 
 class Turret : public Script {
 public:
-    float yaw = 0.0f, warm = 0.0f;
+    float yaw = 0.0f, warm = 0.0f, look = 0.0f;
+    Entity target;
     float Old(const char* key, float def) { return slot && slot->params.num.count(key) ? slot->params.num.at(key) : def; }
     void OnCreate() override {
         yaw = Transform().rotation.y;
@@ -249,7 +256,9 @@ public:
     void OnUpdate(float dt) override {
         Scene& w = World();
         if (auto* h = TryGet<HealthComponent>(); h && h->dead) return;
-        Entity t = w.NearestHostile(entity, P("range"), true);
+        if ((look -= dt) <= 0.0f) { look = 0.2f; target = w.NearestHostile(entity, P("range"), true); }   // a few times a second
+        if (target && (!target.Valid() || !target.Get<TagComponent>().active || (target.TryGet<HealthComponent>() && target.Get<HealthComponent>().dead))) target = {};
+        Entity t = target;
         if (!t) return;
         glm::vec3 d = t.Transform().position - Transform().position;
         float aimYaw = YawOf(d);
@@ -300,7 +309,7 @@ public:
         }
         PlayAnim(entity, {"Idle", "Survey"});
         if (dist > P("radius") || w.InDialog() || Blocked(w)) return;
-        w.hudPrompt = "E   Talk to " + PS("name");
+        w.hudPrompt = std::string("E   ") + GT("Talk to") + " " + GT(PS("name"));
         if (!Input::KeyPressed(Key::E)) return;
         // the player turns to the person
         glm::vec3 back = -d / dist;

@@ -182,6 +182,7 @@ private:
     void DetailsChanges(Entity e);                                   // growth and forms (3.5)
     void GameDataGrowth();                                           // Game data tabs (3.5)
     void GameDataHud();
+    void GameDataTranslations();                                     // 3.6
     const std::vector<std::string>& EntityNames();
 
     // actions
@@ -312,6 +313,9 @@ std::vector<std::string> ListAssets(const std::string& sub, std::initializer_lis
 bool AssetCombo(const char* label, std::string& value, const std::vector<std::string>& options);
 std::string WinName(const char* english);            // "Translated###English" (stable docking ids)
 bool TextField(const char* label, std::string& value, const char* hint = nullptr, bool multiline = false);
+// 3.6: the older character behaviours (Fighter, Wandering animal, Pedestrian) as a Brain that does the same.
+bool CanBecomeBrain(const std::string& behaviour);
+bool BrainFromBehaviour(Entity e, const BehaviourSlot& slot);
 bool ConditionEditor(const char* id, ember::StoryCondition& c, const ember::Scene& s);   // Story.cpp
 bool MakeTextureGallery(const std::string& path);   // TextureCreator.cpp
 bool MakeStarterModels();                           // Modeler.cpp

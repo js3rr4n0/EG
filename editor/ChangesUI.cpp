@@ -306,17 +306,41 @@ void Editor::GameDataHud() {
     ImDrawList* dl = ImGui::GetWindowDrawList();
     dl->AddRectFilledMultiColor(a, {a.x + w, a.y + h}, IM_COL32(70, 100, 130, 255), IM_COL32(70, 100, 130, 255), IM_COL32(60, 80, 60, 255), IM_COL32(60, 80, 60, 255));
     dl->PushClipRect(a, {a.x + w, a.y + h}, true);
-    ui::DrawHudElements(s, dl, m_fontHudText, m_fontHudTitle, a, {w, h}, sel);
+    std::vector<std::pair<ImVec2, ImVec2>> rects;
+    ui::DrawHudElements(s, dl, m_fontHudText, m_fontHudTitle, a, {w, h}, sel, &rects);
     dl->PopClipRect();
-    ImGui::Dummy({w, h});
+    // click a piece to pick it, drag it to move it (3.6)
+    ImGui::InvisibleButton("##hudpreview", {w, h});
+    bool picked = false;
+    if (ImGui::IsItemActivated()) {
+        ImVec2 m = ImGui::GetIO().MousePos;
+        sel = -1;
+        picked = true;
+        for (int i = (int)rects.size() - 1; i >= 0; --i) {
+            auto [r0, r1] = rects[i];
+            if (r1.x - r0.x < 1.0f) continue;
+            if (m.x >= r0.x - 6 && m.x <= r1.x + 6 && m.y >= r0.y - 6 && m.y <= r1.y + 6) { sel = i; break; }
+        }
+    }
+    if (ImGui::IsItemActive() && sel >= 0 && sel < (int)els.size()) {
+        ImVec2 d = ImGui::GetIO().MouseDelta;
+        float k = std::max(std::min(w / 1600.0f, h / 900.0f), 0.3f);   // the preview's scale (as DrawHudElements)
+        auto& el = els[sel];
+        int ax = el.anchor % 3, ay = el.anchor / 3;
+        el.offset.x += (ax == 2 ? -d.x : d.x) / k;
+        el.offset.y += (ay == 2 ? -d.y : d.y) / k;
+        if (ImGui::GetIO().KeyShift) el.offset = glm::round(el.offset / 10.0f) * 10.0f;   // Shift: steps of 10
+    }
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Click a piece to pick it, drag it to move it (Shift: steps of 10)."));
     int remove = -1;
     for (size_t i = 0; i < els.size(); ++i) {
         auto& el = els[i];
         ImGui::PushID((int)i);
         const char* types[] = {"Text", "Bar", "Picture", "Panel"};
         std::string head = std::string(T(types[std::clamp(el.type, 0, 3)])) + ":  " + (el.type == 2 ? el.image : el.type == 3 ? "" : el.text);
+        if (picked) ImGui::SetNextItemOpen(sel == (int)i);   // picked on the preview: open its settings, close the others
         bool open = ImGui::CollapsingHeader((head + "###el").c_str());
-        if (ImGui::IsItemClicked() || open) sel = open ? (int)i : sel;
+        if (ImGui::IsItemClicked()) sel = (int)i;
         if (open) {
             ImGui::PushItemWidth(-150.0f);
             ComboT(T("Kind"), &el.type, {"Text", "Bar", "Picture", "Panel"});

@@ -7,6 +7,28 @@ Elige una plantilla, arrastra objetos desde la Biblioteca, dales comportamientos
 
 ![Pantalla de inicio con plantillas](docs/v3-hub-es.jpg)
 
+## Novedades de la 3.6
+
+Una actualización de pulido: juegos en español, mandos y cabos sueltos de las tres versiones anteriores atados.
+
+- **Juegos en español (o en inglés)**. Todo lo que el motor muestra a los jugadores - HUD, menús, ajustes, mensajes como "Partida guardada", tiendas, la línea de ayuda, la pantalla de carga - viene en español. Los jugadores eligen el idioma en *Ajustes > Pantalla > Idioma*; quien hace el juego elige el idioma inicial en *Datos del juego > Traducciones*.
+- **Traduce tus propios textos** (*Datos del juego > Traducciones*). *Buscar los textos de mi juego* reúne cada texto que un jugador puede leer en tu juego - nombres y descripciones de objetos, conversaciones y respuestas, misiones, mensajes de reglas, piezas del HUD, botones del menú, nombres de personas, tiendas, acciones, habilidades y formas - en una tabla de dos columnas: escribe el español junto a cada uno. La plantilla del pueblo viene traducida.
+- **Mandos**. Xbox, PlayStation, Switch Pro y casi cualquier otro mando funcionan en todos los juegos sin configurar nada: el stick izquierdo mueve (analógico: un empujoncito camina), el derecho mira, la cruceta y A eligen en los menús, Start pausa, B vuelve. Cada botón pulsa una tecla que puedes cambiar en la nueva pestaña *Ajustes > Controles* (por defecto: A Espacio, B Q, X E, Y F, LB R, RB 1, RT / LT clic izquierdo / derecho, L3 Shift, R3 Tab, Back M). Ahí también están la velocidad de la vista con el ratón y la vista invertida.
+- **Arrastra las piezas del HUD** con el ratón sobre la vista previa en *Datos del juego > HUD* (Shift: de 10 en 10); haz clic en una pieza para abrir sus opciones.
+- **Convertir en Cerebro**: los comportamientos de personaje antiguos (Peleador, Animal que deambula, Peatón) tienen un botón que los cambia por un Cerebro que hace lo mismo, listo para cambiarlo estado por estado.
+- Cosas más pequeñas: los luchadores y torretas buscan enemigos 5 veces por segundo en vez de en cada fotograma (menos trabajo con muchos enemigos); el mensaje del centro ya no tapa el menú de pausa; el HUD queda debajo de la página de ajustes en vez de encima; el reproductor tiene `--settings <pestaña>` y `--dump-texts <archivo>` para probar y traducir.
+
+| El juego en español | Traduciendo tus textos |
+|---|---|
+| ![Menú de pausa en español](docs/v36-game-es.jpg) | ![Traducciones](docs/v36-translations-es.jpg) |
+
+### Notas honestas de la 3.6
+
+- Dos idiomas: inglés y español. La tabla está lista para más (`Scene::translations` acepta cualquier código de idioma), pero los textos propios del motor solo vienen en estos dos y Ajustes solo ofrece estos dos.
+- Los números y palabras que se arman juntos ("Nivel 3!", "Vendido por 40") se traducen por partes, así que el orden de las palabras sigue siendo el del inglés.
+- Los botones del mando pulsan teclas, así que un juego hecho para teclado funciona tal cual; todavía no hay distribuciones de botones por juego ni dibujos de botones en el HUD. No hay vibración (GLFW no la tiene).
+- Deshacer ya cubría todos los paneles (toma una foto cada vez que termina una edición); la 3.6 solo revisó los nuevos.
+
 ## Novedades de la 3.5
 
 La última de las tres actualizaciones de "sistemas": personajes que piensan por su cuenta, cosas que crecen y cambian, tu propio HUD, partidas guardadas y una cámara que eliges aparte del personaje.
@@ -28,7 +50,7 @@ La última de las tres actualizaciones de "sistemas": personajes que piensan por
 - Una partida guardada conserva cada objeto y sus partes, pero los comportamientos empiezan de nuevo desde su configuración (una puerta a medio abrir, una cinemática a medias). Los campos de cultivo conservan sus casillas; los demás comportamientos todavía no guardan su estado interno.
 - Los cerebros siguen la primera regla que se cumple, en orden; no hay planificación ni memoria más allá del enemigo actual. Los caminos se buscan en una cuadrícula alrededor de quien camina (unos 48 m en interiores); las caminatas largas al aire libre van en línea recta cuando nada estorba.
 - Las formas cambian aspecto, tamaño, velocidad y habilidades; la velocidad funciona con el héroe, el personaje en primera persona, el de vista desde arriba y el de plataformas.
-- El diseñador de HUD coloca las piezas en un diseño de 1600 x 900 escalado a la ventana; todavía no se arrastran con el ratón.
+- El diseñador de HUD coloca las piezas en un diseño de 1600 x 900 escalado a la ventana (arrastrarlas con el ratón llegó en la 3.6).
 
 ## Novedades de la 3.4
 

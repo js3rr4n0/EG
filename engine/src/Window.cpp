@@ -6,6 +6,8 @@
 #include <glad/gl.h>
 #include <GLFW/glfw3.h>
 #include <array>
+#include <cmath>
+#include <string>
 #include <cstdlib>
 
 namespace ember {
@@ -128,12 +130,106 @@ void Input::Simulate(int key, bool down) { if (key >= 0 && key <= GLFW_KEY_LAST)
 void Input::SimulateMouse(int button, bool down) { if (button >= 0 && button < 8) g_simMouse[button] = down; }
 void Input::SimulateMouseMove(glm::vec2 pos) { g_simMoved = true; g_simPos = pos; }
 
+// ---- gamepad (3.6) ----
+static Input::GamepadOptions g_padOptions;
+static bool g_padConnected = false;
+static std::string g_padName;
+static std::array<bool, GLFW_GAMEPAD_BUTTON_LAST + 1> g_pad{}, g_prevPad{};
+static glm::vec2 g_stick[2]{glm::vec2(0.0f), glm::vec2(0.0f)};
+static glm::vec2 g_padLook{0.0f};
+static double g_padTime = 0.0;
+static float g_mouseSpeed = 1.0f;
+static bool g_mouseInvert = false;
+static const int kDefaultPadKeys[GLFW_GAMEPAD_BUTTON_LAST + 1] = {
+    Key::Space,      // A / cross
+    Key::Q,          // B / circle
+    Key::E,          // X / square
+    Key::F,          // Y / triangle
+    Key::R,          // LB
+    Key::D1,         // RB
+    Key::M,          // Back
+    Key::Escape,     // Start
+    Key::J,          // Guide
+    Key::LeftShift,  // L3
+    Key::Tab,        // R3
+    Key::Up, Key::Right, Key::Down, Key::Left,   // d-pad
+};
+static int g_padKeys[GLFW_GAMEPAD_BUTTON_LAST + 1] = {Key::Space, Key::Q, Key::E, Key::F, Key::R, Key::D1, Key::M, Key::Escape, Key::J,
+                                                      Key::LeftShift, Key::Tab, Key::Up, Key::Right, Key::Down, Key::Left};
+void Input::DefaultGamepadKeys() { std::copy(std::begin(kDefaultPadKeys), std::end(kDefaultPadKeys), g_padKeys); }
+void Input::SetMouseOptions(float speed, bool invertY) { g_mouseSpeed = speed; g_mouseInvert = invertY; }
+Input::GamepadOptions& Input::Gamepad() { return g_padOptions; }
+bool Input::GamepadConnected() { return g_padConnected; }
+const char* Input::GamepadName() { return g_padName.c_str(); }
+bool Input::PadButton(int b) { return b >= 0 && b <= GLFW_GAMEPAD_BUTTON_LAST && g_pad[b]; }
+bool Input::PadPressed(int b) { return PadButton(b) && !g_prevPad[b]; }
+glm::vec2 Input::PadStick(int which) { return g_stick[which ? 1 : 0]; }
+int* Input::GamepadKeys() { return g_padKeys; }
+const char* Input::PadButtonName(int b) {
+    static const char* names[] = {"A", "B", "X", "Y", "LB", "RB", "Back / Select", "Start", "Guide", "L3 (left stick)", "R3 (right stick)",
+                                  "D-pad up", "D-pad right", "D-pad down", "D-pad left"};
+    return b >= 0 && b <= GLFW_GAMEPAD_BUTTON_LAST ? names[b] : "";
+}
+
+static glm::vec2 Deadzone(float x, float y, float dz) {
+    glm::vec2 v(x, -y);   // GLFW: y down
+    float l = glm::length(v);
+    if (l < dz) return glm::vec2(0.0f);
+    return v / l * std::min(1.0f, (l - dz) / (1.0f - dz));
+}
+
+static void ReadGamepad() {
+    g_prevPad = g_pad;
+    g_pad = {};
+    g_stick[0] = g_stick[1] = glm::vec2(0.0f);
+    g_padLook = glm::vec2(0.0f);
+    double now = glfwGetTime();
+    float dt = (float)std::min(0.1, std::max(0.0, now - g_padTime));
+    g_padTime = now;
+    g_padConnected = false;
+    if (!g_padOptions.enabled) return;
+    for (int j = GLFW_JOYSTICK_1; j <= GLFW_JOYSTICK_LAST; ++j) {
+        GLFWgamepadstate st;
+        if (!glfwJoystickIsGamepad(j) || !glfwGetGamepadState(j, &st)) continue;
+        g_padConnected = true;
+        const char* n = glfwGetGamepadName(j);
+        g_padName = n ? n : "Gamepad";
+        for (int b = 0; b <= GLFW_GAMEPAD_BUTTON_LAST; ++b) g_pad[b] = st.buttons[b] == GLFW_PRESS;
+        float dz = g_padOptions.deadzone;
+        g_stick[0] = Deadzone(st.axes[GLFW_GAMEPAD_AXIS_LEFT_X], st.axes[GLFW_GAMEPAD_AXIS_LEFT_Y], dz);
+        g_stick[1] = Deadzone(st.axes[GLFW_GAMEPAD_AXIS_RIGHT_X], st.axes[GLFW_GAMEPAD_AXIS_RIGHT_Y], dz);
+        // buttons -> keys and mouse buttons
+        for (int b = 0; b <= GLFW_GAMEPAD_BUTTON_LAST; ++b) {
+            if (!g_pad[b]) continue;
+            int k = g_padKeys[b];
+            if (k >= 0 && k <= GLFW_KEY_LAST) g_keys[k] = true;
+            else if (k == -2) g_mouse[0] = true;
+            else if (k == -3) g_mouse[1] = true;
+        }
+        if (g_pad[GLFW_GAMEPAD_BUTTON_A]) g_keys[Key::Enter] = true;   // menus confirm with Enter or Space
+        if (st.axes[GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER] > 0.3f) g_mouse[0] = true;
+        if (st.axes[GLFW_GAMEPAD_AXIS_LEFT_TRIGGER] > 0.3f) g_mouse[1] = true;
+        // left stick -> WASD (analog values in AxisHorizontal / AxisVertical)
+        glm::vec2 m = g_stick[0];
+        if (m.y > 0.5f) g_keys[Key::W] = true;
+        if (m.y < -0.5f) g_keys[Key::S] = true;
+        if (m.x > 0.5f) g_keys[Key::D] = true;
+        if (m.x < -0.5f) g_keys[Key::A] = true;
+        // right stick -> mouse look (pixels; a curve gives fine aim near the centre)
+        glm::vec2 r = g_stick[1];
+        r *= glm::length(r);
+        g_padLook = glm::vec2(r.x, g_padOptions.invertY ? r.y : -r.y) * 1100.0f * g_padOptions.lookSpeed * dt;
+        break;
+    }
+}
+
 void Input::NewFrame() {
     if (!g_input) return;
     g_prevKeys = g_keys;
     g_prevMouse = g_mouse;
     for (int k = 32; k <= GLFW_KEY_LAST; ++k) g_keys[k] = glfwGetKey(g_input, k) == GLFW_PRESS || g_simKeys[k];
     for (int b = 0; b < 8; ++b) g_mouse[b] = glfwGetMouseButton(g_input, b) == GLFW_PRESS || g_simMouse[b];
+    ReadGamepad();
     double x, y;
     glfwGetCursorPos(g_input, &x, &y);
     g_prevMousePos = g_mousePos;
@@ -147,13 +243,23 @@ bool Input::KeyPressed(int key) { return KeyDown(key) && !g_prevKeys[key]; }
 bool Input::MouseDown(int b) { return g_enabled && b >= 0 && b < 8 && g_mouse[b]; }
 bool Input::MousePressed(int b) { return MouseDown(b) && !g_prevMouse[b]; }
 glm::vec2 Input::MousePosition() { return g_mousePos; }
-glm::vec2 Input::MouseDelta() { return g_mousePos - g_prevMousePos; }
+glm::vec2 Input::MouseDelta() {
+    glm::vec2 m = (g_mousePos - g_prevMousePos) * g_mouseSpeed;
+    if (g_mouseInvert) m.y = -m.y;
+    return m + (g_enabled ? g_padLook : glm::vec2(0.0f));
+}
 float Input::ScrollDelta() { return g_scroll; }
+// keyboard keys win; otherwise the analog stick (a small push walks slowly)
+static bool RealKey(int k) { return g_input && glfwGetKey(g_input, k) == GLFW_PRESS; }
 float Input::AxisHorizontal() {
-    return (KeyDown(Key::D) || KeyDown(Key::Right) ? 1.0f : 0.0f) - (KeyDown(Key::A) || KeyDown(Key::Left) ? 1.0f : 0.0f);
+    float k = (KeyDown(Key::D) || KeyDown(Key::Right) ? 1.0f : 0.0f) - (KeyDown(Key::A) || KeyDown(Key::Left) ? 1.0f : 0.0f);
+    if (!g_enabled || g_stick[0].x == 0.0f || RealKey(Key::A) || RealKey(Key::D) || RealKey(Key::Left) || RealKey(Key::Right)) return k;
+    return g_stick[0].x;
 }
 float Input::AxisVertical() {
-    return (KeyDown(Key::W) || KeyDown(Key::Up) ? 1.0f : 0.0f) - (KeyDown(Key::S) || KeyDown(Key::Down) ? 1.0f : 0.0f);
+    float k = (KeyDown(Key::W) || KeyDown(Key::Up) ? 1.0f : 0.0f) - (KeyDown(Key::S) || KeyDown(Key::Down) ? 1.0f : 0.0f);
+    if (!g_enabled || g_stick[0].y == 0.0f || RealKey(Key::W) || RealKey(Key::S) || RealKey(Key::Up) || RealKey(Key::Down)) return k;
+    return g_stick[0].y;
 }
 void Input::SetEnabled(bool e) { g_enabled = e; }
 bool Input::WindowSize(int& w, int& h) {

@@ -132,6 +132,7 @@ int main(int argc, char** argv) {
     bool sceneGiven = false;
     int width = 1600, height = 900, maxFrames = -1, preset = -1;
     std::vector<std::string> overrides;
+    std::string dumpTexts, settingsTab;
     float fixedDt = 1.0f / 60.0f;
     const char* recordTo = nullptr;
     bool startPaused = false;
@@ -155,6 +156,8 @@ int main(int argc, char** argv) {
         else if (!std::strcmp(argv[i], "--set") && i + 1 < argc) overrides.push_back(argv[++i]);
         else if (!std::strcmp(argv[i], "--fullscreen")) forceFull = true;
         else if (!std::strcmp(argv[i], "--nohud")) noHud = true;
+        else if (!std::strcmp(argv[i], "--dump-texts") && i + 1 < argc) dumpTexts = argv[++i];
+        else if (!std::strcmp(argv[i], "--settings") && i + 1 < argc) settingsTab = argv[++i];
         else if (!std::strcmp(argv[i], "--photo")) photoAt = 30;
         else if (!std::strcmp(argv[i], "--talk") && i + 2 < argc) { talkId = argv[++i]; talkWith = argv[++i]; }
         else if (!std::strcmp(argv[i], "--pick") && i + 1 < argc) picks = argv[++i];
@@ -202,6 +205,7 @@ int main(int argc, char** argv) {
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
     io.IniFilename = nullptr;
+    io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;   // menus and settings with a controller
     ImGui::StyleColorsDark();
     ImGuiStyle& st = ImGui::GetStyle();
     st.WindowRounding = 8; st.FrameRounding = 4; st.WindowPadding = {18, 16};
@@ -251,7 +255,7 @@ int main(int argc, char** argv) {
     auto loadScene = [&](const std::string& path) {
         scene.Stop();
         std::string title = gameName.empty() ? "Ember" : gameName;
-        loadingFrame(0.03f, title, "Loading the level...");
+        loadingFrame(0.03f, title, GT("Loading the level..."));
         if (!SceneSerializer::Load(scene, path)) { EMBER_ERROR("Could not load %s", path.c_str()); return false; }
         if (gameName.empty() && !scene.name.empty()) title = scene.name;
         // every model and picture the level uses
@@ -269,8 +273,8 @@ int main(int argc, char** argv) {
                 tick = std::chrono::steady_clock::now();
             }
         };
-        for (auto& m : models) { Assets::GetModel(m); progress("Loading models..."); }
-        for (auto& t : textures) { Assets::GetTexture(t); progress("Loading textures..."); }
+        for (auto& m : models) { Assets::GetModel(m); progress(GT("Loading models...")); }
+        for (auto& t : textures) { Assets::GetTexture(t); progress(GT("Loading textures...")); }
         currentScene = path;
         window.SetTitle(gameName.empty() ? scene.name + " - Ember" : gameName);
         gameHud.mapOpen = false;
@@ -295,15 +299,25 @@ int main(int argc, char** argv) {
                 stable = chunks == lastChunks ? stable + 1 : 0;
                 lastChunks = chunks;
                 float secs = std::chrono::duration<float>(std::chrono::steady_clock::now() - start).count();
-                loadingFrame(0.65f + 0.35f * std::min(1.0f, secs / 4.0f), title, "Building the world...");
+                loadingFrame(0.65f + 0.35f * std::min(1.0f, secs / 4.0f), title, GT("Building the world..."));
                 if ((stable > 12 && f > 20) || secs > (headless ? 2.0f : 6.0f)) break;
             }
         }
         return true;
     };
+    SetGameLanguage(Renderer::Settings().language);   // the loading screen, before the level says its own
+    if (!dumpTexts.empty()) {   // --dump-texts out.txt: every text a player can read in the level (to translate it)
+        if (!SceneSerializer::Load(scene, scenePath)) return 1;
+        std::string all;
+        for (auto& t : scene.PlayerTexts()) all += t + "\n";
+        bool ok = WriteTextFile(dumpTexts, all);
+        std::fflush(stdout);
+        std::_Exit(ok ? 0 : 1);   // a tool run: skip tearing down the window and audio
+    }
     if (!loadScene(scenePath)) return 1;
 
-    bool paused = startPaused;
+    bool paused = startPaused || !settingsTab.empty();
+    if (!settingsTab.empty()) { showSettings = true; ui::SelectSettingsTab(settingsTab.c_str()); }   // --settings Controls (screenshots)
     if (startOverlay >= 0) hud.overlay = startOverlay;
     FrameRecorder recorder;
     float recordAccum = 0.0f, toastTime = 0.0f;
@@ -315,6 +329,8 @@ int main(int argc, char** argv) {
     float fpsTimer = 0.0f, fps = 0.0f, elapsed = 0.0f, cpuMs = 0.0f;
     int frames = 0, frameCount = 0;
     while (!window.ShouldClose()) {
+        ui::ApplyControls(Renderer::Settings());
+        scene.UseLanguage(Renderer::Settings().language.empty() ? scene.gameLanguage : Renderer::Settings().language);
         auto frameStart = std::chrono::steady_clock::now();
         window.PollEvents();
         RunInputScript(inputScript, frameCount);
@@ -328,7 +344,8 @@ int main(int argc, char** argv) {
         {
             // Esc toggles the pause menu (read directly: game input is disabled while paused)
             static bool escWas = false;
-            bool escNow = glfwGetKey(window.Native(), GLFW_KEY_ESCAPE) == GLFW_PRESS;
+            bool escNow = glfwGetKey(window.Native(), GLFW_KEY_ESCAPE) == GLFW_PRESS || Input::PadButton(GLFW_GAMEPAD_BUTTON_START) ||
+                          (paused && Input::PadButton(GLFW_GAMEPAD_BUTTON_B));   // Start pauses, B goes back
             if (escNow && !escWas) {
                 if (showSettings) showSettings = false;
                 else if (scene.game.choice.open) scene.CloseChoiceMenu();
@@ -433,7 +450,7 @@ int main(int argc, char** argv) {
         if (wantScreenshot) {
             wantScreenshot = false;
             std::string path = (std::filesystem::current_path() / "screenshots" / ("shot_" + Stamp() + ".png")).string();
-            if (FrameRecorder::SaveScreenshot(path, w, h)) { toast = "Screenshot saved: " + path; toastTime = 3.0f; }
+            if (FrameRecorder::SaveScreenshot(path, w, h)) { toast = std::string(GT("Screenshot saved:")) + " " + path; toastTime = 3.0f; }
         }
 
         ImGui_ImplOpenGL3_NewFrame();
@@ -454,6 +471,7 @@ int main(int argc, char** argv) {
                                   {w * 0.5f - ts.x * 0.5f - 16 + (ts.x + 32) * samples / (float)target, h - 20.0f}, IM_COL32(255, 160, 60, 255));
         }
         if (!noHud && !photo && !inTitle) {
+            gameHud.behindWindows = showSettings || paused;
             ui::HudAction act = ui::GameHud(scene, gameHud, {0, 0}, {(float)w, (float)h}, dt, !headless);
             if (act == ui::HudAction::Restart) loadScene(currentScene);
             if (act == ui::HudAction::Quit) window.Close();
@@ -494,15 +512,15 @@ int main(int argc, char** argv) {
             ImGui::SetNextWindowSize({std::min(820.0f, w * 0.9f), std::min(640.0f, h * 0.88f)});
             ImGui::Begin("Settings", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove);
             ImGui::PushFont(hud.title, 30.0f);
-            ImGui::TextColored({0.95f, 0.8f, 0.5f, 1}, "SETTINGS");
+            ImGui::TextColored({0.95f, 0.8f, 0.5f, 1}, "%s", GT("SETTINGS"));
             ImGui::PopFont();
             ImGui::Spacing();
             ImGui::BeginChild("##opts", {0, -48});
             ui::SettingsMenu(&window);
             ImGui::EndChild();
-            if (ImGui::Button("Save settings", {260, 34})) { SaveUserSettings(Renderer::Settings()); toast = "Settings saved"; toastTime = 2.0f; }
+            if (ImGui::Button(GT("Save settings"), {260, 34})) { SaveUserSettings(Renderer::Settings()); toast = GT("Settings saved"); toastTime = 2.0f; }
             ImGui::SameLine();
-            if (ImGui::Button("Back", {-1, 34})) showSettings = false;
+            if (ImGui::Button(GT("Back"), {-1, 34}) || ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false)) showSettings = false;
             ImGui::End();
         } else if (inTitle && !noHud) {
             int pick = ui::GameMenu(scene, true, titleMenu, hud.text, hud.title, {0, 0}, {(float)w, (float)h}, dt, !headless);

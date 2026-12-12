@@ -40,7 +40,7 @@ GraphicsSettings GraphicsSettings::Preset(int p) {
     X(contactShadows) X(ptBounces) X(ptMaxSamples) X(bloom) X(bloomIntensity) X(godRays) \
     X(godRaysIntensity) X(dof) X(dofQuality) X(motionBlur) X(motionBlurStrength) X(filmGrain) \
     X(chromaticAberration) X(vignette) X(brightness) X(contrast) X(saturation) X(grassDensity) X(grassDistance) \
-    X(drawDistance) X(viewDistance) X(lodBias) X(particleDensity) X(foliageTranslucency) X(anisotropy) X(volumetricFog) X(textureQuality) X(cloudQuality) X(dynamicResolution) X(dynamicTarget) X(lensEffects) X(artStyle)
+    X(drawDistance) X(viewDistance) X(lodBias) X(particleDensity) X(foliageTranslucency) X(anisotropy) X(volumetricFog) X(textureQuality) X(cloudQuality) X(dynamicResolution) X(dynamicTarget) X(lensEffects) X(artStyle) X(language) X(mouseSpeed) X(invertMouseY) X(gamepad) X(padLookSpeed) X(padInvertY) X(padKeys)
 
 bool LoadUserSettings(GraphicsSettings& s, const std::string& path) {
     std::string text;

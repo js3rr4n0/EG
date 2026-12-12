@@ -278,6 +278,11 @@ void Editor::DetailsBehaviours(Entity e) {
                 for (auto& p : info->params) ParamEditor(p, sl.params);
                 ImGui::PopItemWidth();
             } else ImGui::TextColored(ImVec4(1, 0.5f, 0.3f, 1), "%s", T("Unknown behaviour (missing in this version)."));
+            if (CanBecomeBrain(sl.type) && !e.Has<BrainComponent>() && m_state != State::Play) {
+                if (ImGui::SmallButton((std::string(ICON_ROBOT "  ") + T("Turn into a Brain")).c_str()) && BrainFromBehaviour(e, sl)) remove = (int)i;
+                if (ImGui::IsItemHovered())
+                    ImGui::SetTooltip("%s", T("Replaces this behaviour with a Brain that does the same. Then you can change it state by state: add fleeing, a daily routine, talking..."));
+            }
             ImGui::EndChild();
             ImGui::PopStyleColor();
             ImGui::PopID();

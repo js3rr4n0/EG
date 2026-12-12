@@ -1,6 +1,7 @@
 #include "ember/ui/SettingsMenu.h"
 #include "ember/Core.h"
 #include "ember/Window.h"
+#include "ember/GameText.h"
 
 #include <imgui.h>
 #include <algorithm>
@@ -18,7 +19,7 @@ static void Help(const char* tip) {
     if (tip && ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort)) {
         ImGui::BeginTooltip();
         ImGui::PushTextWrapPos(ImGui::GetFontSize() * 26.0f);
-        ImGui::TextUnformatted(tip);
+        ImGui::TextUnformatted(GT(tip));
         ImGui::PopTextWrapPos();
         ImGui::EndTooltip();
     }
@@ -33,7 +34,7 @@ static void Label(const char* name, const char* tip, bool enabled = true) {
     ImGui::TableNextRow();
     ImGui::TableSetColumnIndex(0);
     ImGui::AlignTextToFramePadding();
-    if (enabled) ImGui::TextUnformatted(name); else ImGui::TextDisabled("%s", name);
+    if (enabled) ImGui::TextUnformatted(GT(name)); else ImGui::TextDisabled("%s", GT(name));
     Help(tip);
     ImGui::TableSetColumnIndex(1);
     ImGui::SetNextItemWidth(-FLT_MIN);
@@ -42,12 +43,12 @@ static void Section(const char* title) {
     ImGui::TableNextRow();
     ImGui::TableSetColumnIndex(0);
     ImGui::Spacing();
-    ImGui::TextColored(ImVec4(0.95f, 0.72f, 0.38f, 1.0f), "%s", title);
+    ImGui::TextColored(ImVec4(0.95f, 0.72f, 0.38f, 1.0f), "%s", GT(title));
 }
 static bool Check(const char* name, bool& v, const char* tip = nullptr) {
     Label(name, tip);
     ImGui::PushID(name);
-    bool c = ImGui::Checkbox(v ? "On" : "Off", &v);
+    bool c = ImGui::Checkbox(GT(v ? "On" : "Off"), &v);
     ImGui::PopID();
     Help(tip);
     if (c) g_custom = true;
@@ -79,7 +80,9 @@ static bool Choice(const char* name, int& v, const char* const* items, int count
     Label(name, tip, enabled);
     ImGui::BeginDisabled(!enabled);
     ImGui::PushID(name);
-    bool c = ImGui::Combo("##v", &v, items, count);
+    std::vector<const char*> shown(items, items + count);   // in the game's language
+    for (auto& t : shown) t = GT(t);
+    bool c = ImGui::Combo("##v", &v, shown.data(), count);
     ImGui::PopID();
     ImGui::EndDisabled();
     Help(tip);
@@ -116,7 +119,9 @@ static void PresetRow(GraphicsSettings& s) {
     int p = s.preset;
     Label("Quality preset", "Sets every option below at once. Changing any single option switches to Custom.");
     ImGui::PushID("preset");
-    if (ImGui::Combo("##v", &p, presets, 5) && p < 4) {
+    const char* presetsT[5];
+    for (int i = 0; i < 5; ++i) presetsT[i] = GT(presets[i]);
+    if (ImGui::Combo("##v", &p, presetsT, 5) && p < 4) {
         GraphicsSettings keep = s;
         s = GraphicsSettings::Preset(p);
         // presets never touch display / personal preferences
@@ -131,10 +136,10 @@ static void PresetRow(GraphicsSettings& s) {
     static const char* names[] = {"Low", "Medium", "High", "Ultra"};
     int rec = RecommendedPreset();
     Label("", nullptr);
-    ImGui::TextDisabled("Recommended for %s: %s", GpuName().empty() ? "this GPU" : GpuName().c_str(), names[rec]);
+    ImGui::TextDisabled(GT("Recommended for %s: %s"), GpuName().empty() ? GT("this GPU") : GpuName().c_str(), GT(names[rec]));
     if (s.preset != rec) {
         ImGui::SameLine();
-        if (ImGui::SmallButton("Use")) {
+        if (ImGui::SmallButton(GT("Use"))) {
             GraphicsSettings keep = s;
             s = GraphicsSettings::Preset(rec);
             s.displayMode = keep.displayMode; s.resolutionW = keep.resolutionW; s.resolutionH = keep.resolutionH;
@@ -184,9 +189,9 @@ static bool TabDisplay(Window* window, GraphicsSettings& s) {
         std::vector<int> rates;
         for (auto& m : list) if (m.width == rw && m.height == rh && std::find(rates.begin(), rates.end(), m.refreshRate) == rates.end()) rates.push_back(m.refreshRate);
         Label("Refresh rate", "Higher refresh rates feel smoother if the game reaches that many FPS.");
-        std::string curHz = pending.refreshRate > 0 ? std::to_string(pending.refreshRate) + " Hz" : "Highest";
+        std::string curHz = pending.refreshRate > 0 ? std::to_string(pending.refreshRate) + " Hz" : GT("Highest");
         if (ImGui::BeginCombo("##hz", curHz.c_str())) {
-            if (ImGui::Selectable("Highest", pending.refreshRate == 0)) pending.refreshRate = 0;
+            if (ImGui::Selectable(GT("Highest"), pending.refreshRate == 0)) pending.refreshRate = 0;
             for (int r : rates) if (ImGui::Selectable((std::to_string(r) + " Hz").c_str(), r == pending.refreshRate)) pending.refreshRate = r;
             ImGui::EndCombo();
         }
@@ -195,31 +200,39 @@ static bool TabDisplay(Window* window, GraphicsSettings& s) {
                  pending.refreshRate != s.refreshRate;
     Label("", nullptr);
     ImGui::BeginDisabled(!dirty || !window);
-    if (ImGui::Button("Apply", {110, 0})) {
+    if (ImGui::Button(GT("Apply"), {110, 0})) {
         s.displayMode = pending.displayMode; s.resolutionW = pending.resolutionW; s.resolutionH = pending.resolutionH;
         s.refreshRate = pending.refreshRate;
         if (window) ApplyDisplay(*window, s);
         changed = true;
     }
     ImGui::SameLine();
-    if (ImGui::Button("Revert", {110, 0})) pending = s;
+    if (ImGui::Button(GT("Revert"), {110, 0})) pending = s;
     ImGui::EndDisabled();
 
+    Section("Language");
+    {
+        static const char* langs[] = {"As the game says", "English", "Español"};
+        int li = s.language == "en" ? 1 : s.language == "es" ? 2 : 0;
+        if (Choice("Language", li, langs, 3, "The language of menus, messages and the HUD.")) { s.language = li == 1 ? "en" : li == 2 ? "es" : ""; changed = true; }
+    }
     Section("Frame rate");
     Label("VSync", "Syncs frames with the monitor: no tearing, FPS capped at the refresh rate.");
-    if (ImGui::Checkbox(s.vsync ? "On##vs" : "Off##vs", &s.vsync)) { if (window) window->SetVSync(s.vsync); changed = true; }
+    if (ImGui::Checkbox((std::string(GT(s.vsync ? "On" : "Off")) + "##vs").c_str(), &s.vsync)) { if (window) window->SetVSync(s.vsync); changed = true; }
     pending.vsync = s.vsync;
     static const int limits[] = {0, 30, 60, 75, 90, 120, 144, 165, 240, 360};
     static const char* limitNames[] = {"Unlimited", "30", "60", "75", "90", "120", "144", "165", "240", "360"};
     int li = 0;
     for (int i = 0; i < 10; ++i) if (limits[i] == s.fpsLimit) li = i;
     Label("FPS limit", "Caps the frame rate to save power and keep the fans quiet.");
-    if (ImGui::Combo("##fps", &li, limitNames, 10)) { s.fpsLimit = limits[li]; changed = true; }
+    const char* limitT[10];
+    for (int i = 0; i < 10; ++i) limitT[i] = GT(limitNames[i]);
+    if (ImGui::Combo("##fps", &li, limitT, 10)) { s.fpsLimit = limits[li]; changed = true; }
 
     Section("Picture");
     float fov = s.fov > 1.0f ? s.fov : 0.0f;
     Label("Field of view", "0 keeps the game's own camera. Wider = see more, objects look smaller.");
-    if (ImGui::SliderFloat("##fov", &fov, 0.0f, 110.0f, fov < 1.0f ? "Game default" : "%.0f deg")) { s.fov = fov < 40.0f ? (fov < 20.0f ? 0.0f : 40.0f) : fov; changed = true; }
+    if (ImGui::SliderFloat("##fov", &fov, 0.0f, 110.0f, fov < 1.0f ? GT("Game default") : "%.0f deg")) { s.fov = fov < 40.0f ? (fov < 20.0f ? 0.0f : 40.0f) : fov; changed = true; }
     changed |= Slider("Brightness", s.brightness, 0.5f, 2.0f, "%.2f", "Exposure of the final image.");
     changed |= Slider("Contrast", s.contrast, 0.7f, 1.4f, "%.2f");
     changed |= Slider("Color saturation", s.saturation, 0.0f, 1.6f, "%.2f");
@@ -291,9 +304,9 @@ static bool TabLighting(GraphicsSettings& s) {
 static bool TabRayTracing(GraphicsSettings& s) {
     bool changed = false;
     ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("The real-time effects trace rays through the depth buffer on any GPU (screen-space ray tracing). Photo mode "
+    ImGui::TextDisabled("%s", GT("The real-time effects trace rays through the depth buffer on any GPU (screen-space ray tracing). Photo mode "
                         "traces real rays through the whole scene (slow, for still pictures and offline videos). "
-                        "Hardware RT cores and DLSS need DirectX 12 / Vulkan, which Ember does not use.");
+                        "Hardware RT cores and DLSS need DirectX 12 / Vulkan, which Ember does not use."));
     ImGui::PopTextWrapPos();
     if (!Begin("rt")) return false;
     Section("Real-time");
@@ -332,7 +345,7 @@ static bool TabEffects(GraphicsSettings& s) {
     changed |= Slider("Vignette", s.vignette, 0.0f, 2.0f, "%.2f", "Darker screen corners (relative to the scene setting).");
     {   // art style: the game's own or one the player likes
         static std::vector<const char*> styles;
-        if (styles.empty()) { styles.push_back("As the game looks"); for (auto* n : ArtStyleNames()) styles.push_back(n); }
+        if (styles.empty()) { styles.push_back("As the game looks"); for (auto* n : ArtStyleNames()) styles.push_back(n); }   // Choice translates them
         int v = s.artStyle + 1;
         if (Choice("Art style", v, styles.data(), (int)styles.size(), "Draws the game as pixel art, retro, cartoon, comic, sketch... "
                                                                      "Only changes how it looks.")) { s.artStyle = v - 1; changed = true; }
@@ -349,7 +362,7 @@ static bool TabWorld(GraphicsSettings& s) {
     changed |= Slider("Grass distance", s.grassDistance, 10.0f, 150.0f, "%.0f m");
     Section("Detail");
     changed |= Slider("Draw distance", s.drawDistance, 50.0f, 1500.0f, "%.0f m", "Objects further than this are not drawn.");
-    changed |= Slider("Horizon distance", s.viewDistance, 0.0f, 12000.0f, s.viewDistance < 1.0f ? "Off" : "%.0f m",
+    changed |= Slider("Horizon distance", s.viewDistance, 0.0f, 12000.0f, s.viewDistance < 1.0f ? GT("Off") : "%.0f m",
                       "Low-detail landscape out to the horizon (mountains far away). Very cheap.");
     changed |= Slider("Level of detail", s.lodBias, 0.3f, 3.0f, "%.2f", "Higher = detailed models stay longer as they move away.");
     static const char* cq[] = {"Flat (fastest)", "Volumetric - low", "Volumetric - medium", "Volumetric - high", "Volumetric - ultra"};
@@ -362,10 +375,75 @@ static bool TabWorld(GraphicsSettings& s) {
     return changed;
 }
 
+// ------------------------------------------------------------------ controls ---
+void ApplyControls(const GraphicsSettings& s) {
+    Input::SetMouseOptions(s.mouseSpeed, s.invertMouseY);
+    auto& g = Input::Gamepad();
+    g.enabled = s.gamepad;
+    g.lookSpeed = s.padLookSpeed;
+    g.invertY = s.padInvertY;
+    if ((int)s.padKeys.size() == Input::kPadButtons) std::copy(s.padKeys.begin(), s.padKeys.end(), Input::GamepadKeys());
+    else Input::DefaultGamepadKeys();
+}
+
+// keys a gamepad button can press
+static const std::pair<int, const char*> kPadTargets[] = {
+    {-1, "Nothing"}, {-2, "Mouse Left"}, {-3, "Mouse Right"}, {Key::Space, "Space"}, {Key::Enter, "Enter"}, {Key::Escape, "Esc"},
+    {Key::Tab, "Tab"}, {Key::LeftShift, "Shift"}, {Key::LeftControl, "Ctrl"}, {Key::E, "E"}, {Key::Q, "Q"}, {Key::R, "R"},
+    {Key::F, "F"}, {Key::C, "C"}, {Key::G, "G"}, {Key::T, "T"}, {Key::I, "I"}, {Key::J, "J"}, {Key::M, "M"}, {Key::P, "P"},
+    {Key::D1, "1"}, {Key::D2, "2"}, {Key::D3, "3"}, {Key::D4, "4"}, {Key::D5, "5"}, {Key::Up, "Up"}, {Key::Down, "Down"},
+    {Key::Left, "Left"}, {Key::Right, "Right"}};
+
+static bool TabControls(GraphicsSettings& s) {
+    bool changed = false;
+    if (!Begin("controls")) return false;
+    Section("Mouse");
+    changed |= Slider("Look speed", s.mouseSpeed, 0.2f, 3.0f, "%.2fx", "How fast the camera turns with the mouse.");
+    changed |= Check("Invert up / down", s.invertMouseY);
+    Section("Gamepad");
+    changed |= Check("Use a gamepad", s.gamepad, "Xbox, PlayStation, Switch Pro and most other controllers.");
+    Label("Connected", nullptr);
+    if (Input::GamepadConnected()) ImGui::TextUnformatted(Input::GamepadName());
+    else ImGui::TextDisabled("%s", GT("None"));
+    changed |= Slider("Stick look speed", s.padLookSpeed, 0.2f, 3.0f, "%.2fx", "How fast the right stick turns the camera.");
+    changed |= Check("Invert stick up / down", s.padInvertY);
+    ImGui::EndTable();
+    ImGui::SeparatorText(GT("Gamepad buttons"));
+    ImGui::TextDisabled("%s", GT("Left stick: move. Right stick: look. RT / LT: left / right mouse button. Each button presses a key:"));
+    int* keys = Input::GamepadKeys();
+    if (ImGui::BeginTable("padkeys", 2, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_PadOuterX)) {
+        for (int b = 0; b < Input::kPadButtons; ++b) {
+            ImGui::TableNextRow();
+            ImGui::TableSetColumnIndex(0);
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextUnformatted(GT(Input::PadButtonName(b)));
+            ImGui::TableSetColumnIndex(1);
+            ImGui::SetNextItemWidth(-FLT_MIN);
+            const char* now = "?";
+            for (auto& [k, n] : kPadTargets) if (k == keys[b]) now = n;
+            ImGui::PushID(b);
+            if (ImGui::BeginCombo("##k", GT(now))) {
+                for (auto& [k, n] : kPadTargets)
+                    if (ImGui::Selectable(GT(n), k == keys[b])) {
+                        keys[b] = k;
+                        s.padKeys.assign(keys, keys + Input::kPadButtons);
+                        changed = true;
+                    }
+                ImGui::EndCombo();
+            }
+            ImGui::PopID();
+        }
+        ImGui::EndTable();
+    }
+    if (ImGui::Button(GT("Default buttons"))) { Input::DefaultGamepadKeys(); s.padKeys.clear(); changed = true; }
+    if (changed) ApplyControls(s);
+    return changed;
+}
+
 static void TabPerformance() {
     const RenderStats& st = Renderer::LastStats();
     ImGui::Text("GPU: %s", GpuName().c_str());
-    ImGui::Text("RAM used: %.0f MB", ProcessMemoryMB());
+    ImGui::Text(GT("RAM used: %.0f MB"), ProcessMemoryMB());
     float avg = 0.0f, worst = 0.0f;
     for (float f : g_frames) { avg += f; worst = std::max(worst, f); }
     avg /= 180.0f;
@@ -373,8 +451,8 @@ static void TabPerformance() {
     char overlay[32];
     std::snprintf(overlay, sizeof(overlay), "%.1f ms", avg);
     ImGui::PlotLines("##frames", g_frames, 180, g_frameHead, overlay, 0.0f, std::max(33.3f, worst * 1.1f), ImVec2(-1, 70));
-    ImGui::SeparatorText("GPU time per pass");
-    if (!st.gpuTimers) { ImGui::TextDisabled("GPU timers are not available on this driver."); return; }
+    ImGui::SeparatorText(GT("GPU time per pass"));
+    if (!st.gpuTimers) { ImGui::TextDisabled("%s", GT("GPU timers are not available on this driver.")); return; }
     for (int i = 0; i < GP_Count; ++i) {
         if (st.gpuMs[i] < 0.01f) continue;
         ImGui::Text("%-22s %6.2f ms", RenderStats::PassName(i), st.gpuMs[i]);
@@ -382,8 +460,16 @@ static void TabPerformance() {
         ImGui::ProgressBar(std::min(1.0f, st.gpuMs[i] / 16.6f), ImVec2(-1, 0), "");
     }
     ImGui::Text("%-22s %6.2f ms", "Total GPU", st.gpuTotalMs);
-    ImGui::TextDisabled("Bars are relative to 16.6 ms (60 FPS). Hover any option to see what it does.");
+    ImGui::TextDisabled("%s", GT("Bars are relative to 16.6 ms (60 FPS). Hover any option to see what it does."));
     ImGui::Text("Instances %u  |  batches %u  |  shadow cascades redrawn %u", st.instances, st.batches, st.shadowCascadesDrawn);
+}
+
+static std::string g_pickTab;   // SelectSettingsTab
+void SelectSettingsTab(const char* name) { g_pickTab = name ? name : ""; }
+static ImGuiTabItemFlags Pick(const char* name) {
+    if (g_pickTab != name) return 0;
+    g_pickTab.clear();
+    return ImGuiTabItemFlags_SetSelected;
 }
 
 bool SettingsMenu(Window* window, int flags) {
@@ -392,13 +478,14 @@ bool SettingsMenu(Window* window, int flags) {
     g_custom = false;
     bool changed = false;
     if (ImGui::BeginTabBar("##options")) {
-        if (!(flags & MenuNoDisplay) && ImGui::BeginTabItem("Display")) { g_custom = false; changed |= TabDisplay(window, s); g_custom = false; ImGui::EndTabItem(); }
-        if (ImGui::BeginTabItem("Quality")) { changed |= TabQuality(s); ImGui::EndTabItem(); }
-        if (ImGui::BeginTabItem("Lighting")) { changed |= TabLighting(s); ImGui::EndTabItem(); }
-        if (ImGui::BeginTabItem("Ray tracing")) { changed |= TabRayTracing(s); ImGui::EndTabItem(); }
-        if (ImGui::BeginTabItem("Effects")) { changed |= TabEffects(s); ImGui::EndTabItem(); }
-        if (ImGui::BeginTabItem("World")) { changed |= TabWorld(s); ImGui::EndTabItem(); }
-        if (!(flags & MenuNoPerformance) && ImGui::BeginTabItem("Performance")) { TabPerformance(); ImGui::EndTabItem(); }
+        if (!(flags & MenuNoDisplay) && ImGui::BeginTabItem(GT("Display"), nullptr, Pick("Display"))) { g_custom = false; changed |= TabDisplay(window, s); g_custom = false; ImGui::EndTabItem(); }
+        if (ImGui::BeginTabItem(GT("Quality"), nullptr, Pick("Quality"))) { changed |= TabQuality(s); ImGui::EndTabItem(); }
+        if (ImGui::BeginTabItem(GT("Lighting"), nullptr, Pick("Lighting"))) { changed |= TabLighting(s); ImGui::EndTabItem(); }
+        if (ImGui::BeginTabItem(GT("Ray tracing"), nullptr, Pick("Ray tracing"))) { changed |= TabRayTracing(s); ImGui::EndTabItem(); }
+        if (ImGui::BeginTabItem(GT("Effects"), nullptr, Pick("Effects"))) { changed |= TabEffects(s); ImGui::EndTabItem(); }
+        if (ImGui::BeginTabItem(GT("World"), nullptr, Pick("World"))) { changed |= TabWorld(s); ImGui::EndTabItem(); }
+        if (ImGui::BeginTabItem(GT("Controls"), nullptr, Pick("Controls"))) { g_custom = false; changed |= TabControls(s); g_custom = false; ImGui::EndTabItem(); }
+        if (!(flags & MenuNoPerformance) && ImGui::BeginTabItem(GT("Performance"), nullptr, Pick("Performance"))) { TabPerformance(); ImGui::EndTabItem(); }
         ImGui::EndTabBar();
     }
     if (g_custom) s.preset = 4;

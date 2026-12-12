@@ -133,11 +133,11 @@ public:
         if (!open && near) {
             if (how == 0 && allowed) SetOpen(true);
             else if (how == 1) {
-                w.hudPrompt = allowed ? "E   Open" : "Locked (" + need + ")";
+                w.hudPrompt = allowed ? "E   Open" : std::string(GT("Locked")) + " (" + GT(need) + ")";
                 if (Input::KeyPressed(Key::E) && !Blocked(w)) {
-                    if (allowed) SetOpen(true); else w.ShowMessage("You need: " + need, 2.0f);
+                    if (allowed) SetOpen(true); else w.ShowMessage(std::string(GT("You need:")) + " " + GT(need), 2.0f);
                 }
-            } else if (how == 0 && !allowed && !warned) { w.ShowMessage("You need: " + need, 2.0f); warned = true; }
+            } else if (how == 0 && !allowed && !warned) { w.ShowMessage(std::string(GT("You need:")) + " " + GT(need), 2.0f); warned = true; }
         }
         if (!near) warned = false;
         if (open && P("closeAfter") > 0.0f && !near) {
@@ -194,7 +194,7 @@ public:
         Scene& w = World();
         int need = PI("needsCollectibles");
         if (need > 0 && w.game.collectiblesTaken < need) {
-            w.ShowMessage("Collect " + std::to_string(need - w.game.collectiblesTaken) + " more first!", 2.0f);
+            w.ShowMessage(std::string(GT("Collect")) + " " + std::to_string(need - w.game.collectiblesTaken) + " " + GT("more first!"), 2.0f);
             return;
         }
         if (!PS("nextScene").empty()) { w.game.nextScene = PS("nextScene"); return; }

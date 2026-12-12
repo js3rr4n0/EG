@@ -168,6 +168,14 @@ struct GraphicsSettings {
     bool dynamicResolution = false;  // lower / raise the render scale on its own to hold the FPS target
     int dynamicTarget = 60;          // FPS the dynamic resolution aims for
     bool lensEffects = true;         // rain drops, frost and heat shimmer on the camera
+    std::string language;            // the game's language for this player ("" = what the game says, "en", "es")
+    // controls (3.6)
+    float mouseSpeed = 1.0f;         // mouse look speed
+    bool invertMouseY = false;
+    bool gamepad = true;             // use a connected gamepad / controller
+    float padLookSpeed = 1.0f;       // right stick look speed
+    bool padInvertY = false;
+    std::vector<int> padKeys;        // the key each gamepad button presses (empty = the defaults, see Input::GamepadKeys)
     static GraphicsSettings Preset(int p);
 };
 

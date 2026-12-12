@@ -435,7 +435,7 @@ struct BattleDirector {
         dmg = std::round(dmg * mult);
         if (mult < 0.0f) {   // absorbs it
             d->hp = std::min(d->MaxHp(), d->hp - dmg);
-            Popup(w, target, "ABSORBED +" + std::to_string((int)-dmg), {0.4f, 1, 0.5f, 1});
+            Popup(w, target, std::string(GT("ABSORBED")) + " +" + std::to_string((int)-dmg), {0.4f, 1, 0.5f, 1});
             return;
         }
         if (mult == 0.0f) { Popup(w, target, "IMMUNE", {0.75f, 0.75f, 0.8f, 1}); return; }
@@ -605,7 +605,7 @@ struct BattleDirector {
             if (b->level > before) {
                 b->hp = std::min(b->MaxHp(), b->hp + b->MaxHp() * 0.3f);
                 b->mp = std::min(b->MaxMp(), b->mp + b->MaxMp() * 0.3f);
-                Popup(w, i, "LEVEL UP! " + std::to_string(b->level), {1, 0.85f, 0.3f, 1});
+                Popup(w, i, std::string(GT("LEVEL UP!")) + " " + std::to_string(b->level), {1, 0.85f, 0.3f, 1});
                 text += "   " + b->Name() + " reached level " + std::to_string(b->level);
                 for (int s : b->Skills())
                     if (std::find(known.begin(), known.end(), s) == known.end()) text += " and learned " + b->SkillAt(s).name;

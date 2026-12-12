@@ -155,6 +155,13 @@ public:
         };
         std::vector<Element> elements;
     } hud;
+    std::string gameLanguage = "en";        // the language the game starts in ("en", "es"); players can change it in Settings
+    // The game maker's own texts in other languages: translations["es"]["Sword"] = "Espada" (items, dialogue, messages...)
+    std::map<std::string, std::map<std::string, std::string>> translations;
+    // Points the game's texts (GT) at this scene's language: call once per frame before drawing the HUD.
+    void UseLanguage(const std::string& lang);
+    // Every text of this game a player can read (names, messages, dialogue, HUD...), for the translation table.
+    std::vector<std::string> PlayerTexts();
     // Title screen and pause menu, as the game maker sets them in the editor (Game window > Menus).
     struct MenuButton { std::string label; int action = 0; std::string arg; };   // action: 0 play / resume, 1 settings, 2 quit, 3 restart, 4 load a level (arg)
     struct MenuSettings {

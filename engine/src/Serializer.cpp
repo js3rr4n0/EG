@@ -2,6 +2,7 @@
 #include "ember/Core.h"
 #include "ember/Script.h"
 #include "ember/Shapes.h"
+#include "ember/GameText.h"
 
 #include <nlohmann/json.hpp>
 #include <cstring>
@@ -685,6 +686,16 @@ std::string SceneSerializer::ToString(Scene& scene) {
     root["engine"] = "Ember";
     root["version"] = 1;
     root["name"] = scene.name;
+    if (scene.gameLanguage != "en") root["language"] = scene.gameLanguage;
+    if (!scene.translations.empty()) {
+        json tr = json::object();
+        for (auto& [lang, table] : scene.translations) {
+            json t = json::object();
+            for (auto& [en, text] : table) if (!text.empty()) t[en] = text;
+            if (!t.empty()) tr[lang] = t;
+        }
+        if (!tr.empty()) root["translations"] = tr;
+    }
     root["gravity"] = scene.gravity;
     root["hud"] = {{"title", scene.hudTitle}, {"objective", scene.hudObjective}, {"compass", scene.hud.compass},
                    {"minimap", scene.hud.minimap}, {"health", scene.hud.health}, {"score", scene.hud.score}, {"timer", scene.hud.timer},
@@ -974,6 +985,12 @@ bool SceneSerializer::FromString(Scene& scene, const std::string& text) {
     try {
         scene.Clear();
         Read(root, "name", scene.name);
+        scene.gameLanguage = root.value("language", std::string("en"));
+        for (auto& [lang, table] : scene.translations) ForgetGameTexts(&table);
+        scene.translations.clear();
+        if (root.contains("translations") && root["translations"].is_object())
+            for (auto& [lang, t] : root["translations"].items())
+                if (t.is_object()) for (auto& [en, text] : t.items()) if (text.is_string()) scene.translations[lang][en] = text.get<std::string>();
         Read(root, "gravity", scene.gravity);
         scene.hudTitle.clear(); scene.hudObjective.clear();
         scene.hud = Scene::HudSettings();

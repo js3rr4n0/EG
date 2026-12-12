@@ -1,5 +1,6 @@
 // Game state shared by every genre (score, health, items, win / lose) and the visual Rules system.
 #include "ember/Scene.h"
+#include "ember/GameText.h"
 #include "ember/Script.h"
 #include "ember/Audio.h"
 #include "ember/Core.h"
@@ -303,7 +304,7 @@ void Scene::NotifyRules(Entity e, RuleTrigger trigger, Entity other, const std::
         if (r.once && r.fired) continue;
         if (!r.requires.empty() && !HasItem(r.requires)) {
             if (trigger == RuleTrigger::PlayerTouches || trigger == RuleTrigger::PlayerInteracts)
-                ShowMessage("You need: " + r.requires, 2.0f);
+                ShowMessage(std::string(GT("You need:")) + " " + GT(r.requires), 2.0f);
             continue;
         }
         r.fired++;
@@ -353,7 +354,7 @@ void Scene::DoStep(Entity self, Entity other, const RuleStep& st) {
         case RuleAction::AddScore: AddScore((int)std::lround(st.value)); break;
         case RuleAction::DamagePlayer: if (Entity p = Player()) Damage(p, std::abs(st.value), here); break;
         case RuleAction::HealPlayer: if (Entity p = Player()) Damage(p, -std::abs(st.value)); break;
-        case RuleAction::GiveItem: GiveItem(st.text); ShowMessage("Got: " + st.text, 2.5f); break;
+        case RuleAction::GiveItem: GiveItem(st.text); ShowMessage(std::string(GT("Got:")) + " " + GT(st.text), 2.5f); break;
         case RuleAction::Win: Win(st.text); break;
         case RuleAction::Lose: Lose(st.text); break;
         case RuleAction::PlayCinematic:

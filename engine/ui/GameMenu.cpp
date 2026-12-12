@@ -1,5 +1,6 @@
 #include "ember/ui/GameMenu.h"
 #include "ember/Scene.h"
+#include "ember/GameText.h"
 
 #include <algorithm>
 #include <cfloat>
@@ -32,8 +33,8 @@ int GameMenu(const Scene& scene, bool title, MenuState& st, ImFont* text, ImFont
     if (m.layout == 3)
         dl->AddRectFilledMultiColor({o.x + W * 0.45f, o.y}, {o.x + W, o.y + H}, IM_COL32(0, 0, 0, 0), IM_COL32(0, 0, 0, (int)(150 * fade)),
                                     IM_COL32(0, 0, 0, (int)(150 * fade)), IM_COL32(0, 0, 0, 0));
-    std::string head = title ? (m.title.empty() ? scene.name : m.title) : m.pauseTitle;
-    std::string sub = title ? m.subtitle : "";
+    std::string head = GT(title ? (m.title.empty() ? scene.name : m.title) : m.pauseTitle);
+    std::string sub = GT(title ? m.subtitle : std::string());
     float tsz = (title ? m.titleSize : m.titleSize * 0.6f) * sc;
     ImVec2 hs = titleFont->CalcTextSizeA(tsz, FLT_MAX, 0.0f, head.c_str());
     float bsz = 26.0f * sc, bh = 52.0f * sc, bw = 320.0f * sc;
@@ -62,13 +63,17 @@ int GameMenu(const Scene& scene, bool title, MenuState& st, ImFont* text, ImFont
     int n = (int)buttons.size();
     if (n > 0) st.selected = glm::clamp(st.selected, 0, n - 1);
     if (interactive && n > 0) {
-        if (ImGui::IsKeyPressed(ImGuiKey_DownArrow) || ImGui::IsKeyPressed(ImGuiKey_S)) st.selected = (st.selected + 1) % n;
-        if (ImGui::IsKeyPressed(ImGuiKey_UpArrow) || ImGui::IsKeyPressed(ImGuiKey_W)) st.selected = (st.selected + n - 1) % n;
-        if (ImGui::IsKeyPressed(ImGuiKey_Enter) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter) || ImGui::IsKeyPressed(ImGuiKey_Space)) chosen = st.selected;
+        // keyboard or gamepad (d-pad / left stick, A)
+        if (ImGui::IsKeyPressed(ImGuiKey_DownArrow) || ImGui::IsKeyPressed(ImGuiKey_S) || ImGui::IsKeyPressed(ImGuiKey_GamepadDpadDown) ||
+            ImGui::IsKeyPressed(ImGuiKey_GamepadLStickDown)) st.selected = (st.selected + 1) % n;
+        if (ImGui::IsKeyPressed(ImGuiKey_UpArrow) || ImGui::IsKeyPressed(ImGuiKey_W) || ImGui::IsKeyPressed(ImGuiKey_GamepadDpadUp) ||
+            ImGui::IsKeyPressed(ImGuiKey_GamepadLStickUp)) st.selected = (st.selected + n - 1) % n;
+        if (ImGui::IsKeyPressed(ImGuiKey_Enter) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter) || ImGui::IsKeyPressed(ImGuiKey_Space) ||
+            ImGui::IsKeyPressed(ImGuiKey_GamepadFaceDown)) chosen = st.selected;
     }
     ImVec2 mouse = ImGui::GetIO().MousePos;
     for (int i = 0; i < n; ++i) {
-        const std::string& label = buttons[i].label;
+        std::string label = GT(buttons[i].label);   // "Resume", "Save"... in the game's language
         ImVec2 ls = text->CalcTextSizeA(bsz, FLT_MAX, 0.0f, label.c_str());
         float w = std::max(bw, ls.x + 60 * sc);
         float bx = centred ? x - w * 0.5f : (m.layout == 3 ? x + std::max(bw, hs.x) - w : x);

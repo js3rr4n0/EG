@@ -88,6 +88,24 @@ public:
     static void Simulate(int key, bool down);
     static void SimulateMouse(int button, bool down);
     static void SimulateMouseMove(glm::vec2 pos);
+
+    // Gamepad (3.6): the first connected controller presses the same keys and mouse buttons as the keyboard, so every
+    // game works with it. Left stick = WASD (analog in AxisHorizontal/Vertical), right stick = mouse look,
+    // d-pad = arrows. The buttons press the keys in GamepadKeys() (A = Space, B = Q, X = E, Y = F, LB = R, RB = 1,
+    // LT = right mouse button, RT = left mouse button, L3 = Shift, R3 = Tab, Start = Esc, Back = M).
+    static constexpr int kPadButtons = 15;
+    struct GamepadOptions { bool enabled = true; float lookSpeed = 1.0f; bool invertY = false; float deadzone = 0.2f; };
+    static GamepadOptions& Gamepad();
+    static bool GamepadConnected();
+    static const char* GamepadName();
+    static bool PadButton(int button);      // GLFW_GAMEPAD_BUTTON_*, held (also while game input is disabled: menus)
+    static bool PadPressed(int button);     // went down this frame
+    static glm::vec2 PadStick(int which);   // 0 left, 1 right (-1..1, y up)
+    // the key each button presses (GLFW_GAMEPAD_BUTTON_* order; -1 nothing, -2 left mouse, -3 right mouse)
+    static int* GamepadKeys();
+    static void DefaultGamepadKeys();
+    static void SetMouseOptions(float speed, bool invertY);   // mouse look (MouseDelta)
+    static const char* PadButtonName(int button);
 };
 
 } // namespace ember

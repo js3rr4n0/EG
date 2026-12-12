@@ -3,6 +3,7 @@
 #include "ember/Audio.h"
 #include "ember/Core.h"
 #include "ember/Scene.h"
+#include "ember/GameText.h"
 #include "ember/Window.h"
 
 #include <algorithm>
@@ -132,14 +133,14 @@ void Scene::AddMoney(Entity holder, int amount) {
 bool Scene::UseItem(Entity user, const std::string& item) {
     const ItemDef* d = FindItemDef(item);
     bool player = !user.Valid() || IsPlayerEntity(user);
-    if (!d || !d->usable) { if (player) ShowMessage(item + " can't be used", 2.0f); return false; }
+    if (!d || !d->usable) { if (player) ShowMessage(GT(item) + " " + GT("can't be used"), 2.0f); return false; }
     if (CountItem(user, item) == 0) return false;
     for (auto& c : d->stats) ChangeStat(user, c.stat, c.amount);
     if (d->consumed) TakeItemFrom(user, item);
     std::vector<RuleStep> steps = d->onUse;
     RunSteps(user, user, steps);
     NotifyAllRules(RuleTrigger::ItemUsed, item, user);
-    if (player) { ShowMessage("Used: " + item, 1.5f); Audio::Play("sounds/coin.wav", 0.3f); }
+    if (player) { ShowMessage(std::string(GT("Used:")) + " " + GT(item), 1.5f); Audio::Play("sounds/coin.wav", 0.3f); }
     return true;
 }
 
@@ -197,7 +198,7 @@ void Scene::OpenShop(Entity shop) {
         details.push_back("+" + std::to_string(price * n) + money);
         ok.push_back(true);
     }
-    if (entries.empty()) { ShowMessage(sc->name + " has nothing to trade", 2.0f); return; }
+    if (entries.empty()) { ShowMessage(GT(sc->name) + " " + GT("has nothing to trade"), 2.0f); return; }
     OpenChoiceMenu(sc->name + "   -   " + std::to_string(game.score) + money, options, [this, shop, entries](int i) mutable {
         if (i < 0 || i >= (int)entries.size() || !shop.Valid()) return;
         auto* s = shop.TryGet<ShopComponent>();
@@ -214,7 +215,7 @@ void Scene::OpenShop(Entity shop) {
             TakeItemFrom(p, e.item, n);
             AddMoney(p, e.price * n);
             if (s->limitedStock) GiveItemTo(shop, e.item, n);
-            ShowMessage("Sold for " + std::to_string(e.price * n), 1.5f);
+            ShowMessage(std::string(GT("Sold for")) + " " + std::to_string(e.price * n), 1.5f);
         }
         Audio::Play("sounds/coin.wav", 0.6f);
         OpenShop(shop);
@@ -273,7 +274,7 @@ bool Scene::CanInteract(Entity user, Entity object, int action, std::string* why
         else ok = Check(c);
         if (!ok) return fail("Not now");
     }
-    if (!d.needsItem.empty() && CountItem(user, d.needsItem) == 0) return fail("You need: " + d.needsItem);
+    if (!d.needsItem.empty() && CountItem(user, d.needsItem) == 0) return fail(std::string(GT("You need:")) + " " + GT(d.needsItem));
     if (d.cost > 0 && (player || user.TryGet<InventoryComponent>()) && Money(user) < d.cost) return fail("Not enough money");
     return true;
 }
@@ -454,8 +455,8 @@ void Scene::SleepUntil(float hour, bool passedOut) {
     Entity p = Player();
     if (p && HasStat(p, "Energy")) SetStat(p, "Energy", StatMax(p, "Energy"));
     if (passedOut && calendar.passOutCost > 0) AddMoney(p, -std::min(calendar.passOutCost, std::max(Money(p), 0)));
-    std::string when = calendar.enabled ? "  " + SeasonName() + " " + std::to_string(DayOfSeason()) : "";
-    ShowMessage(std::string(passedOut ? "You passed out... " : "") + "Good morning!" + when, 3.0f);
+    std::string when = calendar.enabled ? "  " + GT(SeasonName()) + " " + std::to_string(DayOfSeason()) : "";
+    ShowMessage(std::string(passedOut ? GT("You passed out...") + std::string(" ") : "") + GT("Good morning!") + when, 3.0f);
 }
 
 void Scene::SkipTime(float hours) {

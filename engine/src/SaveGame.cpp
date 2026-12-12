@@ -3,6 +3,7 @@
 // score, items, flags, quests, the day. Files go to saves/<slot>.json next to the game.
 #include "ember/Core.h"
 #include "ember/Scene.h"
+#include "ember/GameText.h"
 #include "ember/Serializer.h"
 
 #include <nlohmann/json.hpp>

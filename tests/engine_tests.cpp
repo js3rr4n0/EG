@@ -604,6 +604,26 @@ int main() {
               "HUD text: %s", ui::FillHudText(s, "Gold {score}, mana {stat:Mana}/{max:Mana}, wheat {item:Wheat}").c_str());
         std::filesystem::remove_all("saves");
     }
+    {   // 23. 3.6 the game's language: engine texts, the game's own texts, saving them
+        Scene s;
+        s.translations["es"]["Magic sword"] = "Espada mágica";
+        s.UseLanguage("en");
+        CHECK(std::string(GT("Game saved")) == "Game saved" && GT(std::string("Magic sword")) == "Magic sword", "English: as written");
+        s.UseLanguage("es");
+        CHECK(std::string(GT("Game saved")) == "Partida guardada" && GT(std::string("Magic sword")) == "Espada mágica" &&
+              std::string(GT("Unknown words")) == "Unknown words", "Spanish: engine texts, the game's texts, the rest as written");
+        s.gameLanguage = "es";
+        ItemDef d; d.name = "Magic sword"; d.description = "Cuts anything"; s.itemDefs.push_back(d);
+        auto texts = s.PlayerTexts();
+        CHECK(std::find(texts.begin(), texts.end(), "Cuts anything") != texts.end(), "the game's texts are found for translating");
+        std::string json = SceneSerializer::ToString(s);
+        Scene b;
+        CHECK(SceneSerializer::FromString(b, json) && b.gameLanguage == "es" && b.translations["es"]["Magic sword"] == "Espada mágica", "language and translations are saved");
+        s.UseLanguage("en");
+        ForgetGameTexts(nullptr);
+    }
+    SetGameTexts(nullptr);
+    SetGameLanguage("en");
     std::printf(g_failed ? "\n%d test(s) failed\n" : "\nall tests passed\n", g_failed);
     return g_failed ? 1 : 0;
 }

@@ -2837,5 +2837,25 @@
    "regrowTo": 2,
    "harvest": "Apple"
   }
- ]
+ ],
+ "translations": {
+  "es": {
+   "Hollow Glen": "Valle Hueco",
+   "HOLLOW GLEN": "VALLE HUECO",
+   "Apples  {item:Apple}": "Manzanas  {item:Apple}",
+   "Day {day}   {time}": "D\u00eda {day}   {time}",
+   "Live in the village: pick apples, meet the villagers, keep the wolves away": "Vive en la aldea: recoge manzanas, conoce a los aldeanos, mant\u00e9n lejos a los lobos",
+   "Apple": "Manzana",
+   "Crunchy. Restores a little health.": "Crujiente. Recupera un poco de vida.",
+   "Food": "Comida",
+   "Apple tree": "Manzano",
+   "T: beast form   E: pick apples, use the save stone   Esc: save / load": "T: forma de bestia   E: recoger manzanas, usar la piedra de guardado   Esc: guardar / cargar",
+   "Bite": "Mordisco",
+   "Beast": "Bestia",
+   "Save stone": "Piedra de guardado",
+   "Save the game": "Guardar la partida",
+   "Load the saved game": "Cargar la partida guardada",
+   "Pick apples": "Recoger manzanas"
+  }
+ }
 }
