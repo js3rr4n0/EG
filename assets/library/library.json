@@ -5199,14 +5199,35 @@
     ],
     "isTrigger": false
    },
-   "behaviours": [
-    {
-     "type": "Shop",
-     "params": {
-      "name": "General Store"
+   "shop": {
+    "name": "General Store",
+    "sells": [],
+    "buysEverything": true,
+    "buys": [],
+    "sellPercent": 100,
+    "limitedStock": false
+   },
+   "interactable": {
+    "name": "General Store",
+    "actions": [
+     {
+      "name": "Shop",
+      "duration": 0.0,
+      "pose": 0,
+      "anim": "Idle",
+      "effects": [
+       {
+        "action": 37,
+        "value": 1.0
+       }
+      ]
      }
-    }
-   ]
+    ],
+    "range": 2.5,
+    "spot": 0.6,
+    "oneAtATime": true,
+    "holdsUser": false
+   }
   },
   "ground": true,
   "mode": "3d",
@@ -5258,11 +5279,59 @@
     ],
     "isTrigger": false
    },
-   "behaviours": [
-    {
-     "type": "Bed"
-    }
-   ]
+   "interactable": {
+    "name": "",
+    "actions": [
+     {
+      "name": "Sleep until morning",
+      "duration": 3,
+      "pose": 1,
+      "anim": "Idle",
+      "stats": [
+       [
+        "Energy",
+        100
+       ]
+      ],
+      "effects": [
+       {
+        "action": 35,
+        "value": 6.0
+       }
+      ],
+      "playerOnly": true
+     },
+     {
+      "name": "Sleep",
+      "duration": 20,
+      "pose": 1,
+      "anim": "Idle",
+      "stats": [
+       [
+        "Energy",
+        100
+       ]
+      ],
+      "aiOnly": true
+     },
+     {
+      "name": "Take a nap",
+      "duration": 6,
+      "pose": 1,
+      "anim": "Idle",
+      "stats": [
+       [
+        "Energy",
+        35
+       ]
+      ]
+     }
+    ],
+    "range": 2.5,
+    "spot": 0.45,
+    "oneAtATime": true,
+    "holdsUser": false
+   }
   },
   "ground": true,
   "mode": "3d",
@@ -5326,7 +5395,195 @@
      "type": "SimPlayer",
      "setup": true
     }
-   ]
+   ],
+   "stats": {
+    "list": [
+     {
+      "name": "Hunger",
+      "value": 66.4,
+      "min": 0.0,
+      "max": 100.0,
+      "perSecond": -0.385,
+      "color": [
+       0.95,
+       0.65,
+       0.3
+      ],
+      "hud": true
+     },
+     {
+      "name": "Energy",
+      "value": 90.0,
+      "min": 0.0,
+      "max": 100.0,
+      "perSecond": -0.24,
+      "color": [
+       0.45,
+       0.7,
+       1.0
+      ],
+      "hud": true
+     },
+     {
+      "name": "Fun",
+      "value": 87.2,
+      "min": 0.0,
+      "max": 100.0,
+      "perSecond": -0.42,
+      "color": [
+       0.95,
+       0.5,
+       0.85
+      ],
+      "hud": true
+     },
+     {
+      "name": "Social",
+      "value": 70.4,
+      "min": 0.0,
+      "max": 100.0,
+      "perSecond": -0.3,
+      "color": [
+       0.5,
+       0.9,
+       0.5
+      ],
+      "hud": true
+     },
+     {
+      "name": "Hygiene",
+      "value": 78.3,
+      "min": 0.0,
+      "max": 100.0,
+      "perSecond": -0.21,
+      "color": [
+       0.4,
+       0.85,
+       0.9
+      ],
+      "hud": true
+     },
+     {
+      "name": "Bladder",
+      "value": 76.8,
+      "min": 0.0,
+      "max": 100.0,
+      "perSecond": -0.4,
+      "color": [
+       0.95,
+       0.88,
+       0.4
+      ],
+      "hud": true
+     }
+    ],
+    "showMood": true
+   },
+   "interactable": {
+    "name": "",
+    "actions": [
+     {
+      "name": "Chat",
+      "duration": 6,
+      "pose": 0,
+      "anim": "Cast",
+      "stats": [
+       [
+        "Social",
+        45
+       ],
+       [
+        "Fun",
+        10
+       ]
+      ],
+      "objectStats": [
+       [
+        "Social",
+        45
+       ],
+       [
+        "Fun",
+        10
+       ]
+      ]
+     },
+     {
+      "name": "Tell a joke",
+      "duration": 5,
+      "pose": 0,
+      "anim": "Cast",
+      "stats": [
+       [
+        "Fun",
+        35
+       ],
+       [
+        "Social",
+        25
+       ]
+      ],
+      "objectStats": [
+       [
+        "Fun",
+        35
+       ],
+       [
+        "Social",
+        25
+       ]
+      ]
+     },
+     {
+      "name": "Hug",
+      "duration": 3,
+      "pose": 0,
+      "anim": "Idle",
+      "stats": [
+       [
+        "Social",
+        35
+       ]
+      ],
+      "objectStats": [
+       [
+        "Social",
+        35
+       ]
+      ]
+     },
+     {
+      "name": "Talk about life",
+      "duration": 9,
+      "pose": 0,
+      "anim": "Cast",
+      "stats": [
+       [
+        "Social",
+        60
+       ],
+       [
+        "Energy",
+        -5
+       ]
+      ],
+      "objectStats": [
+       [
+        "Social",
+        60
+       ],
+       [
+        "Energy",
+        -5
+       ]
+      ]
+     }
+    ],
+    "range": 2.5,
+    "spot": 0.6,
+    "oneAtATime": true,
+    "holdsUser": true
+   }
   },
   "ground": true,
   "mode": "3d",
@@ -5390,7 +5647,195 @@
      "type": "SimResident",
      "setup": true
     }
-   ]
+   ],
+   "stats": {
+    "list": [
+     {
+      "name": "Hunger",
+      "value": 93.5,
+      "min": 0.0,
+      "max": 100.0,
+      "perSecond": -0.385,
+      "color": [
+       0.95,
+       0.65,
+       0.3
+      ],
+      "hud": true
+     },
+     {
+      "name": "Energy",
+      "value": 93.3,
+      "min": 0.0,
+      "max": 100.0,
+      "perSecond": -0.24,
+      "color": [
+       0.45,
+       0.7,
+       1.0
+      ],
+      "hud": true
+     },
+     {
+      "name": "Fun",
+      "value": 63.9,
+      "min": 0.0,
+      "max": 100.0,
+      "perSecond": -0.42,
+      "color": [
+       0.95,
+       0.5,
+       0.85
+      ],
+      "hud": true
+     },
+     {
+      "name": "Social",
+      "value": 64.8,
+      "min": 0.0,
+      "max": 100.0,
+      "perSecond": -0.3,
+      "color": [
+       0.5,
+       0.9,
+       0.5
+      ],
+      "hud": true
+     },
+     {
+      "name": "Hygiene",
+      "value": 89.6,
+      "min": 0.0,
+      "max": 100.0,
+      "perSecond": -0.21,
+      "color": [
+       0.4,
+       0.85,
+       0.9
+      ],
+      "hud": true
+     },
+     {
+      "name": "Bladder",
+      "value": 86.3,
+      "min": 0.0,
+      "max": 100.0,
+      "perSecond": -0.4,
+      "color": [
+       0.95,
+       0.88,
+       0.4
+      ],
+      "hud": true
+     }
+    ],
+    "showMood": false
+   },
+   "interactable": {
+    "name": "",
+    "actions": [
+     {
+      "name": "Chat",
+      "duration": 6,
+      "pose": 0,
+      "anim": "Cast",
+      "stats": [
+       [
+        "Social",
+        45
+       ],
+       [
+        "Fun",
+        10
+       ]
+      ],
+      "objectStats": [
+       [
+        "Social",
+        45
+       ],
+       [
+        "Fun",
+        10
+       ]
+      ]
+     },
+     {
+      "name": "Tell a joke",
+      "duration": 5,
+      "pose": 0,
+      "anim": "Cast",
+      "stats": [
+       [
+        "Fun",
+        35
+       ],
+       [
+        "Social",
+        25
+       ]
+      ],
+      "objectStats": [
+       [
+        "Fun",
+        35
+       ],
+       [
+        "Social",
+        25
+       ]
+      ]
+     },
+     {
+      "name": "Hug",
+      "duration": 3,
+      "pose": 0,
+      "anim": "Idle",
+      "stats": [
+       [
+        "Social",
+        35
+       ]
+      ],
+      "objectStats": [
+       [
+        "Social",
+        35
+       ]
+      ]
+     },
+     {
+      "name": "Talk about life",
+      "duration": 9,
+      "pose": 0,
+      "anim": "Cast",
+      "stats": [
+       [
+        "Social",
+        60
+       ],
+       [
+        "Energy",
+        -5
+       ]
+      ],
+      "objectStats": [
+       [
+        "Social",
+        60
+       ],
+       [
+        "Energy",
+        -5
+       ]
+      ]
+     }
+    ],
+    "range": 2.5,
+    "spot": 0.6,
+    "oneAtATime": true,
+    "holdsUser": true
+   }
   },
   "ground": true,
   "mode": "3d",
@@ -5442,21 +5887,47 @@
     ],
     "isTrigger": false
    },
-   "behaviours": [
-    {
-     "type": "SimObject",
-     "params": {
-      "kind": 0,
-      "spot": 0.45
+   "interactable": {
+    "name": "",
+    "actions": [
+     {
+      "name": "Grab a snack",
+      "duration": 4,
+      "pose": 0,
+      "anim": "Idle",
+      "cost": 3,
+      "stats": [
+       [
+        "Hunger",
+        30
+       ]
+      ]
+     },
+     {
+      "name": "Have a quick meal",
+      "duration": 8,
+      "pose": 0,
+      "anim": "Idle",
+      "cost": 8,
+      "stats": [
+       [
+        "Hunger",
+        65
+       ]
+      ]
      }
-    }
-   ]
+    ],
+    "range": 2.5,
+    "spot": 0.45,
+    "oneAtATime": true,
+    "holdsUser": false
+   }
   },
   "ground": true,
   "mode": "3d",
   "tip": {
-   "en": "Sims use it from the side it faces.",
-   "es": "Los sims lo usan desde el lado hacia donde mira."
+   "en": "Interactions: anyone can use it (E, or a click for sims).",
+   "es": "Interacciones: cualquiera puede usarlo (E, o clic para los sims)."
   }
  },
  {
@@ -5502,21 +5973,53 @@
     ],
     "isTrigger": false
    },
-   "behaviours": [
-    {
-     "type": "SimObject",
-     "params": {
-      "kind": 1,
-      "spot": 0.45
+   "interactable": {
+    "name": "",
+    "actions": [
+     {
+      "name": "Cook dinner",
+      "duration": 12,
+      "pose": 0,
+      "anim": "Cast",
+      "cost": 12,
+      "stats": [
+       [
+        "Hunger",
+        100
+       ],
+       [
+        "Fun",
+        10
+       ]
+      ],
+      "particles": "Smoke"
+     },
+     {
+      "name": "Make breakfast",
+      "duration": 7,
+      "pose": 0,
+      "anim": "Cast",
+      "cost": 5,
+      "stats": [
+       [
+        "Hunger",
+        60
+       ]
+      ],
+      "particles": "Smoke"
      }
-    }
-   ]
+    ],
+    "range": 2.5,
+    "spot": 0.45,
+    "oneAtATime": true,
+    "holdsUser": false
+   }
   },
   "ground": true,
   "mode": "3d",
   "tip": {
-   "en": "Sims use it from the side it faces.",
-   "es": "Los sims lo usan desde el lado hacia donde mira."
+   "en": "Interactions: anyone can use it (E, or a click for sims).",
+   "es": "Interacciones: cualquiera puede usarlo (E, o clic para los sims)."
   }
  },
  {
@@ -5562,21 +6065,65 @@
     ],
     "isTrigger": false
    },
-   "behaviours": [
-    {
-     "type": "SimObject",
-     "params": {
-      "kind": 2,
-      "spot": 0.45
+   "interactable": {
+    "name": "",
+    "actions": [
+     {
+      "name": "Sleep until morning",
+      "duration": 3,
+      "pose": 1,
+      "anim": "Idle",
+      "stats": [
+       [
+        "Energy",
+        100
+       ]
+      ],
+      "effects": [
+       {
+        "action": 35,
+        "value": 6.0
+       }
+      ],
+      "playerOnly": true
+     },
+     {
+      "name": "Sleep",
+      "duration": 20,
+      "pose": 1,
+      "anim": "Idle",
+      "stats": [
+       [
+        "Energy",
+        100
+       ]
+      ],
+      "aiOnly": true
+     },
+     {
+      "name": "Take a nap",
+      "duration": 6,
+      "pose": 1,
+      "anim": "Idle",
+      "stats": [
+       [
+        "Energy",
+        35
+       ]
+      ]
      }
-    }
-   ]
+    ],
+    "range": 2.5,
+    "spot": 0.45,
+    "oneAtATime": true,
+    "holdsUser": false
+   }
   },
   "ground": true,
   "mode": "3d",
   "tip": {
-   "en": "Sims use it from the side it faces.",
-   "es": "Los sims lo usan desde el lado hacia donde mira."
+   "en": "Interactions: anyone can use it (E, or a click for sims).",
+   "es": "Interacciones: cualquiera puede usarlo (E, o clic para los sims)."
   }
  },
  {
@@ -5622,21 +6169,49 @@
     ],
     "isTrigger": false
    },
-   "behaviours": [
-    {
-     "type": "SimObject",
-     "params": {
-      "kind": 3,
-      "spot": 0.45
+   "interactable": {
+    "name": "",
+    "actions": [
+     {
+      "name": "Sit and relax",
+      "duration": 6,
+      "pose": 0,
+      "anim": "Idle",
+      "stats": [
+       [
+        "Energy",
+        15
+       ],
+       [
+        "Fun",
+        20
+       ]
+      ]
+     },
+     {
+      "name": "Nap on the sofa",
+      "duration": 8,
+      "pose": 1,
+      "anim": "Idle",
+      "stats": [
+       [
+        "Energy",
+        30
+       ]
+      ]
      }
-    }
-   ]
+    ],
+    "range": 2.5,
+    "spot": 0.45,
+    "oneAtATime": true,
+    "holdsUser": false
+   }
   },
   "ground": true,
   "mode": "3d",
   "tip": {
-   "en": "Sims use it from the side it faces.",
-   "es": "Los sims lo usan desde el lado hacia donde mira."
+   "en": "Interactions: anyone can use it (E, or a click for sims).",
+   "es": "Interacciones: cualquiera puede usarlo (E, o clic para los sims)."
   }
  },
  {
@@ -5682,21 +6257,33 @@
     ],
     "isTrigger": false
    },
-   "behaviours": [
-    {
-     "type": "SimObject",
-     "params": {
-      "kind": 4,
-      "spot": 0.3
+   "interactable": {
+    "name": "",
+    "actions": [
+     {
+      "name": "Sit down",
+      "duration": 4,
+      "pose": 0,
+      "anim": "Idle",
+      "stats": [
+       [
+        "Energy",
+        8
+       ]
+      ]
      }
-    }
-   ]
+    ],
+    "range": 2.5,
+    "spot": 0.3,
+    "oneAtATime": true,
+    "holdsUser": false
+   }
   },
   "ground": true,
   "mode": "3d",
   "tip": {
-   "en": "Sims use it from the side it faces.",
-   "es": "Los sims lo usan desde el lado hacia donde mira."
+   "en": "Interactions: anyone can use it (E, or a click for sims).",
+   "es": "Interacciones: cualquiera puede usarlo (E, o clic para los sims)."
   }
  },
  {
@@ -5742,21 +6329,53 @@
     ],
     "isTrigger": false
    },
-   "behaviours": [
-    {
-     "type": "SimObject",
-     "params": {
-      "kind": 5,
-      "spot": 1.6
+   "interactable": {
+    "name": "",
+    "actions": [
+     {
+      "name": "Watch TV",
+      "duration": 8,
+      "pose": 0,
+      "anim": "Idle",
+      "stats": [
+       [
+        "Fun",
+        55
+       ],
+       [
+        "Energy",
+        -5
+       ]
+      ]
+     },
+     {
+      "name": "Watch the news",
+      "duration": 6,
+      "pose": 0,
+      "anim": "Idle",
+      "stats": [
+       [
+        "Fun",
+        25
+       ],
+       [
+        "Social",
+        5
+       ]
+      ]
      }
-    }
-   ]
+    ],
+    "range": 2.5,
+    "spot": 1.6,
+    "oneAtATime": true,
+    "holdsUser": false
+   }
   },
   "ground": true,
   "mode": "3d",
   "tip": {
-   "en": "Sims use it from the side it faces.",
-   "es": "Los sims lo usan desde el lado hacia donde mira."
+   "en": "Interactions: anyone can use it (E, or a click for sims).",
+   "es": "Interacciones: cualquiera puede usarlo (E, o clic para los sims)."
   }
  },
  {
@@ -5802,21 +6421,34 @@
     ],
     "isTrigger": false
    },
-   "behaviours": [
-    {
-     "type": "SimObject",
-     "params": {
-      "kind": 6,
-      "spot": -0.5
+   "interactable": {
+    "name": "",
+    "actions": [
+     {
+      "name": "Take a shower",
+      "duration": 7,
+      "pose": 0,
+      "anim": "Idle",
+      "stats": [
+       [
+        "Hygiene",
+        100
+       ]
+      ],
+      "particles": "Splash"
      }
-    }
-   ]
+    ],
+    "range": 2.5,
+    "spot": -0.5,
+    "oneAtATime": true,
+    "holdsUser": false
+   }
   },
   "ground": true,
   "mode": "3d",
   "tip": {
-   "en": "Sims use it from the side it faces.",
-   "es": "Los sims lo usan desde el lado hacia donde mira."
+   "en": "Interactions: anyone can use it (E, or a click for sims).",
+   "es": "Interacciones: cualquiera puede usarlo (E, o clic para los sims)."
   }
  },
  {
@@ -5862,21 +6494,33 @@
     ],
     "isTrigger": false
    },
-   "behaviours": [
-    {
-     "type": "SimObject",
-     "params": {
-      "kind": 7,
-      "spot": 0.45
+   "interactable": {
+    "name": "",
+    "actions": [
+     {
+      "name": "Use the toilet",
+      "duration": 4,
+      "pose": 0,
+      "anim": "Idle",
+      "stats": [
+       [
+        "Bladder",
+        100
+       ]
+      ]
      }
-    }
-   ]
+    ],
+    "range": 2.5,
+    "spot": 0.45,
+    "oneAtATime": true,
+    "holdsUser": false
+   }
   },
   "ground": true,
   "mode": "3d",
   "tip": {
-   "en": "Sims use it from the side it faces.",
-   "es": "Los sims lo usan desde el lado hacia donde mira."
+   "en": "Interactions: anyone can use it (E, or a click for sims).",
+   "es": "Interacciones: cualquiera puede usarlo (E, o clic para los sims)."
   }
  },
  {
@@ -5922,21 +6566,76 @@
     ],
     "isTrigger": false
    },
-   "behaviours": [
-    {
-     "type": "SimObject",
-     "params": {
-      "kind": 8,
-      "spot": 0.45
+   "interactable": {
+    "name": "",
+    "actions": [
+     {
+      "name": "Play games",
+      "duration": 8,
+      "pose": 0,
+      "anim": "Idle",
+      "stats": [
+       [
+        "Fun",
+        50
+       ],
+       [
+        "Energy",
+        -5
+       ]
+      ]
+     },
+     {
+      "name": "Work from home",
+      "duration": 10,
+      "pose": 0,
+      "anim": "Strike",
+      "stats": [
+       [
+        "Fun",
+        -15
+       ],
+       [
+        "Energy",
+        -12
+       ]
+      ],
+      "effects": [
+       {
+        "action": 11,
+        "value": 60
+       }
+      ],
+      "playerOnly": true
+     },
+     {
+      "name": "Chat online",
+      "duration": 6,
+      "pose": 0,
+      "anim": "Idle",
+      "stats": [
+       [
+        "Social",
+        35
+       ],
+       [
+        "Fun",
+        10
+       ]
+      ]
      }
-    }
-   ]
+    ],
+    "range": 2.5,
+    "spot": 0.45,
+    "oneAtATime": true,
+    "holdsUser": false
+   }
   },
   "ground": true,
   "mode": "3d",
   "tip": {
-   "en": "Sims use it from the side it faces.",
-   "es": "Los sims lo usan desde el lado hacia donde mira."
+   "en": "Interactions: anyone can use it (E, or a click for sims).",
+   "es": "Interacciones: cualquiera puede usarlo (E, o clic para los sims)."
   }
  },
  {
@@ -5982,21 +6681,33 @@
     ],
     "isTrigger": false
    },
-   "behaviours": [
-    {
-     "type": "SimObject",
-     "params": {
-      "kind": 9,
-      "spot": 0.45
+   "interactable": {
+    "name": "",
+    "actions": [
+     {
+      "name": "Read a book",
+      "duration": 8,
+      "pose": 0,
+      "anim": "Idle",
+      "stats": [
+       [
+        "Fun",
+        35
+       ]
+      ]
      }
-    }
-   ]
+    ],
+    "range": 2.5,
+    "spot": 0.45,
+    "oneAtATime": true,
+    "holdsUser": false
+   }
   },
   "ground": true,
   "mode": "3d",
   "tip": {
-   "en": "Sims use it from the side it faces.",
-   "es": "Los sims lo usan desde el lado hacia donde mira."
+   "en": "Interactions: anyone can use it (E, or a click for sims).",
+   "es": "Interacciones: cualquiera puede usarlo (E, o clic para los sims)."
   }
  },
  {
@@ -6042,21 +6753,33 @@
     ],
     "isTrigger": false
    },
-   "behaviours": [
-    {
-     "type": "SimObject",
-     "params": {
-      "kind": 10,
-      "spot": 0.45
+   "interactable": {
+    "name": "",
+    "actions": [
+     {
+      "name": "Water the plant",
+      "duration": 2.5,
+      "pose": 0,
+      "anim": "Cast",
+      "stats": [
+       [
+        "Fun",
+        5
+       ]
+      ]
      }
-    }
-   ]
+    ],
+    "range": 2.5,
+    "spot": 0.45,
+    "oneAtATime": true,
+    "holdsUser": false
+   }
   },
   "ground": true,
   "mode": "3d",
   "tip": {
-   "en": "Sims use it from the side it faces.",
-   "es": "Los sims lo usan desde el lado hacia donde mira."
+   "en": "Interactions: anyone can use it (E, or a click for sims).",
+   "es": "Interacciones: cualquiera puede usarlo (E, o clic para los sims)."
   }
  },
  {
@@ -6102,21 +6825,33 @@
     ],
     "isTrigger": false
    },
-   "behaviours": [
-    {
-     "type": "SimObject",
-     "params": {
-      "kind": 11,
-      "spot": 0.45
+   "interactable": {
+    "name": "",
+    "actions": [
+     {
+      "name": "Wash your hands",
+      "duration": 3,
+      "pose": 0,
+      "anim": "Idle",
+      "stats": [
+       [
+        "Hygiene",
+        30
+       ]
+      ]
      }
-    }
-   ]
+    ],
+    "range": 2.5,
+    "spot": 0.45,
+    "oneAtATime": true,
+    "holdsUser": false
+   }
   },
   "ground": true,
   "mode": "3d",
   "tip": {
-   "en": "Sims use it from the side it faces.",
-   "es": "Los sims lo usan desde el lado hacia donde mira."
+   "en": "Interactions: anyone can use it (E, or a click for sims).",
+   "es": "Interacciones: cualquiera puede usarlo (E, o clic para los sims)."
   }
  },
  {

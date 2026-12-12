@@ -12,12 +12,14 @@ import random
 ROOT = os.path.join(os.path.dirname(__file__), "..", "assets", "templates")
 
 TRIG = {n: i for i, n in enumerate(["GameStart", "PlayerTouches", "PlayerInteracts", "KeyPressed", "EveryNSeconds", "AfterNSeconds",
-                                    "Dies", "Destroyed", "ScoreReaches", "AllCollected", "AnythingTouches", "PlayerLeaves"])}
+                                    "Dies", "Destroyed", "ScoreReaches", "AllCollected", "AnythingTouches", "PlayerLeaves",
+                                    "StatEmpty", "StatBelow", "NewDay", "TimeReaches", "ActionDone", "ItemUsed"])}
 ACT = {n: i for i, n in enumerate(["ShowMessage", "SetObjective", "PlaySound", "SpawnEffect", "Destroy", "Break", "Enable", "Disable",
                                    "Move", "Rotate", "TeleportPlayer", "AddScore", "DamagePlayer", "HealPlayer", "GiveItem", "Win",
                                    "Lose", "PlayCinematic", "LoadScene", "Push", "SpawnCopy", "Checkpoint", "ShakeCamera", "Ignite",
                                    "Extinguish", "SetWeather", "SetTime", "TakeItem", "StartQuest", "QuestStep", "CompleteQuest",
-                                   "StartConversation", "SetFlag"])}
+                                   "StartConversation", "SetFlag", "ChangeStat", "SetStat", "SleepUntil", "SkipTime", "OpenShop",
+                                   "OpenInventory"])}
 
 
 def rule(when, steps, value=1.0, once=True, arg="", requires=""):
@@ -35,6 +37,73 @@ def do(action, target="", text="", value=1.0, vec=None, delay=0.0):
     if delay: s["delay"] = delay
     return s
 
+
+
+# ---- 3.3 building blocks: stats, interactions (presets = the editor's "From a preset..."), items, shops
+def stat(name, value=100.0, per=0.0, color=(0.45, 0.7, 1.0), hud=True, mx=100.0):
+    return {"name": name, "value": value, "min": 0.0, "max": mx, "perSecond": per, "color": list(color), "hud": hud}
+
+
+NEED_RATES = [("Hunger", -0.385, (0.95, 0.65, 0.3)), ("Energy", -0.24, (0.45, 0.7, 1.0)), ("Fun", -0.42, (0.95, 0.5, 0.85)),
+              ("Social", -0.3, (0.5, 0.9, 0.5)), ("Hygiene", -0.21, (0.4, 0.85, 0.9)), ("Bladder", -0.4, (0.95, 0.88, 0.4))]
+
+
+def needs(rng, player=False):
+    return {"list": [stat(n, round(rng.uniform(62, 95), 1), r, c) for n, r, c in NEED_RATES], "showMood": player}
+
+
+def iact(name, stats=(), secs=0.0, cost=0, anim="Idle", pose=0, particles="", effects=(), player_only=False, ai_only=False, object_stats=()):
+    d = {"name": name, "duration": secs, "pose": pose, "anim": anim}
+    if cost: d["cost"] = cost
+    if stats: d["stats"] = [[a, b] for a, b in stats]
+    if object_stats: d["objectStats"] = [[a, b] for a, b in object_stats]
+    if effects: d["effects"] = list(effects)
+    if particles: d["particles"] = particles
+    if player_only: d["playerOnly"] = True
+    if ai_only: d["aiOnly"] = True
+    return d
+
+
+def _person():
+    v = [("Chat", [("Social", 45), ("Fun", 10)], 6, "Cast"), ("Tell a joke", [("Fun", 35), ("Social", 25)], 5, "Cast"),
+         ("Hug", [("Social", 35)], 3, "Idle"), ("Talk about life", [("Social", 60), ("Energy", -5)], 9, "Cast")]
+    return [iact(n, st, t, anim=a, object_stats=st) for n, st, t, a in v]
+
+
+PRESETS = {   # name: (actions, stand distance, faces the user)
+    "Fridge": ([iact("Grab a snack", [("Hunger", 30)], 4, 3), iact("Have a quick meal", [("Hunger", 65)], 8, 8)], 0.45, False),
+    "Stove": ([iact("Cook dinner", [("Hunger", 100), ("Fun", 10)], 12, 12, "Cast", particles="Smoke"),
+               iact("Make breakfast", [("Hunger", 60)], 7, 5, "Cast", particles="Smoke")], 0.45, False),
+    "Bed": ([iact("Sleep until morning", [("Energy", 100)], 3, pose=1, player_only=True, effects=[do("SleepUntil", value=6.0)]),
+             iact("Sleep", [("Energy", 100)], 20, pose=1, ai_only=True), iact("Take a nap", [("Energy", 35)], 6, pose=1)], 0.45, False),
+    "Sofa": ([iact("Sit and relax", [("Energy", 15), ("Fun", 20)], 6), iact("Nap on the sofa", [("Energy", 30)], 8, pose=1)], 0.45, False),
+    "Chair": ([iact("Sit down", [("Energy", 8)], 4)], 0.3, False),
+    "TV": ([iact("Watch TV", [("Fun", 55), ("Energy", -5)], 8), iact("Watch the news", [("Fun", 25), ("Social", 5)], 6)], 1.6, False),
+    "Shower": ([iact("Take a shower", [("Hygiene", 100)], 7, particles="Splash")], -0.5, False),
+    "Toilet": ([iact("Use the toilet", [("Bladder", 100)], 4)], 0.45, False),
+    "Computer": ([iact("Play games", [("Fun", 50), ("Energy", -5)], 8),
+                  iact("Work from home", [("Fun", -15), ("Energy", -12)], 10, anim="Strike", player_only=True, effects=[do("AddScore", value=60)]),
+                  iact("Chat online", [("Social", 35), ("Fun", 10)], 6)], 0.45, False),
+    "Bookshelf": ([iact("Read a book", [("Fun", 35)], 8)], 0.45, False),
+    "Plant": ([iact("Water the plant", [("Fun", 5)], 2.5, anim="Cast")], 0.45, False),
+    "Sink": ([iact("Wash your hands", [("Hygiene", 30)], 3)], 0.45, False),
+    "Exercise": ([iact("Work out", [("Energy", -25), ("Fun", 15), ("Hygiene", -20)], 8, anim="Attack1")], 0.45, False),
+    "Person": (_person(), 0.6, True),
+    "Shop counter": ([iact("Shop", effects=[do("OpenShop")])], 0.6, False),
+    "Sleep spot": ([iact("Sleep until morning", [("Energy", 100)], 2, player_only=True, effects=[do("SleepUntil", value=6.0)])], 0.6, False),
+}
+
+
+def interactable(preset, name="", reach=2.5):
+    actions, spot, holds = PRESETS[preset]
+    return {"name": name, "actions": json.loads(json.dumps(actions)), "range": reach, "spot": spot, "oneAtATime": True, "holdsUser": holds}
+
+
+def item_def(name, category, price, usable=False, stats=(), color=(0.8, 0.8, 0.8), description=""):
+    d = {"name": name, "category": category, "price": price, "usable": usable, "consumed": True, "color": list(color)}
+    if stats: d["stats"] = [[a, b] for a, b in stats]
+    if description: d["description"] = description
+    return d
 
 def beh(behaviour_type, setup=True, **params):
     b = {"type": behaviour_type}
@@ -102,11 +171,12 @@ class Builder:
         if snap is not None: e["snap"] = {"offset": snap, "align": False}
         return e
 
-    def save(self, tid, name, env, hud, gravity=(0, -20, 0), classes=None, story=None):
+    def save(self, tid, name, env, hud, gravity=(0, -20, 0), classes=None, story=None, extra=None):
         scene = {"engine": "Ember", "version": 3, "name": name, "gravity": list(gravity), "hud": hud, "environment": env,
                  "entities": self.ents}
         if classes: scene["classes"] = classes
         if story: scene.update(story)
+        if extra: scene.update(extra)
         d = os.path.join(ROOT, tid)
         os.makedirs(d, exist_ok=True)
         with open(os.path.join(d, "scene.json"), "w") as f:
@@ -1051,6 +1121,10 @@ def rpg():
 
 
 # ================================================================ FARM ===
+CROPS = {"Turnip": (20, 35, (0.92, 0.85, 0.95)), "Potato": (30, 70, (0.62, 0.45, 0.28)), "Tomato": (50, 45, (0.85, 0.12, 0.08)),
+         "Corn": (40, 60, (0.95, 0.8, 0.25)), "Pumpkin": (90, 260, (0.95, 0.5, 0.1))}
+
+
 def farm():
     b = Builder(41)
     r = b.rng
@@ -1078,13 +1152,15 @@ def farm():
     b.ent("Scarecrow Shirt", (2.8, 1.25, -9.4), 0, (0.55, 0.6, 0.25), meshRenderer={"mesh": "Cube", "color": [0.7, 0.25, 0.2, 1]})
     # the farmhouse: sleep there to start a new day
     b.shape("Farmhouse", "Building", (-13, 0, 3), 90, {"floors": 1, "width": 7, "depth": 6, "roof": 1, "wallMaterial": 3,
-            "wallColor": [0.9, 0.82, 0.68, 1], "litWindows": 1.0}, behaviours=[beh("Bed", setup=False, radius=5.0)])
+            "wallColor": [0.9, 0.82, 0.68, 1], "litWindows": 1.0}, interactable=interactable("Sleep spot", "Farmhouse", reach=5.0))
     b.ent("House Path", (-7.5, 0.02, 3), 0, (8, 0.05, 1.8), meshRenderer=PATH)
     b.ent("Front Path", (0, 0.02, 3), 0, (7, 0.05, 1.8), meshRenderer=PATH)
     # the general store: buy seeds, sell what you grow
     b.ent("Store Counter", (10, 0, 4), -90, meshRenderer={"mesh": "Counter", "color": [0.75, 0.55, 0.38, 1]},
           boxCollider={"halfExtents": [1.0, 0.45, 0.33], "offset": [0, 0.45, 0], "isTrigger": False},
-          behaviours=[beh("Shop", setup=False, name="General Store", radius=2.8)])
+          shop={"name": "General Store", "sells": [c + " seeds" for c in CROPS], "buysEverything": True, "buys": [], "sellPercent": 100,
+                "limitedStock": False},
+          interactable=interactable("Shop counter", "General Store", reach=2.8))
     for (dz) in (-1.2, 1.2):
         b.ent("Stall Post", (10.5, 1.3, 4 + dz), 0, (0.12, 2.6, 0.12), meshRenderer={"mesh": "Cylinder", "color": [0.5, 0.35, 0.22, 1]})
         b.ent("Stall Post", (11.9, 1.3, 4 + dz), 0, (0.12, 2.6, 0.12), meshRenderer={"mesh": "Cylinder", "color": [0.5, 0.35, 0.22, 1]})
@@ -1127,13 +1203,19 @@ def farm():
     camera(b, (0, 9, 8), (-50, 0, 0), far=400, fov=50)
     b.ent("Game Rules", rules=[
         rule("GameStart", [do("AddScore", value=80)] + [do("GiveItem", text="Turnip seeds")] * 8 + [do("GiveItem", text="Potato seeds")] * 4 +
-             [do("ShowMessage", text="1 hoe, 2 watering can, 3+ seeds. Click (or F) on the tile in front of you. Sleep at the farmhouse (E).", value=8)])])
+             [do("ShowMessage", text="1 hoe, 2 watering can, 3+ seeds. Click (or F) on the tile in front of you. Sleep at the farmhouse (E). I: your bag.", value=8)])])
     env = {"dayNight": True, "timeOfDay": 10.5, "dayLength": 14, "weather": 0, "cloudCover": 0.3, "shadows": True, "shadowDistance": 60,
            "drawSky": True, "clouds": True, "bloom": 0.08, "godRays": 0.6, "contrast": 1.05, "saturation": 1.15, "temperature": 0.12,
            "vignette": 0.25, "fogDensity": 0.002, "fogColor": [0.75, 0.8, 0.85], "volumetric": 0.3}
     hud = {"title": "", "objective": "Grow crops and sell them at the store", "compass": False, "minimap": False, "health": False,
            "score": True, "scoreLabel": "Gold", "timer": False, "crosshair": False, "classSelect": False}
-    b.save("farm", "Sunny Acres", env, hud)
+    items = []
+    for crop, (seed_price, sell_price, color) in CROPS.items():   # seeds and crops are items: the shop takes prices from here
+        items.append(item_def(crop + " seeds", "Seeds", seed_price, color=color, description="Plant on tilled soil, then water it every day."))
+        items.append(item_def(crop, "Crops", sell_price, usable=True, stats=[("Health", 10)], color=color, description="Fresh from the farm."))
+    calendar = {"enabled": True, "daysPerSeason": 28, "seasons": ["Spring", "Summer", "Fall", "Winter"], "wakeUpHour": 6.0,
+                "passOutHour": 2.0, "passOutCost": 50}
+    b.save("farm", "Sunny Acres", env, hud, extra={"items": items, "calendar": calendar})
 
 
 # ================================================================ LIFE SIM ===
@@ -1180,24 +1262,25 @@ def lifesim():
     wall(0, -5, 0, 0)                                     # kitchen / bedroom
     wall(0, 0, 7, 0, gaps=[(1.0, 2.1)], color=[0.78, 0.84, 0.92, 1])       # bedroom door
     wall(3, 0, 3, 5, gaps=[(0.6, 1.7)], color=[0.8, 0.9, 0.92, 1])         # bathroom door
-    def obj(name, mesh, pos, yaw, kind, half, actions="", spot=0.45, color=None, label=""):
+    def obj(name, mesh, pos, yaw, kind, half, extra=(), color=None, label=""):
         mr = {"mesh": mesh}
         if color: mr["color"] = color
+        it = interactable(kind, label)
+        it["actions"] += list(extra)
         return b.ent(name, (pos[0], 0.1, pos[1]), yaw, meshRenderer=mr,
-                     boxCollider={"halfExtents": list(half), "offset": [0, half[1], 0], "isTrigger": False},
-                     behaviours=[beh("SimObject", setup=False, kind=kind, actions=actions, spot=spot, name=label)])
-    K = {"Fridge": 0, "Stove": 1, "Bed": 2, "Sofa": 3, "Chair": 4, "TV": 5, "Shower": 6, "Toilet": 7, "Computer": 8, "Bookshelf": 9,
-         "Plant": 10, "Sink": 11, "Exercise": 12, "Custom": 13}
+                     boxCollider={"halfExtents": list(half), "offset": [0, half[1], 0], "isTrigger": False}, interactable=it)
+    K = {k: k for k in PRESETS}
+    EAT = iact("Eat at the table", [("Hunger", 25), ("Social", 5)], 5, 4)
     # kitchen
     obj("Fridge", "Fridge", (-6.4, -4.45), 180, K["Fridge"], (0.38, 0.95, 0.36))
     obj("Stove", "Stove", (-5.3, -4.55), 180, K["Stove"], (0.38, 0.46, 0.33))
     obj("Kitchen Sink", "Counter", (-3.6, -4.55), 180, K["Sink"], (1.0, 0.46, 0.34), label="Sink")
     b.ent("Dining Table", (-3.4, 0.1, -2.0), 0, meshRenderer={"mesh": "Table"}, boxCollider={"halfExtents": [0.7, 0.38, 0.45], "offset": [0, 0.38, 0], "isTrigger": False})
-    obj("Chair", "Chair", (-4.45, -2.0), -90, K["Chair"], (0.23, 0.45, 0.23), actions="Eat at the table:Hunger+0.25,Social+0.05:5:-4", spot=0.3)
-    obj("Chair", "Chair", (-2.35, -2.0), 90, K["Chair"], (0.23, 0.45, 0.23), actions="Eat at the table:Hunger+0.25,Social+0.05:5:-4", spot=0.3)
+    obj("Chair", "Chair", (-4.45, -2.0), -90, K["Chair"], (0.23, 0.45, 0.23), extra=[EAT])
+    obj("Chair", "Chair", (-2.35, -2.0), 90, K["Chair"], (0.23, 0.45, 0.23), extra=[EAT])
     # living room
     obj("Sofa", "Sofa", (-6.35, 2.6), -90, K["Sofa"], (1.0, 0.45, 0.45))
-    obj("TV", "TV", (-2.4, 2.6), 90, K["TV"], (0.8, 0.6, 0.25), spot=1.6)
+    obj("TV", "TV", (-2.4, 2.6), 90, K["TV"], (0.8, 0.6, 0.25))
     obj("Bookshelf", "Bookshelf", (-5.6, 0.32), 180, K["Bookshelf"], (0.5, 1.0, 0.18))
     obj("Plant", "Plant pot", (-6.5, 4.5), 0, K["Plant"], (0.2, 0.3, 0.2))
     # bedroom
@@ -1206,10 +1289,10 @@ def lifesim():
     obj("Plant", "Plant pot", (6.4, -0.6), 0, K["Plant"], (0.2, 0.3, 0.2))
     b.ent("Bedroom Shelf", (3.4, 0.1, -4.75), 180, meshRenderer={"mesh": "Bookshelf"},
           boxCollider={"halfExtents": [0.5, 1.0, 0.18], "offset": [0, 1.0, 0], "isTrigger": False},
-          behaviours=[beh("SimObject", setup=False, kind=K["Bookshelf"])])
+          interactable=interactable("Bookshelf"))
     # bathroom
     obj("Toilet", "Toilet", (3.7, 4.55), 0, K["Toilet"], (0.22, 0.4, 0.3))
-    obj("Shower", "Shower", (6.4, 4.4), 0, K["Shower"], (0.5, 0.05, 0.5), spot=-0.5)
+    obj("Shower", "Shower", (6.4, 4.4), 0, K["Shower"], (0.5, 0.05, 0.5))
     obj("Bathroom Sink", "Counter", (6.55, 1.6), 90, K["Sink"], (1.0, 0.46, 0.34), label="Sink", color=[0.9, 0.92, 0.95, 1])
     # lights in every room
     for (x, z, c) in [(-3.5, -2.5, [1.0, 0.92, 0.8]), (-3.5, 2.5, [1.0, 0.85, 0.7]), (3.5, -2.5, [1.0, 0.85, 0.7]), (5, 2.5, [0.9, 0.95, 1.0]),
@@ -1235,10 +1318,10 @@ def lifesim():
     # the people
     b.ent("Alex", (-3.2, 0.15, 3.2), 200, meshRenderer={"mesh": "models/explorer.glb", "color": [0.9, 0.85, 1.0, 1]},
           animator={"clip": "Idle", "blendTime": 0.25}, hair={"style": 1, "strands": 150, "length": 0.26, "color": [0.15, 0.09, 0.05]},
-          behaviours=[beh("SimPlayer", money=500, cameraDistance=13)])
+          behaviours=[beh("SimPlayer", money=500, cameraDistance=13)], stats=needs(r, player=True), interactable=interactable("Person", "Alex"))
     b.ent("Mia", (-2.6, 0.15, -1.0), 30, meshRenderer={"mesh": "models/explorer.glb", "color": [1.0, 0.8, 0.75, 1]},
           animator={"clip": "Idle", "blendTime": 0.25}, hair={"style": 2, "strands": 150, "length": 0.45, "color": [0.55, 0.3, 0.15]},
-          behaviours=[beh("SimResident")])
+          behaviours=[beh("SimResident")], stats=needs(r), interactable=interactable("Person", "Mia"))
     camera(b, (8, 12, 12), (-48, 45, 0), far=400, fov=45)
     b.ent("Game Rules", rules=[
         rule("GameStart", [do("ShowMessage", text="Click the floor to walk, click furniture or Mia to do things. Q / E turn the camera.", value=7)])])
@@ -1247,7 +1330,9 @@ def lifesim():
            "vignette": 0.2, "fogDensity": 0.002, "fogColor": [0.75, 0.8, 0.85], "volumetric": 0.2, "ssao": True}
     hud = {"title": "", "objective": "", "compass": False, "minimap": False, "health": False,
            "score": True, "scoreLabel": "$", "timer": False, "crosshair": False, "classSelect": False}
-    b.save("lifesim", "Maple Street", env, hud)
+    b.save("lifesim", "Maple Street", env, hud, extra={"calendar": {"enabled": True, "daysPerSeason": 7,
+                                                                 "seasons": ["Spring", "Summer", "Fall", "Winter"], "wakeUpHour": 7.0,
+                                                                 "passOutHour": -1.0, "passOutCost": 0}})
 
 
 TEMPLATES = [

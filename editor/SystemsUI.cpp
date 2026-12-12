@@ -1,0 +1,449 @@
+// Editors for the building blocks of 3.3 (Systems.h): stats, interactions, inventories and shops on objects (Details), and
+// the game-wide item list and calendar (Game data window).
+#include "Editor.h"
+#include "Icons.h"
+#include "Lang.h"
+
+#include <imgui.h>
+#include <glm/gtc/type_ptr.hpp>
+
+#include <algorithm>
+#include <functional>
+
+namespace editor {
+
+// Greyed help text that wraps to the panel width (the right dock is narrow).
+static void Note(const char* text) {
+    ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyle().Colors[ImGuiCol_TextDisabled]);
+    ImGui::TextWrapped("%s", text);
+    ImGui::PopStyleColor();
+}
+namespace {
+
+// ------------------------------------------------------------------ presets ---
+struct StatPreset { const char* name; float perSecond; glm::vec3 color; };
+const StatPreset kStatPresets[] = {
+    {"Health", 0.0f, {0.9f, 0.25f, 0.25f}}, {"Hunger", -0.385f, {0.95f, 0.65f, 0.3f}}, {"Energy", -0.24f, {0.45f, 0.7f, 1.0f}},
+    {"Fun", -0.42f, {0.95f, 0.5f, 0.85f}},  {"Social", -0.3f, {0.5f, 0.9f, 0.5f}},     {"Hygiene", -0.21f, {0.4f, 0.85f, 0.9f}},
+    {"Bladder", -0.4f, {0.95f, 0.88f, 0.4f}}, {"Mana", 2.0f, {0.4f, 0.5f, 1.0f}},       {"Stamina", 8.0f, {0.5f, 0.95f, 0.4f}},
+    {"Thirst", -0.5f, {0.3f, 0.6f, 1.0f}},  {"Warmth", -0.2f, {1.0f, 0.55f, 0.25f}},   {"Oxygen", 0.0f, {0.75f, 0.95f, 1.0f}},
+};
+// the stat names above, for tools/make_lang.py
+[[maybe_unused]] const char* kStatNames[] = {"Health", "Hunger", "Energy", "Fun", "Social", "Hygiene", "Bladder", "Mana", "Stamina", "Thirst",
+                                             "Warmth", "Oxygen"};
+
+InteractionDef Act(const char* name, std::initializer_list<StatChange> stats, float secs, int cost = 0, const char* anim = "Idle") {
+    InteractionDef d;
+    d.name = name;
+    d.stats = stats;
+    d.duration = secs;
+    d.cost = cost;
+    d.anim = anim;
+    return d;
+}
+RuleStep Step(RuleAction a, float value = 1.0f, const char* text = "", const char* target = "") {
+    RuleStep s;
+    s.action = a;
+    s.value = value;
+    s.text = text;
+    s.target = target;
+    return s;
+}
+
+struct InteractionPreset { const char* name; std::function<std::vector<InteractionDef>()> make; float spot; bool holds; };
+const std::vector<InteractionPreset>& Presets() {
+    static std::vector<InteractionPreset> p = {
+        {"Fridge", [] { return std::vector<InteractionDef>{Act("Grab a snack", {{"Hunger", 30}}, 4, 3), Act("Have a quick meal", {{"Hunger", 65}}, 8, 8)}; }, 0.45f, false},
+        {"Stove", [] {
+             auto a = Act("Cook dinner", {{"Hunger", 100}, {"Fun", 10}}, 12, 12, "Cast"); a.particles = "Smoke";
+             auto b = Act("Make breakfast", {{"Hunger", 60}}, 7, 5, "Cast"); b.particles = "Smoke";
+             return std::vector<InteractionDef>{a, b}; }, 0.45f, false},
+        {"Bed", [] {
+             auto sleep = Act("Sleep until morning", {{"Energy", 100}}, 3); sleep.pose = 1; sleep.playerOnly = true;
+             sleep.effects.push_back(Step(RuleAction::SleepUntil, 6.0f));
+             auto ai = Act("Sleep", {{"Energy", 100}}, 20); ai.pose = 1; ai.aiOnly = true;
+             auto nap = Act("Take a nap", {{"Energy", 35}}, 6); nap.pose = 1;
+             return std::vector<InteractionDef>{sleep, ai, nap}; }, 0.45f, false},
+        {"Sofa", [] { auto n = Act("Nap on the sofa", {{"Energy", 30}}, 8); n.pose = 1;
+             return std::vector<InteractionDef>{Act("Sit and relax", {{"Energy", 15}, {"Fun", 20}}, 6), n}; }, 0.45f, false},
+        {"Chair", [] { return std::vector<InteractionDef>{Act("Sit down", {{"Energy", 8}}, 4)}; }, 0.3f, false},
+        {"TV", [] { return std::vector<InteractionDef>{Act("Watch TV", {{"Fun", 55}, {"Energy", -5}}, 8), Act("Watch the news", {{"Fun", 25}, {"Social", 5}}, 6)}; }, 1.6f, false},
+        {"Shower", [] { auto a = Act("Take a shower", {{"Hygiene", 100}}, 7); a.particles = "Splash"; return std::vector<InteractionDef>{a}; }, -0.5f, false},
+        {"Toilet", [] { return std::vector<InteractionDef>{Act("Use the toilet", {{"Bladder", 100}}, 4)}; }, 0.45f, false},
+        {"Computer", [] {
+             auto work = Act("Work from home", {{"Fun", -15}, {"Energy", -12}}, 10, 0, "Strike"); work.playerOnly = true;
+             work.effects.push_back(Step(RuleAction::AddScore, 60));
+             return std::vector<InteractionDef>{Act("Play games", {{"Fun", 50}, {"Energy", -5}}, 8), work, Act("Chat online", {{"Social", 35}, {"Fun", 10}}, 6)}; }, 0.45f, false},
+        {"Bookshelf", [] { return std::vector<InteractionDef>{Act("Read a book", {{"Fun", 35}}, 8)}; }, 0.45f, false},
+        {"Plant", [] { return std::vector<InteractionDef>{Act("Water the plant", {{"Fun", 5}}, 2.5f, 0, "Cast")}; }, 0.45f, false},
+        {"Sink", [] { return std::vector<InteractionDef>{Act("Wash your hands", {{"Hygiene", 30}}, 3)}; }, 0.45f, false},
+        {"Exercise", [] { return std::vector<InteractionDef>{Act("Work out", {{"Energy", -25}, {"Fun", 15}, {"Hygiene", -20}}, 8, 0, "Attack1")}; }, 0.45f, false},
+        {"Person", [] {
+             std::vector<InteractionDef> v = {Act("Chat", {{"Social", 45}, {"Fun", 10}}, 6, 0, "Cast"), Act("Tell a joke", {{"Fun", 35}, {"Social", 25}}, 5, 0, "Cast"),
+                                              Act("Hug", {{"Social", 35}}, 3), Act("Talk about life", {{"Social", 60}, {"Energy", -5}}, 9, 0, "Cast")};
+             for (auto& d : v) d.objectStats = d.stats;   // both enjoy it
+             return v; }, 0.6f, true},
+        {"Shop counter", [] { auto a = Act("Shop", {}, 0); a.effects.push_back(Step(RuleAction::OpenShop)); return std::vector<InteractionDef>{a}; }, 0.6f, false},
+        {"Sleep spot", [] { auto a = Act("Sleep until morning", {{"Energy", 100}}, 2); a.playerOnly = true;
+             a.effects.push_back(Step(RuleAction::SleepUntil, 6.0f)); return std::vector<InteractionDef>{a}; }, 0.6f, false},
+        {"Lever", [] { auto a = Act("Pull the lever", {}, 0); a.effects.push_back(Step(RuleAction::SetFlag, 1, "lever_pulled"));
+             return std::vector<InteractionDef>{a}; }, 0.45f, false},
+    };
+    return p;
+}
+// the preset texts, for tools/make_lang.py
+[[maybe_unused]] const char* kPresetTexts[] = {"Fridge", "Stove", "Bed", "Sofa", "Chair", "TV", "Shower", "Toilet", "Computer", "Bookshelf", "Plant",
+    "Sink", "Exercise", "Person", "Shop counter", "Sleep spot", "Lever", "Grab a snack", "Have a quick meal", "Cook dinner", "Make breakfast",
+    "Sleep until morning", "Sleep", "Take a nap", "Nap on the sofa", "Sit and relax", "Sit down", "Watch TV", "Watch the news", "Take a shower",
+    "Use the toilet", "Work from home", "Play games", "Chat online", "Read a book", "Water the plant", "Wash your hands", "Work out", "Chat",
+    "Tell a joke", "Hug", "Talk about life", "Shop", "Pull the lever"};
+
+bool ChangesEditor(const char* id, std::vector<StatChange>& v, const char* addLabel) {
+    bool changed = false;
+    ImGui::PushID(id);
+    int remove = -1;
+    for (size_t i = 0; i < v.size(); ++i) {
+        ImGui::PushID((int)i);
+        ImGui::SetNextItemWidth(120.0f);
+        changed |= TextField("##s", v[i].stat, "Hunger");
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(90.0f);
+        changed |= ImGui::DragFloat("##a", &v[i].amount, 0.5f, -10000.0f, 10000.0f, "%+.0f");
+        ImGui::SameLine();
+        if (ImGui::SmallButton(ICON_XMARK)) remove = (int)i;
+        ImGui::PopID();
+    }
+    if (remove >= 0) { v.erase(v.begin() + remove); changed = true; }
+    if (ImGui::SmallButton((std::string(ICON_PLUS "  ") + T(addLabel)).c_str())) { v.push_back({"Energy", 20.0f}); changed = true; }
+    ImGui::PopID();
+    return changed;
+}
+
+bool ItemCombo(const char* label, std::string& value, const Scene& s) {
+    bool changed = false;
+    if (ImGui::BeginCombo(label, value.empty() ? T("(none)") : value.c_str())) {
+        if (ImGui::Selectable(T("(none)"), value.empty())) { value.clear(); changed = true; }
+        for (auto& d : s.itemDefs) if (ImGui::Selectable(d.name.c_str(), d.name == value)) { value = d.name; changed = true; }
+        if (s.itemDefs.empty()) Note(T("Make items in the Game data window."));
+        ImGui::EndCombo();
+    }
+    return changed;
+}
+
+}   // namespace
+
+// ============================================================ Details ===
+void Editor::DetailsSystems(Entity e) {
+    Scene& s = *m_scene;
+    // ---------------------------------------------------------------- stats
+    if (auto* sc = e.TryGet<StatsComponent>()) {
+        bool open = ImGui::CollapsingHeader((std::string(ICON_HEART_PULSE "  ") + T("Stats") + "###stats").c_str(), ImGuiTreeNodeFlags_DefaultOpen);
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Values like hunger, energy or mana that change with time. Rules, items and actions change them."));
+        if (open) {
+            int remove = -1;
+            if (ImGui::BeginTable("##stats", 6, ImGuiTableFlags_SizingStretchProp)) {
+                ImGui::TableSetupColumn(T("Name"), 0, 1.4f);
+                ImGui::TableSetupColumn(T("Now"), 0, 0.8f);
+                ImGui::TableSetupColumn(T("Max"), 0, 0.8f);
+                ImGui::TableSetupColumn(T("Per second"), 0, 0.9f);
+                ImGui::TableSetupColumn(T("HUD"), 0, 0.5f);
+                ImGui::TableSetupColumn("", 0, 0.3f);
+                ImGui::TableHeadersRow();
+                for (size_t i = 0; i < sc->stats.size(); ++i) {
+                    auto& st = sc->stats[i];
+                    ImGui::PushID((int)i);
+                    ImGui::TableNextRow();
+                    ImGui::TableNextColumn();
+                    ImGui::ColorEdit3("##c", glm::value_ptr(st.color), ImGuiColorEditFlags_NoInputs);
+                    ImGui::SameLine();
+                    ImGui::SetNextItemWidth(-1);
+                    TextField("##n", st.name);
+                    ImGui::TableNextColumn(); ImGui::SetNextItemWidth(-1); ImGui::DragFloat("##v", &st.value, 0.5f, st.min, st.max, "%.0f");
+                    ImGui::TableNextColumn(); ImGui::SetNextItemWidth(-1); ImGui::DragFloat("##m", &st.max, 0.5f, st.min + 1.0f, 100000.0f, "%.0f");
+                    ImGui::TableNextColumn(); ImGui::SetNextItemWidth(-1); ImGui::DragFloat("##r", &st.perSecond, 0.01f, -1000.0f, 1000.0f, "%+.2f");
+                    ImGui::TableNextColumn(); ImGui::Checkbox("##h", &st.hud);
+                    ImGui::TableNextColumn(); if (ImGui::SmallButton(ICON_XMARK)) remove = (int)i;
+                    ImGui::PopID();
+                }
+                ImGui::EndTable();
+            }
+            if (remove >= 0) { sc->stats.erase(sc->stats.begin() + remove); Snapshot(); }
+            if (ImGui::Button((std::string(ICON_PLUS "  ") + T("Add stat")).c_str())) ImGui::OpenPopup("##addstat");
+            if (ImGui::BeginPopup("##addstat")) {
+                for (auto& p : kStatPresets)
+                    if (ImGui::MenuItem(T(p.name))) { sc->stats.push_back({p.name, 100.0f, 0.0f, 100.0f, p.perSecond, p.color}); Snapshot(); }
+                ImGui::Separator();
+                if (ImGui::MenuItem(T("All six needs of a life sim"))) {
+                    for (int k = 1; k <= 6; ++k) sc->stats.push_back({kStatPresets[k].name, 80.0f, 0.0f, 100.0f, kStatPresets[k].perSecond, kStatPresets[k].color});
+                    sc->showMood = true;
+                    Snapshot();
+                }
+                if (ImGui::MenuItem(T("Your own"))) { sc->stats.push_back({"Stat", 100.0f, 0.0f, 100.0f, 0.0f}); Snapshot(); }
+                ImGui::EndPopup();
+            }
+            ImGui::SameLine();
+            ImGui::Checkbox(T("Mood on the HUD"), &sc->showMood);
+            Note(T("\"Health\" uses the Health of the object, the player's \"Money\" is the score."));
+            if (ImGui::SmallButton((std::string(ICON_TRASH "  ") + T("Remove stats")).c_str())) { e.Remove<StatsComponent>(); Snapshot(); }
+        }
+    }
+    // ---------------------------------------------------------------- interactions
+    if (auto* ic = e.TryGet<InteractableComponent>()) {
+        bool open = ImGui::CollapsingHeader((std::string(ICON_HAND_POINTER "  ") + T("Interactions") + "###interact").c_str(), ImGuiTreeNodeFlags_DefaultOpen);
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("What the player (E or click) and computer characters can do with it: eat, sleep, buy, talk, pull..."));
+        if (open) {
+            ImGui::PushItemWidth(-140.0f);
+            TextField(T("Name shown"), ic->name, T("empty = the object's name"));
+            ImGui::SliderFloat(T("Reach (E)"), &ic->range, 0.5f, 10.0f, "%.1f m");
+            ImGui::SliderFloat(T("Stand distance"), &ic->spot, -1.0f, 3.0f, "%.2f m");
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Characters that walk to it stand this far in front of its -Z side."));
+            ImGui::Checkbox(T("One at a time"), &ic->oneAtATime);
+            ImGui::SameLine();
+            ImGui::Checkbox(T("Faces whoever uses it"), &ic->holdsUser);
+            ImGui::PopItemWidth();
+            int remove = -1;
+            for (size_t i = 0; i < ic->actions.size(); ++i) {
+                auto& d = ic->actions[i];
+                ImGui::PushID((int)i);
+                ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.13f, 0.15f, 0.18f, 1.0f));
+                ImGui::BeginChild("##act", {0, 0}, ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeY);
+                bool node = ImGui::TreeNodeEx("##n", ImGuiTreeNodeFlags_DefaultOpen * (ic->actions.size() < 3), "%s", d.name.c_str());
+                ImGui::SameLine(ImGui::GetContentRegionAvail().x - 4);
+                if (ImGui::SmallButton(ICON_TRASH)) remove = (int)i;
+                if (node) {
+                    ImGui::PushItemWidth(-140.0f);
+                    TextField(T("Name"), d.name);
+                    ImGui::DragFloat(T("Takes (seconds)"), &d.duration, 0.1f, 0.0f, 600.0f, d.duration > 0.0f ? "%.1f s" : T("at once"));
+                    ImGui::DragInt(T("Costs (money)"), &d.cost, 0.2f, 0, 100000);
+                    ItemCombo(T("Needs item"), d.needsItem, s);
+                    if (!d.needsItem.empty()) { ImGui::SameLine(); ImGui::Checkbox(T("uses it up"), &d.takesItem); }
+                    const char* poses[] = {"Stand facing it", "Lie on it"};
+                    int pose = std::clamp(d.pose, 0, 1);
+                    if (ImGui::BeginCombo(T("Pose"), T(poses[pose]))) {
+                        for (int k = 0; k < 2; ++k) if (ImGui::Selectable(T(poses[k]), k == pose)) d.pose = k;
+                        ImGui::EndCombo();
+                    }
+                    TextField(T("Animation"), d.anim, "Idle, Cast, Strike...");
+                    if (ImGui::BeginCombo(T("Effect while doing it"), d.particles.empty() ? T("(none)") : d.particles.c_str())) {
+                        if (ImGui::Selectable(T("(none)"), d.particles.empty())) d.particles.clear();
+                        for (auto& p : ParticlePresets()) if (ImGui::Selectable(p.c_str(), p == d.particles)) d.particles = p;
+                        ImGui::EndCombo();
+                    }
+                    ImGui::Checkbox(T("Only the player"), &d.playerOnly);
+                    ImGui::SameLine();
+                    ImGui::Checkbox(T("Only computer characters"), &d.aiOnly);
+                    ImGui::PopItemWidth();
+                    Note(T("Changes the user's stats (spread over the time it takes):"));
+                    ChangesEditor("##st", d.stats, "Add a stat change");
+                    Note(T("Changes this object's stats (people being talked to, plants being watered):"));
+                    ChangesEditor("##os", d.objectStats, "Add a stat change");
+                    Note(T("Only when:"));
+                    int removeCond = -1;
+                    for (size_t c = 0; c < d.when.size(); ++c) {
+                        ImGui::PushID((int)c);
+                        ConditionEditor("##c", d.when[c], s);
+                        ImGui::SameLine();
+                        if (ImGui::SmallButton(ICON_XMARK)) removeCond = (int)c;
+                        ImGui::PopID();
+                    }
+                    if (removeCond >= 0) d.when.erase(d.when.begin() + removeCond);
+                    if (ImGui::SmallButton((std::string(ICON_PLUS "  ") + T("Add a condition")).c_str())) d.when.push_back({});
+                    Note(T("When it is done (Whatever touched it = the user):"));
+                    StepsEditor("##fx", d.effects);
+                    ImGui::TreePop();
+                }
+                ImGui::EndChild();
+                ImGui::PopStyleColor();
+                ImGui::PopID();
+            }
+            if (remove >= 0) { ic->actions.erase(ic->actions.begin() + remove); Snapshot(); }
+            if (ImGui::Button((std::string(ICON_PLUS "  ") + T("Add action")).c_str())) { ic->actions.push_back(Act("Use", {}, 2)); Snapshot(); }
+            ImGui::SameLine();
+            if (ImGui::Button((std::string(ICON_LAYER_GROUP "  ") + T("From a preset...")).c_str())) ImGui::OpenPopup("##ipreset");
+            if (ImGui::BeginPopup("##ipreset")) {
+                for (auto& p : Presets())
+                    if (ImGui::MenuItem(T(p.name))) {
+                        for (auto& d : p.make()) ic->actions.push_back(d);
+                        ic->spot = p.spot;
+                        ic->holdsUser = p.holds;
+                        Snapshot();
+                    }
+                ImGui::EndPopup();
+            }
+            if (ImGui::SmallButton((std::string(ICON_TRASH "  ") + T("Remove interactions")).c_str())) { e.Remove<InteractableComponent>(); Snapshot(); }
+        }
+    }
+    // ---------------------------------------------------------------- inventory
+    if (auto* inv = e.TryGet<InventoryComponent>()) {
+        if (ImGui::CollapsingHeader((std::string(ICON_BOX_OPEN "  ") + T("Inventory") + "###inv").c_str(), ImGuiTreeNodeFlags_DefaultOpen)) {
+            int remove = -1;
+            for (size_t i = 0; i < inv->items.size(); ++i) {
+                ImGui::PushID((int)i);
+                ImGui::SetNextItemWidth(160.0f);
+                ItemCombo("##it", inv->items[i].item, s);
+                ImGui::SameLine();
+                ImGui::SetNextItemWidth(70.0f);
+                ImGui::DragInt("##n", &inv->items[i].count, 0.2f, 1, 9999);
+                ImGui::SameLine();
+                if (ImGui::SmallButton(ICON_XMARK)) remove = (int)i;
+                ImGui::PopID();
+            }
+            if (remove >= 0) inv->items.erase(inv->items.begin() + remove);
+            if (ImGui::SmallButton((std::string(ICON_PLUS "  ") + T("Add item")).c_str())) inv->items.push_back({s.itemDefs.empty() ? "Item" : s.itemDefs[0].name, 1});
+            ImGui::SetNextItemWidth(120.0f);
+            ImGui::DragInt(T("Money"), &inv->money, 0.5f, 0, 1000000);
+            if (ImGui::SmallButton((std::string(ICON_TRASH "  ") + T("Remove inventory")).c_str())) { e.Remove<InventoryComponent>(); Snapshot(); }
+        }
+    }
+    // ---------------------------------------------------------------- shop
+    if (auto* shop = e.TryGet<ShopComponent>()) {
+        if (ImGui::CollapsingHeader((std::string(ICON_STORE "  ") + T("Shop") + "###shop").c_str(), ImGuiTreeNodeFlags_DefaultOpen)) {
+            ImGui::PushItemWidth(-140.0f);
+            TextField(T("Shop name"), shop->name);
+            Note(T("Sells (prices come from the item list):"));
+            int remove = -1;
+            for (size_t i = 0; i < shop->sells.size(); ++i) {
+                ImGui::PushID((int)i);
+                ItemCombo("##sell", shop->sells[i], s);
+                ImGui::SameLine();
+                if (ImGui::SmallButton(ICON_XMARK)) remove = (int)i;
+                ImGui::PopID();
+            }
+            if (remove >= 0) shop->sells.erase(shop->sells.begin() + remove);
+            if (ImGui::SmallButton((std::string(ICON_PLUS "  ") + T("Sell another item")).c_str())) shop->sells.push_back(s.itemDefs.empty() ? "" : s.itemDefs[0].name);
+            ImGui::Checkbox(T("Buys anything with a price"), &shop->buysEverything);
+            ImGui::SliderInt(T("Pays (percent of the price)"), &shop->sellPercent, 0, 200, "%d %%");
+            ImGui::Checkbox(T("Limited stock (its Inventory)"), &shop->limitedStock);
+            if (shop->limitedStock && !e.Has<InventoryComponent>()) { ImGui::SameLine(); if (ImGui::SmallButton(T("Add inventory"))) e.Add<InventoryComponent>(); }
+            ImGui::PopItemWidth();
+            if (!e.Has<InteractableComponent>() && !e.Has<RulesComponent>()) {
+                ImGui::TextColored(ImVec4(1, 0.7f, 0.3f, 1), "%s", T("Nothing opens it yet."));
+                ImGui::SameLine();
+                if (ImGui::SmallButton(T("Open it with E"))) {
+                    auto& ic = e.Add<InteractableComponent>();
+                    for (auto& p : Presets()) if (std::string(p.name) == "Shop counter") ic.actions = p.make();
+                    Snapshot();
+                }
+            }
+            if (ImGui::SmallButton((std::string(ICON_TRASH "  ") + T("Remove shop")).c_str())) { e.Remove<ShopComponent>(); Snapshot(); }
+        }
+    }
+}
+
+// ======================================================== Game data window ===
+void Editor::DrawGameData() {
+    if (!ImGui::Begin(WinName("Game data").c_str(), nullptr, ImGuiWindowFlags_NoFocusOnAppearing)) { ImGui::End(); return; }
+    Scene& s = *m_scene;
+    ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyle().Colors[ImGuiCol_TextDisabled]);
+    ImGui::TextWrapped("%s", T("Things the whole game shares: the kinds of items and the calendar."));
+    ImGui::PopStyleColor();
+    if (ImGui::BeginTabBar("##gamedata")) {
+        if (ImGui::BeginTabItem((std::string(ICON_BOX_OPEN "  ") + T("Items")).c_str())) {
+            static int sel = 0;
+            sel = std::min(sel, (int)s.itemDefs.size() - 1);
+            ImGui::BeginChild("##ilist", {0, 190}, ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeY);   // list on top, editor below: the panel is narrow
+            for (int i = 0; i < (int)s.itemDefs.size(); ++i) {
+                auto& d = s.itemDefs[i];
+                ImGui::ColorButton(("##c" + std::to_string(i)).c_str(), ImVec4(d.color.r, d.color.g, d.color.b, 1), ImGuiColorEditFlags_NoTooltip, {12, 12});
+                ImGui::SameLine();
+                if (ImGui::Selectable((d.name + "##" + std::to_string(i)).c_str(), sel == i)) sel = i;
+            }
+            ImGui::EndChild();
+            float half = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * 0.5f;
+            if (ImGui::Button((std::string(ICON_PLUS "  ") + T("New item")).c_str(), {half, 0})) {
+                ItemDef d;
+                d.name = "Item " + std::to_string(s.itemDefs.size() + 1);
+                s.itemDefs.push_back(d);
+                sel = (int)s.itemDefs.size() - 1;
+                Snapshot();
+            }
+            ImGui::SameLine();
+            if (ImGui::Button((std::string(ICON_LAYER_GROUP "  ") + T("Common items")).c_str(), {half, 0})) {
+                auto add = [&](const char* name, const char* cat, int price, std::initializer_list<StatChange> st, glm::vec3 col) {
+                    for (auto& d : s.itemDefs) if (d.name == name) return;
+                    ItemDef d;
+                    d.name = name; d.category = cat; d.price = price; d.stats = st; d.usable = st.size() > 0; d.color = col;
+                    s.itemDefs.push_back(d);
+                };
+                add("Potion", "Potions", 25, {{"Health", 40}}, {0.9f, 0.2f, 0.3f});
+                add("Ether", "Potions", 40, {{"Mana", 30}}, {0.3f, 0.5f, 1.0f});
+                add("Apple", "Food", 5, {{"Hunger", 20}}, {0.85f, 0.15f, 0.1f});
+                add("Bread", "Food", 8, {{"Hunger", 35}}, {0.85f, 0.65f, 0.35f});
+                add("Coffee", "Food", 6, {{"Energy", 25}}, {0.4f, 0.25f, 0.15f});
+                add("Gold key", "Keys", 0, {}, {1.0f, 0.85f, 0.3f});
+                add("Gem", "Treasure", 100, {}, {0.4f, 0.9f, 1.0f});
+                Snapshot();
+            }
+            ImGui::Separator();
+            ImGui::BeginChild("##iedit", {0, 0});
+            if (sel >= 0 && sel < (int)s.itemDefs.size()) {
+                auto& d = s.itemDefs[sel];
+                ImGui::PushItemWidth(-130.0f);
+                TextField(T("Name"), d.name);
+                TextField(T("Kind"), d.category, "Food, Seeds, Keys, Potions...");
+                TextField(T("Description"), d.description, nullptr, true);
+                ImGui::DragInt(T("Price"), &d.price, 0.5f, 0, 1000000);
+                ImGui::ColorEdit3(T("Colour"), glm::value_ptr(d.color));
+                static std::vector<std::string> pics;
+                if (pics.empty()) pics = ListAssets("textures", {".png", ".jpg"});
+                AssetCombo(T("Picture"), d.icon, pics);
+                ImGui::Checkbox(T("Can be used (key I)"), &d.usable);
+                if (d.usable) { ImGui::SameLine(); ImGui::Checkbox(T("used up"), &d.consumed); }
+                ImGui::PopItemWidth();
+                if (d.usable) {
+                    Note(T("Using it changes the user's stats:"));
+                    ChangesEditor("##ist", d.stats, "Add a stat change");
+                    Note(T("And does:"));
+                    StepsEditor("##use", d.onUse);
+                }
+                ImGui::Spacing();
+                if (ImGui::Button((std::string(ICON_CLONE "  ") + T("Copy")).c_str())) {
+                    ItemDef c = d;
+                    c.name += " 2";
+                    s.itemDefs.push_back(c);
+                    sel = (int)s.itemDefs.size() - 1;
+                    Snapshot();
+                }
+                ImGui::SameLine();
+                if (ImGui::Button((std::string(ICON_TRASH "  ") + T("Delete")).c_str())) { s.itemDefs.erase(s.itemDefs.begin() + sel); Snapshot(); }
+            } else Note(T("No items yet. Items have a price, can be used (eat, drink, heal) and are bought and sold in shops."));
+            ImGui::EndChild();
+            ImGui::EndTabItem();
+        }
+        if (ImGui::BeginTabItem((std::string(ICON_CLOCK "  ") + T("Calendar")).c_str())) {
+            auto& c = s.calendar;
+            ImGui::PushItemWidth(-160.0f);
+            ImGui::Checkbox(T("Days and seasons"), &c.enabled);
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Shows the day and season on screen; rules can wait for a new day or an hour."));
+            ImGui::BeginDisabled(!c.enabled);
+            ImGui::SliderInt(T("Days per season"), &c.daysPerSeason, 1, 120);
+            int remove = -1;
+            for (size_t i = 0; i < c.seasons.size(); ++i) {
+                ImGui::PushID((int)i);
+                ImGui::SetNextItemWidth(180.0f);
+                TextField("##s", c.seasons[i]);
+                ImGui::SameLine();
+                if (ImGui::SmallButton(ICON_XMARK) && c.seasons.size() > 1) remove = (int)i;
+                ImGui::PopID();
+            }
+            if (remove >= 0) c.seasons.erase(c.seasons.begin() + remove);
+            if (ImGui::SmallButton((std::string(ICON_PLUS "  ") + T("Add season")).c_str())) c.seasons.push_back("Season " + std::to_string(c.seasons.size() + 1));
+            ImGui::SliderFloat(T("Wake up at"), &c.wakeUpHour, 0.0f, 23.0f, "%.1f h");
+            bool faint = c.passOutHour >= 0.0f;
+            if (ImGui::Checkbox(T("The player faints late at night"), &faint)) c.passOutHour = faint ? 2.0f : -1.0f;
+            if (faint) {
+                ImGui::SliderFloat(T("Faints at"), &c.passOutHour, 0.0f, 23.0f, "%.1f h");
+                ImGui::DragInt(T("Money lost"), &c.passOutCost, 0.5f, 0, 100000);
+            }
+            ImGui::EndDisabled();
+            ImGui::PopItemWidth();
+            ImGui::Spacing();
+            Note(T("Time runs with World > Day length. Rules: \"When a new day starts\", \"When the clock reaches\"; actions: \"Sleep until\", \"Skip time\"."));
+            ImGui::EndTabItem();
+        }
+        ImGui::EndTabBar();
+    }
+    ImGui::End();
+}
+
+}   // namespace editor

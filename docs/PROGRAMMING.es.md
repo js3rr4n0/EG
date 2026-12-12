@@ -110,10 +110,25 @@ ModelDesc m; ModelPart p; p.shape = ModelShape::Box; p.bevel = 0.2f; m.parts.pus
 m.sculpt.push_back({{0, 0.5f, 0.5f}, 0.3f, 0.1f, 0});         // posición, radio, fuerza, 0 sacar / 1 hundir / 2 suavizar / 3 aplanar
 Assets::SetModelParts("mi_caja", BuildModel(m).parts);        // luego mesh = "mi_caja"
 w.environment.style = 5;                                      // estilo artístico: 5 = cel shading (ArtStyleNames())
+// sistemas (3.3): estadísticas, objetos, inventarios, tiendas, interacciones, calendario
+w.ChangeStat(player, "Hunger", -10);                          // cualquier estadística; "Health" y el "Money" del jugador ya existen
+if (w.GetStat(player, "Energy") < 20) w.ShowMessage("So tired...", 2.0f);
+ItemDef bread; bread.name = "Bread"; bread.price = 8; bread.usable = true; bread.stats = {{"Hunger", 35}};
+w.itemDefs.push_back(bread);                                  // la ventana Datos del juego edita esta lista
+w.GiveItemTo(player, "Bread", 2); w.UseItem(player, "Bread");
+w.AddMoney(player, 50); w.OpenShop(w.FindByName("Store Counter"));   // tiene un ShopComponent
+Entity bed = w.FindByName("Bed");
+auto& in = bed.Add<InteractableComponent>();
+InteractionDef sleep; sleep.name = "Sleep"; sleep.duration = 8; sleep.pose = 1; sleep.stats = {{"Energy", 100}};
+in.actions.push_back(sleep);
+std::string why;
+if (w.CanInteract(player, bed, 0, &why)) w.StartInteraction(player, bed, 0);
+if (w.Doing(player)) w.StopInteraction(player, false);
+w.calendar.enabled = true; w.SleepUntil(6); w.SkipTime(2.0f); w.SeasonName();
 ```
 
 ## Dónde mirar
 
 - `game/`: todos los comportamientos incluidos: héroes (`Hero.cpp`), enemigos y gente (`AI.cpp`), objetos y portales (`Items.cpp`), peleas versus (`Fighting.cpp`), batallas por turnos (`Battle.cpp`), personajes en pixel art (`HD2D.cpp`), peces (`Water.cpp`), granjas (`Farming.cpp`), simuladores de vida (`LifeSim.cpp`). Son los mejores ejemplos.
-- `engine/include/ember/`: el motor: `Scene.h` (el nivel y todo lo que le puedes pedir), `Components.h` (lo que puede tener un objeto), `Story.h` (conversaciones y misiones), `Renderer.h` (opciones gráficas), `Script.h` (comportamientos).
+- `engine/include/ember/`: el motor: `Scene.h` (el nivel y todo lo que le puedes pedir), `Components.h` (lo que puede tener un objeto), `Story.h` (conversaciones y misiones), `Systems.h` (estadísticas, objetos, tiendas, interacciones, calendario), `Renderer.h` (opciones gráficas), `Script.h` (comportamientos).
 - `tools/make_templates.py`: cómo se construyen las plantillas, objeto por objeto.

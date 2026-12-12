@@ -278,13 +278,16 @@ static int KeyFromName(std::string k) {
     return Key::E;
 }
 
-void Scene::NotifyRules(Entity e, RuleTrigger trigger, Entity other) {
+void Scene::NotifyRules(Entity e, RuleTrigger trigger, Entity other, const std::string& arg) {
     if (!e.Valid() || !m_running) return;
     auto* rc = e.TryGet<RulesComponent>();
     if (!rc) return;
+    bool filtered = trigger == RuleTrigger::StatEmpty || trigger == RuleTrigger::NewDay || trigger == RuleTrigger::ActionDone ||
+                    trigger == RuleTrigger::ItemUsed;   // the rule's text narrows it down (which stat, season, action, item)
     for (size_t i = 0; i < rc->rules.size(); ++i) {
         Rule& r = rc->rules[i];
         if (r.trigger != trigger) continue;
+        if (filtered && !r.arg.empty() && r.arg != arg) continue;
         if (r.once && r.fired) continue;
         if (!r.requires.empty() && !HasItem(r.requires)) {
             if (trigger == RuleTrigger::PlayerTouches || trigger == RuleTrigger::PlayerInteracts)
@@ -381,6 +384,22 @@ void Scene::DoStep(Entity self, Entity other, const RuleStep& st) {
             break;
         }
         case RuleAction::SetFlag: SetFlag(st.text, (int)std::lround(st.value)); break;
+        case RuleAction::ChangeStat: case RuleAction::SetStat: {
+            std::vector<Entity> ts = st.target.empty() ? std::vector<Entity>{self} : targets();
+            for (auto& t : ts) {
+                if (st.action == RuleAction::ChangeStat) ChangeStat(t, st.text, st.value);
+                else SetStat(t, st.text, st.value);
+            }
+            break;
+        }
+        case RuleAction::SleepUntil: SleepUntil(st.value); break;
+        case RuleAction::SkipTime: SkipTime(st.value); break;
+        case RuleAction::OpenShop: {
+            std::vector<Entity> ts = st.target.empty() ? std::vector<Entity>{self} : targets();
+            for (auto& t : ts) if (t.Valid() && t.TryGet<ShopComponent>()) { OpenShop(t); break; }
+            break;
+        }
+        case RuleAction::OpenInventory: OpenInventory(); break;
         default: break;
     }
 }
@@ -405,6 +424,7 @@ void Scene::UpdateGame(float dt) {
     game.time += dt;
     UpdateTalk(dt);
     UpdateChoiceMenu();
+    UpdateSystems(dt);
     for (size_t i = 0; i < m_corpses.size();) {   // fallen characters leave after a while
         if (game.time >= m_corpses[i].removeAt) {
             if (m_registry.valid(m_corpses[i].e)) DestroyEntity(Entity(m_corpses[i].e, this));

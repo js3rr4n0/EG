@@ -52,7 +52,7 @@ bool ConversationPicker(const char* label, std::string& id, const Scene& s) {
     return changed;
 }
 
-static bool ConditionEditor(const char* id, StoryCondition& c, const Scene& s) {
+bool ConditionEditor(const char* id, StoryCondition& c, const Scene& s) {
     bool changed = false;
     ImGui::PushID(id);
     int t = (int)c.type;
@@ -74,6 +74,16 @@ static bool ConditionEditor(const char* id, StoryCondition& c, const Scene& s) {
             ImGui::SameLine(); ImGui::SetNextItemWidth(80.0f); changed |= ImGui::InputInt(T("step"), &c.value);
             c.value = std::max(c.value, 1);
             break;
+        case StoryConditionType::StatAbove: case StoryConditionType::StatBelow:
+            ImGui::SameLine(); ImGui::SetNextItemWidth(110.0f); changed |= StoryText("##arg", c.arg, T("Hunger"));
+            ImGui::SameLine(); ImGui::SetNextItemWidth(80.0f); changed |= ImGui::InputInt("##v", &c.value, 0);
+            break;
+        case StoryConditionType::HasMoney:
+            ImGui::SameLine(); ImGui::SetNextItemWidth(90.0f); changed |= ImGui::InputInt("##v", &c.value, 0); break;
+        case StoryConditionType::HourAfter: case StoryConditionType::HourBefore:
+            ImGui::SameLine(); ImGui::SetNextItemWidth(90.0f); changed |= ImGui::SliderInt("##v", &c.value, 0, 23, "%d:00"); break;
+        case StoryConditionType::Season:
+            ImGui::SameLine(); ImGui::SetNextItemWidth(120.0f); changed |= StoryText("##arg", c.arg, T("Spring")); break;
         default: break;
     }
     ImGui::PopID();
@@ -110,6 +120,10 @@ static bool ActionsEditor(const char* id, std::vector<StoryAction>& acts, const 
             case StoryActionType::AddScore: changed |= ImGui::InputInt("##v", &a.value); break;
             case StoryActionType::ShowMessage: case StoryActionType::Win: case StoryActionType::Lose:
                 changed |= StoryText("##arg", a.arg, T("message")); break;
+            case StoryActionType::ChangeStat:
+                ImGui::SetNextItemWidth(120.0f); changed |= StoryText("##arg", a.arg, T("Hunger"));
+                ImGui::SameLine(); ImGui::SetNextItemWidth(70.0f); changed |= ImGui::InputInt("##v", &a.value, 0);
+                break;
             default: break;
         }
         ImGui::SameLine();

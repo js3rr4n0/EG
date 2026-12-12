@@ -7,6 +7,29 @@ Elige una plantilla, arrastra objetos desde la Biblioteca, dales comportamientos
 
 ![Pantalla de inicio con plantillas](docs/v3-hub-es.jpg)
 
+## Novedades de la 3.3
+
+La 3.3 es la primera de tres actualizaciones que convierten los juegos ya hechos de la 3.2 en **sistemas** que puedes combinar como quieras. Nada de esto está atado a un tipo de juego: una tienda de espadas, una cama, una máquina expendedora, una palanca y una persona con quien hablar son lo mismo configurado de otra forma.
+
+- **Estadísticas** (*Agregar más > Sistemas > Estadísticas*). Cualquier objeto puede tener valores como hambre, energía, maná, sed, oxígeno o los tuyos, cada uno con un máximo, cuánto cambia por segundo, un color y si sale en el HUD. Las reglas pueden esperar a que una estadística se agote o baje de un número, y cambiarla o fijarla. *Health* usa la vida del objeto y el *Money* del jugador es el puntaje, así que las reglas viejas siguen funcionando.
+- **Objetos** (nueva ventana *Datos del juego*, pestaña *Objetos*). La lista de tipos de objetos del juego: nombre, tipo (Comida, Semillas, Llaves...), descripción, precio, color, imagen y lo que hace usar uno (cambia estadísticas, ejecuta acciones). `I` abre la mochila del jugador, donde los objetos usables se pueden comer o beber.
+- **Inventarios y tiendas** (*Sistemas > Inventario / Tienda*). Cualquier objeto puede llevar objetos y dinero. Una tienda vende una lista de objetos a los precios de la lista, compra de vuelta a un porcentaje y puede tener existencias limitadas. Se abre con `E`, desde una regla (*Abrir una tienda*) o desde una línea de diálogo (*Abrir la tienda de quien habla*).
+- **Interacciones** (*Sistemas > Interacciones*). Lo que el jugador (`E` o clic) y los personajes de la computadora pueden hacer con un objeto: nombre, cuánto tarda, costo, un objeto que necesita o gasta, condiciones (estadística sobre/bajo, dinero, hora, estación, banderas, misiones...), cómo cambia las estadísticas de quien lo usa y las del propio objeto, una postura (de pie mirándolo, acostado encima), una animación, un efecto y acciones al terminar. 17 preajustes: refrigeradora, cocina, cama, sofá, silla, TV, ducha, inodoro, computadora, librero, planta, lavamanos, ejercicio, persona, mostrador de tienda, lugar para dormir, palanca. `C` detiene lo que estás haciendo.
+- **Calendario** (*Datos del juego > Calendario*). Días y estaciones del largo y nombre que quieras, hora de despertar, una hora opcional para desmayarse y lo que cuesta. Reglas *Cuando empieza un nuevo día* y *Cuando el reloj llega a*, acciones *Dormir hasta* y *Adelantar el tiempo*, condiciones de historia *La hora es después / antes de* y *La estación es*.
+- **Las plantillas Granja y Simulador de vida están rehechas con estos sistemas.** Su mostrador, la casa de la granja, los muebles y las personas son objetos normales con Interacciones, Tienda y Estadísticas: cámbialos o cópialos a cualquier otro juego. Los sims (jugador y residentes) ahora eligen entre *cualquier* objeto con Interacciones, así que un mueble nuevo está a un preajuste de distancia.
+
+| Interacciones en el panel Detalles | La tienda de la granja |
+|---|---|
+| ![Interacciones](docs/v33-interactions-es.jpg) | ![Tienda](docs/v33-shop.jpg) |
+
+![Datos del juego: la lista de objetos](docs/v33-gamedata-es.jpg)
+
+### Notas honestas de la 3.3
+
+- Los comportamientos *Tienda*, *Cama* y *Objeto de sim* de la 3.2 se reemplazaron por los componentes Tienda e Interacciones. Las escenas guardadas con la 3.2 que los usaban necesitan configurar esos objetos otra vez (las plantillas y los objetos de la Biblioteca ya lo están).
+- Los nombres de las estadísticas son las palabras que escribes ("Hunger", "Maná"); no se traducen porque las reglas los buscan por nombre.
+- Los personajes de la computadora eligen interacciones según cuánto llenan sus estadísticas más bajas; una IA más lista (máquinas de estados, planes) llega en la 3.5. Las estadísticas de combate, habilidades y niveles llegan en la 3.4.
+
 ## Novedades de la 3.2
 
 - **Granja como Stardew Valley** (nueva plantilla *Vida de granja*). Un *Campo de cultivo* dividido en casillas: ara con la azada, siembra, riega, y cada cultivo regado crece una etapa por día. Cinco cultivos (nabo, papa, tomate y maíz que vuelven a crecer, calabaza), un calendario con estaciones (en invierno nada crece), la lluvia riega todo, aspersores opcionales. Una *Tienda* para comprar semillas y vender la cosecha por oro, una *Cama* para dormir hasta las 6:00 (si te desvelas pasadas las 2:00, te desmayas). La barra de herramientas (`1`-`9`) y el calendario salen en pantalla.

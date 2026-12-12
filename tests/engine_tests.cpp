@@ -337,6 +337,68 @@ int main() {
         m2.cutAbove = 0.4f;
         CHECK(!(m1 == m2), "cut-away walls draw in their own batch");
     }
+    {   // 19. 3.3 systems: stats, items, shops, interactions, calendar
+        Scene s;
+        Entity p = s.CreateEntity("Hero");
+        p.Get<TagComponent>().tag = "Player";
+        auto& st = p.Add<StatsComponent>();
+        st.stats.push_back({"Hunger", 50.0f, 0.0f, 100.0f, -10.0f});
+        st.stats.push_back({"Energy", 20.0f, 0.0f, 100.0f, 0.0f});
+        p.Add<RulesComponent>().rules.push_back([] { Rule r; r.trigger = RuleTrigger::StatEmpty; r.arg = "Hunger";
+            RuleStep a; a.action = RuleAction::SetFlag; a.text = "starving"; a.value = 1; r.steps.push_back(a); return r; }());
+        ItemDef apple;
+        apple.name = "Apple"; apple.price = 5; apple.usable = true; apple.stats = {{"Hunger", 30.0f}};
+        s.itemDefs.push_back(apple);
+        ItemDef seeds;
+        seeds.name = "Seeds"; seeds.price = 20;
+        s.itemDefs.push_back(seeds);
+        Entity fridge = s.CreateEntity("Fridge");
+        fridge.Transform().position = {1, 0, 0};
+        InteractionDef eat;
+        eat.name = "Eat"; eat.duration = 1.0f; eat.cost = 4; eat.stats = {{"Hunger", 40.0f}};
+        RuleStep done; done.action = RuleAction::SetFlag; done.text = "ate"; done.value = 1; eat.effects.push_back(done);
+        fridge.Add<InteractableComponent>().actions.push_back(eat);
+        Entity shop = s.CreateEntity("Shop");
+        shop.Add<ShopComponent>().sells = {"Seeds"};
+        s.calendar.enabled = true;
+        s.calendar.daysPerSeason = 2;
+        s.environment.dayNight = true;
+        s.environment.timeOfDay = 22.0f;
+        s.Start();
+        s.game.score = 30;
+        for (int i = 0; i < 60; ++i) s.Update(1.0f / 60.0f);
+        CHECK(std::abs(s.GetStat(p, "Hunger") - 40.0f) < 0.5f, "stats change every second (%.1f)", s.GetStat(p, "Hunger"));
+        CHECK(s.GetStat(p, "Money") == 30.0f && s.HasStat(p, "Money"), "the player's money is the score");
+        s.GiveItem("Apple");
+        CHECK(s.UseItem(p, "Apple") && s.CountItem("Apple") == 0 && s.GetStat(p, "Hunger") > 65.0f, "using an item changes stats and uses it up");
+        CHECK(s.StartInteraction(p, fridge, 0) && s.Doing(p) && s.game.score == 26, "an interaction starts and costs money");
+        float h0 = s.GetStat(p, "Hunger");
+        for (int i = 0; i < 70; ++i) s.Update(1.0f / 60.0f);
+        CHECK(!s.Doing(p) && s.Flag("ate") == 1 && s.GetStat(p, "Hunger") >= std::min(96.0f, h0 + 25.0f), "it fills the stat over its time, then its actions run (%d %d %.1f %.1f)", (int)(s.Doing(p) != nullptr), s.Flag("ate"), h0, s.GetStat(p, "Hunger"));
+        s.OpenShop(shop);
+        CHECK(s.game.choice.open && s.game.choice.options.size() == 1, "the shop lists what it sells");
+        s.game.choice.onPick(0);
+        CHECK(s.CountItem("Seeds") == 1 && s.game.score == 6, "buying takes money and gives the item");
+        s.CloseChoiceMenu();
+        s.SetStat(p, "Hunger", 0.5f);
+        for (int i = 0; i < 10; ++i) s.Update(1.0f / 60.0f);
+        CHECK(s.Flag("starving") == 1, "a stat running out fires the rule");
+        int day = s.game.day;
+        s.SleepUntil(6.0f);
+        CHECK(s.game.day == day + 1 && std::abs(s.environment.timeOfDay - 6.0f) < 0.01f && s.GetStat(p, "Energy") == 100.0f,
+              "sleeping until morning: next day, energy back");
+        s.SkipTime(48.0f);
+        CHECK(s.game.day == day + 3 && s.SeasonName() == "Summer" && s.DayOfSeason() == 2, "the calendar runs through the seasons (%s %d)",
+              s.SeasonName().c_str(), s.DayOfSeason());
+        Scene b;
+        SceneSerializer::FromString(b, SceneSerializer::ToString(s));
+        Entity bf = b.FindByName("Fridge"), bp = b.FindByName("Hero");
+        CHECK(b.itemDefs.size() == 2 && b.itemDefs[0].stats.size() == 1 && b.calendar.enabled && b.calendar.daysPerSeason == 2,
+              "items and calendar saved and loaded");
+        CHECK(bf && bf.TryGet<InteractableComponent>() && bf.Get<InteractableComponent>().actions[0].effects.size() == 1 &&
+              bp.TryGet<StatsComponent>() && bp.Get<StatsComponent>().stats.size() == 2 && b.FindByName("Shop").TryGet<ShopComponent>(),
+              "stats, interactions and shops saved and loaded");
+    }
     std::printf(g_failed ? "\n%d test(s) failed\n" : "\nall tests passed\n", g_failed);
     return g_failed ? 1 : 0;
 }

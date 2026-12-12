@@ -266,6 +266,9 @@ void Scene::Start() {
     {
         bool god = game.godMode;
         game = GameState();
+        m_doing.clear();
+        m_lastHour = -1.0f;
+        if (calendar.enabled) game.season = SeasonName();
         m_talk = TalkState();
         m_corpses.clear();
         game.godMode = god;
@@ -307,6 +310,7 @@ void Scene::Stop() {
     }
     m_wx.lens = glm::vec4(0.0f);
     m_talk = TalkState();
+    m_doing.clear();
     m_fires.clear();
     m_pendingDestroy.clear();
     m_running = false;

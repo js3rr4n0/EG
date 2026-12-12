@@ -64,6 +64,178 @@ template <typename T> static void Read(const json& j, const char* key, T& out) {
     if (j.contains(key)) out = j.at(key).get<T>();
 }
 
+
+// ------------------------------------------------------------- systems (3.3) ---
+static json StepsToJson(const std::vector<RuleStep>& v) {
+    json steps = json::array();
+    for (auto& st : v) {
+        json js = {{"action", (int)st.action}};
+        if (!st.target.empty()) js["target"] = st.target;
+        if (!st.text.empty()) js["text"] = st.text;
+        if (st.vec != glm::vec3(0.0f)) js["vec"] = st.vec;
+        js["value"] = st.value;
+        if (st.delay > 0.0f) js["delay"] = st.delay;
+        steps.push_back(js);
+    }
+    return steps;
+}
+static std::vector<RuleStep> StepsFromJson(const json& j) {
+    std::vector<RuleStep> out;
+    if (!j.is_array()) return out;
+    for (auto& js : j) {
+        RuleStep st;
+        st.action = (RuleAction)glm::clamp(js.value("action", 0), 0, (int)RuleAction::Count - 1);
+        st.target = js.value("target", "");
+        st.text = js.value("text", "");
+        Read(js, "vec", st.vec);
+        st.value = js.value("value", 1.0f);
+        st.delay = js.value("delay", 0.0f);
+        out.push_back(st);
+    }
+    return out;
+}
+static json ChangesToJson(const std::vector<StatChange>& v) {
+    json a = json::array();
+    for (auto& c : v) a.push_back({c.stat, c.amount});
+    return a;
+}
+static std::vector<StatChange> ChangesFromJson(const json& j) {
+    std::vector<StatChange> out;
+    if (!j.is_array()) return out;
+    for (auto& c : j) if (c.is_array() && c.size() >= 2) out.push_back({c[0].get<std::string>(), c[1].get<float>()});
+    return out;
+}
+static json ConditionsToJson(const std::vector<StoryCondition>& v) {
+    json a = json::array();
+    for (auto& c : v) a.push_back({{"type", (int)c.type}, {"arg", c.arg}, {"value", c.value}});
+    return a;
+}
+static std::vector<StoryCondition> ConditionsFromJson(const json& j) {
+    std::vector<StoryCondition> out;
+    if (!j.is_array()) return out;
+    for (auto& jc : j) {
+        StoryCondition c;
+        c.type = (StoryConditionType)glm::clamp(jc.value("type", 0), 0, (int)StoryConditionType::Count - 1);
+        c.arg = jc.value("arg", "");
+        c.value = jc.value("value", 0);
+        out.push_back(c);
+    }
+    return out;
+}
+static void SystemsToJson(Entity e, json& je) {
+    if (auto* c = e.TryGet<StatsComponent>()) {
+        json list = json::array();
+        for (auto& st : c->stats)
+            list.push_back({{"name", st.name}, {"value", st.value}, {"min", st.min}, {"max", st.max}, {"perSecond", st.perSecond},
+                            {"color", st.color}, {"hud", st.hud}});
+        je["stats"] = {{"list", list}, {"showMood", c->showMood}};
+    }
+    if (auto* c = e.TryGet<InventoryComponent>()) {
+        json items = json::array();
+        for (auto& it : c->items) items.push_back({it.item, it.count});
+        je["inventory"] = {{"items", items}, {"money", c->money}};
+    }
+    if (auto* c = e.TryGet<ShopComponent>())
+        je["shop"] = {{"name", c->name}, {"sells", c->sells}, {"buysEverything", c->buysEverything}, {"buys", c->buys},
+                      {"sellPercent", c->sellPercent}, {"limitedStock", c->limitedStock}};
+    if (auto* c = e.TryGet<InteractableComponent>()) {
+        json acts = json::array();
+        for (auto& d : c->actions) {
+            json jd = {{"name", d.name}, {"duration", d.duration}, {"pose", d.pose}, {"anim", d.anim}};
+            if (!d.when.empty()) jd["when"] = ConditionsToJson(d.when);
+            if (d.cost) jd["cost"] = d.cost;
+            if (!d.needsItem.empty()) { jd["needsItem"] = d.needsItem; jd["takesItem"] = d.takesItem; }
+            if (!d.stats.empty()) jd["stats"] = ChangesToJson(d.stats);
+            if (!d.objectStats.empty()) jd["objectStats"] = ChangesToJson(d.objectStats);
+            if (!d.effects.empty()) jd["effects"] = StepsToJson(d.effects);
+            if (!d.particles.empty()) jd["particles"] = d.particles;
+            if (d.playerOnly) jd["playerOnly"] = true;
+            if (d.aiOnly) jd["aiOnly"] = true;
+            acts.push_back(jd);
+        }
+        je["interactable"] = {{"name", c->name}, {"actions", acts}, {"range", c->range}, {"spot", c->spot}, {"oneAtATime", c->oneAtATime},
+                              {"holdsUser", c->holdsUser}};
+    }
+}
+static void SystemsFromJson(Entity e, const json& je) {
+    if (je.contains("stats")) {
+        auto& c = e.GetOrAdd<StatsComponent>();
+        auto& j = je["stats"];
+        Read(j, "showMood", c.showMood);
+        for (auto& js : j.value("list", json::array())) {
+            StatValue st;
+            Read(js, "name", st.name); Read(js, "value", st.value); Read(js, "min", st.min); Read(js, "max", st.max);
+            Read(js, "perSecond", st.perSecond); Read(js, "color", st.color); Read(js, "hud", st.hud);
+            c.stats.push_back(st);
+        }
+    }
+    if (je.contains("inventory")) {
+        auto& c = e.GetOrAdd<InventoryComponent>();
+        Read(je["inventory"], "money", c.money);
+        for (auto& it : je["inventory"].value("items", json::array()))
+            if (it.is_array() && it.size() >= 2) c.items.push_back({it[0].get<std::string>(), it[1].get<int>()});
+    }
+    if (je.contains("shop")) {
+        auto& c = e.GetOrAdd<ShopComponent>();
+        auto& j = je["shop"];
+        Read(j, "name", c.name); Read(j, "sells", c.sells); Read(j, "buysEverything", c.buysEverything); Read(j, "buys", c.buys);
+        Read(j, "sellPercent", c.sellPercent); Read(j, "limitedStock", c.limitedStock);
+    }
+    if (je.contains("interactable")) {
+        auto& c = e.GetOrAdd<InteractableComponent>();
+        auto& j = je["interactable"];
+        Read(j, "name", c.name); Read(j, "range", c.range); Read(j, "spot", c.spot); Read(j, "oneAtATime", c.oneAtATime);
+        Read(j, "holdsUser", c.holdsUser);
+        for (auto& jd : j.value("actions", json::array())) {
+            InteractionDef d;
+            Read(jd, "name", d.name); Read(jd, "duration", d.duration); Read(jd, "pose", d.pose); Read(jd, "anim", d.anim);
+            Read(jd, "cost", d.cost); Read(jd, "needsItem", d.needsItem); Read(jd, "takesItem", d.takesItem); Read(jd, "particles", d.particles);
+            Read(jd, "playerOnly", d.playerOnly); Read(jd, "aiOnly", d.aiOnly);
+            if (jd.contains("when")) d.when = ConditionsFromJson(jd["when"]);
+            if (jd.contains("stats")) d.stats = ChangesFromJson(jd["stats"]);
+            if (jd.contains("objectStats")) d.objectStats = ChangesFromJson(jd["objectStats"]);
+            if (jd.contains("effects")) d.effects = StepsFromJson(jd["effects"]);
+            c.actions.push_back(d);
+        }
+    }
+}
+static void SystemsSceneToJson(Scene& scene, json& root) {
+    if (!scene.itemDefs.empty()) {
+        json list = json::array();
+        for (auto& d : scene.itemDefs) {
+            json jd = {{"name", d.name}, {"category", d.category}, {"price", d.price}, {"usable", d.usable}, {"consumed", d.consumed},
+                       {"color", d.color}};
+            if (!d.description.empty()) jd["description"] = d.description;
+            if (!d.icon.empty()) jd["icon"] = d.icon;
+            if (!d.stats.empty()) jd["stats"] = ChangesToJson(d.stats);
+            if (!d.onUse.empty()) jd["onUse"] = StepsToJson(d.onUse);
+            list.push_back(jd);
+        }
+        root["items"] = list;
+    }
+    auto& c = scene.calendar;
+    root["calendar"] = {{"enabled", c.enabled}, {"daysPerSeason", c.daysPerSeason}, {"seasons", c.seasons}, {"wakeUpHour", c.wakeUpHour},
+                        {"passOutHour", c.passOutHour}, {"passOutCost", c.passOutCost}};
+}
+static void SystemsSceneFromJson(Scene& scene, const json& root) {
+    scene.itemDefs.clear();
+    for (auto& jd : root.value("items", json::array())) {
+        ItemDef d;
+        Read(jd, "name", d.name); Read(jd, "category", d.category); Read(jd, "price", d.price); Read(jd, "usable", d.usable);
+        Read(jd, "consumed", d.consumed); Read(jd, "color", d.color); Read(jd, "description", d.description); Read(jd, "icon", d.icon);
+        if (jd.contains("stats")) d.stats = ChangesFromJson(jd["stats"]);
+        if (jd.contains("onUse")) d.onUse = StepsFromJson(jd["onUse"]);
+        scene.itemDefs.push_back(d);
+    }
+    scene.calendar = CalendarSettings();
+    if (root.contains("calendar")) {
+        auto& j = root["calendar"];
+        auto& c = scene.calendar;
+        Read(j, "enabled", c.enabled); Read(j, "daysPerSeason", c.daysPerSeason); Read(j, "seasons", c.seasons);
+        Read(j, "wakeUpHour", c.wakeUpHour); Read(j, "passOutHour", c.passOutHour); Read(j, "passOutCost", c.passOutCost);
+    }
+}
+
 static json EntityToJson(Entity e) {
     json je;
     auto& tag = e.Get<TagComponent>();
@@ -205,6 +377,7 @@ static json EntityToJson(Entity e) {
         je["cinematic"] = {{"keys", keys}, {"duration", c->duration}, {"playOnStart", c->playOnStart}, {"loop", c->loop},
                            {"letterbox", c->letterbox}, {"skippable", c->skippable}, {"subtitle", c->subtitle}};
     }
+    SystemsToJson(e, je);
     return je;
 }
 
@@ -325,6 +498,7 @@ std::string SceneSerializer::ToString(Scene& scene) {
         root["quests"] = list;
     }
     auto& env = scene.environment;
+    SystemsSceneToJson(scene, root);
     root["environment"] = {
         {"skyTop", env.skyTop}, {"skyHorizon", env.skyHorizon}, {"ambient", env.ambient},
         {"sunDirection", env.sunDirection}, {"sunColor", env.sunColor}, {"sunIntensity", env.sunIntensity},
@@ -550,6 +724,7 @@ static Entity EntityFromJson(Scene& scene, const json& je, bool keepId) {
         auto& j = je["audioSource"]; auto& c = e.Add<AudioSourceComponent>();
         Read(j, "clip", c.clip); Read(j, "volume", c.volume); Read(j, "loop", c.loop); Read(j, "playOnStart", c.playOnStart);
     }
+    SystemsFromJson(e, je);
     return e;
 }
 
@@ -590,6 +765,7 @@ bool SceneSerializer::FromString(Scene& scene, const std::string& text) {
             buttons("titleButtons", m.titleButtons);
             buttons("pauseButtons", m.pauseButtons);
         }
+        SystemsSceneFromJson(scene, root);
         scene.quests.clear();
         for (auto& jq : root.value("quests", json::array())) {
             Quest q;

@@ -396,7 +396,8 @@ static void DrawLifeHud(Scene& s, HudContext& ctx, ImDrawList* dl, ImVec2 o, flo
     if (!g.season.empty()) {   // calendar: "Spring 3   08:30"
         float t = s.environment.timeOfDay;
         char buf[64];
-        std::snprintf(buf, sizeof(buf), "%s %d    %02d:%02d", g.season.c_str(), g.day, (int)t % 24, (int)((t - std::floor(t)) * 60.0f));
+        int day = s.calendar.enabled ? s.DayOfSeason() : (g.day - 1) % 28 + 1;
+        std::snprintf(buf, sizeof(buf), "%s %d    %02d:%02d", g.season.c_str(), day, (int)t % 24, (int)((t - std::floor(t)) * 60.0f));
         ImVec2 ts = Measure(ctx.title, 24 * sc, buf);
         ImVec2 a(o.x + W - ts.x - 60 * sc, o.y + 96 * sc);
         dl->AddRectFilled({a.x - 14, a.y - 6}, {a.x + ts.x + 14, a.y + ts.y + 6}, IM_COL32(10, 12, 18, 190), 8.0f);
@@ -451,6 +452,12 @@ static void DrawLifeHud(Scene& s, HudContext& ctx, ImDrawList* dl, ImVec2 o, flo
         Text(dl, ctx.title, 22 * sc, {o.x + W * 0.5f - ls.x * 0.5f, a.y - 32 * sc}, kWhite, g.actionLabel.c_str());
         dl->AddRectFilled({a.x - 3, a.y - 3}, {a.x + bw + 3, a.y + 16 * sc + 3}, IM_COL32(0, 0, 0, 200), 6.0f);
         dl->AddRectFilled(a, {a.x + bw * glm::clamp(g.actionProgress, 0.0f, 1.0f), a.y + 16 * sc}, IM_COL32(120, 210, 130, 255), 5.0f);
+        Entity p = s.Player();
+        if (p && s.Doing(p) && !g.clickToMove) {   // something the player started with E: C stops it
+            const char* hint = "C   stop";
+            ImVec2 hs = Measure(ctx.text, 15 * sc, hint);
+            Text(dl, ctx.text, 15 * sc, {o.x + W * 0.5f - hs.x * 0.5f, a.y + 24 * sc}, IM_COL32(220, 220, 220, 200), hint);
+        }
     }
 }
 

@@ -8,7 +8,8 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from make_templates import beh, rule, do   # noqa: E402
+from make_templates import beh, rule, do, interactable, needs, stat   # noqa: E402
+import random
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "assets", "library", "library.json")
 items = []
@@ -299,37 +300,40 @@ item("farmer", "Farmer (player)", "Granjero (jugador)", "Farm & home", "person-d
 item("shop_counter", "Shop counter", "Mostrador de tienda", "Farm & home", "store",
      E("Shop", -90, meshRenderer={"mesh": "Counter", "color": [0.75, 0.55, 0.38, 1]},
        boxCollider={"halfExtents": [1.0, 0.45, 0.33], "offset": [0, 0.45, 0], "isTrigger": False},
-       behaviours=[beh("Shop", setup=False, name="General Store")]),
+       shop={"name": "General Store", "sells": [], "buysEverything": True, "buys": [], "sellPercent": 100, "limitedStock": False},
+       interactable=interactable("Shop counter", "General Store")),
      tip_en="E nearby: buy seeds, sell your crops.", tip_es="E cerca: compra semillas, vende tu cosecha.")
 item("bed_sleep", "Bed (sleep, new day)", "Cama (dormir, nuevo día)", "Farm & home", "bed",
      E("Bed", meshRenderer={"mesh": "Bed"}, boxCollider={"halfExtents": [0.75, 0.45, 1.05], "offset": [0, 0.45, 0], "isTrigger": False},
-       behaviours=[beh("Bed", setup=False)]),
+       interactable=interactable("Bed")),
      tip_en="E nearby: sleep until morning. For farming games.", tip_es="E cerca: dormir hasta la mañana. Para juegos de granja.")
 item("sim_player", "Sim (player)", "Sim (jugador)", "Farm & home", "house",
      E("Sim", meshRenderer={"mesh": "models/explorer.glb", "color": [0.9, 0.85, 1.0, 1]}, animator=ANIM,
-       hair={"style": 1, "strands": 150, "length": 0.26, "color": [0.15, 0.09, 0.05]}, behaviours=[beh("SimPlayer")]),
+       hair={"style": 1, "strands": 150, "length": 0.26, "color": [0.15, 0.09, 0.05]}, behaviours=[beh("SimPlayer")],
+       stats=needs(random.Random(1), player=True), interactable=interactable("Person")),
      tip_en="Life sim: click to walk and use furniture. Has needs.", tip_es="Simulador de vida: clic para caminar y usar muebles. Tiene necesidades.")
 item("sim_resident", "Sim (resident)", "Sim (residente)", "Farm & home", "users",
      E("Resident", meshRenderer={"mesh": "models/explorer.glb", "color": [1.0, 0.8, 0.75, 1]}, animator=ANIM,
-       hair={"style": 2, "strands": 150, "length": 0.45, "color": [0.55, 0.3, 0.15]}, behaviours=[beh("SimResident")]),
+       hair={"style": 2, "strands": 150, "length": 0.45, "color": [0.55, 0.3, 0.15]}, behaviours=[beh("SimResident")],
+       stats=needs(random.Random(2)), interactable=interactable("Person")),
      tip_en="Lives on their own: eats, sleeps, watches TV, comes to chat.", tip_es="Vive solo: come, duerme, ve TV, viene a platicar.")
-FURN = [("fridge", "Fridge", "Refrigeradora", "Fridge", 0, (0.38, 0.95, 0.36), 0.45),
-        ("stove", "Stove", "Cocina", "Stove", 1, (0.38, 0.46, 0.33), 0.45),
-        ("home_bed", "Bed (sim)", "Cama (sim)", "Bed", 2, (0.75, 0.45, 1.05), 0.45),
-        ("sofa", "Sofa", "Sofá", "Sofa", 3, (1.0, 0.45, 0.45), 0.45),
-        ("chair", "Chair", "Silla", "Chair", 4, (0.23, 0.45, 0.23), 0.3),
-        ("tv", "TV", "TV", "TV", 5, (0.8, 0.6, 0.25), 1.6),
-        ("shower", "Shower", "Ducha", "Shower", 6, (0.5, 0.05, 0.5), -0.5),
-        ("toilet", "Toilet", "Inodoro", "Toilet", 7, (0.22, 0.4, 0.3), 0.45),
-        ("computer", "Computer desk", "Escritorio con computadora", "Desk", 8, (0.65, 0.4, 0.33), 0.45),
-        ("bookshelf", "Bookshelf", "Librero", "Bookshelf", 9, (0.5, 1.0, 0.18), 0.45),
-        ("plant_pot", "Plant pot", "Maceta", "Plant pot", 10, (0.2, 0.3, 0.2), 0.45),
-        ("sink", "Kitchen sink", "Lavaplatos", "Counter", 11, (1.0, 0.46, 0.34), 0.45)]
-for iid, en, es, mesh, kind, half, spot in FURN:
+FURN = [("fridge", "Fridge", "Refrigeradora", "Fridge", "Fridge", (0.38, 0.95, 0.36)),
+        ("stove", "Stove", "Cocina", "Stove", "Stove", (0.38, 0.46, 0.33)),
+        ("home_bed", "Bed (sim)", "Cama (sim)", "Bed", "Bed", (0.75, 0.45, 1.05)),
+        ("sofa", "Sofa", "Sofá", "Sofa", "Sofa", (1.0, 0.45, 0.45)),
+        ("chair", "Chair", "Silla", "Chair", "Chair", (0.23, 0.45, 0.23)),
+        ("tv", "TV", "TV", "TV", "TV", (0.8, 0.6, 0.25)),
+        ("shower", "Shower", "Ducha", "Shower", "Shower", (0.5, 0.05, 0.5)),
+        ("toilet", "Toilet", "Inodoro", "Toilet", "Toilet", (0.22, 0.4, 0.3)),
+        ("computer", "Computer desk", "Escritorio con computadora", "Desk", "Computer", (0.65, 0.4, 0.33)),
+        ("bookshelf", "Bookshelf", "Librero", "Bookshelf", "Bookshelf", (0.5, 1.0, 0.18)),
+        ("plant_pot", "Plant pot", "Maceta", "Plant pot", "Plant", (0.2, 0.3, 0.2)),
+        ("sink", "Kitchen sink", "Lavaplatos", "Counter", "Sink", (1.0, 0.46, 0.34))]
+for iid, en, es, mesh, preset, half in FURN:
     item(iid, en, es, "Farm & home", "couch",
          E(en, meshRenderer={"mesh": mesh}, boxCollider={"halfExtents": list(half), "offset": [0, half[1], 0], "isTrigger": False},
-           behaviours=[beh("SimObject", setup=False, kind=kind, spot=spot)]),
-         tip_en="Sims use it from the side it faces.", tip_es="Los sims lo usan desde el lado hacia donde mira.")
+           interactable=interactable(preset)),
+         tip_en="Interactions: anyone can use it (E, or a click for sims).", tip_es="Interacciones: cualquiera puede usarlo (E, o clic para los sims).")
 item("table", "Table", "Mesa", "Farm & home", "table-cells",
      E("Table", meshRenderer={"mesh": "Table"}, boxCollider={"halfExtents": [0.7, 0.38, 0.45], "offset": [0, 0.38, 0], "isTrigger": False}))
 item("house_wall", "House wall (cuts away)", "Pared de casa (se recorta)", "Farm & home", "border-all",

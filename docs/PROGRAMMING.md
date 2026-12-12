@@ -108,10 +108,25 @@ ModelDesc m; ModelPart p; p.shape = ModelShape::Box; p.bevel = 0.2f; m.parts.pus
 m.sculpt.push_back({{0, 0.5f, 0.5f}, 0.3f, 0.1f, 0});         // position, radius, strength, 0 pull / 1 push / 2 smooth / 3 flatten
 Assets::SetModelParts("my_box", BuildModel(m).parts);         // then mesh = "my_box"
 w.environment.style = 5;                                      // art style: 5 = cel shading (ArtStyleNames())
+// systems (3.3): stats, items, inventories, shops, interactions, calendar
+w.ChangeStat(player, "Hunger", -10);                          // any stat; "Health" and the player's "Money" are built in
+if (w.GetStat(player, "Energy") < 20) w.ShowMessage("So tired...", 2.0f);
+ItemDef bread; bread.name = "Bread"; bread.price = 8; bread.usable = true; bread.stats = {{"Hunger", 35}};
+w.itemDefs.push_back(bread);                                  // the Game data window edits this list
+w.GiveItemTo(player, "Bread", 2); w.UseItem(player, "Bread");
+w.AddMoney(player, 50); w.OpenShop(w.FindByName("Store Counter"));   // it has a ShopComponent
+Entity bed = w.FindByName("Bed");
+auto& in = bed.Add<InteractableComponent>();
+InteractionDef sleep; sleep.name = "Sleep"; sleep.duration = 8; sleep.pose = 1; sleep.stats = {{"Energy", 100}};
+in.actions.push_back(sleep);
+std::string why;
+if (w.CanInteract(player, bed, 0, &why)) w.StartInteraction(player, bed, 0);
+if (w.Doing(player)) w.StopInteraction(player, false);
+w.calendar.enabled = true; w.SleepUntil(6); w.SkipTime(2.0f); w.SeasonName();
 ```
 
 ## Where to look
 
 - `game/` - every built-in behaviour: heroes (`Hero.cpp`), enemies and people (`AI.cpp`), items and portals (`Items.cpp`), versus fights (`Fighting.cpp`), turn-based battles (`Battle.cpp`), pixel-art characters (`HD2D.cpp`), fish (`Water.cpp`), farming (`Farming.cpp`), life sims (`LifeSim.cpp`). They are the best examples.
-- `engine/include/ember/` - the engine: `Scene.h` (the level and everything you can ask it), `Components.h` (what an object can have), `Story.h` (conversations and quests), `Renderer.h` (graphics settings), `Script.h` (behaviours).
+- `engine/include/ember/` - the engine: `Scene.h` (the level and everything you can ask it), `Components.h` (what an object can have), `Story.h` (conversations and quests), `Systems.h` (stats, items, shops, interactions, calendar), `Renderer.h` (graphics settings), `Script.h` (behaviours).
 - `tools/make_templates.py` - how the templates are built, object by object.

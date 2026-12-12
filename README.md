@@ -7,6 +7,29 @@ Pick a starting template, drag objects in from the Library, give them behaviours
 
 ![Start screen with templates](docs/v3-hub-en.jpg)
 
+## What's new in 3.3
+
+3.3 is the first of three updates that turn the ready-made games of 3.2 into **systems** you can combine any way you like. Nothing here is tied to one kind of game: a sword shop, a bed, a vending machine, a lever and a person to talk to are all the same thing set up differently.
+
+- **Stats** (*Add more > Systems > Stats*). Any object can have values like hunger, energy, mana, thirst, oxygen or your own, each with a max, how much it changes per second, a colour and whether it shows on the HUD. Rules can wait for a stat to run out or drop below a number, and change or set it. *Health* uses the object's health and the player's *Money* is the score, so old rules keep working.
+- **Items** (new *Game data* window, *Items* tab). The game's list of kinds of items: name, kind (Food, Seeds, Keys...), description, price, colour, picture, and what using one does (changes stats, runs actions). `I` opens the player's bag, where usable items can be eaten or drunk.
+- **Inventories and shops** (*Systems > Inventory / Shop*). Any object can carry items and money. A shop sells a list of items at the prices from the item list, buys back at a percentage, and can have limited stock. Open it with `E`, from a rule (*Open a shop*), or from a line of dialogue (*Open the speaker's shop*).
+- **Interactions** (*Systems > Interactions*). What the player (`E` or a click) and computer characters can do with an object: a name, how long it takes, cost, an item it needs or uses up, conditions (stat above/below, money, hour, season, flags, quests...), how it changes the user's stats and the object's own stats, a pose (stand facing it, lie on it), an animation, an effect, and actions to run when it is done. 17 presets: fridge, stove, bed, sofa, chair, TV, shower, toilet, computer, bookshelf, plant, sink, exercise, person, shop counter, sleep spot, lever. `C` stops what you are doing.
+- **Calendar** (*Game data > Calendar*). Days and seasons of any length and names, waking hour, an optional pass-out hour and what it costs. Rules for *When a new day starts* and *When the clock reaches*, actions *Sleep until* and *Skip time*, story conditions *Hour is after / before* and *Season is*.
+- **The Farm and Life sim templates are rebuilt on these systems.** Their shop counter, farmhouse, furniture and people are plain objects with Interactions, Shop and Stats - change them or copy them into any other game. Sims (player and residents) now choose among *any* object with Interactions, so a new piece of furniture is one preset away.
+
+| Interactions in the Details panel | The farm shop |
+|---|---|
+| ![Interactions](docs/v33-interactions-en.jpg) | ![Shop](docs/v33-shop.jpg) |
+
+![Game data: the item list](docs/v33-gamedata-en.jpg)
+
+### Honest notes for 3.3
+
+- The 3.2 behaviours *Shop*, *Bed* and *Sim object* were replaced by the Shop and Interactions components. Scenes saved with 3.2 that used them need those objects set up again (the templates and Library objects already are).
+- Stat names are the words you type ("Hunger", "Mana"); they are not translated, because rules look them up by name.
+- Computer characters pick interactions by how much they fill their lowest stats; smarter AI (state machines, plans) comes in 3.5. Combat stats, abilities and levels come in 3.4.
+
 ## What's new in 3.2
 
 - **Farming like Stardew Valley** (new *Farm life* template). A *Farm field* split in tiles: till it with the hoe, plant seeds, water them, and each watered crop grows one stage a day. Five crops (turnip, potato, tomato and corn that grow back, pumpkin), a calendar with seasons (nothing grows in winter), rain waters everything, optional sprinklers. A *Shop* to buy seeds and sell the harvest for gold, a *Bed* to sleep until 6:00 (stay up past 2:00 and you pass out). The tool bar (`1`-`9`) and the calendar show on screen.

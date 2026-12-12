@@ -176,7 +176,7 @@ Editor::Editor(Window& window, std::string startScene) : m_window(window) {
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable | ImGuiConfigFlags_NavEnableKeyboard;
-    io.IniFilename = "ember_editor_v32.ini";
+    io.IniFilename = "ember_editor_v33.ini";
     LoadPrefs();
     float xs = 1.0f, ys = 1.0f;
     glfwGetWindowContentScale(window.Native(), &xs, &ys);
@@ -251,7 +251,7 @@ void Editor::Run() {
         float dt = autoFrames > 0 ? 1.0f / 60.0f : now - last;
         last = now;
         if (autoPlay && frame == 2) Play();
-        if (frame == 3 && !autoFocus.empty()) m_pendingFocus = autoFocus;
+        if (frame == 3 && !autoFocus.empty()) m_focusQueue.push_back(autoFocus);   // waits until the window exists
         if (frame == 2 && autoPhoto) m_photoMode = true;
         if (frame == 4 && !autoSearch.empty()) { m_paletteOpen = true; std::snprintf(m_paletteQuery, sizeof(m_paletteQuery), "%s", autoSearch.c_str()); }
         if (frame == 4 && autoTestDrive && Selected()) { StartTestDrive(Selected()); m_td.forceSpeed = m_td.walkSpeed; m_td.view = 2; }
@@ -307,6 +307,7 @@ void Editor::Frame(float dt) {
     DrawCinematics();
     DrawStory();
     DrawTextureCreator();
+    DrawGameData();
     DrawModeler();
     DrawPopups();
     DrawCommandPalette();
@@ -415,6 +416,7 @@ void Editor::DrawDockspace() {
         ImGui::DockBuilderDockWindow(WinName("Details").c_str(), right);
         ImGui::DockBuilderDockWindow(WinName("World").c_str(), right);
         ImGui::DockBuilderDockWindow(WinName("Game").c_str(), right);
+        ImGui::DockBuilderDockWindow(WinName("Game data").c_str(), right);
         ImGui::DockBuilderDockWindow(WinName("Graphics").c_str(), right);
         ImGui::DockBuilderDockWindow(WinName("Test").c_str(), bottom);
         ImGui::DockBuilderDockWindow(WinName("Content").c_str(), bottom);
@@ -672,6 +674,7 @@ void Editor::DrawViewport(float dt) {
         ImVec2 after = ImGui::GetCursorScreenPos();
         DrawGettingStarted(ImVec2(m_viewportPos.x, m_viewportPos.y), ImVec2(m_viewportPos.x + m_viewportSize.x, m_viewportPos.y + m_viewportSize.y));
         ImGui::SetCursorScreenPos(after);
+        ImGui::Dummy(ImVec2(0.0f, 0.0f));   // ImGui wants an item after moving the cursor
     }
     if (cineView || (m_state == State::Play && m_scene->ActiveCinematic())) {   // letterbox preview
         float bar = m_viewportSize.y * 0.1f;

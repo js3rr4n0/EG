@@ -1,9 +1,8 @@
-// Farming (Stardew Valley style).
+// Farming (Stardew Valley style), on top of the 3.3 building blocks:
 //   FarmField - a patch of ground split in tiles: till it, water it, plant seeds, crops grow one stage per watered day.
 //   Farmer    - on the player: the tool bar (hoe, watering can, seeds, hands), the tile in front highlighted, click to use.
-//   Shop      - a shopkeeper or a counter: buy seeds, sell crops (E).
-//   Bed       - sleep until morning: a new day, crops grow. Staying up past 2 am, you pass out.
-// The calendar (day, season) is the scene's game.day / game.season.
+// Seeds and crops are items (Game data > Items: their prices), a Shop sells and buys them, sleeping is an Interaction
+// ("Sleep spot" or "Bed" preset) and the days and seasons are the Calendar (Game data > Calendar).
 #include "Common.h"
 
 #include <algorithm>
@@ -24,7 +23,6 @@ const CropInfo kCrops[] = {
     {"Pumpkin", 3, 260, 90, false},
 };
 const int kCropCount = 5;
-const char* kSeasons[] = {"Spring", "Summer", "Fall", "Winter"};
 
 int CountItem(Scene& w, const std::string& item) { return (int)std::count(w.game.items.begin(), w.game.items.end(), item); }
 bool TakeOne(Scene& w, const std::string& item) {
@@ -36,27 +34,7 @@ bool TakeOne(Scene& w, const std::string& item) {
 
 }   // namespace
 
-namespace ember::game {
 
-// The calendar: 28 days a season. Fields notice the change of day and grow.
-void AdvanceCalendar(Scene& w) {
-    w.game.day += 1;
-    w.game.season = kSeasons[((w.game.day - 1) / 28) % 4];
-}
-// Sleeping (or passing out): until 6:00 tomorrow. After midnight the calendar has already moved on.
-void NextDay(Scene& w, bool passedOut) {
-    if (w.environment.timeOfDay >= 6.0f || !w.environment.dayNight) AdvanceCalendar(w);
-    w.environment.timeOfDay = 6.0f;
-    int d = (w.game.day - 1) % 28 + 1;
-    w.ShowMessage(std::string(passedOut ? "You passed out... " : "") + "Good morning! " + w.game.season + " " + std::to_string(d), 3.0f);
-}
-void TrackMidnight(Scene& w, float& lastTime) {
-    float t = w.environment.timeOfDay;
-    if (lastTime >= 0.0f && lastTime > 20.0f && t < 4.0f) AdvanceCalendar(w);
-    lastTime = t;
-}
-
-}   // namespace ember::game
 
 class FarmField : public Script {
 public:
@@ -71,7 +49,6 @@ public:
         size = P("tile");
         tiles.assign(cols * rows, Tile());
         lastDay = World().game.day;
-        if (World().game.season.empty()) World().game.season = kSeasons[0];
         for (int i = 0; i < (int)tiles.size(); ++i) if (PB("startTilled")) { tiles[i].state = 1; Refresh(i); }
     }
     void OnDestroy() override {
@@ -127,7 +104,7 @@ public:
     }
     void Grow(Scene& w) {
         bool rain = w.environment.weather == 2 || w.environment.weather == 3;
-        bool winter = w.game.season == "Winter" && PB("seasons");
+        bool winter = w.SeasonName() == "Winter" && w.calendar.enabled && PB("seasons");
         for (int i = 0; i < (int)tiles.size(); ++i) {
             auto& t = tiles[i];
             if (t.crop >= 0 && (t.watered || rain) && !winter && t.stage < 3) {
@@ -207,7 +184,6 @@ public:
 
     void OnCreate() override {
         Scene& w = World();
-        if (w.game.season.empty()) w.game.season = kSeasons[0];
         cursor = w.CreateEntity("__farm_cursor");
         cursor.Get<TagComponent>().tag = "__internal";
         auto& mr = cursor.Add<MeshRendererComponent>();
@@ -221,7 +197,7 @@ public:
 
     void Tools(Scene& w) {
         tools = {"Hoe", "Watering can"};
-        for (int k = 0; k < kCropCount; ++k) {
+        for (int k = 0; k < kCropCount; ++k) {   // the seeds in the bag (items named "<crop> seeds")
             std::string seed = std::string(kCrops[k].name) + " seeds";
             if (CountItem(w, seed) > 0) tools.push_back(seed);
         }
@@ -237,13 +213,6 @@ public:
     void OnUpdate(float dt) override {
         Scene& w = World();
         Tools(w);
-        // the clock: staying up too late
-        float t = w.environment.timeOfDay;
-        if (lastTime >= 0.0f && lastTime < 2.0f && t >= 2.0f && t < 6.0f && w.environment.dayNight) {
-            w.AddScore(-std::min(w.game.score, 50));
-            NextDay(w, true);
-        }
-        TrackMidnight(w, lastTime);
         if (Blocked(w)) { cursor.Transform().scale = glm::vec3(0.0f); return; }
         for (int k = 0; k < std::min((int)tools.size(), 9); ++k) if (Input::KeyPressed(Key::D1 + k)) w.game.toolSelected = k;
         float wheel = Input::KeyPressed(Key::Tab) ? 1.0f : 0.0f;
@@ -280,90 +249,3 @@ EMBER_BEHAVIOUR(Farmer,
                   "Farming tools for the player: 1-9 or Tab pick a tool (hoe, watering can, seeds, hands), click (or F) uses it on the "
                   "highlighted tile of a Farm field. Sell crops and buy seeds at a Shop, sleep in a Bed to start a new day.", "person-digging"))
 
-class Shop : public Script {
-public:
-    void OnUpdate(float) override {
-        Scene& w = World();
-        Entity p = w.Player();
-        if (!p || Blocked(w)) return;
-        if (glm::length(p.Transform().position - Transform().position) > P("radius")) return;
-        w.hudPrompt = "E   " + PS("name");
-        if (Input::KeyPressed(Key::E)) Open();
-    }
-    void Open() {
-        Scene& w = World();
-        std::vector<std::string> opts, details;
-        std::vector<bool> ok;
-        std::vector<int> what;   // >= 0 buy seed k, -1 sell all
-        int value = 0;
-        for (int k = 0; k < kCropCount; ++k) value += CountItem(w, kCrops[k].name) * kCrops[k].sell;
-        opts.push_back(value > 0 ? "Sell all crops" : "Sell all crops (none)");
-        details.push_back("+" + std::to_string(value) + " gold");
-        ok.push_back(value > 0);
-        what.push_back(-1);
-        for (int k = 0; k < kCropCount; ++k) {
-            if (!PB(std::string("sells") + kCrops[k].name)) continue;
-            opts.push_back(std::string("Buy ") + kCrops[k].name + " seeds");
-            details.push_back(std::to_string(kCrops[k].seedPrice) + " gold   (you have " + std::to_string(CountItem(w, std::string(kCrops[k].name) + " seeds")) + ")");
-            ok.push_back(w.game.score >= kCrops[k].seedPrice);
-            what.push_back(k);
-        }
-        w.OpenChoiceMenu(PS("name") + "   -   " + std::to_string(w.game.score) + " gold", opts, [this, what](int i) {
-            if (i < 0) return;
-            Scene& ww = World();
-            if (what[i] == -1) {
-                int sold = 0;
-                for (int k = 0; k < kCropCount; ++k)
-                    while (TakeOne(ww, kCrops[k].name)) { ww.AddScore(kCrops[k].sell); sold += kCrops[k].sell; }
-                ww.ShowMessage("Sold for " + std::to_string(sold) + " gold", 2.0f);
-            } else {
-                const auto& c = kCrops[what[i]];
-                ww.AddScore(-c.seedPrice);
-                ww.GiveItem(std::string(c.name) + " seeds");
-            }
-            Audio::Play("sounds/coin.wav", 0.6f);
-            Open();   // stays open with fresh prices and money
-        }, details, ok, true);
-    }
-};
-EMBER_BEHAVIOUR(Shop,
-    BehaviourInfo("Shop", "Characters", "Press E nearby to buy seeds and sell all your crops for gold (the score).", "store")
-        .Text("name", "Shop name", "General Store")
-        .Float("radius", "Reach", 2.5f, 0.5f, 10.0f)
-        .Bool("sellsTurnip", "Sells turnip seeds", true)
-        .Bool("sellsPotato", "Sells potato seeds", true)
-        .Bool("sellsTomato", "Sells tomato seeds", true)
-        .Bool("sellsCorn", "Sells corn seeds", true)
-        .Bool("sellsPumpkin", "Sells pumpkin seeds", true))
-
-class Bed : public Script {
-public:
-    float sleeping = -1.0f;
-    void OnUpdate(float dt) override {
-        Scene& w = World();
-        if (sleeping >= 0.0f) {   // the night passes in a couple of seconds
-            sleeping += dt;
-            w.game.actionProgress = std::min(1.0f, sleeping / 2.0f);
-            w.game.actionLabel = "Sleeping...";
-            if (sleeping >= 2.0f) {
-                sleeping = -1.0f;
-                w.game.actionProgress = -1.0f;
-                NextDay(w, false);
-                for (auto& n : w.game.needs) if (n.name == "Energy") n.value = 1.0f;   // life sims: rested
-            }
-            return;
-        }
-        Entity p = w.Player();
-        if (!p || Blocked(w)) return;
-        if (glm::length(p.Transform().position - Transform().position) > P("radius")) return;
-        w.hudPrompt = "E   Sleep";
-        if (Input::KeyPressed(Key::E)) {
-            w.OpenChoiceMenu("Go to sleep?", {"Sleep until morning", "Not yet"}, [this](int i) {
-                if (i == 0) sleeping = 0.0f;
-            });
-        }
-    }
-};
-EMBER_BEHAVIOUR(Bed,
-    BehaviourInfo("Bed", "World", "Press E nearby to sleep until 6:00 of the next day (crops grow, energy comes back).", "bed")
-        .Float("radius", "Reach", 2.2f, 0.5f, 10.0f))

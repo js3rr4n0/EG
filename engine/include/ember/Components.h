@@ -421,12 +421,14 @@ struct HealthComponent {
 //   ""  this object | "@player" | "name:Door" | "tag:Enemy"
 enum class RuleTrigger {
     GameStart = 0, PlayerTouches, PlayerInteracts, KeyPressed, EveryNSeconds, AfterNSeconds, Dies, Destroyed,
-    ScoreReaches, AllCollected, AnythingTouches, PlayerLeaves, Count
+    ScoreReaches, AllCollected, AnythingTouches, PlayerLeaves,
+    StatEmpty, StatBelow, NewDay, TimeReaches, ActionDone, ItemUsed, Count   // 3.3: stats, calendar, interactions, items
 };
 enum class RuleAction {
     ShowMessage = 0, SetObjective, PlaySound, SpawnEffect, Destroy, Break, Enable, Disable, Move, Rotate, TeleportPlayer,
     AddScore, DamagePlayer, HealPlayer, GiveItem, Win, Lose, PlayCinematic, LoadScene, Push, SpawnCopy, Checkpoint,
-    ShakeCamera, Ignite, Extinguish, SetWeather, SetTime, TakeItem, StartQuest, QuestStep, CompleteQuest, StartConversation, SetFlag, Count
+    ShakeCamera, Ignite, Extinguish, SetWeather, SetTime, TakeItem, StartQuest, QuestStep, CompleteQuest, StartConversation, SetFlag,
+    ChangeStat, SetStat, SleepUntil, SkipTime, OpenShop, OpenInventory, Count   // 3.3
 };
 struct RuleStep {
     RuleAction action = RuleAction::ShowMessage;

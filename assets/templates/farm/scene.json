@@ -705,14 +705,34 @@
      1
     ]
    },
-   "behaviours": [
-    {
-     "type": "Bed",
-     "params": {
-      "radius": 5.0
+   "interactable": {
+    "name": "Farmhouse",
+    "actions": [
+     {
+      "name": "Sleep until morning",
+      "duration": 2,
+      "pose": 0,
+      "anim": "Idle",
+      "stats": [
+       [
+        "Energy",
+        100
+       ]
+      ],
+      "effects": [
+       {
+        "action": 35,
+        "value": 6.0
+       }
+      ],
+      "playerOnly": true
      }
-    }
-   ],
+    ],
+    "range": 5.0,
+    "spot": 0.6,
+    "oneAtATime": true,
+    "holdsUser": false
+   },
    "shape": {
     "type": "Building",
     "params": {
@@ -839,15 +859,41 @@
     ],
     "isTrigger": false
    },
-   "behaviours": [
-    {
-     "type": "Shop",
-     "params": {
-      "name": "General Store",
-      "radius": 2.8
+   "shop": {
+    "name": "General Store",
+    "sells": [
+     "Turnip seeds",
+     "Potato seeds",
+     "Tomato seeds",
+     "Corn seeds",
+     "Pumpkin seeds"
+    ],
+    "buysEverything": true,
+    "buys": [],
+    "sellPercent": 100,
+    "limitedStock": false
+   },
+   "interactable": {
+    "name": "General Store",
+    "actions": [
+     {
+      "name": "Shop",
+      "duration": 0.0,
+      "pose": 0,
+      "anim": "Idle",
+      "effects": [
+       {
+        "action": 37,
+        "value": 1.0
+       }
+      ]
      }
-    }
-   ]
+    ],
+    "range": 2.8,
+    "spot": 0.6,
+    "oneAtATime": true,
+    "holdsUser": false
+   }
   },
   {
    "id": "1028",
@@ -3272,11 +3318,186 @@
       {
        "action": 0,
        "value": 8,
-       "text": "1 hoe, 2 watering can, 3+ seeds. Click (or F) on the tile in front of you. Sleep at the farmhouse (E)."
+       "text": "1 hoe, 2 watering can, 3+ seeds. Click (or F) on the tile in front of you. Sleep at the farmhouse (E). I: your bag."
       }
      ]
     }
    ]
   }
- ]
+ ],
+ "items": [
+  {
+   "name": "Turnip seeds",
+   "category": "Seeds",
+   "price": 20,
+   "usable": false,
+   "consumed": true,
+   "color": [
+    0.92,
+    0.85,
+    0.95
+   ],
+   "description": "Plant on tilled soil, then water it every day."
+  },
+  {
+   "name": "Turnip",
+   "category": "Crops",
+   "price": 35,
+   "usable": true,
+   "consumed": true,
+   "color": [
+    0.92,
+    0.85,
+    0.95
+   ],
+   "stats": [
+    [
+     "Health",
+     10
+    ]
+   ],
+   "description": "Fresh from the farm."
+  },
+  {
+   "name": "Potato seeds",
+   "category": "Seeds",
+   "price": 30,
+   "usable": false,
+   "consumed": true,
+   "color": [
+    0.62,
+    0.45,
+    0.28
+   ],
+   "description": "Plant on tilled soil, then water it every day."
+  },
+  {
+   "name": "Potato",
+   "category": "Crops",
+   "price": 70,
+   "usable": true,
+   "consumed": true,
+   "color": [
+    0.62,
+    0.45,
+    0.28
+   ],
+   "stats": [
+    [
+     "Health",
+     10
+    ]
+   ],
+   "description": "Fresh from the farm."
+  },
+  {
+   "name": "Tomato seeds",
+   "category": "Seeds",
+   "price": 50,
+   "usable": false,
+   "consumed": true,
+   "color": [
+    0.85,
+    0.12,
+    0.08
+   ],
+   "description": "Plant on tilled soil, then water it every day."
+  },
+  {
+   "name": "Tomato",
+   "category": "Crops",
+   "price": 45,
+   "usable": true,
+   "consumed": true,
+   "color": [
+    0.85,
+    0.12,
+    0.08
+   ],
+   "stats": [
+    [
+     "Health",
+     10
+    ]
+   ],
+   "description": "Fresh from the farm."
+  },
+  {
+   "name": "Corn seeds",
+   "category": "Seeds",
+   "price": 40,
+   "usable": false,
+   "consumed": true,
+   "color": [
+    0.95,
+    0.8,
+    0.25
+   ],
+   "description": "Plant on tilled soil, then water it every day."
+  },
+  {
+   "name": "Corn",
+   "category": "Crops",
+   "price": 60,
+   "usable": true,
+   "consumed": true,
+   "color": [
+    0.95,
+    0.8,
+    0.25
+   ],
+   "stats": [
+    [
+     "Health",
+     10
+    ]
+   ],
+   "description": "Fresh from the farm."
+  },
+  {
+   "name": "Pumpkin seeds",
+   "category": "Seeds",
+   "price": 90,
+   "usable": false,
+   "consumed": true,
+   "color": [
+    0.95,
+    0.5,
+    0.1
+   ],
+   "description": "Plant on tilled soil, then water it every day."
+  },
+  {
+   "name": "Pumpkin",
+   "category": "Crops",
+   "price": 260,
+   "usable": true,
+   "consumed": true,
+   "color": [
+    0.95,
+    0.5,
+    0.1
+   ],
+   "stats": [
+    [
+     "Health",
+     10
+    ]
+   ],
+   "description": "Fresh from the farm."
+  }
+ ],
+ "calendar": {
+  "enabled": true,
+  "daysPerSeason": 28,
+  "seasons": [
+   "Spring",
+   "Summer",
+   "Fall",
+   "Winter"
+  ],
+  "wakeUpHour": 6.0,
+  "passOutHour": 2.0,
+  "passOutCost": 50
+ }
 }

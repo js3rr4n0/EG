@@ -13,13 +13,15 @@ namespace ember {
 
 const char* StoryActionName(StoryActionType t) {
     static const char* n[] = {"Start quest", "Quest: next step", "Complete quest", "Fail quest", "Set flag", "Clear flag", "Give item",
-                              "Take item", "Add score", "Show message", "Start conversation", "Win", "Lose"};
+                              "Take item", "Add score", "Show message", "Start conversation", "Win", "Lose", "Change a player stat",
+                              "Open the speaker's shop"};
     int i = (int)t;
     return i >= 0 && i < (int)StoryActionType::Count ? n[i] : "?";
 }
 const char* StoryConditionName(StoryConditionType t) {
     static const char* n[] = {"Always", "Player has item", "Flag is set", "Flag is not set", "Quest not started", "Quest active", "Quest done",
-                              "Quest at step"};
+                              "Quest at step", "Player stat above", "Player stat below", "Player has money", "Hour is after",
+                              "Hour is before", "Season is"};
     int i = (int)t;
     return i >= 0 && i < (int)StoryConditionType::Count ? n[i] : "?";
 }
@@ -110,6 +112,12 @@ bool Scene::Check(const StoryCondition& c) const {
         case StoryConditionType::QuestActive: return QuestStatus(c.arg) == 1;
         case StoryConditionType::QuestDone: return QuestStatus(c.arg) == 2;
         case StoryConditionType::AtQuestStep: return QuestStatus(c.arg) == 1 && QuestStep(c.arg) + 1 == c.value;
+        case StoryConditionType::StatAbove: return GetStat(const_cast<Scene*>(this)->Player(), c.arg) > (float)c.value;
+        case StoryConditionType::StatBelow: return GetStat(const_cast<Scene*>(this)->Player(), c.arg) < (float)c.value;
+        case StoryConditionType::HasMoney: return game.score >= c.value;
+        case StoryConditionType::HourAfter: return environment.timeOfDay >= (float)c.value;
+        case StoryConditionType::HourBefore: return environment.timeOfDay < (float)c.value;
+        case StoryConditionType::Season: return SeasonName() == c.arg;
         default: return true;
     }
 }
@@ -133,6 +141,8 @@ void Scene::Run(const StoryAction& a, Entity speaker) {
         case StoryActionType::StartConversation: StartConversation(a.arg, speaker); break;
         case StoryActionType::Win: Win(a.arg); break;
         case StoryActionType::Lose: Lose(a.arg); break;
+        case StoryActionType::ChangeStat: ChangeStat(Player(), a.arg, (float)a.value); break;
+        case StoryActionType::OpenShop: if (speaker) OpenShop(speaker); break;
         default: break;
     }
 }

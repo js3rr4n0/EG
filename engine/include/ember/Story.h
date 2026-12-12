@@ -15,7 +15,7 @@ namespace ember {
 // What a line or an answer does when it happens.
 enum class StoryActionType {
     StartQuest = 0, NextQuestStep, CompleteQuest, FailQuest, SetFlag, ClearFlag, GiveItem, TakeItem, AddScore,
-    ShowMessage, StartConversation, Win, Lose, Count
+    ShowMessage, StartConversation, Win, Lose, ChangeStat, OpenShop, Count   // ChangeStat: arg stat of the player, value amount; OpenShop: the speaker's
 };
 struct StoryAction {
     StoryActionType type = StoryActionType::StartQuest;
@@ -25,7 +25,8 @@ struct StoryAction {
 
 // When an answer (or a whole conversation) is available.
 enum class StoryConditionType {
-    Always = 0, HasItem, FlagSet, FlagNotSet, QuestNotStarted, QuestActive, QuestDone, AtQuestStep, Count
+    Always = 0, HasItem, FlagSet, FlagNotSet, QuestNotStarted, QuestActive, QuestDone, AtQuestStep,
+    StatAbove, StatBelow, HasMoney, HourAfter, HourBefore, Season, Count   // stats of the player (arg), money >= value, clock, season name
 };
 struct StoryCondition {
     StoryConditionType type = StoryConditionType::Always;

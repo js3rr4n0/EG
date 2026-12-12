@@ -2,6 +2,7 @@
 #include "ember/Components.h"
 #include "ember/Renderer.h"
 #include "ember/Story.h"
+#include "ember/Systems.h"
 
 #include <entt/entt.hpp>
 #include <string>
@@ -46,6 +47,18 @@ public:
 private:
     entt::entity m_handle = entt::null;
     Scene* m_scene = nullptr;
+};
+
+// What a character is doing with an Interactable right now (see Scene::StartInteraction).
+struct ActiveInteraction {
+    Entity object;
+    int index = -1;
+    InteractionDef def;
+    float time = 0.0f;
+    glm::vec3 standPos{0.0f}, standRot{0.0f};
+    BodyType savedBody = BodyType::Dynamic;
+    bool posed = false;
+    float particleTimer = 0.0f;
 };
 
 class Scene {
@@ -214,6 +227,7 @@ public:
         float actionProgress = -1.0f;                 // 0..1 progress bar of a timed action (eating, sleeping...), -1 none
         std::string actionLabel;
         bool freeMouse = false;                       // the game wants the mouse pointer (click to move, menus)
+        bool clickToMove = false;                     // a controller walks to what is clicked (the engine leaves clicks alone)
         // turn-based battles (Battler behaviour): what the HUD shows, and what the player clicked
         struct BattleHud {
             bool active = false;
@@ -331,7 +345,44 @@ public:
     // Smoothly moves / rotates an object (doors, platforms, lifts).
     void Tween(Entity e, const glm::vec3& moveBy, const glm::vec3& rotateBy, float seconds);
     // Fires "Rules" of an entity for an event (used by behaviours: e.g. a collectible calls Notify(e, Destroyed)).
-    void NotifyRules(Entity e, RuleTrigger trigger, Entity other = {});
+    void NotifyRules(Entity e, RuleTrigger trigger, Entity other = {}, const std::string& arg = "");
+    void NotifyAllRules(RuleTrigger trigger, const std::string& arg, Entity other = {});   // every object listening (arg "" = any)
+
+    // ------------------------------------------------------------ systems (Systems.h) ---
+    std::vector<ItemDef> itemDefs;                   // every kind of item of the game
+    CalendarSettings calendar;
+    // Stats of any object. "Health" falls back to its Health, the player's "Money" to the score.
+    bool HasStat(Entity e, const std::string& stat) const;
+    float GetStat(Entity e, const std::string& stat, float fallback = 0.0f) const;
+    float StatMax(Entity e, const std::string& stat) const;
+    void ChangeStat(Entity e, const std::string& stat, float amount);
+    void SetStat(Entity e, const std::string& stat, float value);
+    // Items and money of anyone (the player: game.items and the score).
+    const ItemDef* FindItemDef(const std::string& name) const;
+    int CountItem(const std::string& item) const;
+    int CountItem(Entity holder, const std::string& item) const;
+    void GiveItemTo(Entity holder, const std::string& item, int count = 1);
+    bool TakeItemFrom(Entity holder, const std::string& item, int count = 1);
+    int Money(Entity holder) const;
+    void AddMoney(Entity holder, int amount);
+    bool UseItem(Entity user, const std::string& item);   // its stat changes and actions; used up if it says so
+    void OpenInventory();                                // the player's bag in the choice menu (key I)
+    void OpenShop(Entity shop);                          // buy and sell with a ShopComponent
+    // Interactions: things characters do with objects (Interactable component).
+    bool CanInteract(Entity user, Entity object, int action, std::string* whyNot = nullptr) const;
+    bool StartInteraction(Entity user, Entity object, int action);   // checks, pays, then runs (timed ones take a while)
+    void StopInteraction(Entity user, bool finished = false);
+    const ActiveInteraction* Doing(Entity user) const;               // null when free
+    Entity UserOf(Entity object) const;                              // who is using it
+    glm::vec3 InteractionSpot(Entity object) const;                  // where a character stands to use it
+    std::string InteractableName(Entity object) const;
+    void OfferInteractions(Entity user, Entity object);              // one action: do it; several: a menu
+    // Calendar
+    void NewDay();                                       // the day (and maybe the season) changes
+    void SleepUntil(float hour, bool passedOut = false); // to that hour of the next morning
+    void SkipTime(float hours);
+    std::string SeasonName() const;
+    int DayOfSeason() const;                             // 1..daysPerSeason
     // Resolve a rule target ("" self, "@player", "name:X", "tag:Y").
     std::vector<Entity> ResolveTargets(Entity self, const std::string& target);
 
@@ -409,6 +460,12 @@ private:
 
     struct AnimState;
     void StepRagdoll(Entity e, Model& model, AnimState& st, float dt);
+    // systems
+    std::unordered_map<entt::entity, ActiveInteraction> m_doing;
+    float m_lastHour = -1.0f;
+    void UpdateSystems(float dt);
+    void UpdateInteractions(float dt);
+    void PlayerInteractionInput();
     struct Corpse { entt::entity e; float removeAt; };
     std::vector<Corpse> m_corpses;
     std::unordered_map<entt::entity, std::shared_ptr<AnimState>> m_anim;

@@ -90,7 +90,7 @@ static std::vector<std::string> SplitChoices(const std::string& s) {
     return out;
 }
 
-static bool TextField(const char* label, std::string& value, const char* hint = nullptr, bool multiline = false) {
+bool TextField(const char* label, std::string& value, const char* hint, bool multiline) {
     char buf[1024];
     std::snprintf(buf, sizeof(buf), "%s", value.c_str());
     bool changed = multiline ? ImGui::InputTextMultiline(label, buf, sizeof(buf), {-1, 54})
@@ -346,13 +346,16 @@ void Editor::BehaviourPicker(Entity e) {
 static const char* kTriggerNames[] = {"When the game starts", "When the player touches it", "When the player presses E nearby",
                                       "When a key is pressed", "Every few seconds", "After some seconds", "When it dies",
                                       "When it is destroyed", "When the score reaches", "When everything is collected",
-                                      "When anything touches it", "When the player leaves it"};
+                                      "When anything touches it", "When the player leaves it", "When a stat runs out",
+                                      "When a stat drops below", "When a new day starts", "When the clock reaches",
+                                      "When an action is done here", "When an item is used"};
 static const char* kActionNames[] = {"Show a message", "Set the objective", "Play a sound", "Spawn an effect", "Destroy", "Break",
                                      "Turn on", "Turn off", "Move", "Rotate", "Teleport the player", "Add score", "Hurt the player",
                                      "Heal the player", "Give an item", "Win the game", "Lose the game", "Play a cinematic",
                                      "Load another level", "Push", "Spawn a copy", "Save checkpoint", "Shake the camera",
                                      "Set on fire", "Put out fire", "Change the weather", "Change the time of day", "Take an item",
-                                     "Start a quest", "Quest: next step", "Complete a quest", "Start a conversation", "Set a story flag"};
+                                     "Start a quest", "Quest: next step", "Complete a quest", "Start a conversation", "Set a story flag",
+                                     "Change a stat", "Set a stat", "Sleep until (next day)", "Skip time", "Open a shop", "Open the bag"};
 static const char* kWeatherNames[] = {"Clear", "Cloudy", "Rain", "Storm", "Fog", "Snow"};
 
 bool Editor::TargetEditor(const char* id, std::string& target) {
@@ -386,6 +389,120 @@ bool Editor::TargetEditor(const char* id, std::string& target) {
     }
     ImGui::PopID();
     return changed;
+}
+
+bool Editor::StepsEditor(const char* id, std::vector<RuleStep>& steps) {
+    ImGui::PushID(id);
+    size_t before = steps.size();
+    int removeStep = -1;
+    for (size_t si = 0; si < steps.size(); ++si) {
+        RuleStep& st = steps[si];
+        ImGui::PushID((int)si);
+        ImGui::Indent(10.0f);
+        int act = (int)st.action;
+        ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - 34);
+        if (ImGui::BeginCombo("##do", T(kActionNames[glm::clamp(act, 0, (int)RuleAction::Count - 1)]), ImGuiComboFlags_HeightLarge)) {
+            for (int i = 0; i < (int)RuleAction::Count; ++i) if (ImGui::Selectable(T(kActionNames[i]), i == act)) st.action = (RuleAction)i;
+            ImGui::EndCombo();
+        }
+        ImGui::SameLine();
+        if (ImGui::SmallButton(ICON_XMARK)) removeStep = (int)si;
+        ImGui::PushItemWidth(-150.0f);
+        switch (st.action) {
+            case RuleAction::ShowMessage:
+                TextField(T("Message"), st.text);
+                ImGui::SliderFloat(T("Seconds"), &st.value, 0.5f, 15.0f, "%.1f s");
+                break;
+            case RuleAction::SetObjective: TextField(T("Objective"), st.text); break;
+            case RuleAction::Win: case RuleAction::Lose: TextField(T("Message"), st.text); break;
+            case RuleAction::PlaySound: {
+                static std::vector<std::string> snd;
+                if (snd.empty()) snd = ListAssets("sounds", {".wav", ".mp3", ".ogg"});
+                AssetCombo(T("Sound"), st.text, snd);
+                ImGui::SliderFloat(T("Volume"), &st.value, 0.0f, 1.0f);
+                break;
+            }
+            case RuleAction::SpawnEffect: {
+                if (ImGui::BeginCombo(T("Effect"), st.text.empty() ? "Sparks" : st.text.c_str())) {
+                    for (auto& p : ParticlePresets()) if (ImGui::Selectable(p.c_str(), p == st.text)) st.text = p;
+                    ImGui::EndCombo();
+                }
+                TargetEditor("t", st.target);
+                ImGui::SliderFloat(T("Size"), &st.value, 0.1f, 5.0f);
+                break;
+            }
+            case RuleAction::Destroy: case RuleAction::Break: case RuleAction::Enable: case RuleAction::Disable:
+            case RuleAction::Ignite: case RuleAction::Extinguish: case RuleAction::PlayCinematic:
+                TargetEditor("t", st.target);
+                break;
+            case RuleAction::Move: case RuleAction::Rotate:
+                TargetEditor("t", st.target);
+                ImGui::DragFloat3(st.action == RuleAction::Move ? T("By (metres)") : T("By (degrees)"), glm::value_ptr(st.vec), 0.1f);
+                ImGui::SliderFloat(T("Over (seconds)"), &st.value, 0.0f, 10.0f, "%.1f s");
+                break;
+            case RuleAction::TeleportPlayer: case RuleAction::SpawnCopy:
+                TargetEditor("t", st.target);
+                ImGui::DragFloat3(T("Offset"), glm::value_ptr(st.vec), 0.1f);
+                break;
+            case RuleAction::Push:
+                TargetEditor("t", st.target);
+                ImGui::DragFloat3(T("Force"), glm::value_ptr(st.vec), 0.1f);
+                break;
+            case RuleAction::AddScore: { int v = (int)st.value; if (ImGui::DragInt(T("Points"), &v, 0.2f, -100000, 100000)) st.value = (float)v; break; }
+            case RuleAction::DamagePlayer: case RuleAction::HealPlayer: ImGui::DragFloat(T("Amount"), &st.value, 0.5f, 0.0f, 1000.0f); break;
+            case RuleAction::GiveItem: case RuleAction::TakeItem: TextField(T("Item"), st.text, "Gold key"); break;
+            case RuleAction::StartQuest: case RuleAction::QuestStep: case RuleAction::CompleteQuest:
+                QuestPicker(T("Quest"), st.text, *m_scene);
+                break;
+            case RuleAction::StartConversation:
+                ConversationPicker(T("Conversation"), st.text, *m_scene);
+                TargetEditor("t", st.target);
+                break;
+            case RuleAction::SetFlag: {
+                TextField(T("Flag"), st.text, "door_open");
+                int v = (int)st.value;
+                if (ImGui::InputInt(T("Value"), &v)) st.value = (float)v;
+                break;
+            }
+            case RuleAction::LoadScene: {
+                static std::vector<std::string> scenes;
+                scenes = ListAssets("scenes", {".scene.json"});
+                AssetCombo(T("Level"), st.text, scenes);
+                break;
+            }
+            case RuleAction::ShakeCamera: ImGui::SliderFloat(T("Strength"), &st.value, 0.05f, 2.0f); break;
+            case RuleAction::SetWeather: {
+                int w = glm::clamp((int)std::lround(st.value), 0, 5);
+                if (ImGui::BeginCombo(T("Weather"), T(kWeatherNames[w]))) {
+                    for (int i = 0; i < 6; ++i) if (ImGui::Selectable(T(kWeatherNames[i]), i == w)) st.value = (float)i;
+                    ImGui::EndCombo();
+                }
+                break;
+            }
+            case RuleAction::SetTime: ImGui::SliderFloat(T("Hour"), &st.value, 0.0f, 24.0f, "%.1f h"); break;
+            case RuleAction::ChangeStat: case RuleAction::SetStat:
+                TargetEditor("t", st.target);
+                TextField(T("Stat"), st.text, "Hunger, Energy, Health, Money...");
+                ImGui::DragFloat(st.action == RuleAction::ChangeStat ? T("Amount (+ / -)") : T("Value"), &st.value, 0.5f, -100000.0f, 100000.0f);
+                break;
+            case RuleAction::SleepUntil: ImGui::SliderFloat(T("Wake up at"), &st.value, 0.0f, 24.0f, "%.1f h"); break;
+            case RuleAction::SkipTime: ImGui::DragFloat(T("Hours"), &st.value, 0.1f, 0.0f, 240.0f, "%.1f h"); break;
+            case RuleAction::OpenShop:
+                TargetEditor("t", st.target);
+                if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("An object with a Shop (This object = this one)."));
+                break;
+            default: break;
+        }
+        ImGui::SliderFloat(T("Wait first"), &st.delay, 0.0f, 30.0f, st.delay > 0.0f ? "%.1f s" : T("no"));
+        ImGui::PopItemWidth();
+        ImGui::Unindent(10.0f);
+        ImGui::Separator();
+        ImGui::PopID();
+    }
+    if (removeStep >= 0) steps.erase(steps.begin() + removeStep);
+    if (ImGui::SmallButton((std::string(ICON_PLUS " ") + T("Add action")).c_str())) { steps.push_back({}); steps.back().value = 3.0f; }
+    ImGui::PopID();
+    return steps.size() != before;
 }
 
 void Editor::DetailsRules(Entity e) {
@@ -422,6 +539,15 @@ void Editor::DetailsRules(Entity e) {
                     ImGui::DragFloat(T("Seconds"), &r.value, 0.1f, 0.05f, 3600.0f, "%.1f s");
                     break;
                 case RuleTrigger::ScoreReaches: { int v = (int)r.value; if (ImGui::DragInt(T("Score"), &v, 0.2f, 0, 100000)) r.value = (float)v; break; }
+                case RuleTrigger::StatEmpty: TextField(T("Stat"), r.arg, T("Hunger (empty = any)")); break;
+                case RuleTrigger::StatBelow:
+                    TextField(T("Stat"), r.arg, "Health, Hunger...");
+                    ImGui::DragFloat(T("Below"), &r.value, 0.5f, -100000.0f, 100000.0f);
+                    break;
+                case RuleTrigger::NewDay: TextField(T("Season"), r.arg, T("empty = every day; a season = its first day")); break;
+                case RuleTrigger::TimeReaches: ImGui::SliderFloat(T("Hour"), &r.value, 0.0f, 24.0f, "%.1f h"); break;
+                case RuleTrigger::ActionDone: TextField(T("Action"), r.arg, T("empty = any")); break;
+                case RuleTrigger::ItemUsed: TextField(T("Item"), r.arg, T("empty = any")); break;
                 case RuleTrigger::PlayerTouches: case RuleTrigger::AnythingTouches: case RuleTrigger::PlayerLeaves: {
                     bool trigger = (e.Has<BoxColliderComponent>() && e.Get<BoxColliderComponent>().isTrigger) ||
                                    (e.Has<SphereColliderComponent>() && e.Get<SphereColliderComponent>().isTrigger);
@@ -451,102 +577,7 @@ void Editor::DetailsRules(Entity e) {
             ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.55f, 0.9f, 0.5f, 1.0f));
             ImGui::TextUnformatted(T("DO"));
             ImGui::PopStyleColor();
-            int removeStep = -1;
-            for (size_t si = 0; si < r.steps.size(); ++si) {
-                RuleStep& st = r.steps[si];
-                ImGui::PushID((int)si);
-                ImGui::Indent(10.0f);
-                int act = (int)st.action;
-                ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - 34);
-                if (ImGui::BeginCombo("##do", T(kActionNames[glm::clamp(act, 0, (int)RuleAction::Count - 1)]), ImGuiComboFlags_HeightLarge)) {
-                    for (int i = 0; i < (int)RuleAction::Count; ++i) if (ImGui::Selectable(T(kActionNames[i]), i == act)) st.action = (RuleAction)i;
-                    ImGui::EndCombo();
-                }
-                ImGui::SameLine();
-                if (ImGui::SmallButton(ICON_XMARK)) removeStep = (int)si;
-                ImGui::PushItemWidth(-150.0f);
-                switch (st.action) {
-                    case RuleAction::ShowMessage:
-                        TextField(T("Message"), st.text);
-                        ImGui::SliderFloat(T("Seconds"), &st.value, 0.5f, 15.0f, "%.1f s");
-                        break;
-                    case RuleAction::SetObjective: TextField(T("Objective"), st.text); break;
-                    case RuleAction::Win: case RuleAction::Lose: TextField(T("Message"), st.text); break;
-                    case RuleAction::PlaySound: {
-                        static std::vector<std::string> snd;
-                        if (snd.empty()) snd = ListAssets("sounds", {".wav", ".mp3", ".ogg"});
-                        AssetCombo(T("Sound"), st.text, snd);
-                        ImGui::SliderFloat(T("Volume"), &st.value, 0.0f, 1.0f);
-                        break;
-                    }
-                    case RuleAction::SpawnEffect: {
-                        if (ImGui::BeginCombo(T("Effect"), st.text.empty() ? "Sparks" : st.text.c_str())) {
-                            for (auto& p : ParticlePresets()) if (ImGui::Selectable(p.c_str(), p == st.text)) st.text = p;
-                            ImGui::EndCombo();
-                        }
-                        TargetEditor("t", st.target);
-                        ImGui::SliderFloat(T("Size"), &st.value, 0.1f, 5.0f);
-                        break;
-                    }
-                    case RuleAction::Destroy: case RuleAction::Break: case RuleAction::Enable: case RuleAction::Disable:
-                    case RuleAction::Ignite: case RuleAction::Extinguish: case RuleAction::PlayCinematic:
-                        TargetEditor("t", st.target);
-                        break;
-                    case RuleAction::Move: case RuleAction::Rotate:
-                        TargetEditor("t", st.target);
-                        ImGui::DragFloat3(st.action == RuleAction::Move ? T("By (metres)") : T("By (degrees)"), glm::value_ptr(st.vec), 0.1f);
-                        ImGui::SliderFloat(T("Over (seconds)"), &st.value, 0.0f, 10.0f, "%.1f s");
-                        break;
-                    case RuleAction::TeleportPlayer: case RuleAction::SpawnCopy:
-                        TargetEditor("t", st.target);
-                        ImGui::DragFloat3(T("Offset"), glm::value_ptr(st.vec), 0.1f);
-                        break;
-                    case RuleAction::Push:
-                        TargetEditor("t", st.target);
-                        ImGui::DragFloat3(T("Force"), glm::value_ptr(st.vec), 0.1f);
-                        break;
-                    case RuleAction::AddScore: { int v = (int)st.value; if (ImGui::DragInt(T("Points"), &v, 0.2f, -100000, 100000)) st.value = (float)v; break; }
-                    case RuleAction::DamagePlayer: case RuleAction::HealPlayer: ImGui::DragFloat(T("Amount"), &st.value, 0.5f, 0.0f, 1000.0f); break;
-                    case RuleAction::GiveItem: case RuleAction::TakeItem: TextField(T("Item"), st.text, "Gold key"); break;
-                    case RuleAction::StartQuest: case RuleAction::QuestStep: case RuleAction::CompleteQuest:
-                        QuestPicker(T("Quest"), st.text, *m_scene);
-                        break;
-                    case RuleAction::StartConversation:
-                        ConversationPicker(T("Conversation"), st.text, *m_scene);
-                        TargetEditor("t", st.target);
-                        break;
-                    case RuleAction::SetFlag: {
-                        TextField(T("Flag"), st.text, "door_open");
-                        int v = (int)st.value;
-                        if (ImGui::InputInt(T("Value"), &v)) st.value = (float)v;
-                        break;
-                    }
-                    case RuleAction::LoadScene: {
-                        static std::vector<std::string> scenes;
-                        scenes = ListAssets("scenes", {".scene.json"});
-                        AssetCombo(T("Level"), st.text, scenes);
-                        break;
-                    }
-                    case RuleAction::ShakeCamera: ImGui::SliderFloat(T("Strength"), &st.value, 0.05f, 2.0f); break;
-                    case RuleAction::SetWeather: {
-                        int w = glm::clamp((int)std::lround(st.value), 0, 5);
-                        if (ImGui::BeginCombo(T("Weather"), T(kWeatherNames[w]))) {
-                            for (int i = 0; i < 6; ++i) if (ImGui::Selectable(T(kWeatherNames[i]), i == w)) st.value = (float)i;
-                            ImGui::EndCombo();
-                        }
-                        break;
-                    }
-                    case RuleAction::SetTime: ImGui::SliderFloat(T("Hour"), &st.value, 0.0f, 24.0f, "%.1f h"); break;
-                    default: break;
-                }
-                ImGui::SliderFloat(T("Wait first"), &st.delay, 0.0f, 30.0f, st.delay > 0.0f ? "%.1f s" : T("no"));
-                ImGui::PopItemWidth();
-                ImGui::Unindent(10.0f);
-                ImGui::Separator();
-                ImGui::PopID();
-            }
-            if (removeStep >= 0) r.steps.erase(r.steps.begin() + removeStep);
-            if (ImGui::SmallButton((std::string(ICON_PLUS " ") + T("Add action")).c_str())) { r.steps.push_back({}); r.steps.back().value = 3.0f; }
+            StepsEditor("##steps", r.steps);
             ImGui::EndChild();
             ImGui::PopStyleColor();
             ImGui::PopID();
@@ -958,6 +989,7 @@ void Editor::DrawDetails() {
     DetailsShape(e);
     DetailsBehaviours(e);
     DetailsRules(e);
+    DetailsSystems(e);
     DetailsComponents(e);
 
     // add more
@@ -980,6 +1012,11 @@ void Editor::DrawDetails() {
         item(ICON_VECTOR_SQUARE, "Box collider", e.Has<BoxColliderComponent>(), [&] { e.Add<BoxColliderComponent>(); });
         item(ICON_CIRCLE, "Sphere collider", e.Has<SphereColliderComponent>(), [&] { e.Add<SphereColliderComponent>(); });
         item(ICON_HAND_POINTER, "Touch zone", false, [&] { auto& b = e.GetOrAdd<BoxColliderComponent>(); b.isTrigger = true; });
+        ImGui::SeparatorText(T("Systems"));
+        item(ICON_HEART_PULSE, "Stats", e.Has<StatsComponent>(), [&] { e.Add<StatsComponent>(); });
+        item(ICON_HAND_POINTER, "Interactions", e.Has<InteractableComponent>(), [&] { e.Add<InteractableComponent>(); });
+        item(ICON_BOX_OPEN, "Inventory", e.Has<InventoryComponent>(), [&] { e.Add<InventoryComponent>(); });
+        item(ICON_STORE, "Shop", e.Has<ShopComponent>(), [&] { e.Add<ShopComponent>(); });
         ImGui::SeparatorText(T("Looks"));
         item(ICON_SHAPES, "Editable shape", e.Has<ShapeComponent>(), [&] { auto& s = e.Add<ShapeComponent>(); s.type = "Building"; });
         item(ICON_PALETTE, "Model", e.Has<MeshRendererComponent>(), [&] { e.Add<MeshRendererComponent>(); });
