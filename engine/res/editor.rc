@@ -1,0 +1,3 @@
+#define EMBER_DESCRIPTION "Ember Editor (visual game editor)"
+#define EMBER_FILENAME "ember_editor.exe"
+#include "version.rch"

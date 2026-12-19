@@ -1,0 +1,3 @@
+#define EMBER_DESCRIPTION "Ember Engine game (runs games made with Ember)"
+#define EMBER_FILENAME "ember_player.exe"
+#include "version.rch"

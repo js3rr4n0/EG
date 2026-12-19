@@ -81,6 +81,7 @@ int main(int argc, char** argv) {
 
     if (!scene.empty() && std::filesystem::exists(scene)) scene = std::filesystem::absolute(scene).string();
     UseExecutableDirectory();
+    FrameRecorder::AllowInstalledFfmpeg(true);   // the editor may use an ffmpeg installed on the computer
     // Edit the project's real assets folder (not the copy next to the binary).
 #ifdef EMBER_ASSET_DIR
     if (std::filesystem::exists(EMBER_ASSET_DIR)) SetAssetRoot(EMBER_ASSET_DIR);

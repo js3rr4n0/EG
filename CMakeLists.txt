@@ -106,3 +106,14 @@ enable_testing()
 add_executable(ember_tests tests/engine_tests.cpp)
 target_link_libraries(ember_tests PRIVATE ember_game ember_ui)
 add_test(NAME engine_tests COMMAND ember_tests WORKING_DIRECTORY $<TARGET_FILE_DIR:ember_tests>)
+
+# Windows: an icon and version information in every program (Properties > Details). Unsigned programs
+# without them look suspicious to antivirus heuristics.
+if(WIN32)
+  enable_language(RC)
+  target_sources(ember_player PRIVATE engine/res/player.rc)
+  target_sources(ember_tests PRIVATE engine/res/tests.rc)
+  if(EMBER_BUILD_EDITOR)
+    target_sources(ember_editor PRIVATE engine/res/editor.rc)
+  endif()
+endif()

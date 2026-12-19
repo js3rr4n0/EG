@@ -362,6 +362,8 @@ The open-world template wants a dedicated GPU for High/Ultra; photo mode on a mi
 
 Grab the latest release, unzip it and run **Ember Editor.exe** (the editor) or **Lost Sanctuary.exe** (the demo). Keep `ember_player.exe` next to the editor: *Export game* copies it as your game's program. Windows may show "Windows protected your PC" for unsigned programs: click *More info → Run anyway*.
 
+The programs are not digitally signed yet, so Microsoft Defender can mistake a new build (or a game you export) for a threat, usually with a machine-learning name like `Wacatac` or `Sabsik`. They are built from this repository's source code with MinGW, have no network code and carry the Ember version information (*Properties → Details*). You can check a file at [virustotal.com](https://www.virustotal.com), compare its hash with `Get-FileHash` in PowerShell, or build it yourself (see below). If you are sure of it, report it to Microsoft as a false positive at [microsoft.com/wdsi/filesubmission](https://www.microsoft.com/wdsi/filesubmission).
+
 ## Building from source
 
 ```bash

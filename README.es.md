@@ -362,6 +362,8 @@ La plantilla de mundo abierto pide una GPU dedicada para Alto/Ultra; el modo fot
 
 Descarga la última release, descomprímela y abre **Ember Editor.exe** (el editor) o **Lost Sanctuary.exe** (la demo). Deja `ember_player.exe` junto al editor: *Exportar juego* lo copia como el programa de tu juego. Windows puede mostrar "Windows protegió tu PC" con programas sin firmar: haz clic en *Más información → Ejecutar de todas formas*.
 
+Los programas aún no tienen firma digital, así que Microsoft Defender puede confundir una compilación nueva (o un juego que exportes) con una amenaza, normalmente con un nombre de aprendizaje automático como `Wacatac` o `Sabsik`. Se compilan desde el código de este repositorio con MinGW, no tienen código de red y llevan la información de versión de Ember (*Propiedades → Detalles*). Puedes revisar un archivo en [virustotal.com](https://www.virustotal.com), comparar su hash con `Get-FileHash` en PowerShell o compilarlo tú mismo (mira abajo). Si estás seguro, repórtalo a Microsoft como falso positivo en [microsoft.com/wdsi/filesubmission](https://www.microsoft.com/wdsi/filesubmission).
+
 ## Compilar desde el código
 
 ```bash

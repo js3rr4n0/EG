@@ -1,0 +1,3 @@
+#define EMBER_DESCRIPTION "Ember Engine tests"
+#define EMBER_FILENAME "ember_tests.exe"
+#include "version.rch"

@@ -19,6 +19,9 @@ public:
     const std::string& Folder() const;
     static bool SaveScreenshot(const std::string& path, int width, int height);   // PNG
     static bool FfmpegAvailable();
+    // The editor may also run an ffmpeg installed on the computer (PATH). Games only use an ffmpeg.exe shipped
+    // next to them, so an exported game never starts other programs it didn't bring.
+    static void AllowInstalledFfmpeg(bool allow);
 private:
     struct Impl;
     std::unique_ptr<Impl> m;

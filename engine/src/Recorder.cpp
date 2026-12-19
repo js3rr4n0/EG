@@ -47,7 +47,10 @@ static int RunHidden(const std::string& exe, const std::string& args) {
 #endif
 }
 
-// ffmpeg next to the game (ffmpeg.exe / tools/ffmpeg.exe) or on PATH; checked once, in the background.
+static bool g_allowInstalledFfmpeg = false;
+void FrameRecorder::AllowInstalledFfmpeg(bool allow) { g_allowInstalledFfmpeg = allow; }
+
+// ffmpeg next to the game (ffmpeg.exe / tools/ffmpeg.exe) or, in the editor, on PATH; checked once, in the background.
 static std::string FindFfmpeg() {
     std::error_code ec;
 #ifdef _WIN32
@@ -57,7 +60,7 @@ static std::string FindFfmpeg() {
 #endif
     for (auto* n : names)
         if (fs::exists(n, ec)) return fs::absolute(n, ec).string();
-    if (RunHidden("ffmpeg", "-version") == 0) return "ffmpeg";
+    if (g_allowInstalledFfmpeg && RunHidden("ffmpeg", "-version") == 0) return "ffmpeg";
     return "";
 }
 static std::atomic<int> g_ffmpegState{0};   // 0 unknown, 1 checking, 2 done
