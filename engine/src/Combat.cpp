@@ -36,7 +36,7 @@ void PlayFirst(Entity e, std::initializer_list<std::string> names, bool loop) {
     Model* m = Assets::GetModel(mr->mesh);
     if (!m) return;
     for (auto& n : names)
-        if (!n.empty() && m->FindClip(n) >= 0) { an->clip = n; an->loop = loop; an->speed = 1.0f; an->playing = true; return; }
+        if (!n.empty() && m->FindClip(n, an->clipMap) >= 0) { an->clip = n; an->loop = loop; an->speed = 1.0f; an->playing = true; return; }
 }
 
 float HeadOf(Entity e) {
@@ -279,7 +279,7 @@ bool Scene::UseAbilityFrom(Entity user, int index, const glm::vec3& origin, cons
     AbilityDef a = c.list[index];   // copy: rules run below may change the list
     c.cooldown[index] = a.cooldown;
     if (a.ammo > 0) --c.ammo[index];
-    c.busy = std::min(0.45f, std::max(0.15f, a.cooldown * 0.8f));
+    c.busy = std::max(std::min(0.45f, std::max(0.15f, a.cooldown * 0.8f)), a.hitDelay + 0.25f);   // the swing plays until the hit lands
     if (!a.costStat.empty() && a.cost > 0.0f) ChangeStat(user, a.costStat, -a.cost);
     if (!a.needsItem.empty() && a.usesItem) TakeItemFrom(user, a.needsItem, 1);
     for (auto& sc : a.selfStats) ChangeStat(user, sc.stat, sc.amount);
@@ -293,6 +293,10 @@ bool Scene::UseAbilityFrom(Entity user, int index, const glm::vec3& origin, cons
     if (!a.anim.empty()) PlayFirst(user, {a.anim, "Attack", "Attack1", "Punch", "Strike"}, false);
     if (!a.effect.empty()) SpawnEffect(a.effect, (AbilityKind)a.kind == AbilityKind::Self ? user.Transform().position + glm::vec3(0, 1, 0) : origin + dir * 0.5f, 0.5f);
     if (!a.sound.empty()) Audio::Play(a.sound, 0.55f);
+    if (a.hitDelay > 0.0f && (AbilityKind)a.kind != AbilityKind::Self) {   // lands later, in step with the animation
+        m_pendingHits.push_back({user.Handle(), a, origin - user.Transform().position, dir, a.hitDelay});
+        return true;
+    }
     DoAbility(user, a, origin, dir);
     return true;
 }
@@ -323,6 +327,21 @@ void Scene::HitWith(Entity user, Entity target, const AbilityDef& a, const glm::
             rb->sleeping = false;
         }
     if (!a.hitEffect.empty()) SpawnEffect(a.hitEffect, tp + glm::vec3(0, 1.0f, 0), 0.35f);
+    if (!a.hitSound.empty()) {
+        std::string pick = a.hitSound;
+        if (size_t semi = pick.find(';'); semi != std::string::npos) {   // one of several
+            std::vector<std::string> v;
+            for (size_t s = 0, e; s <= a.hitSound.size(); s = e + 1) {
+                e = a.hitSound.find(';', s);
+                if (e == std::string::npos) e = a.hitSound.size();
+                std::string f = a.hitSound.substr(s, e - s);
+                while (!f.empty() && f.front() == ' ') f.erase(f.begin());
+                if (!f.empty()) v.push_back(f);
+            }
+            pick = v.empty() ? "" : v[std::rand() % v.size()];
+        }
+        Audio::PlayAt(pick, tp + glm::vec3(0, 1.0f, 0), 0.85f, 35.0f, 0.9f + 0.2f * (float)(std::rand() % 100) / 100.0f);
+    }
 }
 
 void Scene::DoAbility(Entity user, const AbilityDef& a, const glm::vec3& origin, const glm::vec3& dir) {
@@ -391,6 +410,7 @@ void Scene::DoAbility(Entity user, const AbilityDef& a, const glm::vec3& origin,
         p.explosion = a.radius;
         p.knockback = a.knockback;
         p.hitEffect = a.hitEffect;
+        p.hitSound = a.hitSound;
         p.targetStats = a.targetStats;
         break;
     }
@@ -453,6 +473,7 @@ void Scene::UpdateProjectiles(float dt) {
         a.damageType = p.type;
         a.knockback = p.knockback;
         a.hitEffect = p.hitEffect;
+        a.hitSound = p.hitSound;
         a.targetStats = p.targetStats;
         a.status = p.status;
         a.statusChance = p.statusChance;
@@ -631,6 +652,21 @@ void Scene::UpdateCombat(float dt) {
         EnsureRuntime(c);
         for (auto& cd : c.cooldown) cd -= dt;
         c.busy -= dt;
+    }
+    if (!m_pendingHits.empty()) {
+        std::vector<PendingHit> due;
+        for (auto& p : m_pendingHits) p.t -= dt;
+        for (auto it = m_pendingHits.begin(); it != m_pendingHits.end();) {
+            if (it->t > 0.0f) { ++it; continue; }
+            due.push_back(*it);
+            it = m_pendingHits.erase(it);
+        }
+        for (auto& p : due) {
+            Entity u(p.user, this);
+            if (!u.Valid() || !u.Get<TagComponent>().active || Stunned(u)) continue;   // knocked out of it
+            if (auto* h = u.TryGet<HealthComponent>(); h && h->hp <= 0.0f) continue;
+            DoAbility(u, p.a, u.Transform().position + p.offset, p.dir);
+        }
     }
     UpdateProjectiles(dt);
     PlayerAbilityInput();

@@ -253,6 +253,7 @@ void Editor::DrawProjectCards() {
         ++i;
     }
     if (!open.empty()) OpenProject(open);
+    DrawSampleCards();
     ImGui::Spacing();
     ImGui::TextUnformatted(T("Open a game folder:"));
     ImGui::SameLine();
@@ -260,6 +261,86 @@ void Editor::DrawProjectCards() {
     ImGui::InputTextWithHint("##openpath", T("Paste the folder path here"), m_openPath, sizeof(m_openPath));
     ImGui::SameLine();
     if (ImGui::Button((std::string(ICON_FOLDER_OPEN "  ") + T("Open")).c_str())) OpenProject(m_openPath);
+}
+
+// ------------------------------------------------------------ complete example games ---
+// Finished games shipped next to the editor (samples/<name>/project.json). Opening one makes your own copy,
+// so you can change everything and the original stays as it was.
+static fs::path SamplesDir() {
+    std::error_code ec;
+    fs::path a = fs::weakly_canonical(fs::path(AssetRoot()) / ".." / "samples", ec);
+    if (fs::is_directory(a, ec)) return a;
+    return fs::path(GetExecutableDir()) / "samples";
+}
+
+void Editor::DrawSampleCards() {
+    std::error_code ec;
+    fs::path dir = SamplesDir();
+    if (!fs::is_directory(dir, ec)) return;
+    std::vector<fs::path> games;
+    for (auto& e : fs::directory_iterator(dir, ec))
+        if (e.is_directory() && fs::exists(e.path() / "project.json", ec)) games.push_back(e.path());
+    if (games.empty()) return;
+    std::sort(games.begin(), games.end());
+    ImGui::Spacing();
+    ImGui::SeparatorText(T("Complete example games"));
+    std::string open;
+    for (auto& g : games) {
+        json pj = json::parse(Slurp(g / "project.json"), nullptr, false);
+        if (!pj.is_object()) continue;
+        auto loc = [&](const char* key) {
+            if (!pj.contains(key)) return std::string();
+            if (pj[key].is_string()) return pj[key].get<std::string>();
+            return Loc(pj[key].value("en", ""), pj[key].value("es", pj[key].value("en", "")));
+        };
+        std::string name = pj.value("name", g.filename().string());
+        ImGui::PushID(g.string().c_str());
+        float w = std::min(ImGui::GetContentRegionAvail().x, 980.0f), h = 230.0f;
+        ImVec2 p0 = ImGui::GetCursorScreenPos();
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        dl->AddRectFilled(p0, {p0.x + w, p0.y + h}, IM_COL32(34, 31, 29, 255), 10.0f);
+        dl->AddRect(p0, {p0.x + w, p0.y + h}, IM_COL32(110, 90, 60, 255), 10.0f, 0, 1.5f);
+        auto& tex = m_thumbs["sample:" + g.string()];
+        if (!tex && fs::exists(g / "thumbnail.png", ec)) tex = Texture::Load((g / "thumbnail.png").string());
+        float iw = (h - 16) * 16.0f / 9.0f;
+        if (tex) dl->AddImageRounded((ImTextureID)(intptr_t)tex->Id(), {p0.x + 8, p0.y + 8}, {p0.x + 8 + iw, p0.y + h - 8}, {0, 1}, {1, 0}, IM_COL32_WHITE, 8.0f);
+        ImGui::SetCursorScreenPos({p0.x + iw + 26, p0.y + 14});
+        ImGui::BeginGroup();
+        ImGui::PushFont(m_fontBig, 24.0f);
+        ImGui::TextColored(kAccent, "%s", name.c_str());
+        ImGui::PopFont();
+        std::string len = loc("length");
+        if (!len.empty()) ImGui::TextDisabled("%s  %s", ICON_CLOCK, len.c_str());
+        ImGui::PushTextWrapPos(p0.x + w - 18 - ImGui::GetWindowPos().x);
+        ImGui::TextWrapped("%s", loc("description").c_str());
+        ImGui::PopTextWrapPos();
+        ImGui::Spacing();
+        ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.55f, 0.32f, 0.12f, 1));
+        if (ImGui::Button((std::string(ICON_PEN "  ") + T("Open my own copy to change it")).c_str(), {0, 34})) open = g.string();
+        ImGui::PopStyleColor();
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Copies the whole game into your games folder. The original is never changed."));
+        ImGui::EndGroup();
+        ImGui::SetCursorScreenPos({p0.x, p0.y + h + 10});
+        ImGui::Dummy({w, 0});
+        ImGui::PopID();
+    }
+    if (!open.empty()) OpenSample(open);
+}
+
+bool Editor::OpenSample(const std::string& folder) {
+    std::error_code ec;
+    json pj = json::parse(Slurp(fs::path(folder) / "project.json"), nullptr, false);
+    std::string name = pj.is_object() ? pj.value("name", fs::path(folder).filename().string()) : fs::path(folder).filename().string();
+    fs::path base = DefaultProjectsDir();
+    fs::path dir = base / SafeFolderName(name);
+    for (int n = 2; fs::exists(dir, ec); ++n) dir = base / (SafeFolderName(name) + " " + std::to_string(n));   // never over another copy
+    fs::create_directories(dir, ec);
+    fs::copy(folder, dir, fs::copy_options::recursive | fs::copy_options::overwrite_existing, ec);
+    if (ec) { EMBER_ERROR("%s %s: %s", T("Could not copy the example to"), dir.string().c_str(), ec.message().c_str()); return false; }
+    fs::remove_all(dir / "saves", ec);
+    EMBER_INFO("%s %s", T("Your copy of the example is in"), dir.string().c_str());
+    m_projectsScanned = false;
+    return OpenProject(dir.string());
 }
 
 } // namespace editor

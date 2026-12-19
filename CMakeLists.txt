@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(EmberEngine VERSION 2.2.0 LANGUAGES C CXX)
+project(EmberEngine VERSION 4.0.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -29,9 +29,20 @@ FetchContent_Declare(miniaudio GIT_REPOSITORY https://github.com/mackron/miniaud
 FetchContent_Declare(cgltf GIT_REPOSITORY https://github.com/jkuhlmann/cgltf.git GIT_TAG v1.15 GIT_SHALLOW TRUE SOURCE_SUBDIR _no_cmake_)
 FetchContent_Declare(ufbx GIT_REPOSITORY https://github.com/ufbx/ufbx.git GIT_TAG v0.24.0 GIT_SHALLOW TRUE SOURCE_SUBDIR _no_cmake_)
 FetchContent_Declare(stb GIT_REPOSITORY https://github.com/nothings/stb.git GIT_TAG master GIT_SHALLOW TRUE SOURCE_SUBDIR _no_cmake_)
+FetchContent_Declare(lua GIT_REPOSITORY https://github.com/lua/lua.git GIT_TAG v5.4.7 GIT_SHALLOW TRUE SOURCE_SUBDIR _no_cmake_)
 
 set(JSON_BuildTests OFF CACHE INTERNAL "")
-FetchContent_MakeAvailable(glfw glm entt json imgui imguizmo miniaudio stb cgltf ufbx)
+FetchContent_MakeAvailable(glfw glm entt json imgui imguizmo miniaudio stb cgltf ufbx lua)
+
+# Lua 5.4 (4.0: scripts), the library without its stand-alone programs and tests
+file(GLOB LUA_SOURCES ${lua_SOURCE_DIR}/*.c)
+list(FILTER LUA_SOURCES EXCLUDE REGEX "/(lua|luac|onelua|ltests)\\.c$")
+add_library(lua STATIC ${LUA_SOURCES})
+target_include_directories(lua PUBLIC ${lua_SOURCE_DIR})
+set_target_properties(lua PROPERTIES C_STANDARD 99 LINKER_LANGUAGE C)
+if(UNIX AND NOT APPLE)
+  target_compile_definitions(lua PRIVATE LUA_USE_LINUX)
+endif()
 
 # glad (generated for OpenGL 3.3 core, vendored)
 add_library(glad STATIC third_party/glad/src/gl.c)
@@ -52,7 +63,7 @@ target_compile_definitions(ember PUBLIC GLM_ENABLE_EXPERIMENTAL GLFW_INCLUDE_NON
 # ---- Game code (native scripts shared by player and editor) ----------------
 file(GLOB_RECURSE GAME_SOURCES CONFIGURE_DEPENDS game/*.cpp)
 add_library(ember_game OBJECT ${GAME_SOURCES})  # OBJECT so script registration is never stripped
-target_link_libraries(ember_game PUBLIC ember)
+target_link_libraries(ember_game PUBLIC ember lua)
 
 # ---- Dear ImGui (editor UI + in-game HUD/menus) -----------------------------
 add_library(imgui STATIC
@@ -83,7 +94,8 @@ endif()
 
 # Ship the assets folder next to the binaries
 add_custom_target(copy_assets ALL
-  COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/assets $<TARGET_FILE_DIR:ember_player>/assets)
+  COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/assets $<TARGET_FILE_DIR:ember_player>/assets
+  COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/samples $<TARGET_FILE_DIR:ember_player>/samples)
 
 if(WIN32)
   target_link_libraries(ember PUBLIC psapi)

@@ -1,0 +1,7053 @@
+{
+ "engine": "Ember",
+ "version": 3,
+ "name": "The Crypt of Ashmere",
+ "gravity": [
+  0,
+  -20,
+  0
+ ],
+ "environment": {
+  "dayNight": false,
+  "timeOfDay": 12,
+  "drawSky": false,
+  "clouds": false,
+  "clearColor": [
+   0.02,
+   0.02,
+   0.03
+  ],
+  "ambient": [
+   0.22,
+   0.25,
+   0.32
+  ],
+  "ambientIntensity": 0.55,
+  "sunDirection": [
+   -0.3,
+   -1.0,
+   -0.2
+  ],
+  "sunColor": [
+   0.5,
+   0.55,
+   0.7
+  ],
+  "sunIntensity": 0.0,
+  "shadows": true,
+  "shadowDistance": 40,
+  "fogDensity": 0.03,
+  "fogHeightFalloff": 0.0,
+  "fogColor": [
+   0.05,
+   0.06,
+   0.08
+  ],
+  "tonemap": 1,
+  "exposure": 1.25,
+  "bloom": 0.14,
+  "godRays": 0.0,
+  "contrast": 1.1,
+  "saturation": 0.95,
+  "temperature": 0.05,
+  "vignette": 0.45,
+  "volumetric": 0.3,
+  "style": 18,
+  "styleAmount": 1.0,
+  "stylePixel": 3.5
+ },
+ "hud": {
+  "title": "THE LAKE THAT REMEMBERS",
+  "objective": "",
+  "compass": true,
+  "minimap": true,
+  "health": true,
+  "score": false,
+  "scoreLabel": "Coins",
+  "timer": false,
+  "crosshair": false,
+  "classSelect": false,
+  "elements": [
+   {
+    "type": 0,
+    "text": "Memory stones {item:Memory stone} / 4",
+    "anchor": 2,
+    "offset": [
+     24,
+     24
+    ],
+    "size": [
+     260,
+     22
+    ],
+    "color": [
+     0.75,
+     0.9,
+     1.0,
+     1
+    ],
+    "back": [
+     0.05,
+     0.07,
+     0.1,
+     0.5
+    ],
+    "fontSize": 22
+   }
+  ]
+ },
+ "gameLanguage": "en",
+ "items": [
+  {
+   "name": "Shovel",
+   "category": "Tools",
+   "price": 0,
+   "color": [
+    0.55,
+    0.56,
+    0.58
+   ],
+   "slot": "Weapon",
+   "damage": 2,
+   "model": "models/items/shovel.glb",
+   "bone": "handslot.r",
+   "abilities": [
+    {
+     "name": "Shovel swing",
+     "kind": 0,
+     "key": "Mouse Left",
+     "damage": 14,
+     "damageType": "Physical",
+     "range": 2.4,
+     "cooldown": 0.7,
+     "anim": "Swing",
+     "hitEffect": "Debris Dust",
+     "hitDelay": 0.32,
+     "sound": "sounds/combat/swing_1.ogg",
+     "hitSound": "sounds/combat/hit_1.ogg;sounds/combat/hit_2.ogg;sounds/combat/hit_3.ogg",
+     "knockback": 3
+    },
+    {
+     "name": "Heavy swing",
+     "kind": 3,
+     "key": "Mouse Right",
+     "damage": 24,
+     "damageType": "Physical",
+     "range": 2.6,
+     "cooldown": 3.5,
+     "anim": "Spin",
+     "hitEffect": "Sparks",
+     "radius": 2.8,
+     "hitDelay": 0.5,
+     "costStat": "Stamina",
+     "cost": 30,
+     "knockback": 9,
+     "sound": "sounds/combat/swing_2.ogg",
+     "hitSound": "sounds/combat/hit_1.ogg;sounds/combat/hit_2.ogg;sounds/combat/hit_3.ogg",
+     "effect": ""
+    }
+   ],
+   "description": "An old gravedigger's shovel. It digs, and it hits. Left click: swing. Right click: heavy swing."
+  },
+  {
+   "name": "Rusted sword",
+   "category": "Weapons",
+   "price": 40,
+   "color": [
+    0.75,
+    0.7,
+    0.62
+   ],
+   "slot": "Weapon",
+   "damage": 8,
+   "model": "models/weapons/sword_1handed.gltf",
+   "bone": "handslot.r",
+   "abilities": [
+    {
+     "name": "Sword slash",
+     "kind": 0,
+     "key": "Mouse Left",
+     "damage": 22,
+     "damageType": "Physical",
+     "range": 2.5,
+     "cooldown": 0.55,
+     "anim": "Slash",
+     "hitEffect": "Sparks",
+     "hitDelay": 0.28,
+     "sound": "sounds/combat/swing_3.ogg",
+     "hitSound": "sounds/combat/hit_1.ogg;sounds/combat/hit_2.ogg;sounds/combat/hit_3.ogg",
+     "knockback": 4
+    },
+    {
+     "name": "Heavy swing",
+     "kind": 3,
+     "key": "Mouse Right",
+     "damage": 24,
+     "damageType": "Physical",
+     "range": 2.6,
+     "cooldown": 3.5,
+     "anim": "Spin",
+     "hitEffect": "Sparks",
+     "radius": 2.8,
+     "hitDelay": 0.5,
+     "costStat": "Stamina",
+     "cost": 30,
+     "knockback": 9,
+     "sound": "sounds/combat/swing_2.ogg",
+     "hitSound": "sounds/combat/hit_1.ogg;sounds/combat/hit_2.ogg;sounds/combat/hit_3.ogg",
+     "effect": ""
+    }
+   ],
+   "description": "A knight's sword from the crypt. Every hit does 8 more."
+  },
+  {
+   "name": "Round shield",
+   "category": "Armour",
+   "price": 35,
+   "color": [
+    0.6,
+    0.45,
+    0.3
+   ],
+   "slot": "Shield",
+   "armor": 4,
+   "model": "models/weapons/shield_round.gltf",
+   "bone": "handslot.l",
+   "description": "Takes 4 off every hit."
+  },
+  {
+   "name": "Bone charm",
+   "category": "Charms",
+   "price": 30,
+   "color": [
+    0.92,
+    0.88,
+    0.76
+   ],
+   "slot": "Neck",
+   "immuneTo": "Chill",
+   "bonuses": [
+    [
+     "Health",
+     20
+    ]
+   ],
+   "description": "Bone, herb and a knot of hair. The crypt's cold can't touch you, and 20 more health."
+  },
+  {
+   "name": "Old bones",
+   "category": "Remains",
+   "price": 2,
+   "color": [
+    0.9,
+    0.86,
+    0.75
+   ],
+   "description": "What the restless dead leave behind."
+  },
+  {
+   "name": "Wild herbs",
+   "category": "Herbs",
+   "price": 3,
+   "color": [
+    0.45,
+    0.7,
+    0.35
+   ],
+   "description": "Bitter and green. Cook them at the fire."
+  },
+  {
+   "name": "Healing broth",
+   "category": "Food",
+   "price": 12,
+   "usable": true,
+   "consumed": true,
+   "color": [
+    0.75,
+    0.5,
+    0.25
+   ],
+   "stats": [
+    [
+     "Health",
+     45
+    ]
+   ],
+   "description": "Restores 45 health."
+  },
+  {
+   "name": "Old coin",
+   "category": "Treasure",
+   "price": 6,
+   "color": [
+    0.55,
+    0.6,
+    0.4
+   ],
+   "description": "A coin of drowned Ashmere."
+  },
+  {
+   "name": "Memory stone",
+   "category": "Relics",
+   "price": 0,
+   "color": [
+    0.62,
+    0.86,
+    0.95
+   ],
+   "description": "A pale stone, warm in the hand. When you hold it you remember a life that was not yours."
+  },
+  {
+   "name": "Crypt key",
+   "category": "Keys",
+   "price": 0,
+   "color": [
+    0.55,
+    0.42,
+    0.3
+   ],
+   "description": "The keeper's key to the crypt."
+  }
+ ],
+ "recipes": [
+  {
+   "result": "Healing broth",
+   "count": 1,
+   "needs": [
+    [
+     "Wild herbs",
+     2
+    ]
+   ],
+   "station": "Campfire"
+  },
+  {
+   "result": "Bone charm",
+   "count": 1,
+   "needs": [
+    [
+     "Old bones",
+     5
+    ],
+    [
+     "Wild herbs",
+     1
+    ]
+   ],
+   "station": "Campfire",
+   "needsFlag": "charm_known"
+  }
+ ],
+ "statusEffects": [
+  {
+   "name": "Chill",
+   "color": [
+    0.55,
+    0.8,
+    1.0
+   ],
+   "duration": 5,
+   "speed": 0.6,
+   "damagePerSecond": 1.5,
+   "damageType": "Ice",
+   "effect": "Mist"
+  }
+ ],
+ "combat": {
+  "teams": [
+   {
+    "name": "Player",
+    "color": [
+     0.45,
+     0.7,
+     1.0
+    ]
+   },
+   {
+    "name": "Drowned",
+    "color": [
+     0.55,
+     0.8,
+     0.85
+    ]
+   }
+  ],
+  "damageTypes": [
+   "Physical",
+   "Fire",
+   "Ice",
+   "Thunder",
+   "Poison",
+   "Holy",
+   "Dark"
+  ],
+  "lockOn": true,
+  "lockKey": "Tab",
+  "lockRange": 25,
+  "numbers": true,
+  "friendlyFire": false
+ },
+ "quests": [
+  {
+   "id": "lake",
+   "title": "The Lake That Remembers",
+   "main": true,
+   "rewardScore": 0,
+   "rewardItem": "",
+   "description": "Ashmere lies under the lake. Its memories are buried along the shore.",
+   "steps": [
+    "Talk to Maren by the fire",
+    "Find the four memory stones: the old house, the pier, the dead tree on the hill, the crypt",
+    "Bring the stones to the shrine at the end of the pier"
+   ]
+  },
+  {
+   "id": "keeper",
+   "title": "The Keeper's Key",
+   "main": false,
+   "rewardScore": 0,
+   "rewardItem": "",
+   "description": "The crypt in the graveyard is locked. The old keeper was buried with its key.",
+   "steps": [
+    "Dig up the keeper's grave in the graveyard"
+   ]
+  },
+  {
+   "id": "charm",
+   "title": "A Charm of Bones",
+   "main": false,
+   "rewardScore": 0,
+   "rewardItem": "",
+   "description": "Maren knows a charm against the cold of the crypt. She needs bones of the restless dead.",
+   "steps": [
+    "Bring Maren five old bones"
+   ]
+  }
+ ],
+ "dialogues": [
+  {
+   "id": "maren_intro",
+   "speakerName": "Maren",
+   "lines": [
+    {
+     "speaker": "",
+     "text": "Another one drawn to the water at dawn. Sit. The fire is warm.",
+     "next": -2,
+     "camera": 0,
+     "choices": [
+      {
+       "text": "Who are you?",
+       "next": 1
+      },
+      {
+       "text": "What is this place?",
+       "next": 2
+      },
+      {
+       "text": "I found a shovel by the shore.",
+       "next": 3
+      }
+     ]
+    },
+    {
+     "speaker": "",
+     "text": "Maren. I watch the lake. Someone has to.",
+     "next": 0,
+     "camera": 0
+    },
+    {
+     "speaker": "",
+     "text": "Ashmere. There was a village here, before the water rose. The lake keeps everything it swallowed: the houses, the bell... the memories of the people.",
+     "next": 3,
+     "camera": 2
+    },
+    {
+     "speaker": "",
+     "text": "That shovel waited for you. The lake gives its memories back only to those who dig. Four memory stones lie buried along the shore.",
+     "next": -2,
+     "camera": 0,
+     "choices": [
+      {
+       "text": "Where should I dig?",
+       "next": 4
+      }
+     ]
+    },
+    {
+     "speaker": "",
+     "text": "Look for soft earth and the pale lights above it. By the old house to the west, at the foot of the pier, under the dead tree on the southern hill... and the last one beneath the graveyard, in the keeper's crypt.",
+     "next": 5,
+     "camera": 2
+    },
+    {
+     "speaker": "",
+     "text": "Bring them to the shrine at the end of the pier, and Ashmere's bell will ring again. And mind the dead. They don't like to be woken.",
+     "next": -2,
+     "camera": 0,
+     "choices": [
+      {
+       "text": "I'll find them.",
+       "next": -1
+      }
+     ],
+     "actions": [
+      {
+       "type": 1,
+       "arg": "lake",
+       "value": 1
+      },
+      {
+       "type": 0,
+       "arg": "keeper",
+       "value": 1
+      }
+     ]
+    }
+   ],
+   "when": {
+    "type": 7,
+    "arg": "lake",
+    "value": 1
+   }
+  },
+  {
+   "id": "maren_stones",
+   "speakerName": "Maren",
+   "lines": [
+    {
+     "speaker": "",
+     "text": "You have them all. I can feel them from here. Go, to the end of the pier. Let the bell ring.",
+     "next": -1,
+     "camera": 0
+    }
+   ],
+   "when": {
+    "type": 7,
+    "arg": "lake",
+    "value": 3
+   }
+  },
+  {
+   "id": "maren_charm_done",
+   "speakerName": "Maren",
+   "lines": [
+    {
+     "speaker": "",
+     "text": "Five. Good. Watch: bone, a bitter herb, a knot of hair... and a word I won't say twice.",
+     "next": 1,
+     "camera": 0,
+     "actions": [
+      {
+       "type": 7,
+       "arg": "Old bones",
+       "value": 5
+      },
+      {
+       "type": 6,
+       "arg": "Bone charm",
+       "value": 1
+      },
+      {
+       "type": 4,
+       "arg": "charm_known",
+       "value": 1
+      },
+      {
+       "type": 2,
+       "arg": "charm",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "speaker": "",
+     "text": "Wear it in the crypt and the cold won't touch you. Now you know how: make more at the fire.",
+     "next": -1,
+     "camera": 0
+    }
+   ],
+   "when": {
+    "type": 2,
+    "arg": "bones5",
+    "value": 0
+   }
+  },
+  {
+   "id": "maren_charm_offer",
+   "speakerName": "Maren",
+   "lines": [
+    {
+     "speaker": "",
+     "text": "The dead you put back to rest leave bones behind. Bring me five and I'll show you a charm against the crypt's cold.",
+     "next": -2,
+     "camera": 0,
+     "choices": [
+      {
+       "text": "I'll bring them.",
+       "next": 1,
+       "actions": [
+        {
+         "type": 0,
+         "arg": "charm",
+         "value": 1
+        }
+       ]
+      },
+      {
+       "text": "Not now.",
+       "next": -1
+      }
+     ]
+    },
+    {
+     "speaker": "",
+     "text": "And keep the herbs you find. Two of them make a broth that mends you. Cook it here, at the fire.",
+     "next": -1,
+     "camera": 0
+    }
+   ],
+   "when": {
+    "type": 4,
+    "arg": "charm",
+    "value": 0
+   }
+  },
+  {
+   "id": "maren_progress",
+   "speakerName": "Maren",
+   "lines": [
+    {
+     "speaker": "",
+     "text": "Keep digging. Soft earth and pale lights. Come back to the fire when you need to mend.",
+     "next": -1,
+     "camera": 0
+    }
+   ]
+  },
+  {
+   "id": "memory_house",
+   "speakerName": "A memory",
+   "lines": [
+    {
+     "speaker": "",
+     "text": "...bread in the oven, a window full of morning. Someone laughs: \"Lina, the boats are back!\"",
+     "next": 1,
+     "camera": 3
+    },
+    {
+     "speaker": "",
+     "text": "You hold the stone, and for a moment you know whose house this was.",
+     "next": -1,
+     "camera": 3
+    }
+   ]
+  },
+  {
+   "id": "memory_pier",
+   "speakerName": "A memory",
+   "lines": [
+    {
+     "speaker": "",
+     "text": "...nets heavy with silver fish. The bell of Ashmere rings for the evening, and the whole shore turns to listen.",
+     "next": 1,
+     "camera": 3
+    },
+    {
+     "speaker": "",
+     "text": "Your hands remember the rope. They were never yours.",
+     "next": -1,
+     "camera": 3
+    }
+   ]
+  },
+  {
+   "id": "memory_tree",
+   "speakerName": "A memory",
+   "lines": [
+    {
+     "speaker": "",
+     "text": "...the water rising, slow and patient. The keeper carries the bell down into the crypt, so it won't be lost.",
+     "next": 1,
+     "camera": 3
+    },
+    {
+     "speaker": "",
+     "text": "\"Wait for me,\" he says to no one. And he does not come back up.",
+     "next": -1,
+     "camera": 3
+    }
+   ]
+  },
+  {
+   "id": "memory_crypt",
+   "speakerName": "A memory",
+   "lines": [
+    {
+     "speaker": "",
+     "text": "...the Warden was the keeper. He stayed with the bell, all these years, in the dark.",
+     "next": 1,
+     "camera": 3
+    },
+    {
+     "speaker": "",
+     "text": "\"Ring it,\" the stone whispers in his voice. \"Ring it, and we can rest.\"",
+     "next": -1,
+     "camera": 3
+    }
+   ]
+  },
+  {
+   "id": "ending",
+   "speakerName": "The lake",
+   "lines": [
+    {
+     "speaker": "",
+     "text": "The bell rings under the water, and the mist lets go of the shore.",
+     "next": 1,
+     "camera": 2
+    },
+    {
+     "speaker": "",
+     "text": "Bread, nets, laughter, a keeper's promise: Ashmere is remembered.",
+     "next": 2,
+     "camera": 2
+    },
+    {
+     "speaker": "",
+     "text": "And now, so is the one who dug.",
+     "next": -1,
+     "camera": 2,
+     "actions": [
+      {
+       "type": 11,
+       "arg": "The lake remembers. Thank you for playing.",
+       "value": 1
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "translations": {
+  "es": {
+   "The Lake That Remembers": "El lago que recuerda",
+   "THE LAKE THAT REMEMBERS": "EL LAGO QUE RECUERDA",
+   "The Crypt of Ashmere": "La cripta de Ashmere",
+   "THE LAKE WAITS": "EL LAGO ESPERA",
+   "Begin": "Empezar",
+   "Continue": "Continuar",
+   "Settings": "Ajustes",
+   "Quit": "Salir",
+   "Resume": "Seguir",
+   "Save": "Guardar",
+   "Load": "Cargar",
+   "Coins": "Monedas",
+   "Memory stones {item:Memory stone} / 4": "Piedras de memoria {item:Memory stone} / 4",
+   "Talk to Maren by the fire, along the shore to the west": "Habla con Maren junto al fuego, por la orilla hacia el oeste",
+   "Find the last memory stone in the bell chamber below": "Encuentra la \u00faltima piedra de memoria en la sala de la campana, abajo",
+   "WASD walk, Shift run, E dig and talk, left click swing, I bag, J journal.": "WASD caminar, Shift correr, E cavar y hablar, clic izquierdo golpear, I bolsa, J diario.",
+   "Shovel": "Pala",
+   "Tools": "Herramientas",
+   "An old gravedigger's shovel. It digs, and it hits. Left click: swing. Right click: heavy swing.": "La vieja pala de un sepulturero. Cava, y golpea. Clic izquierdo: golpe. Clic derecho: golpe pesado.",
+   "Rusted sword": "Espada oxidada",
+   "Weapons": "Armas",
+   "A knight's sword from the crypt. Every hit does 8 more.": "La espada de un caballero de la cripta. Cada golpe hace 8 m\u00e1s.",
+   "Round shield": "Escudo redondo",
+   "Armour": "Armaduras",
+   "Takes 4 off every hit.": "Quita 4 a cada golpe.",
+   "Bone charm": "Amuleto de hueso",
+   "Charms": "Amuletos",
+   "Bone, herb and a knot of hair. The crypt's cold can't touch you, and 20 more health.": "Hueso, hierba y un nudo de pelo. El fr\u00edo de la cripta no te toca, y 20 de vida m\u00e1s.",
+   "Old bones": "Huesos viejos",
+   "Remains": "Restos",
+   "What the restless dead leave behind.": "Lo que dejan los muertos inquietos.",
+   "Wild herbs": "Hierbas silvestres",
+   "Herbs": "Hierbas",
+   "Bitter and green. Cook them at the fire.": "Amargas y verdes. Coc\u00ednalas en el fuego.",
+   "Healing broth": "Caldo curativo",
+   "Food": "Comida",
+   "Restores 45 health.": "Recupera 45 de vida.",
+   "Old coin": "Moneda antigua",
+   "Treasure": "Tesoro",
+   "A coin of drowned Ashmere.": "Una moneda de la Ashmere ahogada.",
+   "Memory stone": "Piedra de memoria",
+   "Relics": "Reliquias",
+   "A pale stone, warm in the hand. When you hold it you remember a life that was not yours.": "Una piedra p\u00e1lida, tibia en la mano. Al sostenerla recuerdas una vida que no fue tuya.",
+   "Crypt key": "Llave de la cripta",
+   "Keys": "Llaves",
+   "The keeper's key to the crypt.": "La llave de la cripta del guardi\u00e1n.",
+   "Shovel swing": "Golpe de pala",
+   "Heavy swing": "Golpe pesado",
+   "Sword slash": "Tajo",
+   "Kick": "Patada",
+   "Bone claw": "Garra de hueso",
+   "Rusted blade": "Hoja oxidada",
+   "Frost bolt": "Rayo de escarcha",
+   "Warden's cleave": "Tajo del Guardi\u00e1n",
+   "Grave slam": "Golpe de tumba",
+   "Chill": "Escalofr\u00edo",
+   "Drowned": "Ahogados",
+   "Stamina": "Aguante",
+   "Ashmere lies under the lake. Its memories are buried along the shore.": "Ashmere yace bajo el lago. Sus recuerdos est\u00e1n enterrados a lo largo de la orilla.",
+   "Talk to Maren by the fire": "Habla con Maren junto al fuego",
+   "Find the four memory stones: the old house, the pier, the dead tree on the hill, the crypt": "Encuentra las cuatro piedras de memoria: la casa vieja, el muelle, el \u00e1rbol muerto de la colina, la cripta",
+   "Bring the stones to the shrine at the end of the pier": "Lleva las piedras al santuario al final del muelle",
+   "The Keeper's Key": "La llave del guardi\u00e1n",
+   "The crypt in the graveyard is locked. The old keeper was buried with its key.": "La cripta del cementerio est\u00e1 cerrada. El viejo guardi\u00e1n fue enterrado con su llave.",
+   "Dig up the keeper's grave in the graveyard": "Desentierra la tumba del guardi\u00e1n en el cementerio",
+   "A Charm of Bones": "Un amuleto de huesos",
+   "Maren knows a charm against the cold of the crypt. She needs bones of the restless dead.": "Maren conoce un amuleto contra el fr\u00edo de la cripta. Necesita huesos de los muertos inquietos.",
+   "Bring Maren five old bones": "Lleva a Maren cinco huesos viejos",
+   "Maren": "Maren",
+   "A memory": "Un recuerdo",
+   "The lake": "El lago",
+   "Campfire": "Hoguera",
+   "Rest by the fire": "Descansar junto al fuego",
+   "Cook": "Cocinar",
+   "Maren's basket": "La cesta de Maren",
+   "Trade with Maren": "Comerciar con Maren",
+   "Shrine of Ashmere": "Santuario de Ashmere",
+   "Place the memory stones": "Colocar las piedras de memoria",
+   "Soft earth": "Tierra blanda",
+   "Dig": "Cavar",
+   "Soft earth at the foot of the pier": "Tierra blanda al pie del muelle",
+   "Soft earth by the old house": "Tierra blanda junto a la casa vieja",
+   "Soft earth under the dead tree": "Tierra blanda bajo el \u00e1rbol muerto",
+   "Old grave": "Tumba antigua",
+   "The keeper's grave": "La tumba del guardi\u00e1n",
+   "Enter the crypt": "Entrar en la cripta",
+   "Climb back to the lake": "Subir de vuelta al lago",
+   "Pick": "Recoger",
+   "Old lever": "Palanca vieja",
+   "Pull the lever": "Tirar de la palanca",
+   "Open the chest": "Abrir el cofre",
+   "The Warden": "El Guardi\u00e1n",
+   "Talk to": "Hablar con",
+   "Rested. The game is saved.": "Descansaste. La partida est\u00e1 guardada.",
+   "A rusted key, still in the keeper's hand. The crypt is open to you now.": "Una llave oxidada, a\u00fan en la mano del guardi\u00e1n. La cripta se abre para ti.",
+   "Bones... and they are moving.": "Huesos... y se est\u00e1n moviendo.",
+   "An old coin, green with age.": "Una moneda vieja, verde por los a\u00f1os.",
+   "Roots and wild herbs. Maren can cook with these.": "Ra\u00edces y hierbas silvestres. Maren puede cocinar con ellas.",
+   "Old bones. The lake has many.": "Huesos viejos. El lago tiene muchos.",
+   "Something stirs under the earth...": "Algo se mueve bajo la tierra...",
+   "Four memory stones. Take them to the shrine at the end of the pier.": "Cuatro piedras de memoria. Ll\u00e9valas al santuario al final del muelle.",
+   "Night falls. The dead of Ashmere are restless.": "Cae la noche. Los muertos de Ashmere est\u00e1n inquietos.",
+   "Four hollows in the old stone. You need all four memory stones.": "Cuatro huecos en la piedra vieja. Necesitas las cuatro piedras de memoria.",
+   "Somewhere, chains rattle. A gate is rising.": "En alg\u00fan lugar suenan cadenas. Una reja se levanta.",
+   "The Warden calls the drowned!": "\u00a1El Guardi\u00e1n llama a los ahogados!",
+   "A rusted sword. Press I to wear it.": "Una espada oxidada. Pulsa I para pon\u00e9rtela.",
+   "A round shield and old coins.": "Un escudo redondo y monedas antiguas.",
+   "The Warden of the bell. He has not let anyone near it in a hundred years.": "El Guardi\u00e1n de la campana. Hace cien a\u00f1os que no deja a nadie acercarse.",
+   "The lake remembers. Thank you for playing.": "El lago recuerda. Gracias por jugar.",
+   "Another one drawn to the water at dawn. Sit. The fire is warm.": "Otro que el agua atrae al amanecer. Si\u00e9ntate. El fuego calienta.",
+   "Who are you?": "\u00bfQui\u00e9n eres?",
+   "What is this place?": "\u00bfQu\u00e9 es este lugar?",
+   "I found a shovel by the shore.": "Encontr\u00e9 una pala en la orilla.",
+   "Maren. I watch the lake. Someone has to.": "Maren. Vigilo el lago. Alguien tiene que hacerlo.",
+   "Ashmere. There was a village here, before the water rose. The lake keeps everything it swallowed: the houses, the bell... the memories of the people.": "Ashmere. Aqu\u00ed hab\u00eda un pueblo, antes de que subiera el agua. El lago guarda todo lo que se trag\u00f3: las casas, la campana... los recuerdos de la gente.",
+   "That shovel waited for you. The lake gives its memories back only to those who dig. Four memory stones lie buried along the shore.": "Esa pala te esperaba. El lago solo devuelve sus recuerdos a quien cava. Cuatro piedras de memoria yacen enterradas por la orilla.",
+   "Where should I dig?": "\u00bfD\u00f3nde debo cavar?",
+   "Look for soft earth and the pale lights above it. By the old house to the west, at the foot of the pier, under the dead tree on the southern hill... and the last one beneath the graveyard, in the keeper's crypt.": "Busca tierra blanda y las luces p\u00e1lidas sobre ella. Junto a la casa vieja al oeste, al pie del muelle, bajo el \u00e1rbol muerto de la colina del sur... y la \u00faltima bajo el cementerio, en la cripta del guardi\u00e1n.",
+   "Bring them to the shrine at the end of the pier, and Ashmere's bell will ring again. And mind the dead. They don't like to be woken.": "Ll\u00e9valas al santuario al final del muelle, y la campana de Ashmere volver\u00e1 a sonar. Y cuidado con los muertos. No les gusta que los despierten.",
+   "I'll find them.": "Las encontrar\u00e9.",
+   "You have them all. I can feel them from here. Go, to the end of the pier. Let the bell ring.": "Las tienes todas. Las siento desde aqu\u00ed. Ve, al final del muelle. Que suene la campana.",
+   "Five. Good. Watch: bone, a bitter herb, a knot of hair... and a word I won't say twice.": "Cinco. Bien. Mira: hueso, una hierba amarga, un nudo de pelo... y una palabra que no dir\u00e9 dos veces.",
+   "Wear it in the crypt and the cold won't touch you. Now you know how: make more at the fire.": "Ll\u00e9valo en la cripta y el fr\u00edo no te tocar\u00e1. Ahora sabes c\u00f3mo: haz m\u00e1s en el fuego.",
+   "The dead you put back to rest leave bones behind. Bring me five and I'll show you a charm against the crypt's cold.": "Los muertos que devuelves al descanso dejan huesos. Tr\u00e1eme cinco y te ense\u00f1ar\u00e9 un amuleto contra el fr\u00edo de la cripta.",
+   "I'll bring them.": "Te los traer\u00e9.",
+   "Not now.": "Ahora no.",
+   "And keep the herbs you find. Two of them make a broth that mends you. Cook it here, at the fire.": "Y guarda las hierbas que encuentres. Con dos se hace un caldo que te cura. Coc\u00ednalo aqu\u00ed, en el fuego.",
+   "Keep digging. Soft earth and pale lights. Come back to the fire when you need to mend.": "Sigue cavando. Tierra blanda y luces p\u00e1lidas. Vuelve al fuego cuando necesites curarte.",
+   "...bread in the oven, a window full of morning. Someone laughs: \"Lina, the boats are back!\"": "...pan en el horno, una ventana llena de ma\u00f1ana. Alguien r\u00ede: \"\u00a1Lina, han vuelto los barcos!\"",
+   "You hold the stone, and for a moment you know whose house this was.": "Sostienes la piedra, y por un momento sabes de qui\u00e9n era esta casa.",
+   "...nets heavy with silver fish. The bell of Ashmere rings for the evening, and the whole shore turns to listen.": "...redes cargadas de peces de plata. La campana de Ashmere toca a la tarde, y toda la orilla se vuelve a escuchar.",
+   "Your hands remember the rope. They were never yours.": "Tus manos recuerdan la cuerda. Nunca fueron tuyas.",
+   "...the water rising, slow and patient. The keeper carries the bell down into the crypt, so it won't be lost.": "...el agua subiendo, lenta y paciente. El guardi\u00e1n baja la campana a la cripta, para que no se pierda.",
+   "\"Wait for me,\" he says to no one. And he does not come back up.": "\"Esp\u00e9rame\", le dice a nadie. Y no vuelve a subir.",
+   "...the Warden was the keeper. He stayed with the bell, all these years, in the dark.": "...el Guardi\u00e1n era el guardi\u00e1n. Se qued\u00f3 con la campana, todos estos a\u00f1os, a oscuras.",
+   "\"Ring it,\" the stone whispers in his voice. \"Ring it, and we can rest.\"": "\"Hazla sonar\", susurra la piedra con su voz. \"Hazla sonar, y podremos descansar.\"",
+   "The bell rings under the water, and the mist lets go of the shore.": "La campana suena bajo el agua, y la niebla suelta la orilla.",
+   "Bread, nets, laughter, a keeper's promise: Ashmere is remembered.": "Pan, redes, risas, la promesa de un guardi\u00e1n: Ashmere es recordada.",
+   "And now, so is the one who dug.": "Y ahora, tambi\u00e9n quien cav\u00f3."
+  }
+ },
+ "menus": {
+  "titleScreen": false,
+  "title": "THE LAKE THAT REMEMBERS",
+  "subtitle": "",
+  "layout": 1,
+  "buttonStyle": 2,
+  "accent": [
+   0.95,
+   0.8,
+   0.5,
+   1
+  ],
+  "textColor": [
+   1,
+   0.97,
+   0.9,
+   1
+  ],
+  "dim": 0.25,
+  "titleSize": 64,
+  "slowCamera": true,
+  "pauseTitle": "THE LAKE WAITS",
+  "titleButtons": [
+   {
+    "label": "Begin",
+    "action": 0,
+    "arg": ""
+   },
+   {
+    "label": "Continue",
+    "action": 6,
+    "arg": "slot1"
+   },
+   {
+    "label": "Settings",
+    "action": 1,
+    "arg": ""
+   },
+   {
+    "label": "Quit",
+    "action": 2,
+    "arg": ""
+   }
+  ],
+  "pauseButtons": [
+   {
+    "label": "Resume",
+    "action": 0,
+    "arg": ""
+   },
+   {
+    "label": "Save",
+    "action": 5,
+    "arg": ""
+   },
+   {
+    "label": "Load",
+    "action": 6,
+    "arg": ""
+   },
+   {
+    "label": "Settings",
+    "action": 1,
+    "arg": ""
+   },
+   {
+    "label": "Quit",
+    "action": 2,
+    "arg": ""
+   }
+  ]
+ },
+ "sound": {
+  "music": "music/deeper.ogg",
+  "nightMusic": "",
+  "musicVolume": 0.6,
+  "steps": {
+   "*": "sounds/steps/dirt_1.ogg;sounds/steps/dirt_2.ogg",
+   "Grass": "sounds/steps/grass_1.ogg;sounds/steps/grass_2.ogg;sounds/steps/grass_3.ogg",
+   "Dirt": "sounds/steps/dirt_1.ogg;sounds/steps/dirt_2.ogg",
+   "Wood": "sounds/steps/wood_1.ogg;sounds/steps/wood_2.ogg",
+   "Stone": "sounds/steps/stone_1.ogg;sounds/steps/stone_2.ogg;sounds/steps/stone_3.ogg",
+   "Water": "sounds/steps/water_1.ogg;sounds/steps/water_2.ogg;sounds/steps/water_3.ogg;sounds/steps/water_4.ogg",
+   "Gravel": "sounds/steps/gravel_1.ogg;sounds/steps/gravel_2.ogg;sounds/steps/gravel_3.ogg;sounds/steps/gravel_4.ogg"
+  },
+  "stepVolume": 0.5,
+  "everyoneSteps": true
+ },
+ "navigation": {
+  "bake": true,
+  "cell": 0.4
+ },
+ "entities": [
+  {
+   "id": "5001",
+   "name": "Floor",
+   "transform": {
+    "position": [
+     -3.0,
+     0.0,
+     0.0
+    ],
+    "rotation": [
+     0,
+     270,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/floor_tile_large_rocks.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     0.1,
+     2.0
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5002",
+   "name": "Floor",
+   "transform": {
+    "position": [
+     -3.0,
+     0.0,
+     3.0
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/floor_tile_large.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     0.1,
+     2.0
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5003",
+   "name": "Floor",
+   "transform": {
+    "position": [
+     -3.0,
+     0.0,
+     6.0
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/floor_tile_large.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     0.1,
+     2.0
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5004",
+   "name": "Floor",
+   "transform": {
+    "position": [
+     -3.0,
+     0.0,
+     9.0
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/floor_tile_large.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     0.1,
+     2.0
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5005",
+   "name": "Floor",
+   "transform": {
+    "position": [
+     -3.0,
+     0.0,
+     12.0
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/floor_tile_large.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     0.1,
+     2.0
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5006",
+   "name": "Floor",
+   "transform": {
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/floor_tile_large.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     0.1,
+     2.0
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5007",
+   "name": "Floor",
+   "transform": {
+    "position": [
+     0.0,
+     0.0,
+     3.0
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/floor_tile_large_rocks.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     0.1,
+     2.0
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5008",
+   "name": "Floor",
+   "transform": {
+    "position": [
+     0.0,
+     0.0,
+     6.0
+    ],
+    "rotation": [
+     0,
+     270,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/floor_tile_large.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     0.1,
+     2.0
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5009",
+   "name": "Floor",
+   "transform": {
+    "position": [
+     0.0,
+     0.0,
+     9.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/floor_tile_large.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     0.1,
+     2.0
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5010",
+   "name": "Floor",
+   "transform": {
+    "position": [
+     0.0,
+     0.0,
+     12.0
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/floor_tile_large.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     0.1,
+     2.0
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5011",
+   "name": "Floor",
+   "transform": {
+    "position": [
+     3.0,
+     0.0,
+     0.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/floor_tile_large.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     0.1,
+     2.0
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5012",
+   "name": "Floor",
+   "transform": {
+    "position": [
+     3.0,
+     0.0,
+     3.0
+    ],
+    "rotation": [
+     0,
+     270,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/floor_tile_large.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     0.1,
+     2.0
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5013",
+   "name": "Floor",
+   "transform": {
+    "position": [
+     3.0,
+     0.0,
+     6.0
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/floor_tile_large_rocks.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     0.1,
+     2.0
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5014",
+   "name": "Floor",
+   "transform": {
+    "position": [
+     3.0,
+     0.0,
+     9.0
+    ],
+    "rotation": [
+     0,
+     270,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/floor_tile_large.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     0.1,
+     2.0
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5015",
+   "name": "Floor",
+   "transform": {
+    "position": [
+     3.0,
+     0.0,
+     12.0
+    ],
+    "rotation": [
+     0,
+     270,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/floor_tile_large.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     0.1,
+     2.0
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5016",
+   "name": "Wall",
+   "transform": {
+    "position": [
+     -3.0,
+     0.0,
+     -1.5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/wall.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     2.0,
+     0.5
+    ],
+    "offset": [
+     0,
+     2.0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5017",
+   "name": "Wall",
+   "transform": {
+    "position": [
+     -3.0,
+     0.0,
+     13.5
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/wall.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     2.0,
+     0.5
+    ],
+    "offset": [
+     0,
+     2.0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5018",
+   "name": "Wall",
+   "transform": {
+    "position": [
+     0.0,
+     0.0,
+     -1.5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/wall.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     2.0,
+     0.5
+    ],
+    "offset": [
+     0,
+     2.0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5019",
+   "name": "Wall",
+   "transform": {
+    "position": [
+     3.0,
+     0.0,
+     -1.5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/wall.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     2.0,
+     0.5
+    ],
+    "offset": [
+     0,
+     2.0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5020",
+   "name": "Wall",
+   "transform": {
+    "position": [
+     3.0,
+     0.0,
+     13.5
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/wall.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     2.0,
+     0.5
+    ],
+    "offset": [
+     0,
+     2.0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5021",
+   "name": "Wall",
+   "transform": {
+    "position": [
+     -4.5,
+     0.0,
+     0.0
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/wall.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     2.0,
+     0.5
+    ],
+    "offset": [
+     0,
+     2.0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5022",
+   "name": "Wall",
+   "transform": {
+    "position": [
+     4.5,
+     0.0,
+     0.0
+    ],
+    "rotation": [
+     0,
+     270,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/wall.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     2.0,
+     0.5
+    ],
+    "offset": [
+     0,
+     2.0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5023",
+   "name": "Wall",
+   "transform": {
+    "position": [
+     -4.5,
+     0.0,
+     3.0
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/wall_broken.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     2.0,
+     0.5
+    ],
+    "offset": [
+     0,
+     2.0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5024",
+   "name": "Wall",
+   "transform": {
+    "position": [
+     -4.5,
+     0.0,
+     6.0
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/wall.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     2.0,
+     0.5
+    ],
+    "offset": [
+     0,
+     2.0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5025",
+   "name": "Wall",
+   "transform": {
+    "position": [
+     4.5,
+     0.0,
+     6.0
+    ],
+    "rotation": [
+     0,
+     270,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/wall_cracked.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     2.0,
+     0.5
+    ],
+    "offset": [
+     0,
+     2.0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5026",
+   "name": "Wall",
+   "transform": {
+    "position": [
+     -4.5,
+     0.0,
+     9.0
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/wall.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     2.0,
+     0.5
+    ],
+    "offset": [
+     0,
+     2.0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5027",
+   "name": "Wall",
+   "transform": {
+    "position": [
+     4.5,
+     0.0,
+     9.0
+    ],
+    "rotation": [
+     0,
+     270,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/wall.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     2.0,
+     0.5
+    ],
+    "offset": [
+     0,
+     2.0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5028",
+   "name": "Wall",
+   "transform": {
+    "position": [
+     -4.5,
+     0.0,
+     12.0
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/wall_broken.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     2.0,
+     0.5
+    ],
+    "offset": [
+     0,
+     2.0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5029",
+   "name": "Wall",
+   "transform": {
+    "position": [
+     4.5,
+     0.0,
+     12.0
+    ],
+    "rotation": [
+     0,
+     270,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/wall.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     2.0,
+     0.5
+    ],
+    "offset": [
+     0,
+     2.0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5030",
+   "name": "Crypt stairs",
+   "transform": {
+    "position": [
+     0,
+     0.2,
+     4.5
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  {
+   "id": "5031",
+   "name": "Stairs up",
+   "transform": {
+    "position": [
+     0,
+     0,
+     -1.5
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/stairs_walled.glb",
+    "surface": "Stone"
+   }
+  },
+  {
+   "id": "5032",
+   "name": "Way out",
+   "transform": {
+    "position": [
+     0,
+     0.5,
+     -0.4
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     2.6,
+     2,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": true
+   },
+   "rules": [
+    {
+     "when": 2,
+     "once": false,
+     "value": 1.0,
+     "do": [
+      {
+       "action": 18,
+       "value": 1.0,
+       "text": "levels/lake.scene.json#Crypt door"
+      }
+     ],
+     "arg": "Climb back to the lake"
+    }
+   ]
+  },
+  {
+   "id": "5033",
+   "name": "Torch",
+   "transform": {
+    "position": [
+     -4.05,
+     1.7,
+     3
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/torch_mounted.glb",
+    "emissive": [
+     0.8,
+     0.35,
+     0.1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.55,
+     0.25
+    ],
+    "intensity": 3.2,
+    "range": 9
+   },
+   "particles": {
+    "preset": "Fire",
+    "rate": 10
+   }
+  },
+  {
+   "id": "5034",
+   "name": "Torch",
+   "transform": {
+    "position": [
+     4.05,
+     1.7,
+     3
+    ],
+    "rotation": [
+     0,
+     270,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/torch_mounted.glb",
+    "emissive": [
+     0.8,
+     0.35,
+     0.1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.55,
+     0.25
+    ],
+    "intensity": 3.2,
+    "range": 9
+   },
+   "particles": {
+    "preset": "Fire",
+    "rate": 10
+   }
+  },
+  {
+   "id": "5035",
+   "name": "Torch",
+   "transform": {
+    "position": [
+     -4.05,
+     1.7,
+     9
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/torch_mounted.glb",
+    "emissive": [
+     0.8,
+     0.35,
+     0.1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.55,
+     0.25
+    ],
+    "intensity": 3.2,
+    "range": 9
+   },
+   "particles": {
+    "preset": "Fire",
+    "rate": 10
+   }
+  },
+  {
+   "id": "5036",
+   "name": "Torch",
+   "transform": {
+    "position": [
+     4.05,
+     1.7,
+     9
+    ],
+    "rotation": [
+     0,
+     270,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/torch_mounted.glb",
+    "emissive": [
+     0.8,
+     0.35,
+     0.1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.55,
+     0.25
+    ],
+    "intensity": 3.2,
+    "range": 9
+   },
+   "particles": {
+    "preset": "Fire",
+    "rate": 10
+   }
+  },
+  {
+   "id": "5037",
+   "name": "Coffin",
+   "transform": {
+    "position": [
+     -3.0,
+     0.05,
+     7.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.6,
+     0.6,
+     0.6
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/graveyard/coffin_decorated.gltf",
+    "surface": "Wood"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     1.0,
+     0.6,
+     1.5
+    ],
+    "offset": [
+     0,
+     0.6,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5038",
+   "name": "Coffin",
+   "transform": {
+    "position": [
+     0.0,
+     0.05,
+     7.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.6,
+     0.6,
+     0.6
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/graveyard/coffin.gltf",
+    "surface": "Wood"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     1.0,
+     0.6,
+     1.5
+    ],
+    "offset": [
+     0,
+     0.6,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5039",
+   "name": "Coffin",
+   "transform": {
+    "position": [
+     3.0,
+     0.05,
+     7.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.6,
+     0.6,
+     0.6
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/graveyard/coffin_decorated.gltf",
+    "surface": "Wood"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     1.0,
+     0.6,
+     1.5
+    ],
+    "offset": [
+     0,
+     0.6,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5040",
+   "name": "Candles",
+   "transform": {
+    "position": [
+     -3.6,
+     0.05,
+     1.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/candle_triple.glb"
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.7,
+     0.4
+    ],
+    "intensity": 1.2,
+    "range": 4
+   }
+  },
+  {
+   "id": "5041",
+   "name": "Barrels",
+   "transform": {
+    "position": [
+     3.4,
+     0.05,
+     12.5
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/barrel_small_stack.glb"
+   }
+  },
+  {
+   "id": "5042",
+   "name": "Floor",
+   "transform": {
+    "position": [
+     6.0,
+     0.0,
+     3.0
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/floor_tile_large_rocks.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     0.1,
+     2.0
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5043",
+   "name": "Floor",
+   "transform": {
+    "position": [
+     6.0,
+     0.0,
+     6.0
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/floor_tile_large.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     0.1,
+     2.0
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5044",
+   "name": "Floor",
+   "transform": {
+    "position": [
+     9.0,
+     0.0,
+     3.0
+    ],
+    "rotation": [
+     0,
+     270,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/floor_tile_large.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     0.1,
+     2.0
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5045",
+   "name": "Floor",
+   "transform": {
+    "position": [
+     9.0,
+     0.0,
+     6.0
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/floor_tile_large_rocks.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     0.1,
+     2.0
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5046",
+   "name": "Wall",
+   "transform": {
+    "position": [
+     6.0,
+     0.0,
+     1.5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/wall_cracked.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     2.0,
+     0.5
+    ],
+    "offset": [
+     0,
+     2.0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5047",
+   "name": "Wall",
+   "transform": {
+    "position": [
+     6.0,
+     0.0,
+     7.5
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/wall.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     2.0,
+     0.5
+    ],
+    "offset": [
+     0,
+     2.0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5048",
+   "name": "Wall",
+   "transform": {
+    "position": [
+     9.0,
+     0.0,
+     1.5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/wall.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     2.0,
+     0.5
+    ],
+    "offset": [
+     0,
+     2.0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5049",
+   "name": "Wall",
+   "transform": {
+    "position": [
+     9.0,
+     0.0,
+     7.5
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/wall.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     2.0,
+     0.5
+    ],
+    "offset": [
+     0,
+     2.0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5050",
+   "name": "Wall",
+   "transform": {
+    "position": [
+     10.5,
+     0.0,
+     3.0
+    ],
+    "rotation": [
+     0,
+     270,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/wall_cracked.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     2.0,
+     0.5
+    ],
+    "offset": [
+     0,
+     2.0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5051",
+   "name": "Wall",
+   "transform": {
+    "position": [
+     4.5,
+     0.0,
+     6.0
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/wall.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     2.0,
+     0.5
+    ],
+    "offset": [
+     0,
+     2.0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5052",
+   "name": "Wall",
+   "transform": {
+    "position": [
+     10.5,
+     0.0,
+     6.0
+    ],
+    "rotation": [
+     0,
+     270,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/wall_cracked.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     2.0,
+     0.5
+    ],
+    "offset": [
+     0,
+     2.0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5053",
+   "name": "Lever base",
+   "transform": {
+    "position": [
+     9.6,
+     0.5,
+     7.2
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.5,
+     1.0,
+     0.35
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "color": [
+     0.3,
+     0.3,
+     0.32,
+     1
+    ],
+    "metallic": 0.6
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5054",
+   "name": "Old lever",
+   "transform": {
+    "position": [
+     9.6,
+     1.1,
+     6.9
+    ],
+    "rotation": [
+     0,
+     0,
+     -35
+    ],
+    "scale": [
+     0.09,
+     0.9,
+     0.09
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cylinder",
+    "color": [
+     0.45,
+     0.35,
+     0.25,
+     1
+    ],
+    "metallic": 0.3
+   },
+   "interactable": {
+    "name": "Old lever",
+    "actions": [
+     {
+      "name": "Pull the lever",
+      "duration": 0.0,
+      "pose": 0,
+      "anim": "Use"
+     }
+    ],
+    "range": 2.2,
+    "spot": 0.8,
+    "oneAtATime": true,
+    "holdsUser": false
+   },
+   "behaviours": [
+    {
+     "type": "LuaScript",
+     "params": {
+      "file": "scripts/crypt_gate.lua"
+     }
+    }
+   ]
+  },
+  {
+   "id": "5055",
+   "name": "Chest",
+   "transform": {
+    "position": [
+     6.6,
+     0.05,
+     7.2
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/chest.glb"
+   },
+   "rules": [
+    {
+     "when": 2,
+     "once": true,
+     "value": 1.0,
+     "do": [
+      {
+       "action": 14,
+       "value": 1.0,
+       "text": "Rusted sword"
+      },
+      {
+       "action": 2,
+       "value": 1.0,
+       "text": "sounds/items/coin.ogg"
+      },
+      {
+       "action": 0,
+       "value": 4,
+       "text": "A rusted sword. Press I to wear it."
+      }
+     ],
+     "arg": "Open the chest"
+    }
+   ],
+   "boxCollider": {
+    "halfExtents": [
+     0.85,
+     0.65,
+     0.7
+    ],
+    "offset": [
+     0,
+     0.65,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5056",
+   "name": "Torch",
+   "transform": {
+    "position": [
+     10.05,
+     1.7,
+     3.0
+    ],
+    "rotation": [
+     0,
+     270,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/torch_mounted.glb",
+    "emissive": [
+     0.8,
+     0.35,
+     0.1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.55,
+     0.25
+    ],
+    "intensity": 3.2,
+    "range": 9
+   },
+   "particles": {
+    "preset": "Fire",
+    "rate": 10
+   }
+  },
+  {
+   "id": "5057",
+   "name": "Crypt guard",
+   "transform": {
+    "position": [
+     7.8,
+     0.1,
+     4.5
+    ],
+    "rotation": [
+     0,
+     270,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "tag": "Drowned",
+   "team": "Drowned",
+   "meshRenderer": {
+    "mesh": "models/characters/skeleton_warrior.glb"
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2,
+    "clipNames": {
+     "Idle": "Idle",
+     "Walk": "Walking_D_Skeletons",
+     "Run": "Running_A",
+     "Attack": "1H_Melee_Attack_Chop",
+     "Hit": "Hit_A",
+     "Die": "Death_C_Skeletons",
+     "Rise": "Skeletons_Awaken_Floor",
+     "Lie": "Skeletons_Inactive_Floor_Pose",
+     "Cast": "Spellcast_Shoot",
+     "Taunt": "Taunt",
+     "Spin": "2H_Melee_Attack_Spin",
+     "Slam": "2H_Melee_Attack_Chop",
+     "Survey": "Idle_Combat"
+    }
+   },
+   "brain": {
+    "states": [
+     {
+      "name": "Roam",
+      "action": 1,
+      "speed": 1.0,
+      "radius": 6,
+      "next": [
+       [
+        1,
+        "",
+        0,
+        2
+       ]
+      ]
+     },
+     {
+      "name": "Rise",
+      "action": 0,
+      "speed": 0,
+      "radius": 0,
+      "anim": "Rise",
+      "next": [
+       [
+        7,
+        "",
+        2.3,
+        2
+       ]
+      ]
+     },
+     {
+      "name": "Fight",
+      "action": 6,
+      "speed": 2.3,
+      "radius": 0,
+      "next": [
+       [
+        2,
+        "",
+        8,
+        0
+       ]
+      ]
+     }
+    ],
+    "sight": 15,
+    "paths": true,
+    "showState": false
+   },
+   "rigidBody": {
+    "type": 1,
+    "friction": 0.0,
+    "stepHeight": 0.45,
+    "freezeRotation": true
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.42,
+     1.1,
+     0.42
+    ],
+    "offset": [
+     0,
+     1.1,
+     0
+    ],
+    "isTrigger": false
+   },
+   "health": {
+    "hp": 75,
+    "maxHp": 75,
+    "destroyOnDeath": true,
+    "ragdoll": false,
+    "deathEffect": "Debris Dust",
+    "invulnerableTime": 0.2
+   },
+   "abilities": {
+    "list": [
+     {
+      "name": "Rusted blade",
+      "kind": 0,
+      "key": "",
+      "damage": 13,
+      "damageType": "Physical",
+      "range": 2.2,
+      "cooldown": 1.7,
+      "anim": "Attack",
+      "hitEffect": "Sparks",
+      "hitDelay": 0.45,
+      "sound": "sounds/combat/swing_1.ogg",
+      "hitSound": "sounds/combat/hit_1.ogg;sounds/combat/hit_2.ogg;sounds/combat/hit_3.ogg",
+      "knockback": 3
+     }
+    ],
+    "playerKeys": false
+   },
+   "progression": {
+    "level": 1,
+    "maxLevel": 50,
+    "xp": 0,
+    "xpFirst": 100,
+    "xpGrowth": 1.35,
+    "perLevel": [],
+    "xpGives": 25,
+    "moneyGives": 2
+   },
+   "rules": [
+    {
+     "when": 6,
+     "once": true,
+     "value": 1.0,
+     "do": [
+      {
+       "action": 14,
+       "value": 1.0,
+       "text": "Old bones"
+      },
+      {
+       "action": 2,
+       "value": 0.9,
+       "text": "sounds/undead/death.ogg"
+      }
+     ]
+    }
+   ],
+   "snap": {
+    "offset": 0.02,
+    "align": false
+   }
+  },
+  {
+   "id": "5058",
+   "name": "Crypt guard - weapon",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/weapons/Skeleton_Blade.gltf"
+   },
+   "attach": {
+    "to": "Crypt guard",
+    "bone": "handslot.r",
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": 1
+   }
+  },
+  {
+   "id": "5059",
+   "name": "Stairs down",
+   "transform": {
+    "position": [
+     0,
+     -3.0,
+     16.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "shape": {
+    "type": "Stairs",
+    "params": {
+     "width": 3.0,
+     "height": 3.0,
+     "length": 5.0,
+     "steps": 12,
+     "material": 4,
+     "color": [
+      0.6,
+      0.58,
+      0.55,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "5060",
+   "name": "Stair wall",
+   "transform": {
+    "position": [
+     -1.75,
+     -1.5,
+     17.75
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.4,
+     6,
+     7.5
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "texture": "textures/nature/stone_albedo.png",
+    "triplanar": true,
+    "triplanarScale": 0.5,
+    "color": [
+     0.55,
+     0.54,
+     0.52,
+     1
+    ],
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5061",
+   "name": "Stair wall",
+   "transform": {
+    "position": [
+     1.75,
+     -1.5,
+     17.75
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.4,
+     6,
+     7.5
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "texture": "textures/nature/stone_albedo.png",
+    "triplanar": true,
+    "triplanarScale": 0.5,
+    "color": [
+     0.55,
+     0.54,
+     0.52,
+     1
+    ],
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5062",
+   "name": "Floor",
+   "transform": {
+    "position": [
+     0,
+     -3.0,
+     20.0
+    ],
+    "rotation": [
+     0,
+     270,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/floor_tile_large.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     0.1,
+     2.0
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5063",
+   "name": "Floor",
+   "transform": {
+    "position": [
+     0,
+     -3.0,
+     21.6
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/floor_tile_large.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     0.1,
+     2.0
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5064",
+   "name": "Iron gate",
+   "transform": {
+    "position": [
+     0,
+     -1.5,
+     22.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     3.0,
+     3.0,
+     0.15
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "color": [
+     0.18,
+     0.17,
+     0.17,
+     1
+    ],
+    "metallic": 0.9,
+    "roughness": 0.4
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5065",
+   "name": "Floor",
+   "transform": {
+    "position": [
+     -6.0,
+     -3.0,
+     24.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/floor_tile_large_rocks.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     0.1,
+     2.0
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5066",
+   "name": "Floor",
+   "transform": {
+    "position": [
+     -6.0,
+     -3.0,
+     27.0
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/floor_tile_large.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     0.1,
+     2.0
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5067",
+   "name": "Floor",
+   "transform": {
+    "position": [
+     -6.0,
+     -3.0,
+     30.0
+    ],
+    "rotation": [
+     0,
+     270,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/floor_tile_large.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     0.1,
+     2.0
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5068",
+   "name": "Floor",
+   "transform": {
+    "position": [
+     -6.0,
+     -3.0,
+     33.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/floor_tile_large.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     0.1,
+     2.0
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5069",
+   "name": "Floor",
+   "transform": {
+    "position": [
+     -3.0,
+     -3.0,
+     24.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/floor_tile_large.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     0.1,
+     2.0
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5070",
+   "name": "Floor",
+   "transform": {
+    "position": [
+     -3.0,
+     -3.0,
+     27.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/floor_tile_large_rocks.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     0.1,
+     2.0
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5071",
+   "name": "Floor",
+   "transform": {
+    "position": [
+     -3.0,
+     -3.0,
+     30.0
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/floor_tile_large.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     0.1,
+     2.0
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5072",
+   "name": "Floor",
+   "transform": {
+    "position": [
+     -3.0,
+     -3.0,
+     33.0
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/floor_tile_large.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     0.1,
+     2.0
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5073",
+   "name": "Floor",
+   "transform": {
+    "position": [
+     0.0,
+     -3.0,
+     24.0
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/floor_tile_large.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     0.1,
+     2.0
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5074",
+   "name": "Floor",
+   "transform": {
+    "position": [
+     0.0,
+     -3.0,
+     27.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/floor_tile_large.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     0.1,
+     2.0
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5075",
+   "name": "Floor",
+   "transform": {
+    "position": [
+     0.0,
+     -3.0,
+     30.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/floor_tile_large_rocks.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     0.1,
+     2.0
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5076",
+   "name": "Floor",
+   "transform": {
+    "position": [
+     0.0,
+     -3.0,
+     33.0
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/floor_tile_large.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     0.1,
+     2.0
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5077",
+   "name": "Floor",
+   "transform": {
+    "position": [
+     3.0,
+     -3.0,
+     24.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/floor_tile_large.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     0.1,
+     2.0
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5078",
+   "name": "Floor",
+   "transform": {
+    "position": [
+     3.0,
+     -3.0,
+     27.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/floor_tile_large.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     0.1,
+     2.0
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5079",
+   "name": "Floor",
+   "transform": {
+    "position": [
+     3.0,
+     -3.0,
+     30.0
+    ],
+    "rotation": [
+     0,
+     270,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/floor_tile_large.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     0.1,
+     2.0
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5080",
+   "name": "Floor",
+   "transform": {
+    "position": [
+     3.0,
+     -3.0,
+     33.0
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/floor_tile_large_rocks.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     0.1,
+     2.0
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5081",
+   "name": "Floor",
+   "transform": {
+    "position": [
+     6.0,
+     -3.0,
+     24.0
+    ],
+    "rotation": [
+     0,
+     270,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/floor_tile_large.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     0.1,
+     2.0
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5082",
+   "name": "Floor",
+   "transform": {
+    "position": [
+     6.0,
+     -3.0,
+     27.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/floor_tile_large.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     0.1,
+     2.0
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5083",
+   "name": "Floor",
+   "transform": {
+    "position": [
+     6.0,
+     -3.0,
+     30.0
+    ],
+    "rotation": [
+     0,
+     270,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/floor_tile_large.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     0.1,
+     2.0
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5084",
+   "name": "Floor",
+   "transform": {
+    "position": [
+     6.0,
+     -3.0,
+     33.0
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/floor_tile_large.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     0.1,
+     2.0
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5085",
+   "name": "Wall",
+   "transform": {
+    "position": [
+     -6.0,
+     -3.0,
+     22.5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/wall_cracked.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     2.0,
+     0.5
+    ],
+    "offset": [
+     0,
+     2.0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5086",
+   "name": "Wall",
+   "transform": {
+    "position": [
+     -6.0,
+     -3.0,
+     34.5
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/wall.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     2.0,
+     0.5
+    ],
+    "offset": [
+     0,
+     2.0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5087",
+   "name": "Wall",
+   "transform": {
+    "position": [
+     -3.0,
+     -3.0,
+     22.5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/wall_cracked.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     2.0,
+     0.5
+    ],
+    "offset": [
+     0,
+     2.0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5088",
+   "name": "Wall",
+   "transform": {
+    "position": [
+     -3.0,
+     -3.0,
+     34.5
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/wall_cracked.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     2.0,
+     0.5
+    ],
+    "offset": [
+     0,
+     2.0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5089",
+   "name": "Wall",
+   "transform": {
+    "position": [
+     0.0,
+     -3.0,
+     34.5
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/wall.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     2.0,
+     0.5
+    ],
+    "offset": [
+     0,
+     2.0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5090",
+   "name": "Wall",
+   "transform": {
+    "position": [
+     3.0,
+     -3.0,
+     22.5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/wall.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     2.0,
+     0.5
+    ],
+    "offset": [
+     0,
+     2.0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5091",
+   "name": "Wall",
+   "transform": {
+    "position": [
+     3.0,
+     -3.0,
+     34.5
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/wall_cracked.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     2.0,
+     0.5
+    ],
+    "offset": [
+     0,
+     2.0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5092",
+   "name": "Wall",
+   "transform": {
+    "position": [
+     6.0,
+     -3.0,
+     22.5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/wall_cracked.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     2.0,
+     0.5
+    ],
+    "offset": [
+     0,
+     2.0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5093",
+   "name": "Wall",
+   "transform": {
+    "position": [
+     6.0,
+     -3.0,
+     34.5
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/wall.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     2.0,
+     0.5
+    ],
+    "offset": [
+     0,
+     2.0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5094",
+   "name": "Wall",
+   "transform": {
+    "position": [
+     -7.5,
+     -3.0,
+     24.0
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/wall.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     2.0,
+     0.5
+    ],
+    "offset": [
+     0,
+     2.0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5095",
+   "name": "Wall",
+   "transform": {
+    "position": [
+     7.5,
+     -3.0,
+     24.0
+    ],
+    "rotation": [
+     0,
+     270,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/wall_pillar.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     2.0,
+     0.5
+    ],
+    "offset": [
+     0,
+     2.0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5096",
+   "name": "Wall",
+   "transform": {
+    "position": [
+     -7.5,
+     -3.0,
+     27.0
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/wall_cracked.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     2.0,
+     0.5
+    ],
+    "offset": [
+     0,
+     2.0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5097",
+   "name": "Wall",
+   "transform": {
+    "position": [
+     7.5,
+     -3.0,
+     27.0
+    ],
+    "rotation": [
+     0,
+     270,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/wall_cracked.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     2.0,
+     0.5
+    ],
+    "offset": [
+     0,
+     2.0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5098",
+   "name": "Wall",
+   "transform": {
+    "position": [
+     -7.5,
+     -3.0,
+     30.0
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/wall_cracked.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     2.0,
+     0.5
+    ],
+    "offset": [
+     0,
+     2.0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5099",
+   "name": "Wall",
+   "transform": {
+    "position": [
+     7.5,
+     -3.0,
+     30.0
+    ],
+    "rotation": [
+     0,
+     270,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/wall.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     2.0,
+     0.5
+    ],
+    "offset": [
+     0,
+     2.0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5100",
+   "name": "Wall",
+   "transform": {
+    "position": [
+     -7.5,
+     -3.0,
+     33.0
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/wall_cracked.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     2.0,
+     0.5
+    ],
+    "offset": [
+     0,
+     2.0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5101",
+   "name": "Wall",
+   "transform": {
+    "position": [
+     7.5,
+     -3.0,
+     33.0
+    ],
+    "rotation": [
+     0,
+     270,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/wall_pillar.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.0,
+     2.0,
+     0.5
+    ],
+    "offset": [
+     0,
+     2.0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5102",
+   "name": "Pillar",
+   "transform": {
+    "position": [
+     -4.5,
+     -3,
+     26.5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/pillar_decorated.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     1.0,
+     2.0,
+     0.8
+    ],
+    "offset": [
+     0,
+     2.0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5103",
+   "name": "Pillar",
+   "transform": {
+    "position": [
+     4.5,
+     -3,
+     26.5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/pillar_decorated.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     1.0,
+     2.0,
+     0.8
+    ],
+    "offset": [
+     0,
+     2.0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5104",
+   "name": "Pillar",
+   "transform": {
+    "position": [
+     -4.5,
+     -3,
+     32.5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/pillar_decorated.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     1.0,
+     2.0,
+     0.8
+    ],
+    "offset": [
+     0,
+     2.0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5105",
+   "name": "Pillar",
+   "transform": {
+    "position": [
+     4.5,
+     -3,
+     32.5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/pillar_decorated.glb",
+    "surface": "Stone"
+   },
+   "boxCollider": {
+    "halfExtents": [
+     1.0,
+     2.0,
+     0.8
+    ],
+    "offset": [
+     0,
+     2.0,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5106",
+   "name": "Torch",
+   "transform": {
+    "position": [
+     -7.05,
+     -1.3,
+     25.5
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/torch_mounted.glb",
+    "emissive": [
+     0.8,
+     0.35,
+     0.1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.55,
+     0.25
+    ],
+    "intensity": 3.2,
+    "range": 9
+   },
+   "particles": {
+    "preset": "Fire",
+    "rate": 10
+   }
+  },
+  {
+   "id": "5107",
+   "name": "Torch",
+   "transform": {
+    "position": [
+     7.05,
+     -1.3,
+     25.5
+    ],
+    "rotation": [
+     0,
+     270,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/torch_mounted.glb",
+    "emissive": [
+     0.8,
+     0.35,
+     0.1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.55,
+     0.25
+    ],
+    "intensity": 3.2,
+    "range": 9
+   },
+   "particles": {
+    "preset": "Fire",
+    "rate": 10
+   }
+  },
+  {
+   "id": "5108",
+   "name": "Torch",
+   "transform": {
+    "position": [
+     -7.05,
+     -1.3,
+     31.5
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/torch_mounted.glb",
+    "emissive": [
+     0.8,
+     0.35,
+     0.1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.55,
+     0.25
+    ],
+    "intensity": 3.2,
+    "range": 9
+   },
+   "particles": {
+    "preset": "Fire",
+    "rate": 10
+   }
+  },
+  {
+   "id": "5109",
+   "name": "Torch",
+   "transform": {
+    "position": [
+     7.05,
+     -1.3,
+     31.5
+    ],
+    "rotation": [
+     0,
+     270,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/torch_mounted.glb",
+    "emissive": [
+     0.8,
+     0.35,
+     0.1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.55,
+     0.25
+    ],
+    "intensity": 3.2,
+    "range": 9
+   },
+   "particles": {
+    "preset": "Fire",
+    "rate": 10
+   }
+  },
+  {
+   "id": "5110",
+   "name": "Bell of Ashmere",
+   "transform": {
+    "position": [
+     0,
+     -0.4,
+     33.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1.9,
+     2.0,
+     1.9
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Sphere",
+    "color": [
+     0.55,
+     0.42,
+     0.2,
+     1
+    ],
+    "metallic": 0.9,
+    "roughness": 0.35,
+    "emissive": [
+     0.05,
+     0.03,
+     0.0
+    ]
+   }
+  },
+  {
+   "id": "5111",
+   "name": "Bell rim",
+   "transform": {
+    "position": [
+     0,
+     -1.3,
+     33.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     2.3,
+     0.3,
+     2.3
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cylinder",
+    "color": [
+     0.5,
+     0.38,
+     0.18,
+     1
+    ],
+    "metallic": 0.9,
+    "roughness": 0.4
+   }
+  },
+  {
+   "id": "5112",
+   "name": "Altar",
+   "transform": {
+    "position": [
+     0,
+     -3,
+     33.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/graveyard/plaque_candles.gltf"
+   },
+   "pointLight": {
+    "color": [
+     1.0,
+     0.7,
+     0.4
+    ],
+    "intensity": 1.6,
+    "range": 6
+   },
+   "boxCollider": {
+    "halfExtents": [
+     1.0,
+     0.5,
+     1.0
+    ],
+    "offset": [
+     0,
+     0.5,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5113",
+   "name": "The Warden",
+   "transform": {
+    "position": [
+     0,
+     -2.9,
+     29.5
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1.087,
+     1.087,
+     1.087
+    ]
+   },
+   "tag": "Drowned",
+   "team": "Drowned",
+   "meshRenderer": {
+    "mesh": "models/characters/skeleton_warrior.glb"
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2,
+    "clipNames": {
+     "Idle": "Idle",
+     "Walk": "Walking_D_Skeletons",
+     "Run": "Running_A",
+     "Attack": "1H_Melee_Attack_Chop",
+     "Hit": "Hit_A",
+     "Die": "Death_C_Skeletons",
+     "Rise": "Skeletons_Awaken_Floor",
+     "Lie": "Skeletons_Inactive_Floor_Pose",
+     "Cast": "Spellcast_Shoot",
+     "Taunt": "Taunt",
+     "Spin": "2H_Melee_Attack_Spin",
+     "Slam": "2H_Melee_Attack_Chop",
+     "Survey": "Idle_Combat"
+    }
+   },
+   "brain": {
+    "states": [
+     {
+      "name": "Roam",
+      "action": 1,
+      "speed": 1.0,
+      "radius": 6,
+      "next": [
+       [
+        1,
+        "",
+        0,
+        2
+       ]
+      ]
+     },
+     {
+      "name": "Rise",
+      "action": 0,
+      "speed": 0,
+      "radius": 0,
+      "anim": "Rise",
+      "next": [
+       [
+        7,
+        "",
+        2.3,
+        2
+       ]
+      ]
+     },
+     {
+      "name": "Fight",
+      "action": 6,
+      "speed": 2.3,
+      "radius": 0,
+      "next": [
+       [
+        2,
+        "",
+        8,
+        0
+       ]
+      ]
+     }
+    ],
+    "sight": 13,
+    "paths": true,
+    "showState": false
+   },
+   "rigidBody": {
+    "type": 1,
+    "friction": 0.0,
+    "stepHeight": 0.45,
+    "freezeRotation": true
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.42,
+     1.1,
+     0.42
+    ],
+    "offset": [
+     0,
+     1.1,
+     0
+    ],
+    "isTrigger": false
+   },
+   "health": {
+    "hp": 320,
+    "maxHp": 320,
+    "destroyOnDeath": true,
+    "ragdoll": false,
+    "deathEffect": "Debris Dust",
+    "invulnerableTime": 0.2
+   },
+   "abilities": {
+    "list": [
+     {
+      "name": "Warden's cleave",
+      "kind": 0,
+      "key": "",
+      "damage": 22,
+      "damageType": "Physical",
+      "range": 2.8,
+      "cooldown": 2.0,
+      "anim": "Spin",
+      "hitEffect": "Sparks",
+      "hitDelay": 0.6,
+      "sound": "sounds/combat/swing_2.ogg",
+      "hitSound": "sounds/combat/hit_1.ogg;sounds/combat/hit_2.ogg;sounds/combat/hit_3.ogg",
+      "knockback": 8
+     },
+     {
+      "name": "Grave slam",
+      "kind": 3,
+      "key": "",
+      "damage": 18,
+      "damageType": "Physical",
+      "range": 3.6,
+      "cooldown": 7.0,
+      "anim": "Slam",
+      "hitEffect": "Debris Dust",
+      "radius": 3.6,
+      "hitDelay": 0.65,
+      "status": "Stun",
+      "statusChance": 0.5,
+      "knockback": 10,
+      "sound": "sounds/crypt/stone_scrape.ogg"
+     }
+    ],
+    "playerKeys": false
+   },
+   "progression": {
+    "level": 1,
+    "maxLevel": 50,
+    "xp": 0,
+    "xpFirst": 100,
+    "xpGrowth": 1.35,
+    "perLevel": [],
+    "xpGives": 150,
+    "moneyGives": 2
+   },
+   "rules": [
+    {
+     "when": 6,
+     "once": true,
+     "value": 1.0,
+     "do": [
+      {
+       "action": 14,
+       "value": 1.0,
+       "text": "Old bones"
+      },
+      {
+       "action": 2,
+       "value": 0.9,
+       "text": "sounds/undead/death.ogg"
+      }
+     ]
+    }
+   ],
+   "snap": {
+    "offset": 0.02,
+    "align": false
+   },
+   "behaviours": [
+    {
+     "type": "LuaScript",
+     "params": {
+      "file": "scripts/warden.lua"
+     }
+    }
+   ]
+  },
+  {
+   "id": "5114",
+   "name": "The Warden - weapon",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/weapons/Skeleton_Axe.gltf"
+   },
+   "attach": {
+    "to": "The Warden",
+    "bone": "handslot.r",
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": 1
+   }
+  },
+  {
+   "id": "5115",
+   "name": "Warden's shield",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/weapons/Skeleton_Shield_Large_A.gltf"
+   },
+   "attach": {
+    "to": "The Warden",
+    "bone": "handslot.l",
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": 1
+   }
+  },
+  {
+   "id": "5116",
+   "name": "Crypt dead",
+   "transform": {
+    "position": [
+     0,
+     -40,
+     30
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "tag": "Drowned",
+   "team": "Drowned",
+   "meshRenderer": {
+    "mesh": "models/characters/skeleton_minion.glb"
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2,
+    "clipNames": {
+     "Idle": "Idle",
+     "Walk": "Walking_D_Skeletons",
+     "Run": "Running_A",
+     "Attack": "1H_Melee_Attack_Chop",
+     "Hit": "Hit_A",
+     "Die": "Death_C_Skeletons",
+     "Rise": "Skeletons_Awaken_Floor",
+     "Lie": "Skeletons_Inactive_Floor_Pose",
+     "Cast": "Spellcast_Shoot",
+     "Taunt": "Taunt",
+     "Spin": "2H_Melee_Attack_Spin",
+     "Slam": "2H_Melee_Attack_Chop",
+     "Survey": "Idle_Combat"
+    }
+   },
+   "brain": {
+    "states": [
+     {
+      "name": "Rise",
+      "action": 0,
+      "speed": 0,
+      "radius": 0,
+      "anim": "Rise",
+      "next": [
+       [
+        7,
+        "",
+        2.3,
+        1
+       ]
+      ]
+     },
+     {
+      "name": "Fight",
+      "action": 6,
+      "speed": 2.3,
+      "radius": 0,
+      "next": [
+       [
+        2,
+        "",
+        8,
+        2
+       ]
+      ]
+     },
+     {
+      "name": "Roam",
+      "action": 1,
+      "speed": 1.0,
+      "radius": 6,
+      "next": [
+       [
+        1,
+        "",
+        0,
+        1
+       ]
+      ]
+     }
+    ],
+    "sight": 15,
+    "paths": true,
+    "showState": false
+   },
+   "rigidBody": {
+    "type": 1,
+    "friction": 0.0,
+    "stepHeight": 0.45,
+    "freezeRotation": true
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.42,
+     1.1,
+     0.42
+    ],
+    "offset": [
+     0,
+     1.1,
+     0
+    ],
+    "isTrigger": false
+   },
+   "health": {
+    "hp": 45,
+    "maxHp": 45,
+    "destroyOnDeath": true,
+    "ragdoll": false,
+    "deathEffect": "Debris Dust",
+    "invulnerableTime": 0.2
+   },
+   "abilities": {
+    "list": [
+     {
+      "name": "Bone claw",
+      "kind": 0,
+      "key": "",
+      "damage": 8,
+      "damageType": "Physical",
+      "range": 1.9,
+      "cooldown": 1.5,
+      "anim": "Attack",
+      "hitEffect": "Debris Dust",
+      "hitDelay": 0.45,
+      "sound": "sounds/combat/swing_1.ogg",
+      "hitSound": "sounds/combat/body_hit.ogg",
+      "knockback": 2
+     }
+    ],
+    "playerKeys": false
+   },
+   "progression": {
+    "level": 1,
+    "maxLevel": 50,
+    "xp": 0,
+    "xpFirst": 100,
+    "xpGrowth": 1.35,
+    "perLevel": [],
+    "xpGives": 15,
+    "moneyGives": 2
+   },
+   "rules": [
+    {
+     "when": 6,
+     "once": true,
+     "value": 1.0,
+     "do": [
+      {
+       "action": 14,
+       "value": 1.0,
+       "text": "Old bones"
+      },
+      {
+       "action": 2,
+       "value": 0.9,
+       "text": "sounds/undead/death.ogg"
+      }
+     ]
+    }
+   ],
+   "snap": {
+    "offset": 0.02,
+    "align": false
+   },
+   "active": false
+  },
+  {
+   "id": "5117",
+   "name": "Crypt sleeper 1",
+   "transform": {
+    "position": [
+     -5,
+     -2.9,
+     27
+    ],
+    "rotation": [
+     0,
+     265.28,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "tag": "Drowned",
+   "team": "Drowned",
+   "meshRenderer": {
+    "mesh": "models/characters/skeleton_minion.glb"
+   },
+   "animator": {
+    "clip": "Lie",
+    "blendTime": 0.2,
+    "clipNames": {
+     "Idle": "Idle",
+     "Walk": "Walking_D_Skeletons",
+     "Run": "Running_A",
+     "Attack": "1H_Melee_Attack_Chop",
+     "Hit": "Hit_A",
+     "Die": "Death_C_Skeletons",
+     "Rise": "Skeletons_Awaken_Floor",
+     "Lie": "Skeletons_Inactive_Floor_Pose",
+     "Cast": "Spellcast_Shoot",
+     "Taunt": "Taunt",
+     "Spin": "2H_Melee_Attack_Spin",
+     "Slam": "2H_Melee_Attack_Chop",
+     "Survey": "Idle_Combat"
+    }
+   },
+   "brain": {
+    "states": [
+     {
+      "name": "Lie",
+      "action": 0,
+      "speed": 0,
+      "radius": 0,
+      "anim": "Lie",
+      "next": [
+       [
+        11,
+        "",
+        9,
+        1
+       ],
+       [
+        15,
+        "",
+        0,
+        1
+       ]
+      ]
+     },
+     {
+      "name": "Rise",
+      "action": 0,
+      "speed": 0,
+      "radius": 0,
+      "anim": "Rise",
+      "next": [
+       [
+        7,
+        "",
+        2.3,
+        2
+       ]
+      ]
+     },
+     {
+      "name": "Fight",
+      "action": 6,
+      "speed": 2.3,
+      "radius": 0,
+      "next": [
+       [
+        2,
+        "",
+        8,
+        3
+       ]
+      ]
+     },
+     {
+      "name": "Roam",
+      "action": 1,
+      "speed": 1.0,
+      "radius": 6,
+      "next": [
+       [
+        1,
+        "",
+        0,
+        2
+       ]
+      ]
+     }
+    ],
+    "sight": 15,
+    "paths": true,
+    "showState": false
+   },
+   "rigidBody": {
+    "type": 1,
+    "friction": 0.0,
+    "stepHeight": 0.45,
+    "freezeRotation": true
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.42,
+     1.1,
+     0.42
+    ],
+    "offset": [
+     0,
+     1.1,
+     0
+    ],
+    "isTrigger": false
+   },
+   "health": {
+    "hp": 45,
+    "maxHp": 45,
+    "destroyOnDeath": true,
+    "ragdoll": false,
+    "deathEffect": "Debris Dust",
+    "invulnerableTime": 0.2
+   },
+   "abilities": {
+    "list": [
+     {
+      "name": "Bone claw",
+      "kind": 0,
+      "key": "",
+      "damage": 8,
+      "damageType": "Physical",
+      "range": 1.9,
+      "cooldown": 1.5,
+      "anim": "Attack",
+      "hitEffect": "Debris Dust",
+      "hitDelay": 0.45,
+      "sound": "sounds/combat/swing_1.ogg",
+      "hitSound": "sounds/combat/body_hit.ogg",
+      "knockback": 2
+     }
+    ],
+    "playerKeys": false
+   },
+   "progression": {
+    "level": 1,
+    "maxLevel": 50,
+    "xp": 0,
+    "xpFirst": 100,
+    "xpGrowth": 1.35,
+    "perLevel": [],
+    "xpGives": 15,
+    "moneyGives": 2
+   },
+   "rules": [
+    {
+     "when": 6,
+     "once": true,
+     "value": 1.0,
+     "do": [
+      {
+       "action": 14,
+       "value": 1.0,
+       "text": "Old bones"
+      },
+      {
+       "action": 2,
+       "value": 0.9,
+       "text": "sounds/undead/death.ogg"
+      }
+     ]
+    }
+   ],
+   "snap": {
+    "offset": 0.02,
+    "align": false
+   }
+  },
+  {
+   "id": "5118",
+   "name": "Crypt sleeper 2",
+   "transform": {
+    "position": [
+     5,
+     -2.9,
+     30
+    ],
+    "rotation": [
+     0,
+     207.1,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "tag": "Drowned",
+   "team": "Drowned",
+   "meshRenderer": {
+    "mesh": "models/characters/skeleton_minion.glb"
+   },
+   "animator": {
+    "clip": "Lie",
+    "blendTime": 0.2,
+    "clipNames": {
+     "Idle": "Idle",
+     "Walk": "Walking_D_Skeletons",
+     "Run": "Running_A",
+     "Attack": "1H_Melee_Attack_Chop",
+     "Hit": "Hit_A",
+     "Die": "Death_C_Skeletons",
+     "Rise": "Skeletons_Awaken_Floor",
+     "Lie": "Skeletons_Inactive_Floor_Pose",
+     "Cast": "Spellcast_Shoot",
+     "Taunt": "Taunt",
+     "Spin": "2H_Melee_Attack_Spin",
+     "Slam": "2H_Melee_Attack_Chop",
+     "Survey": "Idle_Combat"
+    }
+   },
+   "brain": {
+    "states": [
+     {
+      "name": "Lie",
+      "action": 0,
+      "speed": 0,
+      "radius": 0,
+      "anim": "Lie",
+      "next": [
+       [
+        11,
+        "",
+        9,
+        1
+       ],
+       [
+        15,
+        "",
+        0,
+        1
+       ]
+      ]
+     },
+     {
+      "name": "Rise",
+      "action": 0,
+      "speed": 0,
+      "radius": 0,
+      "anim": "Rise",
+      "next": [
+       [
+        7,
+        "",
+        2.3,
+        2
+       ]
+      ]
+     },
+     {
+      "name": "Fight",
+      "action": 6,
+      "speed": 2.3,
+      "radius": 0,
+      "next": [
+       [
+        2,
+        "",
+        8,
+        3
+       ]
+      ]
+     },
+     {
+      "name": "Roam",
+      "action": 1,
+      "speed": 1.0,
+      "radius": 6,
+      "next": [
+       [
+        1,
+        "",
+        0,
+        2
+       ]
+      ]
+     }
+    ],
+    "sight": 15,
+    "paths": true,
+    "showState": false
+   },
+   "rigidBody": {
+    "type": 1,
+    "friction": 0.0,
+    "stepHeight": 0.45,
+    "freezeRotation": true
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.42,
+     1.1,
+     0.42
+    ],
+    "offset": [
+     0,
+     1.1,
+     0
+    ],
+    "isTrigger": false
+   },
+   "health": {
+    "hp": 45,
+    "maxHp": 45,
+    "destroyOnDeath": true,
+    "ragdoll": false,
+    "deathEffect": "Debris Dust",
+    "invulnerableTime": 0.2
+   },
+   "abilities": {
+    "list": [
+     {
+      "name": "Bone claw",
+      "kind": 0,
+      "key": "",
+      "damage": 8,
+      "damageType": "Physical",
+      "range": 1.9,
+      "cooldown": 1.5,
+      "anim": "Attack",
+      "hitEffect": "Debris Dust",
+      "hitDelay": 0.45,
+      "sound": "sounds/combat/swing_1.ogg",
+      "hitSound": "sounds/combat/body_hit.ogg",
+      "knockback": 2
+     }
+    ],
+    "playerKeys": false
+   },
+   "progression": {
+    "level": 1,
+    "maxLevel": 50,
+    "xp": 0,
+    "xpFirst": 100,
+    "xpGrowth": 1.35,
+    "perLevel": [],
+    "xpGives": 15,
+    "moneyGives": 2
+   },
+   "rules": [
+    {
+     "when": 6,
+     "once": true,
+     "value": 1.0,
+     "do": [
+      {
+       "action": 14,
+       "value": 1.0,
+       "text": "Old bones"
+      },
+      {
+       "action": 2,
+       "value": 0.9,
+       "text": "sounds/undead/death.ogg"
+      }
+     ]
+    }
+   ],
+   "snap": {
+    "offset": 0.02,
+    "align": false
+   }
+  },
+  {
+   "id": "5119",
+   "name": "Crypt witch",
+   "transform": {
+    "position": [
+     5.5,
+     -2.9,
+     33.5
+    ],
+    "rotation": [
+     0,
+     200,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "tag": "Drowned",
+   "team": "Drowned",
+   "meshRenderer": {
+    "mesh": "models/characters/skeleton_mage.glb"
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.2,
+    "clipNames": {
+     "Idle": "Idle",
+     "Walk": "Walking_D_Skeletons",
+     "Run": "Running_A",
+     "Attack": "1H_Melee_Attack_Chop",
+     "Hit": "Hit_A",
+     "Die": "Death_C_Skeletons",
+     "Rise": "Skeletons_Awaken_Floor",
+     "Lie": "Skeletons_Inactive_Floor_Pose",
+     "Cast": "Spellcast_Shoot",
+     "Taunt": "Taunt",
+     "Spin": "2H_Melee_Attack_Spin",
+     "Slam": "2H_Melee_Attack_Chop",
+     "Survey": "Idle_Combat"
+    }
+   },
+   "brain": {
+    "states": [
+     {
+      "name": "Roam",
+      "action": 1,
+      "speed": 1.0,
+      "radius": 6,
+      "next": [
+       [
+        1,
+        "",
+        0,
+        2
+       ]
+      ]
+     },
+     {
+      "name": "Rise",
+      "action": 0,
+      "speed": 0,
+      "radius": 0,
+      "anim": "Rise",
+      "next": [
+       [
+        7,
+        "",
+        2.3,
+        2
+       ]
+      ]
+     },
+     {
+      "name": "Fight",
+      "action": 7,
+      "speed": 2.0,
+      "radius": 6,
+      "next": [
+       [
+        2,
+        "",
+        8,
+        0
+       ]
+      ]
+     }
+    ],
+    "sight": 15,
+    "paths": true,
+    "showState": false
+   },
+   "rigidBody": {
+    "type": 1,
+    "friction": 0.0,
+    "stepHeight": 0.45,
+    "freezeRotation": true
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.42,
+     1.1,
+     0.42
+    ],
+    "offset": [
+     0,
+     1.1,
+     0
+    ],
+    "isTrigger": false
+   },
+   "health": {
+    "hp": 55,
+    "maxHp": 55,
+    "destroyOnDeath": true,
+    "ragdoll": false,
+    "deathEffect": "Debris Dust",
+    "invulnerableTime": 0.2
+   },
+   "abilities": {
+    "list": [
+     {
+      "name": "Frost bolt",
+      "kind": 2,
+      "key": "",
+      "damage": 9,
+      "damageType": "Ice",
+      "range": 18,
+      "cooldown": 2.8,
+      "anim": "Cast",
+      "hitEffect": "Mist",
+      "color": [
+       0.55,
+       0.8,
+       1.0
+      ],
+      "speed": 13,
+      "size": 0.22,
+      "hitDelay": 0.45,
+      "status": "Chill",
+      "statusChance": 0.7,
+      "sound": "sounds/combat/frost_cast.ogg",
+      "hitSound": "sounds/combat/body_hit.ogg"
+     }
+    ],
+    "playerKeys": false
+   },
+   "progression": {
+    "level": 1,
+    "maxLevel": 50,
+    "xp": 0,
+    "xpFirst": 100,
+    "xpGrowth": 1.35,
+    "perLevel": [],
+    "xpGives": 25,
+    "moneyGives": 2
+   },
+   "rules": [
+    {
+     "when": 6,
+     "once": true,
+     "value": 1.0,
+     "do": [
+      {
+       "action": 14,
+       "value": 1.0,
+       "text": "Old bones"
+      },
+      {
+       "action": 2,
+       "value": 0.9,
+       "text": "sounds/undead/death.ogg"
+      }
+     ]
+    }
+   ],
+   "snap": {
+    "offset": 0.02,
+    "align": false
+   }
+  },
+  {
+   "id": "5120",
+   "name": "Bones",
+   "transform": {
+    "position": [
+     -5.589,
+     -2.95,
+     33.687
+    ],
+    "rotation": [
+     0,
+     144.85,
+     0
+    ],
+    "scale": [
+     0.45,
+     0.45,
+     0.45
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/graveyard/skull.gltf"
+   }
+  },
+  {
+   "id": "5121",
+   "name": "Bones",
+   "transform": {
+    "position": [
+     4.874,
+     -2.95,
+     26.617
+    ],
+    "rotation": [
+     0,
+     181.77,
+     0
+    ],
+    "scale": [
+     0.45,
+     0.45,
+     0.45
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/graveyard/bone_A.gltf"
+   }
+  },
+  {
+   "id": "5122",
+   "name": "Bones",
+   "transform": {
+    "position": [
+     2.832,
+     -2.95,
+     33.457
+    ],
+    "rotation": [
+     0,
+     187.94,
+     0
+    ],
+    "scale": [
+     0.45,
+     0.45,
+     0.45
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/graveyard/bone_C.gltf"
+   }
+  },
+  {
+   "id": "5123",
+   "name": "Bones",
+   "transform": {
+    "position": [
+     0.783,
+     -2.95,
+     31.877
+    ],
+    "rotation": [
+     0,
+     312.25,
+     0
+    ],
+    "scale": [
+     0.45,
+     0.45,
+     0.45
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/graveyard/ribcage.gltf"
+   }
+  },
+  {
+   "id": "5124",
+   "name": "Bones",
+   "transform": {
+    "position": [
+     -4.68,
+     -2.95,
+     33.817
+    ],
+    "rotation": [
+     0,
+     131.6,
+     0
+    ],
+    "scale": [
+     0.45,
+     0.45,
+     0.45
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/graveyard/bone_B.gltf"
+   }
+  },
+  {
+   "id": "5125",
+   "name": "Bones",
+   "transform": {
+    "position": [
+     -3.48,
+     -2.95,
+     26.988
+    ],
+    "rotation": [
+     0,
+     340.89,
+     0
+    ],
+    "scale": [
+     0.45,
+     0.45,
+     0.45
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/graveyard/skull_candle.gltf"
+   }
+  },
+  {
+   "id": "5126",
+   "name": "Treasure",
+   "transform": {
+    "position": [
+     -6.2,
+     -2.95,
+     34.5
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/crypt/chest_gold.glb"
+   },
+   "rules": [
+    {
+     "when": 2,
+     "once": true,
+     "value": 1.0,
+     "do": [
+      {
+       "action": 14,
+       "value": 1.0,
+       "text": "Round shield"
+      },
+      {
+       "action": 14,
+       "value": 1.0,
+       "text": "Old coin"
+      },
+      {
+       "action": 14,
+       "value": 1.0,
+       "text": "Old coin"
+      },
+      {
+       "action": 0,
+       "value": 4,
+       "text": "A round shield and old coins."
+      }
+     ],
+     "arg": "Open the chest"
+    }
+   ],
+   "boxCollider": {
+    "halfExtents": [
+     0.85,
+     0.65,
+     0.7
+    ],
+    "offset": [
+     0,
+     0.65,
+     0
+    ],
+    "isTrigger": false
+   }
+  },
+  {
+   "id": "5127",
+   "name": "Bell chamber",
+   "transform": {
+    "position": [
+     0,
+     -2,
+     27
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     12,
+     3,
+     6
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "isTrigger": true
+   },
+   "rules": [
+    {
+     "when": 1,
+     "once": true,
+     "value": 1.0,
+     "do": [
+      {
+       "action": 53,
+       "value": 0.7,
+       "text": "music/halls_of_despair.ogg"
+      },
+      {
+       "action": 0,
+       "value": 5,
+       "text": "The Warden of the bell. He has not let anyone near it in a hundred years."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "5128",
+   "name": "Drips",
+   "transform": {
+    "position": [
+     0,
+     -1,
+     28
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "audioSource": {
+    "clip": "sounds/crypt/drip_1.ogg;sounds/crypt/drip_2.ogg",
+    "volume": 0.6,
+    "loop": false,
+    "playOnStart": true,
+    "spatial": true,
+    "range": 30,
+    "group": 2,
+    "repeatMin": 1.2,
+    "repeatMax": 4.5,
+    "pitchVariation": 0.15
+   }
+  },
+  {
+   "id": "5129",
+   "name": "Drips above",
+   "transform": {
+    "position": [
+     0,
+     2,
+     8
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "audioSource": {
+    "clip": "sounds/crypt/drip_1.ogg;sounds/crypt/drip_2.ogg",
+    "volume": 0.5,
+    "loop": false,
+    "playOnStart": true,
+    "spatial": true,
+    "range": 25,
+    "group": 2,
+    "repeatMin": 2,
+    "repeatMax": 6,
+    "pitchVariation": 0.15
+   }
+  },
+  {
+   "id": "5130",
+   "name": "Moans",
+   "transform": {
+    "position": [
+     0,
+     0,
+     20
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "audioSource": {
+    "clip": "sounds/undead/moan_1.ogg;sounds/undead/moan_3.ogg",
+    "volume": 0.35,
+    "loop": false,
+    "playOnStart": true,
+    "spatial": true,
+    "range": 60,
+    "group": 2,
+    "repeatMin": 20,
+    "repeatMax": 45
+   }
+  },
+  {
+   "id": "5131",
+   "name": "Cold wind",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "audioSource": {
+    "clip": "sounds/ambience/wind_open.ogg",
+    "volume": 0.18,
+    "loop": true,
+    "playOnStart": true,
+    "spatial": false,
+    "range": 25.0,
+    "group": 2
+   }
+  },
+  {
+   "id": "5132",
+   "name": "Main Camera",
+   "transform": {
+    "position": [
+     0,
+     3,
+     0.5
+    ],
+    "rotation": [
+     -10,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "camera": {
+    "primary": true,
+    "fov": 60,
+    "near": 0.08,
+    "far": 300
+   }
+  },
+  {
+   "id": "5133",
+   "name": "Wanderer",
+   "transform": {
+    "position": [
+     0,
+     0.2,
+     4.5
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.75
+    ]
+   },
+   "tag": "Player",
+   "team": "Player",
+   "meshRenderer": {
+    "mesh": "models/characters/wanderer.glb",
+    "color": [
+     0.78,
+     0.55,
+     0.4,
+     1
+    ],
+    "hide": [
+     "Knife",
+     "Knife_Offhand",
+     "1H_Crossbow",
+     "2H_Crossbow",
+     "Throwable"
+    ]
+   },
+   "animator": {
+    "clip": "Idle",
+    "blendTime": 0.18,
+    "clipNames": {
+     "Idle": "Idle",
+     "Walk": "Walking_A",
+     "Run": "Running_A",
+     "Jump": "Jump_Full_Short",
+     "Fall": "Jump_Idle",
+     "Land": "Jump_Land",
+     "Swing": "1H_Melee_Attack_Chop",
+     "Slash": "1H_Melee_Attack_Slice_Diagonal",
+     "Spin": "2H_Melee_Attack_Spin",
+     "Kick": "Unarmed_Melee_Attack_Kick",
+     "Dig": "2H_Melee_Attack_Chop",
+     "Hit": "Hit_A",
+     "Die": "Death_A",
+     "Dodge": "Dodge_Forward",
+     "Block": "Block",
+     "Use": "Interact",
+     "Pick": "PickUp",
+     "Cast": "Spellcast_Raise",
+     "Cheer": "Cheer",
+     "Sit": "Sit_Floor_Idle",
+     "Attack": "1H_Melee_Attack_Chop",
+     "Strike": "1H_Melee_Attack_Chop",
+     "Survey": "Idle"
+    }
+   },
+   "behaviours": [
+    {
+     "type": "ThirdPersonCharacter",
+     "params": {
+      "useClassScreen": false,
+      "showGear": false,
+      "canFight": false,
+      "canBreak": false,
+      "canGlide": false,
+      "canClimb": false,
+      "walkSpeed": 2.2,
+      "runSpeed": 5.6,
+      "cameraDistance": 4.8,
+      "cameraHeight": 1.45
+     }
+    }
+   ],
+   "rigidBody": {
+    "type": 1,
+    "friction": 0.0,
+    "stepHeight": 0.45,
+    "freezeRotation": true
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.42,
+     1.15,
+     0.42
+    ],
+    "offset": [
+     0,
+     1.15,
+     0
+    ],
+    "isTrigger": false
+   },
+   "health": {
+    "hp": 100,
+    "maxHp": 100,
+    "onDeath": 0,
+    "ragdoll": false,
+    "invulnerableTime": 0.45,
+    "destroyOnDeath": false
+   },
+   "stats": {
+    "list": [
+     {
+      "name": "Stamina",
+      "value": 100,
+      "min": 0.0,
+      "max": 100,
+      "perSecond": 14,
+      "color": [
+       0.95,
+       0.78,
+       0.4
+      ],
+      "hud": true
+     }
+    ],
+    "showMood": false
+   },
+   "abilities": {
+    "list": [
+     {
+      "name": "Kick",
+      "kind": 0,
+      "key": "F",
+      "damage": 8,
+      "damageType": "Physical",
+      "range": 2.0,
+      "cooldown": 1.2,
+      "anim": "Kick",
+      "hitEffect": "Debris Dust",
+      "hitDelay": 0.25,
+      "knockback": 9,
+      "status": "Stun",
+      "statusChance": 0.35,
+      "sound": "sounds/combat/swing_1.ogg",
+      "hitSound": "sounds/combat/body_hit.ogg"
+     }
+    ],
+    "playerKeys": true
+   },
+   "equipment": {
+    "Weapon": "Shovel"
+   },
+   "progression": {
+    "level": 1,
+    "maxLevel": 50,
+    "xp": 0,
+    "xpFirst": 80,
+    "xpGrowth": 1.5,
+    "perLevel": [
+     [
+      "Health",
+      10
+     ],
+     [
+      "Stamina",
+      10
+     ]
+    ],
+    "xpGives": 0,
+    "moneyGives": 0
+   }
+  }
+ ]
+}

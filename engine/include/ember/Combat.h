@@ -59,6 +59,7 @@ struct ProjectileComponent {
     float explosion = 0.0f;
     float knockback = 4.0f;
     std::string hitEffect = "Sparks";
+    std::string hitSound;
     std::vector<StatChange> targetStats;
     std::string status;                // 3.8: given to what it hits
     float statusChance = 1.0f;

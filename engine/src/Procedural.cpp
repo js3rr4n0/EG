@@ -376,6 +376,76 @@ TreeMeshes Tree(uint32_t seed, int lod) {
     return out;
 }
 
+// A flat card of needle sprigs: long side along `along`, lying across `side`, tilted by its own normal.
+static void NeedleCard(MeshData& m, vec3 base, vec3 along, vec3 side, float length, float width, vec3 axisPoint) {
+    vec3 h = side * width * 0.5f;
+    vec3 p[4] = {base - h, base + along * length - h, base + along * length + h, base + h};
+    vec2 uv[4] = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
+    uint32_t b = (uint32_t)m.vertices.size();
+    for (int i = 0; i < 4; ++i) {
+        vec3 out = p[i] - vec3(axisPoint.x, p[i].y, axisPoint.z);
+        vec3 n = glm::normalize((glm::length(out) > 1e-3f ? glm::normalize(out) : vec3(0, 0, 1)) * 0.8f + vec3(0, 0.75f, 0));
+        V(m, p[i], n, uv[i]);
+    }
+    m.indices.insert(m.indices.end(), {b, b + 1, b + 2, b, b + 2, b + 3});
+}
+
+TreeMeshes Pine(uint32_t seed, int lod) {
+    std::mt19937 rng(seed * 4099u + 3u);
+    std::uniform_real_distribution<float> U(0.0f, 1.0f);
+    TreeMeshes out;
+    int sides = lod == 0 ? 9 : lod == 1 ? 6 : 4;
+    float H = 11.0f + U(rng) * 10.0f;
+    float r0 = 0.2f + H * 0.012f + U(rng) * 0.08f;
+    float crownBase = H * (0.16f + U(rng) * 0.22f);       // bare trunk below
+    float R = H * (0.17f + U(rng) * 0.07f);              // crown radius at its base
+    vec3 lean(U(rng) - 0.5f, 0, U(rng) - 0.5f);
+    std::vector<vec3> trunk;
+    std::vector<float> radii;
+    int rings = lod == 0 ? 10 : 5;
+    for (int i = 0; i <= rings; ++i) {
+        float t = (float)i / rings;
+        trunk.push_back(vec3(0, t * H, 0) + lean * (t * t * 0.6f));
+        radii.push_back(r0 * (1.0f - 0.9f * t) * (1.0f + 0.7f * std::exp(-t * H * 1.5f)));
+    }
+    trunk[0].y = -0.4f;
+    Tube(out.trunk, trunk, radii, sides, 0.35f);
+    auto axisAt = [&](float y) { float t = y / H; return lean * (t * t * 0.6f) + vec3(0, y, 0); };
+    float spacing = (lod == 0 ? 0.62f : lod == 1 ? 1.05f : 1.8f) * (0.9f + U(rng) * 0.25f);
+    float sizeMul = lod == 0 ? 1.0f : lod == 1 ? 1.35f : 1.9f;
+    int whorl = 0;
+    for (float y = crownBase; y < H - 0.6f; y += spacing * (1.0f - 0.35f * (y - crownBase) / (H - crownBase)), ++whorl) {
+        float t = (y - crownBase) / (H - crownBase);              // 0 at the bottom of the crown, 1 at the top
+        float reach = R * std::pow(1.0f - t, 0.85f) + 0.35f;
+        int n = lod == 2 ? 3 : 4 + (int)(U(rng) * 3);
+        float spin = U(rng) * 6.2831f + whorl * 2.4f;
+        vec3 at = axisAt(y);
+        for (int b = 0; b < n; ++b) {
+            float a = spin + 6.2831f * (b + (U(rng) - 0.5f) * 0.4f) / n;
+            vec3 dir(std::cos(a), 0, std::sin(a));
+            float len = reach * (0.8f + U(rng) * 0.35f);
+            float droop = -(0.12f + 0.28f * (1.0f - t)) * len;     // low branches hang more
+            vec3 tip = at + dir * len + vec3(0, droop, 0);
+            vec3 along = glm::normalize(tip - at);
+            vec3 side = glm::normalize(glm::cross(vec3(0, 1, 0), dir));
+            if (lod == 0 && t < 0.75f) Tube(out.trunk, {at, at + (tip - at) * 0.55f, tip}, {r0 * 0.25f * (1.0f - t), r0 * 0.14f, 0.02f}, 4, 0.5f);
+            float w = (0.55f + len * 0.42f) * sizeMul;
+            // a flat sprig lying along the branch, tilted a little outward, and a second one crossed for volume
+            vec3 tilt = glm::normalize(side * std::cos(0.35f) + vec3(0, std::sin(0.35f), 0));
+            NeedleCard(out.leaves, at + along * 0.15f, along, side, len * 1.08f, w, at);
+            if (lod < 2) NeedleCard(out.leaves, at + along * 0.3f + vec3(0, 0.05f, 0), along, tilt, len * 0.9f, w * 0.8f, at);
+        }
+    }
+    // the tip
+    vec3 top = axisAt(H);
+    for (int k = 0; k < (lod == 2 ? 1 : 3); ++k) {
+        float a = k * 2.094f + U(rng);
+        vec3 side(std::cos(a), 0, std::sin(a));
+        NeedleCard(out.leaves, top - vec3(0, 1.6f, 0), vec3(0, 1, 0), side, 2.2f, 0.9f * sizeMul, top - vec3(0, 3.0f, 0));
+    }
+    return out;
+}
+
 TreeMeshes Bush(uint32_t seed) {
     std::mt19937 rng(seed * 31u + 5u);
     std::uniform_real_distribution<float> U(0.0f, 1.0f);

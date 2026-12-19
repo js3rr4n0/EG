@@ -16,7 +16,8 @@ float ClipLength(Entity e, const char* name) {
     auto* mr = e.TryGet<MeshRendererComponent>();
     Model* m = mr ? Assets::GetModel(mr->mesh) : nullptr;
     if (!m) return 0.0f;
-    int c = m->FindClip(name);
+    auto* an = e.TryGet<AnimatorComponent>();
+    int c = an ? m->FindClip(name, an->clipMap) : m->FindClip(name);
     return c >= 0 ? m->clips[c].duration : 0.0f;
 }
 

@@ -44,6 +44,8 @@ int main(int argc, char** argv) {
     bool testDrive = false, play = false;
     std::string search;
     bool hub = false, thumbs = false, photo = false;
+    std::string exportTo;
+    bool exportAll = false, exportZip = true;
     for (int i = 1; i < argc; ++i) {
         if (!std::strcmp(argv[i], "--frames") && i + 1 < argc) frames = std::atoi(argv[++i]);
         else if (!std::strcmp(argv[i], "--screenshot") && i + 1 < argc) shot = argv[++i];
@@ -66,10 +68,14 @@ int main(int argc, char** argv) {
             if (i + 1 < argc && argv[i + 1][0] != '-') newParent = argv[++i];
         }
         else if (!std::strcmp(argv[i], "--dump-strings") && i + 1 < argc) dump = argv[++i];
+        else if (!std::strcmp(argv[i], "--export") && i + 1 < argc) exportTo = argv[++i];
+        else if (!std::strcmp(argv[i], "--export-everything")) exportAll = true;
+        else if (!std::strcmp(argv[i], "--no-zip")) exportZip = false;
         else scene = argv[i];
     }
     if (!dump.empty()) { DumpStrings(dump.c_str()); return 0; }
     if (scene.empty() && !thumbs && project.empty() && newName.empty()) hub = true;   // nothing to open: show the start screen
+    if (!exportTo.empty()) frames = 0;   // no window to show
     if (!project.empty() && std::filesystem::exists(project)) project = std::filesystem::absolute(project).string();
     if (!newParent.empty()) newParent = std::filesystem::absolute(newParent).string();
 
@@ -115,7 +121,11 @@ int main(int argc, char** argv) {
             ed.autoSearch = search;
             if (!project.empty()) ed.OpenGameFolder(project);
             if (!newName.empty()) ed.NewGame(newName, newParent, newTemplate);
-            ed.Run();
+            if (!exportTo.empty()) {   // ember_editor --project <game> --export <folder>
+                std::string msg;
+                result = ed.ExportTo(std::filesystem::absolute(exportTo).string(), !exportAll, exportZip, msg) ? 0 : 1;
+                std::printf("%s\n", msg.c_str());
+            } else ed.Run();
         }
     }
     Audio::Shutdown();

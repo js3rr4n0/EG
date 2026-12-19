@@ -2,8 +2,11 @@
 #include <filesystem>
 // Headless engine tests (no window / GPU needed): physics, triggers, scripts, serialization.
 #include <ember/Ember.h>
+#include "../game/Lua.h"
 #include <cmath>
 #include <cstdio>
+#include <fstream>
+#include <filesystem>
 
 using namespace ember;
 
@@ -301,7 +304,7 @@ int main() {
         Scene b;
         SceneSerializer::FromString(b, SceneSerializer::ToString(s));
         CHECK(b.environment.style == 6 && std::abs(b.environment.styleOutline - 2.5f) < 1e-4f, "art style saved and loaded");
-        CHECK(ArtStyleNames().size() == 18 && std::string(ArtStyleNames()[5]) == "Cel shading", "18 art styles");
+        CHECK(ArtStyleNames().size() == 19 && std::string(ArtStyleNames()[5]) == "Cel shading", "19 art styles");
         ModelDesc d;
         ModelPart box;
         box.shape = ModelShape::Box;
@@ -682,6 +685,197 @@ int main() {
         Entity bp = b.FindByName("Hero");
         CHECK(std::abs(b.StatMax(bp, "Mana") - 120.0f) < 0.01f && bp.Get<AbilitiesComponent>().list.size() == 1 && b.EquippedIn(bp, "Ring") == "Fire ring",
               "worn items come back once (max %.0f, %d abilities)", b.StatMax(bp, "Mana"), (int)bp.Get<AbilitiesComponent>().list.size());
+    }
+    {   // 26. 4.0 Lua scripts: start/update, the ember table, errors, endless loops
+        std::filesystem::create_directories(AssetPath("scripts"));
+        std::string path = AssetPath("scripts") + "/_test.lua";
+        {
+            std::ofstream f(path);
+            f << "local t = 0\n"
+                 "function start() ember.give('Gem', 2); ember.set_flag('started', 7) end\n"
+                 "function update(dt) t = t + dt; ember.move(1 * dt, 0, 0); if t > 0.5 then ember.change_stat('Mana', -1) end end\n"
+                 "function interact(user, action) ember.add_score(5) end\n";
+        }
+        Scene s;
+        Entity p = s.CreateEntity("Hero");
+        p.Get<TagComponent>().tag = "Player";
+        p.Add<StatsComponent>().stats.push_back({"Mana", 50.0f, 0.0f, 100.0f, 0.0f});
+        Entity box = s.CreateEntity("Scripted");
+        auto& slot = box.Add<ScriptComponent>().Add("LuaScript");
+        slot.params.text["file"] = "scripts/_test.lua";
+        slot.params.text["prompt"] = "Poke";
+        s.Start();
+        for (int i = 0; i < 40; ++i) s.Update(1.0f / 40.0f);
+        CHECK(s.CountItem("Gem") == 2 && s.Flag("started") == 7, "start() ran: items and flags");
+        CHECK(box.Transform().position.x > 0.8f && box.Transform().position.x < 1.2f, "update(dt) moved it (x = %.2f)", box.Transform().position.x);
+        CHECK(s.GetStat(p, "Mana") < 50.0f, "stats from Lua");
+        CHECK(box.Has<InteractableComponent>() && s.StartInteraction(p, box, 0) && s.game.score == 5, "interact() when the player uses it");
+        CHECK(game::LuaError("scripts/_test.lua").empty(), "no errors");
+        {
+            std::ofstream f(path);
+            f << "function update(dt) while true do end end\n";
+        }
+        Scene b;
+        Entity bb = b.CreateEntity("Loop");
+        bb.Add<ScriptComponent>().Add("LuaScript").params.text["file"] = "scripts/_test.lua";
+        b.Start();
+        b.Update(1.0f / 30.0f);
+        CHECK(game::LuaError("scripts/_test.lua").find("too long") != std::string::npos, "an endless loop stops with an error");
+        std::filesystem::remove(path);
+    }
+    {   // 27. 4.0 baked level navigation: two floors joined by stairs
+        Scene s;
+        auto solid = [&](const char* n, glm::vec3 pos, glm::vec3 size) {
+            Entity e = s.CreateEntity(n);
+            e.Transform().position = pos;
+            e.Transform().scale = size;
+            e.Add<RigidBodyComponent>().type = BodyType::Static;
+            e.Add<BoxColliderComponent>();
+            return e;
+        };
+        solid("Ground", {0, -0.5f, 0}, {40, 1, 40});
+        solid("Upstairs", {10, 2.75f, 2.5f}, {10, 0.5f, 15});   // x 5..15, z -5..10, top at 3
+        for (int i = 0; i < 10; ++i) {   // the only way up: steps at z 7..9
+            float top = 0.3f * (i + 1);
+            solid("Step", {0.25f + 0.5f * i, top * 0.5f, 8}, {0.5f, top, 2});
+        }
+        s.navigation.bake = true;
+        s.Start();
+        const LevelNav* ln = s.LevelNavigation();
+        CHECK(ln && ln->layers >= 2, "the level is mapped with two floors (%d)", ln ? ln->layers : 0);
+        std::vector<glm::vec3> path;
+        bool ok = ln && ln->FindPath({-5, 0, -8}, {10, 3, 0}, path);
+        bool climbed = false;
+        for (auto& q : path) climbed |= q.z > 6.0f;
+        CHECK(ok && !path.empty() && std::abs(path.back().y - 3.0f) < 0.2f && climbed, "a way upstairs goes over the steps (%d points)", (int)path.size());
+        ok = ln && ln->FindPath({-5, 0, -8}, {10, 0, 0}, path);
+        float top = 0.0f;
+        for (auto& q : path) top = std::max(top, q.y);
+        CHECK(ok && top < 0.2f, "a way to the ground under the upper floor stays downstairs");
+        Entity w = s.CreateEntity("Walker");
+        w.Transform().position = {-5, 0, -8};
+        CHECK(s.FindPath(w, {10, 3, 0}, path) && std::abs(path.back().y - 3.0f) < 0.2f, "characters use the map to reach another floor");
+    }
+    {   // 28. 4.0 animation names and hits that land later
+        Model m;
+        m.clips.resize(3);
+        m.clips[0].name = "Armature|Idle_Loop"; m.clips[1].name = "mixamo.com|Jog_Fwd"; m.clips[2].name = "Armature|Swing";
+        std::vector<std::pair<std::string, std::string>> names = {{"Run", "mixamo.com|Jog_Fwd"}, {"Attack", "Armature|Swing"}};
+        CHECK(m.FindClip("Run", names) == 1 && m.FindClip("attack", names) == 2 && m.FindClip("Idle", names) == 0 && m.FindClip("Jump", names) < 0,
+              "clip names: Run and Attack play this model's own clips");
+        Scene s;
+        auto body = [&](const char* name, glm::vec3 pos) {
+            Entity e = s.CreateEntity(name);
+            e.Transform().position = pos;
+            e.Add<BoxColliderComponent>();
+            auto& h = e.Add<HealthComponent>();
+            h.hp = h.maxHp = 100; h.invulnerableTime = 0.0f; h.ragdoll = false;
+            return e;
+        };
+        Entity p = body("Hero", {0, 0, 0});
+        p.Get<TagComponent>().tag = "Player";
+        Entity foe = body("Foe", {0, 0, -1.5f});
+        foe.Get<TagComponent>().tag = "Enemy";
+        AbilityDef punch; punch.name = "Punch"; punch.kind = (int)AbilityKind::Melee; punch.damage = 10; punch.knockback = 0; punch.hitDelay = 0.3f;
+        p.Add<AbilitiesComponent>().list = {punch};
+        s.Start();
+        CHECK(s.UseAbility(p, 0, foe) && foe.Get<HealthComponent>().hp == 100.0f, "a punch with a delay does not land at once");
+        for (int i = 0; i < 12; ++i) s.Update(1.0f / 60.0f);
+        float early = foe.Get<HealthComponent>().hp;
+        for (int i = 0; i < 12; ++i) s.Update(1.0f / 60.0f);
+        CHECK(early == 100.0f && foe.Get<HealthComponent>().hp == 90.0f, "it lands 0.3 s later (%.0f, then %.0f)", early, foe.Get<HealthComponent>().hp);
+        for (int i = 0; i < 40; ++i) s.Update(1.0f / 60.0f);
+        s.ApplyStatus(p, "Stun");
+        bool used = s.UseAbility(p, 0, foe);
+        for (int i = 0; i < 30; ++i) s.Update(1.0f / 60.0f);
+        CHECK(!used || foe.Get<HealthComponent>().hp == 90.0f, "a stunned attacker's late hit is cancelled");
+    }
+    {   // 29. 4.0 the sample game: its levels load, dig spots give memory stones, the lever opens the gate, levels pass on progress
+        std::string game = std::string(EMBER_ASSET_DIR) + "/../samples/The Lake That Remembers";
+        if (std::filesystem::exists(game + "/project.json")) {
+            SetProjectRoot(game);
+            Scene s;
+            bool loaded = SceneSerializer::Load(s, AssetPath("levels/lake.scene.json"));
+            CHECK(loaded && s.Player() && s.FindByName("Maren") && s.FindDialogue("maren_intro") && s.itemDefs.size() >= 10,
+                  "the lake level loads (hero, Maren, conversations, items)");
+            s.Start();
+            for (int i = 0; i < 10; ++i) s.Update(1.0f / 30.0f);
+            Entity p = s.Player();
+            CHECK(s.QuestStatus("lake") == 1 && s.EquippedIn(p, "Weapon") == "Shovel" && p.Get<AbilitiesComponent>().list.size() == 3,
+                  "the quest starts and the shovel is in hand with its swings");
+            bool held = false;
+            for (auto [h, at] : s.Registry().view<AttachComponent>().each()) held |= at.fromItem == "Shovel";
+            CHECK(held, "the shovel hangs from the hero's hand");
+            Entity spot = s.FindByName("Soft earth by the old house");
+            p.Transform().position = spot.Transform().position + glm::vec3(0, 0.3f, 1.4f);
+            bool started = s.StartInteraction(p, spot, 0);
+            for (int i = 0; i < 90; ++i) s.Update(1.0f / 30.0f);
+            CHECK(started && s.CountItem("Memory stone") == 1 && !spot.Get<TagComponent>().active, "digging the soft earth gives a memory stone");
+            std::string travel = s.TravelState();
+            Scene c;
+            CHECK(SceneSerializer::Load(c, AssetPath("levels/crypt.scene.json")), "the crypt loads");
+            c.Start();
+            c.ApplyTravel(travel);
+            CHECK(c.CountItem("Memory stone") == 1 && c.QuestStatus("lake") == 1 && c.PlacePlayerAt("Crypt stairs"),
+                  "going down to the crypt keeps the stones and the quest");
+            Entity lever = c.FindByName("Old lever"), gate = c.FindByName("Iron gate");
+            float y0 = gate.Transform().position.y;
+            Entity cp = c.Player();
+            cp.Transform().position = lever.Transform().position + glm::vec3(0, -0.6f, 1.2f);
+            bool pulled = c.StartInteraction(cp, lever, 0);
+            for (int i = 0; i < 150; ++i) c.Update(1.0f / 30.0f);
+            CHECK(pulled && gate.Transform().position.y > y0 + 3.0f, "the lever raises the iron gate (%.1f -> %.1f)", y0, gate.Transform().position.y);
+            std::vector<glm::vec3> down;
+            bool way = c.LevelNavigation() && c.LevelNavigation()->FindPath({0, 0.1f, 6}, {0, -2.9f, 28}, down);
+            CHECK(way && !down.empty() && down.back().y < -2.0f, "the crypt is mapped: a way down the stairs to the bell (%d points)", (int)down.size());
+            // the Warden: at half health he calls the dead, when he falls the last stone is yours
+            Entity warden = c.FindByName("The Warden");
+            auto crypts = [&] { int n = 0; for (auto [h, tag] : c.Registry().view<TagComponent>().each()) n += tag.name == "Crypt dead" && tag.active; return n; };
+            int before = crypts();
+            float maxHp = warden.Get<HealthComponent>().maxHp;
+            c.Hurt(warden, maxHp * 0.6f, "Physical", cp);
+            for (int i = 0; i < 10; ++i) c.Update(1.0f / 30.0f);
+            CHECK(crypts() == before + 2, "at half health the Warden calls two of the dead (%d -> %d)", before, crypts());
+            c.Hurt(warden, maxHp, "Physical", cp);
+            for (int i = 0; i < 10; ++i) c.Update(1.0f / 30.0f);
+            CHECK(c.CountItem("Memory stone") == 2 && c.Flag("warden_down") > 0, "the Warden falls and leaves the last memory stone");
+            // back at the lake with four stones: the shrine rings the bell, lifts the mist and ends the story
+            s.ApplyTravel(c.TravelState());
+            s.GiveItem("Memory stone"); s.GiveItem("Memory stone");
+            Entity shrine = s.FindByName("Shrine of Ashmere");
+            Entity sp = s.Player();
+            sp.Transform().position = shrine.Transform().position + glm::vec3(0, 0.2f, -1.6f);
+            float fog0 = s.environment.fogDensity;
+            bool placing = s.StartInteraction(sp, shrine, 0);
+            for (int i = 0; i < 24 * 30; ++i) s.Update(1.0f / 30.0f);
+            CHECK(placing && s.CountItem("Memory stone") == 0 && s.QuestStatus("lake") == 2 && s.environment.fogDensity < fog0,
+                  "the four stones at the shrine lift the mist and finish the story (fog %.4f -> %.4f)", fog0, s.environment.fogDensity);
+            SetProjectRoot("");
+        } else std::printf("(the sample game is not here: skipped)\n");
+    }
+    {   // 30. a .zip to share a game: written, read back, an unzip program agrees
+        namespace fs = std::filesystem;
+        std::printf("\n[zip]\n");
+        fs::path d = fs::temp_directory_path() / "ember_zip_test";
+        fs::remove_all(d);
+        fs::create_directories(d / "in" / "assets");
+        std::ofstream(d / "in" / "game.json") << "{\"name\": \"Zip test\"}";
+        { std::ofstream big(d / "in" / "assets" / "level.json"); for (int i = 0; i < 4000; ++i) big << "{\"line\": " << i << "}\n"; }
+        { std::ofstream bin(d / "in" / "assets" / "noise.png", std::ios::binary); for (int i = 0; i < 5000; ++i) bin.put((char)(i * 7919 % 251)); }
+        std::string err;
+        auto entries = ZipFolderEntries((d / "in").string(), "Zip test");
+        bool ok = WriteZip((d / "game.zip").string(), entries, err);
+        std::vector<std::string> names;
+        bool listed = ListZip((d / "game.zip").string(), names);
+        CHECK(ok && listed && names.size() == 3 && names[0] == "Zip test/assets/level.json", "zip written and read back (%d files) %s", (int)names.size(), err.c_str());
+        CHECK(fs::file_size(d / "game.zip") < fs::file_size(d / "in" / "assets" / "level.json"), "text is squeezed (%d bytes)", (int)fs::file_size(d / "game.zip"));
+#ifndef _WIN32
+        if (std::system("command -v unzip >/dev/null 2>&1") == 0) {
+            int rc = std::system(("cd '" + d.string() + "' && unzip -q -o game.zip -d out && cmp -s in/assets/level.json 'out/Zip test/assets/level.json' && cmp -s in/assets/noise.png 'out/Zip test/assets/noise.png'").c_str());
+            CHECK(rc == 0, "unzip opens it and every byte matches");
+        }
+#endif
+        fs::remove_all(d);
     }
     SetGameTexts(nullptr);
     SetGameLanguage("en");

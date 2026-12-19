@@ -394,6 +394,20 @@ static const std::pair<int, const char*> kPadTargets[] = {
     {Key::D1, "1"}, {Key::D2, "2"}, {Key::D3, "3"}, {Key::D4, "4"}, {Key::D5, "5"}, {Key::Up, "Up"}, {Key::Down, "Down"},
     {Key::Left, "Left"}, {Key::Right, "Right"}};
 
+static bool TabSound(GraphicsSettings& s) {
+    bool changed = false;
+    if (!Begin("sound")) return false;
+    Section("Volume");
+    float pct[4] = {s.masterVolume * 100.0f, s.musicVolume * 100.0f, s.effectsVolume * 100.0f, s.ambienceVolume * 100.0f};
+    const char* names[4] = {"Everything", "Music", "Effects", "Ambience"};
+    const char* tips[4] = {"All the sound of the game.", "The songs.", "Steps, hits, voices, things you use.", "Wind, water, birds, rain: the world around you."};
+    for (int i = 0; i < 4; ++i)
+        if (Slider(names[i], pct[i], 0.0f, 100.0f, "%.0f%%", tips[i])) changed = true;
+    s.masterVolume = pct[0] / 100.0f; s.musicVolume = pct[1] / 100.0f; s.effectsVolume = pct[2] / 100.0f; s.ambienceVolume = pct[3] / 100.0f;
+    ImGui::EndTable();
+    return changed;
+}
+
 static bool TabControls(GraphicsSettings& s) {
     bool changed = false;
     if (!Begin("controls")) return false;
@@ -484,6 +498,7 @@ bool SettingsMenu(Window* window, int flags) {
         if (ImGui::BeginTabItem(GT("Ray tracing"), nullptr, Pick("Ray tracing"))) { changed |= TabRayTracing(s); ImGui::EndTabItem(); }
         if (ImGui::BeginTabItem(GT("Effects"), nullptr, Pick("Effects"))) { changed |= TabEffects(s); ImGui::EndTabItem(); }
         if (ImGui::BeginTabItem(GT("World"), nullptr, Pick("World"))) { changed |= TabWorld(s); ImGui::EndTabItem(); }
+        if (ImGui::BeginTabItem(GT("Sound"), nullptr, Pick("Sound"))) { changed |= TabSound(s); ImGui::EndTabItem(); }
         if (ImGui::BeginTabItem(GT("Controls"), nullptr, Pick("Controls"))) { g_custom = false; changed |= TabControls(s); g_custom = false; ImGui::EndTabItem(); }
         if (!(flags & MenuNoPerformance) && ImGui::BeginTabItem(GT("Performance"), nullptr, Pick("Performance"))) { TabPerformance(); ImGui::EndTabItem(); }
         ImGui::EndTabBar();

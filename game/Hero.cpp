@@ -356,6 +356,7 @@ public:
         static const char* atk[3] = {"Attack1", "Attack2", "Attack3"};
         if (dodgeTimer > 0.0f) PlayAnim(entity, {"Dodge", "Jump"}, 1.0f, false);
         else if (abilityBusy > 0.0f) {}   // the ability plays its own animation
+        else if (w.Doing(entity)) {}      // so does what it is doing (digging, sitting...)
         else if (strikeTimer > 0.0f) PlayAnim(entity, {PS("animStrike").c_str(), "Attack", "Punch"}, 1.0f, false);
         else if (attackTimer > 0.0f) PlayAnim(entity, {atk[combo], "Strike", "Attack"}, Stats().attackSpeed, false);
         else if (castTimer > 0.0f && K.attack != 1) PlayAnim(entity, {"Cast", "Strike"}, 1.0f, false);

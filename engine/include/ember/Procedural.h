@@ -26,5 +26,6 @@ MeshData Vines(uint32_t seed);                    // hanging vine cards (~4 m)
 struct TreeMeshes { MeshData trunk, leaves; };
 TreeMeshes Tree(uint32_t seed, int lod);          // jungle tree, ~16-24 m, lod 0..2
 TreeMeshes Bush(uint32_t seed);
+TreeMeshes Pine(uint32_t seed, int lod);          // 4.0: a pine / fir, ~11-21 m, whorls of needle sprigs; lod 0..2
 
 } // namespace ember::proc

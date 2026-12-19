@@ -649,6 +649,24 @@ void Editor::DrawViewport(float dt) {
         if (m_photoMode) m_scene->paused = true;   // photo mode: the game holds still
         if (!ptRecording) m_scene->Update(dt);
         if (m_hud.mapOpen || m_hud.journalOpen) m_scene->paused = true;
+        if (!m_scene->game.nextScene.empty()) {   // 4.0: the game goes to another level while testing (Stop comes back here)
+            std::string next = m_scene->game.nextScene, spawn;
+            m_scene->game.nextScene.clear();
+            if (size_t hash = next.find('#'); hash != std::string::npos) { spawn = next.substr(hash + 1); next = next.substr(0, hash); }
+            std::string travel = m_scene->TravelState();
+            auto s = std::make_unique<Scene>();
+            if (SceneSerializer::Load(*s, fs::exists(next) ? next : AssetPath(next))) {
+                m_scene->Stop();
+                m_scene = std::move(s);
+                m_scene->Start();
+                m_scene->ApplyTravel(travel);
+                if (!spawn.empty()) m_scene->PlacePlayerAt(spawn);
+                m_scene->game.godMode = m_godMode;
+                m_hud.map.Invalidate();
+                m_selectedId = 0;
+                EMBER_INFO("%s %s", T("Testing goes on in"), next.c_str());
+            } else EMBER_WARN("%s %s", T("Could not open the level"), next.c_str());
+        }
     } else if (m_previewAnimation && !m_photoMode && !ptRecording) m_scene->AnimatePreview(dt);
 
     RenderCamera cam;
@@ -719,6 +737,28 @@ void Editor::DrawViewport(float dt) {
             dl->AddLine({sp.x, sp.y - 26}, {sp.x, sp.y + 4}, ImGui::GetColorU32(kAccent), 2.0f);
         }
     }
+
+    // --- the baked walk map (World > Navigation) ---
+    if (m_showNav && !m_photoMode)
+        if (const LevelNav* ln = m_scene->LevelNavigation()) {
+            ImDrawList* dl = ImGui::GetWindowDrawList();
+            glm::mat4 vp = cam.projection * cam.view;
+            const ImU32 cols[LevelNav::kFloors] = {IM_COL32(60, 200, 255, 150), IM_COL32(120, 255, 120, 160), IM_COL32(255, 200, 60, 170), IM_COL32(255, 110, 200, 170)};
+            int cx, cz;
+            ln->Cell(m_camera.position, cx, cz);
+            int reach = std::max(8, (int)(45.0f / ln->cell)), stride = std::max(1, reach / 90);
+            for (int z = std::max(0, cz - reach); z < std::min(ln->nz, cz + reach); z += stride)
+                for (int x = std::max(0, cx - reach); x < std::min(ln->nx, cx + reach); x += stride)
+                    for (int f = 0; f < LevelNav::kFloors; ++f) {
+                        if (!ln->Has(x, z, f)) continue;
+                        glm::vec4 c = vp * glm::vec4(ln->origin.x + (x + 0.5f) * ln->cell, ln->Y(x, z, f) + 0.06f, ln->origin.z + (z + 0.5f) * ln->cell, 1.0f);
+                        if (c.w <= 0.05f) continue;
+                        ImVec2 sp(m_viewportPos.x + (c.x / c.w * 0.5f + 0.5f) * m_viewportSize.x, m_viewportPos.y + (0.5f - c.y / c.w * 0.5f) * m_viewportSize.y);
+                        if (sp.x < m_viewportPos.x || sp.y < m_viewportPos.y || sp.x > m_viewportPos.x + m_viewportSize.x || sp.y > m_viewportPos.y + m_viewportSize.y) continue;
+                        float dot = std::clamp(ln->cell * stride * 0.3f * m_viewportSize.y / c.w, 1.0f, 5.0f);
+                        dl->AddRectFilled({sp.x - dot, sp.y - dot}, {sp.x + dot, sp.y + dot}, cols[f]);
+                    }
+        }
 
     // --- gizmo ---
     Entity sel = Selected();

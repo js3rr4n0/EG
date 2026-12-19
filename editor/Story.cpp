@@ -64,7 +64,12 @@ bool ConditionEditor(const char* id, StoryCondition& c, const Scene& s) {
     }
     switch (c.type) {
         case StoryConditionType::HasItem:
-            ImGui::SameLine(); ImGui::SetNextItemWidth(160.0f); changed |= StoryText("##arg", c.arg, T("Gold key")); break;
+            ImGui::SameLine(); ImGui::SetNextItemWidth(160.0f); changed |= StoryText("##arg", c.arg, T("Gold key"));
+            ImGui::SameLine(); ImGui::SetNextItemWidth(70.0f); {
+                int n = std::max(1, c.value);
+                if (ImGui::InputInt(T("at least"), &n, 0)) { c.value = std::max(1, n); changed = true; }
+            }
+            break;
         case StoryConditionType::FlagSet: case StoryConditionType::FlagNotSet:
             ImGui::SameLine(); ImGui::SetNextItemWidth(160.0f); changed |= StoryText("##arg", c.arg, T("met_the_mayor")); break;
         case StoryConditionType::QuestNotStarted: case StoryConditionType::QuestActive: case StoryConditionType::QuestDone:
@@ -116,7 +121,14 @@ static bool ActionsEditor(const char* id, std::vector<StoryAction>& acts, const 
                 ImGui::SameLine(); ImGui::SetNextItemWidth(70.0f); changed |= ImGui::InputInt("##v", &a.value, 0);
                 break;
             case StoryActionType::ClearFlag: changed |= StoryText("##arg", a.arg, T("flag name")); break;
-            case StoryActionType::GiveItem: case StoryActionType::TakeItem: changed |= StoryText("##arg", a.arg, T("Gold key")); break;
+            case StoryActionType::GiveItem: case StoryActionType::TakeItem: {
+                changed |= StoryText("##arg", a.arg, T("Gold key"));
+                ImGui::SameLine(); ImGui::SetNextItemWidth(70.0f);
+                int n = std::max(1, a.value);
+                if (ImGui::InputInt("##n", &n, 0)) { a.value = std::max(1, n); changed = true; }
+                if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("How many"));
+                break;
+            }
             case StoryActionType::AddScore: changed |= ImGui::InputInt("##v", &a.value); break;
             case StoryActionType::ShowMessage: case StoryActionType::Win: case StoryActionType::Lose:
                 changed |= StoryText("##arg", a.arg, T("message")); break;

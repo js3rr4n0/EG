@@ -73,6 +73,84 @@ bool Scene::SaveGame(const std::string& slot) {
     return true;
 }
 
+// ---------------------------------------------------------------- 4.0: going to another level ---
+// The player's progress goes along: items, money, flags, quests, the day, and the hero's health, stats, level and gear.
+std::string Scene::TravelState() {
+    json g;
+    g["score"] = game.score;
+    g["lives"] = game.lives;
+    g["items"] = game.items;
+    g["day"] = game.day;
+    g["timeOfDay"] = environment.timeOfDay;
+    g["trackedQuest"] = game.trackedQuest;
+    json flags = json::object();
+    for (auto& [k, v] : game.flags) flags[k] = v;
+    g["flags"] = flags;
+    json quests = json::object();
+    for (auto& [k, q] : game.questState) quests[k] = {q.state, q.step};
+    g["quests"] = quests;
+    if (Entity p = Player()) {
+        json pj;
+        if (auto* h = p.TryGet<HealthComponent>()) { pj["hp"] = h->hp; pj["maxHp"] = h->maxHp - h->equipBonus; }
+        if (auto* st = p.TryGet<StatsComponent>()) {
+            json s = json::object();
+            for (auto& v : st->stats) s[v.name] = {v.value, v.max - v.bonus};
+            pj["stats"] = s;
+        }
+        if (auto* eq = p.TryGet<EquipmentComponent>()) pj["equipment"] = eq->slots;
+        if (auto* pr = p.TryGet<ProgressionComponent>()) { pj["level"] = pr->level; pj["xp"] = pr->xp; }
+        g["player"] = pj;
+    }
+    return g.dump();
+}
+
+void Scene::ApplyTravel(const std::string& state) {
+    json g = json::parse(state, nullptr, false);
+    if (!g.is_object()) return;
+    game.score = g.value("score", game.score);
+    game.lives = g.value("lives", game.lives);
+    game.items = g.value("items", game.items);
+    game.day = g.value("day", game.day);
+    if (environment.dayNight && g.contains("timeOfDay")) environment.timeOfDay = g["timeOfDay"];
+    game.trackedQuest = g.value("trackedQuest", game.trackedQuest);
+    json flags = g.value("flags", json::object()), quests = g.value("quests", json::object());
+    for (auto& [k, v] : flags.items()) game.flags[k] = v.get<int>();
+    for (auto& [k, v] : quests.items())
+        if (v.is_array() && v.size() >= 2) { GameState::QuestProgress q; q.state = v[0]; q.step = v[1]; game.questState[k] = q; }
+    Entity p = Player();
+    if (!p || !g.contains("player")) return;
+    auto& pj = g["player"];
+    if (pj.contains("equipment")) {
+        auto& eq = p.GetOrAdd<EquipmentComponent>();
+        eq.slots = pj["equipment"].get<std::map<std::string, std::string>>();
+        UpdateRPG(0.0f);   // the gear's bonuses on before health is set
+    }
+    if (auto* pr = p.TryGet<ProgressionComponent>()) { pr->level = pj.value("level", pr->level); pr->xp = pj.value("xp", pr->xp); }
+    if (auto* h = p.TryGet<HealthComponent>(); h && pj.contains("hp")) {
+        h->maxHp = pj.value("maxHp", h->maxHp - h->equipBonus) + h->equipBonus;
+        h->hp = std::min((float)pj["hp"], h->maxHp);
+    }
+    if (auto* st = p.TryGet<StatsComponent>(); st && pj.contains("stats"))
+        for (auto& v : st->stats)
+            if (pj["stats"].contains(v.name)) {
+                auto& s = pj["stats"][v.name];
+                v.max = (float)s[1] + v.bonus;
+                v.value = std::min((float)s[0], v.max);
+            }
+}
+
+bool Scene::PlacePlayerAt(const std::string& objectName) {
+    Entity p = Player(), at = FindByName(objectName);
+    if (!p || !at) return false;
+    auto& tf = p.Transform();
+    tf.position = at.Transform().position + glm::vec3(0.0f, 0.1f, 0.0f);
+    tf.rotation.y = at.Transform().rotation.y;
+    if (auto* rb = p.TryGet<RigidBodyComponent>()) rb->velocity = glm::vec3(0.0f);
+    game.checkpoint = tf.position + glm::vec3(0.0f, 0.2f, 0.0f);
+    game.hasCheckpoint = true;
+    return true;
+}
+
 bool Scene::LoadGame(const std::string& slot) {
     if (!HasSave(slot)) { ShowMessage("There is no saved game", 1.5f); return false; }
     m_pendingLoad = slot.empty() ? "slot1" : slot;

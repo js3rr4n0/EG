@@ -64,6 +64,7 @@ struct Kind { std::string model; Category cat; };
 static const std::vector<Kind>& Kinds() {
     static std::vector<Kind> k = {
         {"Tree 1", Tree}, {"Tree 2", Tree}, {"Tree 3", Tree}, {"Tree 4", Tree}, {"Tree 5", Tree}, {"Tree 6", Tree},
+        {"Pine 1", Tree}, {"Pine 2", Tree}, {"Pine 3", Tree}, {"Pine 4", Tree}, {"Pine 5", Tree}, {"Pine 6", Tree},
         {"Bush 1", Bush}, {"Bush 2", Bush}, {"Bush 3", Bush},
         {"Rock 1", RockK}, {"Rock 2", RockK}, {"Rock 3", RockK}, {"Rock 4", RockK}, {"Rock 5", RockK}, {"Rock 6", RockK},
         {"Fern 1", FernK}, {"Fern 2", FernK}, {"Fern 3", FernK}};
@@ -273,7 +274,14 @@ ChunkData TerrainSystem::Impl::Generate(int cx, int cz, const TerrainComponent& 
         int cells = std::max(1, (int)(size / cell));
         float cs = size / cells;
         std::vector<int> ids;
-        for (size_t k = 0; k < kinds.size(); ++k) if (kinds[k].cat == cat) ids.push_back((int)k);
+        for (size_t k = 0; k < kinds.size(); ++k) {
+            if (kinds[k].cat != cat) continue;
+            if (cat == Tree) {   // 4.0: which trees grow (0 leafy, 1 mixed, 2 pines)
+                bool pine = kinds[k].model.rfind("Pine", 0) == 0;
+                if ((p.forest == 0 && pine) || (p.forest == 2 && !pine)) continue;
+            }
+            ids.push_back((int)k);
+        }
         for (int iz = 0; iz < cells; ++iz)
             for (int ix = 0; ix < cells; ++ix) {
                 uint32_t h = noise::Hash3(cx * 4096 + ix, cz * 4096 + iz, (int)salt, p.seed);
@@ -392,7 +400,7 @@ static bool SameParams(const TerrainComponent& a, const TerrainComponent& b) {
            a.flatHeight == b.flatHeight && a.pondCenter == b.pondCenter && a.pondRadius == b.pondRadius && a.pondDepth == b.pondDepth &&
            a.treeDensity == b.treeDensity && a.rockDensity == b.rockDensity && a.fernDensity == b.fernDensity &&
            a.bushDensity == b.bushDensity && a.grassDensity == b.grassDensity && a.tint == b.tint &&
-           a.islandRadius == b.islandRadius && a.islandCenter == b.islandCenter && a.seaLevel == b.seaLevel;
+           a.islandRadius == b.islandRadius && a.islandCenter == b.islandCenter && a.seaLevel == b.seaLevel && a.forest == b.forest;
 }
 
 glm::vec4 TerrainSystem::Sculpt(TerrainComponent& c, glm::vec2 center, float radius, float strength, int mode, float target) {

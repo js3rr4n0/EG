@@ -5,7 +5,43 @@
 A lightweight 2D + 3D game engine with a **visual, no-code editor**, written in C++17 and OpenGL 3.3.
 Pick a starting template, drag objects in from the Library, give them behaviours and "when this happens, do that" rules, press Play to test, and export a finished game folder - all without writing code. Programmers can still add their own behaviours in C++. It scales down to machines with **1 GB of RAM** and integrated graphics through quality presets.
 
-![Start screen with templates](docs/v3-hub-en.jpg)
+![Start screen with templates](docs/v40-hub-en.jpg)
+
+## What's new in 4.0
+
+**A complete game made with Ember, ready to change and export: *The Lake That Remembers*.** A misty lake at dawn, painted like an oil painting. You have a shovel, four buried memories to dig up, the drowned dead to fight, a crypt to go down into and a bell to ring. It takes 20 to 40 minutes. It is open: on the start screen, *Complete example games > Open my own copy to change it* gives you your own copy of every level, script, model and sound. See [its README](samples/The%20Lake%20That%20Remembers/README.md).
+
+![The Lake That Remembers](docs/v40-lake.jpg)
+
+Everything the game needed went into the engine, for any game:
+
+- **Impasto oil**, a new art style: brush strokes that follow the shapes, paint you could touch, a canvas weave and a warm varnish. **Pine forests** for the terrain (*Forest: Leafy trees / Mixed / Pines and firs*).
+- **Lua scripts**: give any object the *Lua script* behaviour, write `start()`, `update(dt)`, `touch()`, `interact()`... in any text editor and save. The game reloads it even while you are playing. More than 60 functions cover objects, items, stats, combat, quests, conversations, sound, music, travel between levels, the weather and the look of the world. See [Programming](docs/PROGRAMMING.md#lua-scripts).
+- **Sound, done properly**: `.ogg` files, sounds placed in 3D (louder up close, from the left or the right), sounds that repeat at random (an owl, a far bell), several files picked at random, pitch changes, day and night music that fades from one track to the next, footsteps that change with the ground (grass, dirt, wood, stone, water), and *Music / Effects / Ambience* sliders in the players' settings.
+- **Things in hands**: models follow a bone of another model (a shovel in the hand, a shield on the arm, a lantern on a belt). Worn items can show a part of the character's model or hold their own model. Hide parts of a model (spare weapons, a second hat) with checkboxes.
+- **Animation names**: tell Ember which of a model's animations is *Walk*, *Run*, *Hit* or *Die*, or add your own names. Hits land on the frame the swing connects (*Lands after*), with their own hit sound. Characters without ragdolls play their death animation.
+- **Navigation for whole levels**: Ember maps where characters can walk, with up to 4 floors (stairs, ramps, upstairs rooms). Long walks and walks to another floor use the map. Show it in the view, or map it again from a script when the level changes (`ember.bake_navigation()` after a gate opens).
+- **Levels that pass on your progress**: going to another level keeps items, quests, flags, the time of day, health, stats and equipment, and you can arrive at a named spot (`levels/crypt.scene.json#Crypt stairs`).
+- **Export only what the game uses, as a .zip**: *Export game* now leaves out models, sounds and pictures that no level or script mentions, and makes one .zip to share. `ember_editor --project <game> --export <folder>` does it from the command line.
+
+| Fighting the drowned dead | The crypt |
+|---|---|
+| ![Fight](docs/v40-fight.jpg) | ![Crypt](docs/v40-crypt.jpg) |
+| **Dawn on the lake** | **Example games on the start screen** |
+| ![Dawn](docs/v40-dawn.jpg) | ![Start screen](docs/v40-hub-en.jpg) |
+| **Sounds placed in the world** | |
+| ![Editor](docs/v40-editor-en.jpg) | |
+
+The game's models are KayKit by Kay Lousberg (CC0). The music is by Tanner Helland (CC BY 4.0). The sounds come from Minetest mods by AntumMT and TenPlus1, recorded by many people under CC0, CC BY and CC BY-SA. Every name and licence is in the game's `CREDITS.txt`.
+
+### Honest notes for 4.0
+
+- The oil look is a screen effect, not simulated paint. It is the heaviest of the art styles; on a weak laptop, pick another style.
+- The characters are low-poly KayKit models. The painting comes from the filter, not from painted textures.
+- Lua scripts have no step-by-step debugger. Errors show in the Console and under the script's name.
+- The navigation map is a grid (cells from 0.25 m, bigger on very big levels) of up to 700 × 700 cells and 4 floors per spot. Moving platforms aren't mapped.
+- The Windows programs were built and the game was tested on Linux with software OpenGL. Frame rates on real hardware were not measured.
+- Still no DLSS, HDR10 or Lumen-style global illumination (OpenGL 3.3).
 
 ## What's new in 3.8
 
@@ -380,11 +416,12 @@ game/     behaviours (hero, vehicles, AI, items, platformer...)
 assets/   levels, templates, Library, textures, models, sounds, fonts
 tools/    generators for textures, models, templates, the Library and the Spanish texts
 tests/    headless engine tests
+samples/  complete example games (The Lake That Remembers) with their own levels, scripts, models, sounds and music
 ```
 
 ## Credits
 
-Built with [GLFW](https://www.glfw.org), [glad](https://github.com/Dav1dde/glad), [GLM](https://github.com/g-truc/glm), [EnTT](https://github.com/skypjack/entt), [Dear ImGui](https://github.com/ocornut/imgui), [ImGuizmo](https://github.com/CedricGuillemet/ImGuizmo), [cgltf](https://github.com/jkuhlmann/cgltf), [ufbx](https://github.com/ufbx/ufbx), [miniaudio](https://miniaud.io), [stb](https://github.com/nothings/stb), [nlohmann/json](https://github.com/nlohmann/json).
+Built with [GLFW](https://www.glfw.org), [glad](https://github.com/Dav1dde/glad), [GLM](https://github.com/g-truc/glm), [EnTT](https://github.com/skypjack/entt), [Dear ImGui](https://github.com/ocornut/imgui), [ImGuizmo](https://github.com/CedricGuillemet/ImGuizmo), [cgltf](https://github.com/jkuhlmann/cgltf), [ufbx](https://github.com/ufbx/ufbx), [miniaudio](https://miniaud.io), [stb](https://github.com/nothings/stb), [nlohmann/json](https://github.com/nlohmann/json), [Lua](https://www.lua.org).
 Fonts: Roboto, Montserrat, Fredoka, Bangers, Cinzel, Press Start 2P, VT323, Orbitron and Creepster (SIL Open Font License, each with its `-OFL.txt` in `assets/fonts`), Font Awesome Free icons (SIL OFL 1.1 / CC BY 4.0, see `assets/fonts/FontAwesome-LICENSE.txt`). Fox model: see `assets/models/CREDITS.txt`.
 
 ## License

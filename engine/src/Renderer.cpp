@@ -25,7 +25,8 @@ using namespace shaders;
 const std::vector<const char*>& ArtStyleNames() {
     static const std::vector<const char*> names = {"None", "Pixel art", "Retro 8-bit", "Handheld green", "16-bit", "Cel shading", "Comic book",
                                                    "Pencil sketch", "Watercolour", "Oil painting", "CRT arcade", "VHS tape", "Noir",
-                                                   "Old photo", "Night vision", "Thermal camera", "Blueprint", "128-bit era"};
+                                                   "Old photo", "Night vision", "Thermal camera", "Blueprint", "128-bit era",
+                                                   "Impasto oil"};
     return names;
 }
 

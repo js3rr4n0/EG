@@ -229,6 +229,8 @@ void Editor::DetailsSystems(Entity e) {
                         for (auto& p : ParticlePresets()) if (ImGui::Selectable(p.c_str(), p == d.particles)) d.particles = p;
                         ImGui::EndCombo();
                     }
+                    TextField(T("Sound while doing it"), d.sound, "sounds/dig_1.ogg; sounds/dig_2.ogg");
+                    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Plays again and again while it lasts (digging, sawing, stirring). Several files separated by ; = one of them each time."));
                     ImGui::Checkbox(T("Only the player"), &d.playerOnly);
                     ImGui::SameLine();
                     ImGui::Checkbox(T("Only computer characters"), &d.aiOnly);
@@ -421,6 +423,24 @@ void Editor::DrawGameData() {
                     float sp = d.speed * 100.0f;
                     if (ImGui::DragFloat(T("Speed"), &sp, 0.5f, -90.0f, 200.0f, "%+.0f%%")) d.speed = sp / 100.0f;
                     StatusCombo(T("Protects from"), d.status, T("(none)"));
+                    TextField(T("Shows the part"), d.part, T("a part of the wearer's model: 1H_Sword, Knight_Helmet..."));
+                    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Characters often come with their weapons and hats inside the model. Hide them in the model's Parts; this item shows one while worn."));
+                    {
+                        static std::vector<std::string> models;
+                        if (models.empty()) models = ListAssets("models", {".glb", ".gltf", ".fbx", ".obj"});
+                        if (ImGui::BeginCombo(T("Held model"), d.model.empty() ? T("(none)") : d.model.c_str(), ImGuiComboFlags_HeightLarge)) {
+                            if (ImGui::Selectable(T("(none)"), d.model.empty())) d.model.clear();
+                            for (auto& m : models) if (ImGui::Selectable(m.c_str(), m == d.model)) d.model = m;
+                            ImGui::EndCombo();
+                        }
+                        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("A model the wearer holds while it is worn (a shovel, a torch), on the bone below."));
+                    }
+                    if (!d.model.empty()) {
+                        TextField(T("On the bone"), d.bone, "handslot.r, hand, head...");
+                        ImGui::DragFloat3(T("Offset"), glm::value_ptr(d.modelOffset), 0.005f);
+                        ImGui::DragFloat3(T("Rotation"), glm::value_ptr(d.modelRotation), 0.5f);
+                        ImGui::DragFloat(T("Size"), &d.modelScale, 0.005f, 0.01f, 50.0f);
+                    }
                     ImGui::PopItemWidth();
                     Note(T("While worn, the most of these stats goes up:"));
                     ChangesEditor("##bon", d.bonuses, "Add a stat");

@@ -5,6 +5,7 @@
 #include "ember/Scene.h"
 #include "ember/GameText.h"
 #include "ember/Window.h"
+#include "ember/Script.h"
 
 #include <algorithm>
 #include <cmath>
@@ -13,6 +14,18 @@
 namespace ember {
 
 namespace {
+
+// 4.0: behaviours on the object hear about interactions (Lua scripts' interact())
+void TellScriptsInteracted(Scene& w, Entity object, Entity user, const std::string& action) {
+    if (!object.Valid()) return;
+    auto* sc = object.TryGet<ScriptComponent>();
+    if (!sc) return;
+    for (size_t i = 0; i < sc->slots.size(); ++i) {
+        if (sc->slots[i].instance) sc->slots[i].instance->OnInteract(user, action);
+        if (!object.Valid() || !(sc = object.TryGet<ScriptComponent>())) return;
+    }
+    (void)w;
+}
 
 bool IsPlayerEntity(Entity e) { return e.Valid() && e.Get<TagComponent>().tag == "Player"; }
 
@@ -277,6 +290,7 @@ bool Scene::StartInteraction(Entity user, Entity object, int action) {
         std::vector<RuleStep> steps = d.effects;
         RunSteps(object, user, steps);
         NotifyRules(object, RuleTrigger::ActionDone, user, d.name);
+        TellScriptsInteracted(*this, object, user, d.name);
         return true;
     }
     ActiveInteraction a;
@@ -312,6 +326,7 @@ void Scene::StopInteraction(Entity user, bool finished) {
         std::vector<RuleStep> steps = a.def.effects;
         RunSteps(a.object, user, steps);
         NotifyRules(a.object, RuleTrigger::ActionDone, user, a.def.name);
+        TellScriptsInteracted(*this, a.object, user, a.def.name);
     }
 }
 
@@ -372,9 +387,25 @@ void Scene::UpdateInteractions(float dt) {
             if (auto* rb = a.object.TryGet<RigidBodyComponent>()) { rb->velocity.x = 0.0f; rb->velocity.z = 0.0f; }
         }
         a.particleTimer -= dt;
-        if (!a.def.particles.empty() && a.particleTimer <= 0.0f) {
+        if ((!a.def.particles.empty() || !a.def.sound.empty()) && a.particleTimer <= 0.0f) {
             a.particleTimer = 0.7f;
-            SpawnEffect(a.def.particles, ot.position + glm::vec3(0.0f, a.def.particles == "Splash" ? 0.15f : 1.0f, 0.0f), 0.35f);
+            if (!a.def.particles.empty())
+                SpawnEffect(a.def.particles, ot.position + glm::vec3(0.0f, a.def.particles == "Splash" ? 0.15f : 1.0f, 0.0f), 0.35f);
+            if (!a.def.sound.empty()) {
+                std::string list = a.def.sound, pick = list;
+                if (list.find(';') != std::string::npos) {
+                    std::vector<std::string> v;
+                    for (size_t s = 0, e; s <= list.size(); s = e + 1) {
+                        e = list.find(';', s);
+                        if (e == std::string::npos) e = list.size();
+                        std::string f = list.substr(s, e - s);
+                        while (!f.empty() && f.front() == ' ') f.erase(f.begin());
+                        if (!f.empty()) v.push_back(f);
+                    }
+                    if (!v.empty()) pick = v[std::rand() % v.size()];
+                }
+                Audio::PlayAt(pick, ot.position, 0.8f, 30.0f, 0.92f + 0.16f * (float)(std::rand() % 100) / 100.0f);
+            }
         }
         if (IsPlayerEntity(user)) {
             game.actionProgress = glm::clamp(a.time / std::max(a.def.duration, 0.05f), 0.0f, 1.0f);

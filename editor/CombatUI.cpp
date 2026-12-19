@@ -238,9 +238,14 @@ bool Editor::AbilityList(std::vector<AbilityDef>& list) {
             if (k == AbilityKind::Projectile || k == AbilityKind::Shot) ImGui::ColorEdit3(T("Colour"), glm::value_ptr(a.color));
             if (k != AbilityKind::Self) ImGui::DragFloat(T("Knockback"), &a.knockback, 0.1f, 0.0f, 50.0f, "%.1f");
             TextField(T("Animation"), a.anim, "Attack, Cast, Punch...");
+            if (k != AbilityKind::Self) {
+                ImGui::SliderFloat(T("Lands after"), &a.hitDelay, 0.0f, 1.5f, a.hitDelay > 0.0f ? "%.2f s" : T("at once"));
+                if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Seconds into the animation when the hit lands: when the fist reaches, the sword swings through, the arrow leaves. Being stunned or knocked out before then cancels it."));
+            }
             EffectCombo(T("Effect when used"), a.effect);
             if (k != AbilityKind::Self) EffectCombo(T("Effect where it hits"), a.hitEffect);
             TextField(T("Sound"), a.sound, "sounds/...");
+            if (k != AbilityKind::Self) TextField(T("Sound when it hits"), a.hitSound, "sounds/hit_1.ogg; sounds/hit_2.ogg");
             ImGui::PopItemWidth();
             Note(T("Changes the user's stats when used:"));
             Changes("##self", a.selfStats, "Add a stat change");

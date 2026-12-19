@@ -141,7 +141,7 @@ int main(int argc, char** argv) {
     const char* screenshot = nullptr;
     bool useCam = false, fullscreen = false, forceFull = false, noHud = false, photo = false;
     int photoAt = -1;
-    std::string talkId, talkWith, picks, inputScript;
+    std::string talkId, talkWith, picks, inputScript, projectDir, atObject;
     int openJournalAt = -1;
     float camArgs[5] = {0, 0, 0, 0, 0};
     for (int i = 1; i < argc; ++i) {
@@ -166,6 +166,8 @@ int main(int argc, char** argv) {
         else if (!std::strcmp(argv[i], "--pick") && i + 1 < argc) picks = argv[++i];
         else if (!std::strcmp(argv[i], "--journal")) openJournalAt = 1;
         else if (!std::strcmp(argv[i], "--input") && i + 1 < argc) inputScript = argv[++i];
+        else if (!std::strcmp(argv[i], "--project") && i + 1 < argc) projectDir = argv[++i];   // a project folder (its levels and files)
+        else if (!std::strcmp(argv[i], "--at") && i + 1 < argc) atObject = argv[++i];   // testing: start next to this object
         else if (!std::strcmp(argv[i], "--camera") && i + 5 < argc) {
             useCam = true;
             for (int k = 0; k < 5; ++k) camArgs[k] = (float)std::atof(argv[++i]);
@@ -173,6 +175,17 @@ int main(int argc, char** argv) {
         else { scenePath = argv[i]; sceneGiven = true; }
     }
     bool headless = maxFrames > 0;
+    if (!projectDir.empty()) {
+        projectDir = std::filesystem::absolute(projectDir).string();
+        if (!sceneGiven) {   // its start level
+            std::ifstream pf(std::filesystem::path(projectDir) / "project.json");
+            json pj = pf ? json::parse(pf, nullptr, false) : json();
+            scenePath = pj.is_object() ? pj.value("startLevel", "levels/main.scene.json") : "levels/main.scene.json";
+            sceneGiven = true;
+            gameName = pj.is_object() ? pj.value("name", "") : "";
+        }
+        SetProjectRoot(projectDir);
+    }
     // resolve a scene passed as an absolute/relative path before changing directory
     if (std::filesystem::exists(scenePath)) scenePath = std::filesystem::absolute(scenePath).string();
     UseExecutableDirectory();
@@ -384,10 +397,16 @@ int main(int argc, char** argv) {
             menuScreen = wantMouse;
         }
         if (!scene.game.nextScene.empty()) {
-            std::string next = scene.game.nextScene;
+            std::string next = scene.game.nextScene, spawn;
             scene.game.nextScene.clear();
+            if (size_t hash = next.find('#'); hash != std::string::npos) { spawn = next.substr(hash + 1); next = next.substr(0, hash); }
             std::string path = std::filesystem::exists(next) ? next : AssetPath(next);
-            loadScene(path);
+            std::string travel = scene.TravelState();   // the progress goes along (4.0)
+            if (loadScene(path)) {
+                scene.ApplyTravel(travel);
+                if (!spawn.empty()) scene.PlacePlayerAt(spawn);
+                inTitle = false;
+            }
         }
         bool inCinematic = (bool)scene.ActiveCinematic();
         if (inCinematic && !paused && (Input::KeyPressed(Key::Space) || Input::KeyPressed(Key::Enter))) {
@@ -401,6 +420,18 @@ int main(int argc, char** argv) {
             toastTime = photo ? 4.0f : 0.0f;
         }
         if (photoAt >= 0 && frameCount == photoAt) { photo = true; Renderer::ResetPathTrace(); }   // --photo: after the world settles
+        if (!atObject.empty() && frameCount == 20) {   // test: stand 1.6 m in front of an object, facing it
+            Entity who = scene.FindByName(atObject);
+            if (Entity pl = scene.Player(); pl && who) {
+                glm::vec3 c = who.Transform().position;
+                glm::vec3 at = c + glm::vec3(0.0f, 0.0f, 1.6f);
+                float g;
+                if (scene.TerrainHeight(at.x, at.z, g)) at.y = g + 0.05f; else at.y = c.y + 0.3f;
+                pl.Transform().position = at;
+                pl.Transform().rotation.y = 0.0f;
+                if (pl.Has<RigidBodyComponent>()) pl.Get<RigidBodyComponent>().velocity = glm::vec3(0.0f);
+            }
+        }
         if (!talkId.empty() && frameCount == 30) {   // test: walk up to the person and talk
             Entity who = scene.FindByName(talkWith);
             if (Entity pl = scene.Player(); pl && who) {

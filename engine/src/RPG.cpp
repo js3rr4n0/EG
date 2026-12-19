@@ -84,6 +84,36 @@ static void ApplyEquipment(Scene& s, Entity e) {
     }
     for (auto& it : want) if (const ItemDef* d = s.FindItemDef(it)) PutOn(e, *d, 1.0f);
     eq->applied = want;
+    // what it looks like (4.0): parts of the wearer's own model, models held on a bone
+    if (auto* mr = e.TryGet<MeshRendererComponent>()) {
+        for (auto& d : s.itemDefs) {
+            if (d.part.empty()) continue;
+            bool worn = std::find(want.begin(), want.end(), d.name) != want.end();
+            auto it = std::find(mr->hiddenParts.begin(), mr->hiddenParts.end(), d.part);
+            if (worn && it != mr->hiddenParts.end()) mr->hiddenParts.erase(it);
+            else if (!worn && it == mr->hiddenParts.end()) mr->hiddenParts.push_back(d.part);
+        }
+    }
+    std::string me = e.Get<TagComponent>().name;
+    std::vector<Entity> held;
+    for (auto [h, at] : s.Registry().view<AttachComponent>().each())
+        if (!at.fromItem.empty() && at.to == me) held.push_back(Entity(h, &s));
+    for (Entity h : held) {
+        std::string item = h.Get<AttachComponent>().fromItem;
+        if (std::find(want.begin(), want.end(), item) == want.end()) s.DestroyEntity(h);
+    }
+    for (auto& it : want) {
+        const ItemDef* d = s.FindItemDef(it);
+        if (!d || d->model.empty()) continue;
+        bool have = false;
+        for (Entity h : held) have |= h.Valid() && h.Get<AttachComponent>().fromItem == it;
+        if (have) continue;
+        Entity h = s.CreateEntity(me + " - " + it);
+        h.Get<TagComponent>().tag = "__held";
+        h.Add<MeshRendererComponent>().mesh = d->model;
+        auto& at = h.Add<AttachComponent>();
+        at.to = me; at.bone = d->bone; at.offset = d->modelOffset; at.rotation = d->modelRotation; at.scale = d->modelScale; at.fromItem = it;
+    }
 }
 
 bool Scene::Equip(Entity e, const std::string& item) {

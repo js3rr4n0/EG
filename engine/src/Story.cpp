@@ -105,7 +105,7 @@ int Scene::Flag(const std::string& name) const {
 bool Scene::Check(const StoryCondition& c) const {
     switch (c.type) {
         case StoryConditionType::Always: return true;
-        case StoryConditionType::HasItem: return HasItem(c.arg);
+        case StoryConditionType::HasItem: return c.value > 1 ? CountItem(c.arg) >= c.value : HasItem(c.arg);   // value: at least this many (4.0)
         case StoryConditionType::FlagSet: return Flag(c.arg) != 0;
         case StoryConditionType::FlagNotSet: return Flag(c.arg) == 0;
         case StoryConditionType::QuestNotStarted: return QuestStatus(c.arg) == 0;
@@ -131,12 +131,14 @@ void Scene::Run(const StoryAction& a, Entity speaker) {
         case StoryActionType::FailQuest: FailQuest(a.arg); break;
         case StoryActionType::SetFlag: SetFlag(a.arg, a.value); break;
         case StoryActionType::ClearFlag: SetFlag(a.arg, 0); break;
-        case StoryActionType::GiveItem: GiveItem(a.arg); break;
-        case StoryActionType::TakeItem: {
-            auto it = std::find(game.items.begin(), game.items.end(), a.arg);
-            if (it != game.items.end()) game.items.erase(it);
+        case StoryActionType::GiveItem: for (int i = 0; i < std::max(1, a.value); ++i) GiveItem(a.arg); break;   // value: how many (4.0)
+        case StoryActionType::TakeItem:
+            for (int i = 0; i < std::max(1, a.value); ++i) {
+                auto it = std::find(game.items.begin(), game.items.end(), a.arg);
+                if (it == game.items.end()) break;
+                game.items.erase(it);
+            }
             break;
-        }
         case StoryActionType::AddScore: AddScore(a.value); break;
         case StoryActionType::ShowMessage: ShowMessage(a.arg); break;
         case StoryActionType::StartConversation: StartConversation(a.arg, speaker); break;

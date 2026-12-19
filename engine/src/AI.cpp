@@ -38,7 +38,7 @@ void Play(Entity e, std::initializer_list<std::string> names, float speed = 1.0f
     Model* m = Assets::GetModel(mr->mesh);
     if (!m) return;
     for (auto& n : names)
-        if (!n.empty() && m->FindClip(n) >= 0) { an->clip = n; an->speed = speed; an->loop = loop; an->playing = true; return; }
+        if (!n.empty() && m->FindClip(n, an->clipMap) >= 0) { an->clip = n; an->speed = speed; an->loop = loop; an->playing = true; return; }
 }
 
 }   // namespace
@@ -154,11 +154,16 @@ bool Scene::FindPath(Entity walker, const glm::vec3& to, std::vector<glm::vec3>&
     if (!walker.Valid()) return false;
     glm::vec3 from = walker.Transform().position;
     float d = glm::length(glm::vec2(to.x - from.x, to.z - from.z));
+    const LevelNav* level = LevelNavigation();
+    // the baked map of the level for long walks and other floors (stairs, ramps, upstairs rooms)
+    if (level && (d > 14.0f || std::abs(to.y - from.y) > 1.2f) && level->FindPath(from, to, out)) return true;
     NavGrid g;
     g.cell = d < 20.0f ? 0.25f : d < 40.0f ? 0.5f : 1.0f;
-    if (d > g.cell * NavGrid::N * 0.45f) return false;
-    g.Build(*this, (from + to) * 0.5f, from.y, walker.Handle(), radius);
-    return g.FindPath(from, to, out);
+    if (d <= g.cell * NavGrid::N * 0.45f) {
+        g.Build(*this, (from + to) * 0.5f, from.y, walker.Handle(), radius);
+        if (g.FindPath(from, to, out)) return true;
+    }
+    return level && level->FindPath(from, to, out);
 }
 
 // ============================================================== free will ===
@@ -267,6 +272,7 @@ bool Scene::BrainMove(Entity e, BrainComponent& b, const glm::vec3& target, floa
         glm::vec3 to = glm::vec3(target.x, knee.y, target.z) - knee;
         bool clear = !Raycast(knee, to, glm::length(to), hit, e) || hit.distance > dist - 0.3f ||
                      (hit.entity.Valid() && (hit.entity.Has<AnimatorComponent>() || hit.entity.Has<BrainComponent>()));
+        if (clear && LevelNavigation() && std::abs(target.y - pos.y) > 1.2f) clear = false;   // another floor: find the stairs
         b.repath -= dt;
         if (clear) b.path.clear();
         else if (b.path.empty() || (glm::distance(b.pathGoal, target) > 1.0f && b.repath <= 0.0f) || b.stuck > 1.0f) {

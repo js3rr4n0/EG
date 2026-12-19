@@ -1350,7 +1350,7 @@ uniform int uTonemap, uHasBloom, uHasRays;
 uniform vec4 uLens;   // what is on the camera lens: x water drops, y frost, z heat shimmer, w dust
 // art styles (Environment::style): 1 pixel art, 2 retro 8-bit, 3 handheld green, 4 16-bit, 5 cel shading, 6 comic,
 // 7 pencil sketch, 8 watercolour, 9 oil painting, 10 CRT arcade, 11 VHS tape, 12 noir, 13 old photo, 14 night vision,
-// 15 thermal camera, 16 blueprint, 17 128-bit era (soft 480p with fine dithering)
+// 15 thermal camera, 16 blueprint, 17 128-bit era (soft 480p with fine dithering), 18 impasto (thick oil paint on canvas)
 uniform int uStyle;
 uniform float uStyleAmount, uStylePixel, uStyleOutline;
 uniform sampler2D uStyleDepth, uStyleNormal;
@@ -1424,6 +1424,70 @@ vec3 Kuwahara(vec2 uv, int r) {
   vec3 best = mean[0]; float bv = var[0];
   for (int k = 1; k < 4; ++k) if (var[k] < bv) { bv = var[k]; best = mean[k]; }
   return best;
+}
+// 4.0 impasto: an anisotropic Kuwahara filter (eight sectors of an ellipse that follows the edges of the picture),
+// then brush strokes laid along the same direction and lit like thick paint. a.xy = stroke direction, a.z = paint height.
+float LumH(vec3 c) { return dot(min(c, vec3(6.0)), vec3(0.2126, 0.7152, 0.0722)); }
+float StrokeH(vec2 fc, vec2 t, float brush) {
+  vec2 q = vec2(dot(fc, t), dot(fc, vec2(-t.y, t.x))) / max(brush, 1.0);
+  return VNoise(vec2(q.x * 0.085, q.y * 0.34)) * 0.72 + VNoise(vec2(q.x * 0.16, q.y * 1.05) + 13.7) * 0.28;
+}
+vec3 Impasto(vec2 uv, float brush, out vec3 stroke) {
+  vec2 ts = 1.0 / vec2(textureSize(uHdr, 0));
+  // which way the picture runs here: structure tensor of the brightness, from four gradients around the pixel
+  vec3 T = vec3(0.0);
+  for (int k = 0; k < 4; ++k) {
+    vec2 o = vec2(k == 0 ? -1.0 : k == 1 ? 1.0 : 0.0, k == 2 ? -1.0 : k == 3 ? 1.0 : 0.0) * ts * brush * 1.6;
+    vec2 p = uv + o, d = ts * max(1.0, brush * 0.5);
+    float gx = LumH(texture(uHdr, p + vec2(d.x, 0.0)).rgb) - LumH(texture(uHdr, p - vec2(d.x, 0.0)).rgb);
+    float gy = LumH(texture(uHdr, p + vec2(0.0, d.y)).rgb) - LumH(texture(uHdr, p - vec2(0.0, d.y)).rgb);
+    T += vec3(gx * gx, gy * gy, gx * gy);
+  }
+  float E = T.x, G = T.y, F = T.z;
+  float root = sqrt(max((E - G) * (E - G) + 4.0 * F * F, 0.0));
+  float l1 = 0.5 * (E + G + root), l2 = 0.5 * (E + G - root);
+  vec2 t = vec2(l1 - E, -F);
+  t = dot(t, t) > 1e-9 ? normalize(t) : vec2(1.0, 0.0);
+  float A = l1 + l2 > 1e-6 ? (l1 - l2) / (l1 + l2) : 0.0;
+  float edge = smoothstep(0.0004, 0.006, l1);        // flat areas (sky, water, a wall) get broad level strokes
+  t = normalize(mix(vec2(1.0, 0.12), t * sign(t.x + 1e-4), edge * A));
+  // the ellipse: long along the edge, thin across it
+  float R = brush * 1.6;
+  float a = R * (1.0 + A), b = R / (1.0 + A);
+  mat2 rot = mat2(t.x, t.y, -t.y, t.x);
+  vec3 m[8], s2[8];
+  float n[8];
+  for (int k = 0; k < 8; ++k) { m[k] = vec3(0.0); s2[k] = vec3(0.0); n[k] = 0.0; }
+  vec3 c0 = min(SafeColor(texture(uHdr, uv).rgb), vec3(6.0));
+  for (int r = 1; r <= 4; ++r) {
+    float rr = float(r) / 4.0;
+    for (int i = 0; i < 16; ++i) {
+      float ang = (float(i) + 0.5 * float(r & 1)) * 0.39269908;
+      vec2 pu = vec2(cos(ang), sin(ang)) * rr;
+      vec2 off = rot * vec2(pu.x * a, pu.y * b) * ts;
+      vec3 c = min(SafeColor(texture(uHdr, uv + off).rgb), vec3(6.0));
+      int k = int(mod(ang / 0.78539816, 8.0));
+      m[k] += c; s2[k] += c * c; n[k] += 1.0;
+    }
+  }
+  vec3 sum = vec3(0.0);
+  float wsum = 0.0;
+  for (int k = 0; k < 8; ++k) {
+    vec3 mean = (m[k] + c0) / (n[k] + 1.0);
+    vec3 v = (s2[k] + c0 * c0) / (n[k] + 1.0) - mean * mean;
+    float sd = sqrt(max(v.r + v.g + v.b, 0.0));
+    float w = 1.0 / (1.0 + pow(sd * 9.0, 4.0));
+    sum += mean * w; wsum += w;
+  }
+  vec3 col = sum / max(wsum, 1e-5);
+  // strokes: noise stretched along the direction, with fine bristle lines inside; lit from the upper left by
+  // comparing the paint height here and a pixel and a half towards the light (same direction, so no seams)
+  vec2 fc = uv / ts;
+  float h = StrokeH(fc, t, brush);
+  float hl = StrokeH(fc + vec2(-1.3, 1.3), t, brush);
+  stroke = vec3(t, h);
+  stroke.y = h - hl;
+  return col;
 }
 vec3 ACES(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
 vec3 SoftTone(vec3 x) { x = max(x, 0.0); vec3 y = x / (1.0 + x * 0.9); return pow(y, vec3(0.95)); }
@@ -1517,6 +1581,14 @@ void main() {
     c = mix(c, soft * 0.7 + flick * 0.3, uStyleAmount);
   }
   if (uStyle == 9) c = mix(c, Kuwahara(uv, 3), uStyleAmount);
+  vec3 stroke = vec3(0.0, 1.0, 0.5);
+  if (uStyle == 18) {
+    vec3 paint = Impasto(uv, max(uStylePixel, 1.5), stroke);
+    // the paint stands up: lit from the upper left, dents in shadow
+    float relief = clamp(1.0 + stroke.y * 1.4, 0.88, 1.12);
+    float dab = 0.95 + 0.1 * stroke.z;
+    c = mix(c, paint * relief * dab, uStyleAmount);
+  }
   if (uStyle == 8) c = mix(c, Blur5(uv, 2.5), 0.6 * uStyleAmount);
   if (uStyle == 11) {   // VHS colour bleeding
     c.r = SafeColor(texture(uHdr, uv + vec2(0.004, 0.0) * uStyleAmount).rgb).r;
@@ -1622,6 +1694,14 @@ void main() {
       break;
     }
     case 9: s = mix(vec3(dot(base, vec3(0.33))), base, 1.15) * (0.95 + 0.08 * VNoise(fc * 0.5)); break;   // oil paint (brush texture)
+    case 18: {                                                                           // impasto: a little richer, on canvas
+      s = mix(vec3(lum), base, 1.12);
+      float weave = sin(fc.x * 1.9) * sin(fc.y * 1.9) * 0.5 + 0.5;
+      float fibre = VNoise(fc * vec2(0.9, 0.12)) * 0.5 + VNoise(fc * vec2(0.12, 0.9)) * 0.5;
+      s *= 0.965 + 0.05 * mix(weave, fibre, 0.4);
+      s = mix(s, s * vec3(1.03, 1.0, 0.95), 0.6);   // warm varnish
+      break;
+    }
     case 10: {                                                                           // CRT arcade monitor
       float scan = 0.75 + 0.25 * sin(fc.y * 3.14159);
       vec3 mask = vec3(1.0);

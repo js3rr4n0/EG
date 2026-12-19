@@ -21,7 +21,7 @@ enum class StoryActionType {
 struct StoryAction {
     StoryActionType type = StoryActionType::StartQuest;
     std::string arg;                 // quest id, flag name, item, message, conversation id
-    int value = 1;                   // flag value, score
+    int value = 1;                   // flag value, score, how many items (give / take)
 };
 
 // When an answer (or a whole conversation) is available.

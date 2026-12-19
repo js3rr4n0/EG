@@ -21,7 +21,7 @@ ACT = {n: i for i, n in enumerate(["ShowMessage", "SetObjective", "PlaySound", "
                                    "Extinguish", "SetWeather", "SetTime", "TakeItem", "StartQuest", "QuestStep", "CompleteQuest",
                                    "StartConversation", "SetFlag", "ChangeStat", "SetStat", "SleepUntil", "SkipTime", "OpenShop",
                                    "OpenInventory", "Hurt", "GiveXP", "UseAbility", "SetTeam", "SetBrainState", "Harvest", "Water",
-                                   "ChangeForm", "SaveGame", "LoadGame", "GiveStatus", "CureStatus", "OpenCrafting", "Equip"])}
+                                   "ChangeForm", "SaveGame", "LoadGame", "GiveStatus", "CureStatus", "OpenCrafting", "Equip", "PlayMusic"])}
 
 
 def rule(when, steps, value=1.0, once=True, arg="", requires=""):

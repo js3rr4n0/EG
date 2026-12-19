@@ -83,6 +83,9 @@ struct AbilityDef {
     std::string status;                // a status effect it gives what it hits (Poison, Burning, Slow, Stun...)
     float statusChance = 1.0f;         // 0..1
     std::string fromItem;              // runtime: given by this worn item (not saved; the item gives it again)
+    // 4.0
+    float hitDelay = 0.0f;             // seconds into the animation when it lands (the fist reaches, the bow lets go)
+    std::string hitSound;              // heard where it hits ("a;b" = one of them)
 };
 // ------------------------------------------------------------------ items ---
 struct ItemDef {
@@ -104,6 +107,12 @@ struct ItemDef {
     float speed = 0.0f;                // 0.1 = moves 10% faster
     std::vector<AbilityDef> abilities; // abilities while worn (a sword's slash, a staff's fireball, a bow)
     std::string status;                // a status effect the wearer can't get (fire ring: Burning), "" none
+    // 4.0: what it looks like on the wearer
+    std::string part;                  // a part of the wearer's own model shown while worn ("1H_Sword", "Knight_Helmet")
+    std::string model;                 // or a model held on a bone while worn (models/shovel.glb)
+    std::string bone = "handslot.r";
+    glm::vec3 modelOffset{0.0f}, modelRotation{0.0f};
+    float modelScale = 1.0f;
 };
 struct ItemStack {
     std::string item;
@@ -136,6 +145,7 @@ struct InteractionDef {
     std::string anim = "Idle";         // user's animation while doing it
     int pose = 0;                      // 0 stand facing it, 1 lie on it (beds, sofas)
     std::string particles;             // effect while doing it (Smoke, Splash...)
+    std::string sound;                 // 4.0: heard while doing it, again and again (digging, sawing); ';' = one of several
     bool playerOnly = false, aiOnly = false;
 };
 struct InteractableComponent {

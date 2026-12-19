@@ -184,6 +184,8 @@ struct GraphicsSettings {
     int dynamicTarget = 60;          // FPS the dynamic resolution aims for
     bool lensEffects = true;         // rain drops, frost and heat shimmer on the camera
     std::string language;            // the game's language for this player ("" = what the game says, "en", "es")
+    // sound (4.0)
+    float masterVolume = 1.0f, musicVolume = 0.8f, effectsVolume = 1.0f, ambienceVolume = 1.0f;
     // controls (3.6)
     float mouseSpeed = 1.0f;         // mouse look speed
     bool invertMouseY = false;

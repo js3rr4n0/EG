@@ -3,6 +3,7 @@
 #include "Editor.h"
 #include "Icons.h"
 #include "Lang.h"
+#include "../game/Lua.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>
@@ -12,6 +13,7 @@
 #include <algorithm>
 #include <cstring>
 #include <filesystem>
+#include <fstream>
 
 namespace fs = std::filesystem;
 
@@ -207,6 +209,44 @@ bool Editor::ParamEditor(const ParamInfo& p, BehaviourParams& params) {
             changed = AssetCombo(label.c_str(), v, models);
             break;
         }
+        case ParamType::Script: {   // 4.0: a Lua file, a new one from a template, its error
+            static std::vector<std::string> scripts;
+            static float scrRefresh = 0.0f;
+            if ((scrRefresh -= ImGui::GetIO().DeltaTime) <= 0.0f) { scripts = ListAssets("scripts", {".lua"}); scrRefresh = 2.0f; }
+            std::string& v = text();
+            changed = AssetCombo(label.c_str(), v, scripts);
+            if (ImGui::SmallButton((std::string(ICON_PLUS "  ") + T("New script")).c_str())) {
+                std::string base;
+                Entity sel = Selected();
+                for (char c : sel.Valid() ? sel.Get<TagComponent>().name : std::string("script"))
+                    base += std::isalnum((unsigned char)c) ? (char)std::tolower((unsigned char)c) : '_';
+                if (base.empty()) base = "script";
+                fs::path dir = fs::path(ProjectRoot().empty() ? AssetRoot() : ProjectRoot()) / "scripts";
+                std::error_code ec;
+                fs::create_directories(dir, ec);
+                std::string name = base + ".lua";
+                for (int k = 2; fs::exists(dir / name); ++k) name = base + "_" + std::to_string(k) + ".lua";
+                char buf[2048];
+                std::snprintf(buf, sizeof(buf), game::kLuaTemplate, name.c_str());
+                std::ofstream(dir / name) << buf;
+                v = "scripts/" + name;
+                scrRefresh = 0.0f;
+                changed = true;
+                EMBER_INFO("New script: %s", (dir / name).string().c_str());
+            }
+            if (!v.empty()) {
+                ImGui::SameLine();
+                ImGui::TextDisabled("%s", AssetPath(v).c_str());
+                if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Open it in any text editor (Notepad, VS Code...). The game runs the new version when you save it, even while playing."));
+                const std::string& err = game::LuaError(v);
+                if (!err.empty()) {
+                    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.45f, 0.35f, 1.0f));
+                    ImGui::TextWrapped("%s", err.c_str());
+                    ImGui::PopStyleColor();
+                }
+            }
+            break;
+        }
         case ParamType::Texture: {
             static std::vector<std::string> textures;
             static float texRefresh = 0.0f;
@@ -364,7 +404,8 @@ static const char* kActionNames[] = {"Show a message", "Set the objective", "Pla
                                      "Change a stat", "Set a stat", "Sleep until (next day)", "Skip time", "Open a shop", "Open the bag",
                                      "Hurt (damage type)", "Give experience", "Use an ability", "Change team",
                                      "Change the brain's state", "Harvest", "Water", "Change form", "Save the game", "Load the saved game",
-                                     "Give a status effect", "Cure a status effect", "Open crafting", "Wear an item"};
+                                     "Give a status effect", "Cure a status effect", "Open crafting", "Wear an item",
+                                     "Play music"};
 static const char* kWeatherNames[] = {"Clear", "Cloudy", "Rain", "Storm", "Fog", "Snow"};
 
 bool Editor::TargetEditor(const char* id, std::string& target) {
@@ -424,11 +465,15 @@ bool Editor::StepsEditor(const char* id, std::vector<RuleStep>& steps) {
                 break;
             case RuleAction::SetObjective: TextField(T("Objective"), st.text); break;
             case RuleAction::Win: case RuleAction::Lose: TextField(T("Message"), st.text); break;
-            case RuleAction::PlaySound: {
+            case RuleAction::PlaySound: case RuleAction::PlayMusic: {
                 static std::vector<std::string> snd;
-                if (snd.empty()) snd = ListAssets("sounds", {".wav", ".mp3", ".ogg"});
-                AssetCombo(T("Sound"), st.text, snd);
+                if (snd.empty()) { snd = ListAssets("sounds", {".wav", ".mp3", ".ogg", ".flac"}); for (auto& m : ListAssets("music", {".wav", ".mp3", ".ogg", ".flac"})) snd.push_back(m); }
+                AssetCombo(st.action == RuleAction::PlayMusic ? T("Music") : T("Sound"), st.text, snd);
                 ImGui::SliderFloat(T("Volume"), &st.value, 0.0f, 1.0f);
+                if (st.action == RuleAction::PlaySound) {
+                    TargetEditor("t", st.target);
+                    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("With a target the sound comes from there (louder up close)."));
+                }
                 break;
             }
             case RuleAction::SpawnEffect: {
@@ -794,6 +839,31 @@ void Editor::DetailsComponents(Entity e) {
         StyleControls(c);
         ImGui::Checkbox(T("Casts shadows"), &c.castShadows);
         ComboT(T("Model faces"), &c.front, {"Automatic", "-Z (Ember)", "+Z (glTF / Blender)"});
+        {
+            static const char* kSurfaces[] = {"", "Grass", "Dirt", "Stone", "Wood", "Water", "Sand", "Snow", "Metal", "Mud"};
+            [[maybe_unused]] const char* kSurfaceTexts[] = {T("Grass"), T("Dirt"), T("Stone"), T("Wood"), T("Water"), T("Sand"), T("Snow"), T("Metal"), T("Mud")};
+            if (ImGui::BeginCombo(T("Footsteps sound like"), c.surface.empty() ? T("(the level's default)") : T(c.surface.c_str()))) {
+                for (const char* s : kSurfaces)
+                    if (ImGui::Selectable(*s ? T(s) : T("(the level's default)"), c.surface == s)) c.surface = s;
+                ImGui::EndCombo();
+            }
+        }
+        if (model && model->meshes.size() > 1 && ImGui::TreeNode(T("Parts"))) {
+            ImGui::TextDisabled("%s", T("Untick a part to hide it (spare weapons, a second hat). Worn items can show them again."));
+            std::vector<std::string> seen;
+            for (auto& sm : model->meshes) {
+                if (sm.node < 0 || sm.node >= (int)model->nodes.size()) continue;
+                const std::string& n = model->nodes[sm.node].name;
+                if (std::find(seen.begin(), seen.end(), n) != seen.end()) continue;
+                seen.push_back(n);
+                auto it = std::find(c.hiddenParts.begin(), c.hiddenParts.end(), n);
+                bool shown = it == c.hiddenParts.end();
+                if (ImGui::Checkbox(n.c_str(), &shown)) {
+                    if (shown) c.hiddenParts.erase(it); else c.hiddenParts.push_back(n);
+                }
+            }
+            ImGui::TreePop();
+        }
         if (model && !model->clips.empty() && !e.Has<AnimatorComponent>()) {
             ImGui::TextColored(ImVec4(1, 0.7f, 0.3f, 1), "%s %zu", T("Animations in this model:"), model->clips.size());
             if (ImGui::Button(T("Add Animator"))) e.Add<AnimatorComponent>();
@@ -811,6 +881,56 @@ void Editor::DetailsComponents(Entity e) {
         ImGui::Checkbox(T("Loop"), &c.loop); ImGui::SameLine();
         ImGui::Checkbox(T("Playing"), &c.playing); ImGui::SameLine();
         ImGui::Checkbox(T("In place"), &c.inPlace);
+        if (ImGui::TreeNode(T("Clip names"))) {
+            ImGui::TextWrapped("%s", T("The systems ask for these names: characters walking and running, enemies attacking, abilities, rules and scripts. "
+                                       "Pick which clip of this model plays for each. Automatic: a clip with that word in its name."));
+            static const char* kNames[] = {"Idle", "Walk", "Run", "Jump", "Fall", "Attack", "Punch", "Kick", "Hit", "Die",
+                                           "Talk", "Sit", "Use", "Crouch", "Swim", "Wave", "Survey"};
+            [[maybe_unused]] const char* kNameTexts[] = {T("Idle"), T("Walk"), T("Run"), T("Jump"), T("Fall"), T("Attack"), T("Punch"), T("Kick"), T("Hit"),
+                                                         T("Die"), T("Talk"), T("Sit"), T("Use"), T("Crouch"), T("Swim"), T("Wave"), T("Survey")};
+            std::vector<std::string> names(std::begin(kNames), std::end(kNames));
+            for (auto& [from, to] : c.clipMap)   // your own names ("Cast", "Dance"...)
+                if (std::find(names.begin(), names.end(), from) == names.end()) names.push_back(from);
+            std::string removeName;
+            for (auto& n : names) {
+                ImGui::PushID(n.c_str());
+                auto it = std::find_if(c.clipMap.begin(), c.clipMap.end(), [&](auto& p) { return p.first == n; });
+                int found = model->FindClip(n, c.clipMap);
+                std::string shown = it != c.clipMap.end() ? it->second
+                                  : found >= 0 ? std::string(T("automatic")) + ": " + model->clips[found].name : std::string(T("(none)"));
+                bool custom = std::find(std::begin(kNames), std::end(kNames), n) == std::end(kNames);
+                ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - 150.0f);
+                if (ImGui::BeginCombo(custom ? n.c_str() : T(n.c_str()), shown.c_str())) {
+                    if (ImGui::Selectable(T("Automatic"), it == c.clipMap.end())) { if (it != c.clipMap.end()) c.clipMap.erase(it); it = c.clipMap.end(); }
+                    for (auto& clip : model->clips)
+                        if (ImGui::Selectable(clip.name.c_str(), it != c.clipMap.end() && it->second == clip.name)) {
+                            if (it != c.clipMap.end()) it->second = clip.name; else c.clipMap.push_back({n, clip.name});
+                            it = c.clipMap.end();
+                        }
+                    ImGui::EndCombo();
+                }
+                ImGui::SameLine();
+                ImGui::BeginDisabled(found < 0);
+                if (ImGui::SmallButton(ICON_PLAY)) { c.clip = n; c.playing = true; c.loop = true; }
+                if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s", T("Play it here"));
+                ImGui::EndDisabled();
+                if (found >= 0) { ImGui::SameLine(); ImGui::TextDisabled("%.1fs", model->clips[found].duration); }
+                if (custom) { ImGui::SameLine(); if (ImGui::SmallButton(ICON_XMARK)) removeName = n; }
+                ImGui::PopID();
+            }
+            if (!removeName.empty())
+                c.clipMap.erase(std::remove_if(c.clipMap.begin(), c.clipMap.end(), [&](auto& p) { return p.first == removeName; }), c.clipMap.end());
+            static char custom[48] = "";
+            ImGui::SetNextItemWidth(160.0f);
+            ImGui::InputTextWithHint("##newname", T("Your own name"), custom, sizeof(custom));
+            ImGui::SameLine();
+            ImGui::BeginDisabled(!custom[0] || model->clips.empty());
+            if (ImGui::Button(T("Add a name"))) { c.clipMap.push_back({custom, model->clips[0].name}); custom[0] = 0; }
+            ImGui::EndDisabled();
+            if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+                ImGui::SetTooltip("%s", T("A name of your own (Cast, Dance...) for abilities, rules and Lua scripts to play."));
+            ImGui::TreePop();
+        }
     });
     ComponentSection<SpriteRendererComponent>(e, ICON_IMAGE, T("Sprite (2D)"), [&](SpriteRendererComponent& c) {
         ImGui::ColorEdit4(T("Colour"), glm::value_ptr(c.color));
@@ -970,6 +1090,7 @@ void Editor::DetailsComponents(Entity e) {
         ImGui::SeparatorText(T("Plants"));
         ImGui::SliderFloat(T("Grass"), &c.grassDensity, 0.0f, 1.0f);
         ImGui::SliderFloat(T("Trees"), &c.treeDensity, 0.0f, 1.0f);
+        ComboT(T("Forest"), &c.forest, {"Leafy trees", "Mixed", "Pines and firs"});
         ImGui::SliderFloat(T("Rocks"), &c.rockDensity, 0.0f, 1.0f);
         ImGui::SliderFloat(T("Ferns"), &c.fernDensity, 0.0f, 1.0f);
         ImGui::SliderFloat(T("Bushes"), &c.bushDensity, 0.0f, 1.0f);
@@ -997,12 +1118,72 @@ void Editor::DetailsComponents(Entity e) {
         ImGui::DragFloat(T("Far"), &c.farClip, 1.0f, 1.0f, 20000.0f);
     });
     ComponentSection<AudioSourceComponent>(e, ICON_VOLUME_HIGH, T("Sound"), [&](AudioSourceComponent& c) {
-        AssetCombo(T("Sound"), c.clip, sounds);
+        // several files = a different one each time
+        std::vector<std::string> files;
+        {
+            size_t a = 0;
+            while (a < c.clip.size()) {
+                size_t b = c.clip.find(';', a);
+                if (b == std::string::npos) b = c.clip.size();
+                std::string f = c.clip.substr(a, b - a);
+                while (!f.empty() && f.front() == ' ') f.erase(f.begin());
+                if (!f.empty()) files.push_back(f);
+                a = b + 1;
+            }
+        }
+        if (files.empty()) files.push_back("");
+        int removeFile = -1;
+        for (size_t i = 0; i < files.size(); ++i) {
+            ImGui::PushID((int)i);
+            ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - (files.size() > 1 ? 190.0f : 160.0f));
+            AssetCombo(i == 0 ? T("Sound") : "##more", files[i], sounds);
+            if (files.size() > 1) { ImGui::SameLine(); if (ImGui::SmallButton(ICON_XMARK)) removeFile = (int)i; }
+            ImGui::PopID();
+        }
+        if (removeFile >= 0) files.erase(files.begin() + removeFile);
+        if (ImGui::SmallButton((std::string(ICON_PLUS " ") + T("Another file (one at random each time)")).c_str())) files.push_back("");
+        std::string joined;
+        for (auto& f : files) if (!f.empty() || files.size() == 1) joined += (joined.empty() ? "" : ";") + f;
+        c.clip = joined;
         ImGui::SliderFloat(T("Volume"), &c.volume, 0.0f, 1.0f);
+        ComboT(T("Volume slider"), &c.group, {"Effects", "Music", "Ambience"});
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Which of the player's volume sliders (Settings > Sound) turns it up and down."));
         ImGui::Checkbox(T("Loop"), &c.loop);
         ImGui::SameLine();
         ImGui::Checkbox(T("Plays at the start"), &c.playOnStart);
-        if (ImGui::Button((std::string(ICON_PLAY " ") + T("Listen")).c_str())) Audio::Play(c.clip, c.volume);
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Off: it waits for a rule (Play sound with this object as the target) or a script."));
+        ImGui::Checkbox(T("From where it is (3D)"), &c.spatial);
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Louder up close, quieter far away, from the left or the right: a waterfall, a fire, a radio."));
+        if (c.spatial) ImGui::SliderFloat(T("Heard up to"), &c.range, 2.0f, 200.0f, "%.0f m");
+        if (!c.loop) {
+            bool repeat = c.repeatMax > 0.0f;
+            if (ImGui::Checkbox(T("Again and again"), &repeat)) { c.repeatMin = repeat ? 6.0f : 0.0f; c.repeatMax = repeat ? 15.0f : 0.0f; }
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Plays again after a random wait: birds, an owl, a far bell, a dripping cave."));
+            if (repeat) ImGui::DragFloatRange2(T("Every"), &c.repeatMin, &c.repeatMax, 0.2f, 0.5f, 600.0f, "%.1f s", "%.1f s");
+            ImGui::SliderFloat(T("Pitch changes"), &c.pitchVariation, 0.0f, 0.3f, c.pitchVariation > 0.0f ? "%.2f" : T("no"));
+        }
+        if (ImGui::Button((std::string(ICON_PLAY " ") + T("Listen")).c_str()) && !files.empty()) Audio::Play(files[std::rand() % files.size()], c.volume);
+    });
+    ComponentSection<AttachComponent>(e, ICON_HAND, T("Held / attached"), [&](AttachComponent& c) {
+        ImGui::TextWrapped("%s", T("Follows a bone of another object: a shovel in a hand, a lantern on a belt, a hat on a head."));
+        if (ImGui::BeginCombo(T("Follows"), c.to.empty() ? T("(choose)") : c.to.c_str())) {
+            m_scene->Each([&](Entity o) {
+                if (o == e || !o.Has<MeshRendererComponent>()) return;
+                const std::string& n = o.Get<TagComponent>().name;
+                if (ImGui::Selectable(n.c_str(), n == c.to)) c.to = n;
+            });
+            ImGui::EndCombo();
+        }
+        Entity target = c.to.empty() ? Entity() : m_scene->FindByName(c.to);
+        Model* tm = target && target.Has<MeshRendererComponent>() ? Assets::GetModel(target.Get<MeshRendererComponent>().mesh) : nullptr;
+        if (ImGui::BeginCombo(T("Bone"), c.bone.empty() ? T("(the object itself)") : c.bone.c_str(), ImGuiComboFlags_HeightLarge)) {
+            if (ImGui::Selectable(T("(the object itself)"), c.bone.empty())) c.bone.clear();
+            if (tm) for (auto& n : tm->nodes) if (ImGui::Selectable(n.name.c_str(), n.name == c.bone)) c.bone = n.name;
+            ImGui::EndCombo();
+        }
+        ImGui::DragFloat3(T("Offset"), glm::value_ptr(c.offset), 0.005f);
+        ImGui::DragFloat3(T("Rotation"), glm::value_ptr(c.rotation), 0.5f);
+        ImGui::DragFloat(T("Size"), &c.scale, 0.005f, 0.01f, 50.0f);
     });
     ComponentSection<DecalComponent>(e, ICON_SPRAY_CAN, T("Decal"), [&](DecalComponent& c) {
         AssetCombo(T("Texture"), c.texture, textures);
@@ -1139,6 +1320,7 @@ void Editor::DrawDetails() {
         item(ICON_PALETTE, "Model", e.Has<MeshRendererComponent>(), [&] { e.Add<MeshRendererComponent>(); });
         item(ICON_IMAGE, "Sprite (2D)", e.Has<SpriteRendererComponent>(), [&] { e.Add<SpriteRendererComponent>(); });
         item(ICON_PERSON_RUNNING, "Animation", e.Has<AnimatorComponent>(), [&] { e.Add<AnimatorComponent>(); });
+        item(ICON_HAND, "Held / attached", e.Has<AttachComponent>(), [&] { e.Add<AttachComponent>(); });
         item(ICON_FEATHER, "Hair", e.Has<HairComponent>(), [&] { e.Add<HairComponent>(); });
         item(ICON_FLAG, "Cloth", e.Has<ClothComponent>(), [&] { e.Add<ClothComponent>(); });
         item(ICON_WAND_MAGIC_SPARKLES, "Particles", e.Has<ParticleEmitterComponent>(), [&] { e.Add<ParticleEmitterComponent>(); });

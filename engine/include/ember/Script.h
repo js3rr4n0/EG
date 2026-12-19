@@ -24,7 +24,7 @@
 
 namespace ember {
 
-enum class ParamType { Float, Int, Bool, Text, Vec3, Color, Choice, Entity, Sound, Model, Texture, Key, Tag, ClassRef };
+enum class ParamType { Float, Int, Bool, Text, Vec3, Color, Choice, Entity, Sound, Model, Texture, Key, Tag, ClassRef, Script };   // Script: a .lua file (4.0)
 
 struct ParamInfo {
     std::string key, label, tip;
@@ -95,6 +95,7 @@ public:
     virtual void OnCollision(Entity other) { (void)other; }   // solid contact began
     virtual void OnTrigger(Entity other) { (void)other; }     // entered a trigger
     virtual void OnDeath() {}                                  // its HealthComponent reached 0
+    virtual void OnInteract(Entity user, const std::string& action) { (void)user; (void)action; }   // someone finished an interaction with it (4.0)
 
     Entity entity;
     BehaviourSlot* slot = nullptr;

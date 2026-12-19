@@ -345,6 +345,10 @@ public:
     void StartDialog(const std::string& speaker, const std::vector<std::string>& lines);
     // A conversation from the Story window, with answers. The speaker gets the close-up camera.
     bool StartConversation(const std::string& id, Entity speaker = {});
+    // 4.0: the player's progress carried into the next level (items, flags, quests, health, gear...)
+    std::string TravelState();
+    void ApplyTravel(const std::string& state);
+    bool PlacePlayerAt(const std::string& objectName);   // arriving at a door: "levels/town.scene.json#North gate" in Load level
     void EndConversation();
     bool InDialog() const { return m_talk.active; }
     // What the HUD shows while talking.
@@ -472,6 +476,25 @@ public:
     int FindForm(Entity e, const std::string& name) const;
     int FormOf(Entity e) const;
     float SpeedMultiplier(Entity e) const;             // form, status effects and equipment: movement controllers multiply by it
+    // ------------------------------------------------------------------ sound (4.0) ---
+    struct SoundSettings {
+        std::string music;                             // the level's music: loops, crossfades when it changes
+        std::string nightMusic;                        // plays instead at night ("" = the same)
+        float musicVolume = 0.7f;
+        std::vector<std::pair<std::string, std::string>> steps;   // footsteps: surface -> files (';'); "" = everywhere else
+        float stepVolume = 0.45f;
+        bool everyoneSteps = true;                     // characters other than the player make footsteps too
+    } sound;
+    void UpdateSounds(float dt);
+    std::string SurfaceUnder(const glm::vec3& feet, Entity ignore = {});
+    // --------------------------------------------------------- level navigation (AI.h, 4.0) ---
+    struct NavigationSettings {
+        bool bake = false;                             // map the whole level when the game starts
+        float cell = 0.5f;                             // metres per cell (smaller = narrower gaps, slower to bake)
+    } navigation;
+    const LevelNav& BakeNavigation();                  // now (the editor's Bake button, or Start when navigation.bake)
+    const LevelNav* LevelNavigation() const { return m_levelNav && m_levelNav->Ready() ? m_levelNav.get() : nullptr; }
+    void ClearNavigation() { m_levelNav.reset(); }
     // ----------------------------------------------------------- RPG systems (RPG.h, 3.8) ---
     std::vector<StatusDef> statusDefs;                 // kinds of status effects (Game data > Status effects)
     std::vector<RecipeDef> recipes;                    // what can be crafted (Game data > Crafting)
@@ -539,6 +562,9 @@ private:
     void StepPhysics(float dt);
     void FlushDestroyed();
     void UpdateAnimations(float dt);
+public:
+    void UpdateAttachments();          // 4.0: objects that follow a bone of another (AttachComponent)
+private:
     void UpdateParticles(float dt);
     void UpdateEffects(float dt);
     void ProcessBreaks();
@@ -615,6 +641,8 @@ private:
     void PlayerInteractionInput();
     struct Corpse { entt::entity e; float removeAt; };
     std::vector<Corpse> m_corpses;
+    struct PendingHit { entt::entity user; AbilityDef a; glm::vec3 offset, dir; float t; };   // 4.0: hitDelay
+    std::vector<PendingHit> m_pendingHits;
     std::unordered_map<entt::entity, std::shared_ptr<AnimState>> m_anim;
     std::unique_ptr<TerrainSystem> m_terrain;
     std::shared_ptr<const std::vector<VegetationBlocker>> m_blockers;
@@ -623,6 +651,9 @@ private:
 
     entt::registry m_registry;
     bool m_running = false;
+    std::shared_ptr<LevelNav> m_levelNav;   // 4.0
+    std::unordered_map<entt::entity, glm::vec4> m_steps;   // 4.0 footsteps: last position, distance walked
+    std::string m_musicNow;
     float m_accumulator = 0.0f;
     std::vector<entt::entity> m_pendingDestroy;
     std::vector<std::pair<entt::entity, entt::entity>> m_contacts, m_prevContacts;

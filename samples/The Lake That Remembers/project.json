@@ -1,0 +1,14 @@
+{
+ "description": {
+  "en": "A complete adventure made with Ember: dig up four memories around a misty lake, fight the drowned dead with a shovel, go down into a crypt and ring the bell at dawn. Painted look, real models, sounds and music. Every part of it can be changed.",
+  "es": "Una aventura completa hecha con Ember: desentierra cuatro recuerdos alrededor de un lago con niebla, pelea con los ahogados usando una pala, baja a una cripta y toca la campana al amanecer. Aspecto pintado, modelos, sonidos y música reales. Todo se puede cambiar."
+ },
+ "engine": "Ember 4.0.0",
+ "length": {
+  "en": "20-40 minutes",
+  "es": "20-40 minutos"
+ },
+ "name": "The Lake That Remembers",
+ "startLevel": "levels/lake.scene.json",
+ "template": "sample"
+}

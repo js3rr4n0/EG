@@ -152,6 +152,7 @@ static void SystemsToJson(Entity e, json& je) {
             if (!d.objectStats.empty()) jd["objectStats"] = ChangesToJson(d.objectStats);
             if (!d.effects.empty()) jd["effects"] = StepsToJson(d.effects);
             if (!d.particles.empty()) jd["particles"] = d.particles;
+            if (!d.sound.empty()) jd["sound"] = d.sound;
             if (d.playerOnly) jd["playerOnly"] = true;
             if (d.aiOnly) jd["aiOnly"] = true;
             acts.push_back(jd);
@@ -202,7 +203,7 @@ static void SystemsFromJson(Entity e, const json& je) {
         for (auto& jd : j.value("actions", json::array())) {
             InteractionDef d;
             Read(jd, "name", d.name); Read(jd, "duration", d.duration); Read(jd, "pose", d.pose); Read(jd, "anim", d.anim);
-            Read(jd, "cost", d.cost); Read(jd, "needsItem", d.needsItem); Read(jd, "takesItem", d.takesItem); Read(jd, "particles", d.particles);
+            Read(jd, "cost", d.cost); Read(jd, "needsItem", d.needsItem); Read(jd, "takesItem", d.takesItem); Read(jd, "particles", d.particles); Read(jd, "sound", d.sound);
             Read(jd, "playerOnly", d.playerOnly); Read(jd, "aiOnly", d.aiOnly);
             if (jd.contains("when")) d.when = ConditionsFromJson(jd["when"]);
             if (jd.contains("stats")) d.stats = ChangesFromJson(jd["stats"]);
@@ -241,6 +242,13 @@ static void SystemsSceneToJson(Scene& scene, json& root) {
                 if (d.armor) jd["armor"] = d.armor;
                 if (d.speed) jd["speed"] = d.speed;
                 if (!d.status.empty()) jd["immuneTo"] = d.status;
+                if (!d.part.empty()) jd["part"] = d.part;
+                if (!d.model.empty()) {
+                    jd["model"] = d.model; jd["bone"] = d.bone;
+                    if (d.modelOffset != glm::vec3(0.0f)) jd["modelOffset"] = d.modelOffset;
+                    if (d.modelRotation != glm::vec3(0.0f)) jd["modelRotation"] = d.modelRotation;
+                    if (d.modelScale != 1.0f) jd["modelScale"] = d.modelScale;
+                }
                 if (!d.abilities.empty()) {
                     json ab = json::array();
                     for (auto& a : d.abilities) ab.push_back(AbilityToJson(a));
@@ -281,6 +289,17 @@ static void SystemsSceneToJson(Scene& scene, json& root) {
     auto& c = scene.calendar;
     root["calendar"] = {{"enabled", c.enabled}, {"daysPerSeason", c.daysPerSeason}, {"seasons", c.seasons}, {"wakeUpHour", c.wakeUpHour},
                         {"passOutHour", c.passOutHour}, {"passOutCost", c.passOutCost}};
+    {
+        auto& so = scene.sound;
+        if (!so.music.empty() || !so.steps.empty() || !so.nightMusic.empty()) {
+            json steps = json::object();
+            for (auto& [k, v] : so.steps) steps[k.empty() ? "*" : k] = v;
+            root["sound"] = {{"music", so.music}, {"nightMusic", so.nightMusic}, {"musicVolume", so.musicVolume}, {"steps", steps},
+                             {"stepVolume", so.stepVolume}, {"everyoneSteps", so.everyoneSteps}};
+        }
+    }
+    if (scene.navigation.bake || scene.navigation.cell != 0.5f)
+        root["navigation"] = {{"bake", scene.navigation.bake}, {"cell", scene.navigation.cell}};
 }
 static void SystemsSceneFromJson(Scene& scene, const json& root) {
     scene.itemDefs.clear();
@@ -292,6 +311,8 @@ static void SystemsSceneFromJson(Scene& scene, const json& root) {
         if (jd.contains("onUse")) d.onUse = StepsFromJson(jd["onUse"]);
         Read(jd, "slot", d.slot); Read(jd, "damage", d.damage); Read(jd, "armor", d.armor); Read(jd, "speed", d.speed);
         Read(jd, "immuneTo", d.status);
+        Read(jd, "part", d.part); Read(jd, "model", d.model); Read(jd, "bone", d.bone);
+        Read(jd, "modelOffset", d.modelOffset); Read(jd, "modelRotation", d.modelRotation); Read(jd, "modelScale", d.modelScale);
         if (jd.contains("bonuses")) d.bonuses = ChangesFromJson(jd["bonuses"]);
         for (auto& ja : jd.value("abilities", json::array())) d.abilities.push_back(AbilityFromJson(ja));
         scene.itemDefs.push_back(d);
@@ -321,6 +342,21 @@ static void SystemsSceneFromJson(Scene& scene, const json& root) {
         Read(j, "enabled", c.enabled); Read(j, "daysPerSeason", c.daysPerSeason); Read(j, "seasons", c.seasons);
         Read(j, "wakeUpHour", c.wakeUpHour); Read(j, "passOutHour", c.passOutHour); Read(j, "passOutCost", c.passOutCost);
     }
+    scene.sound = Scene::SoundSettings();
+    if (root.contains("sound")) {
+        auto& j = root["sound"];
+        auto& so = scene.sound;
+        Read(j, "music", so.music); Read(j, "nightMusic", so.nightMusic); Read(j, "musicVolume", so.musicVolume);
+        Read(j, "stepVolume", so.stepVolume); Read(j, "everyoneSteps", so.everyoneSteps);
+        if (j.contains("steps") && j["steps"].is_object())
+            for (auto& [k, v] : j["steps"].items()) if (v.is_string()) so.steps.push_back({k == "*" ? "" : k, v.get<std::string>()});
+    }
+    scene.navigation = Scene::NavigationSettings();
+    scene.ClearNavigation();
+    if (root.contains("navigation")) {
+        Read(root["navigation"], "bake", scene.navigation.bake);
+        Read(root["navigation"], "cell", scene.navigation.cell);
+    }
 }
 
 // -------------------------------------------------------------- combat (3.4) ---
@@ -337,6 +373,8 @@ static json AbilityToJson(const AbilityDef& a) {
     if (a.kind == (int)AbilityKind::Projectile) { j["speed"] = a.speed; j["gravity"] = a.gravity; }
     if (a.kind == (int)AbilityKind::Projectile || a.kind == (int)AbilityKind::Shot) { j["size"] = a.size; j["color"] = a.color; }
     if (a.knockback != 4.0f) j["knockback"] = a.knockback;
+    if (a.hitDelay > 0.0f) j["hitDelay"] = a.hitDelay;
+    if (!a.hitSound.empty()) j["hitSound"] = a.hitSound;
     if (!a.selfStats.empty()) j["selfStats"] = ChangesToJson(a.selfStats);
     if (!a.targetStats.empty()) j["targetStats"] = ChangesToJson(a.targetStats);
     if (!a.effect.empty()) j["effect"] = a.effect;
@@ -353,7 +391,7 @@ static AbilityDef AbilityFromJson(const json& j) {
     Read(j, "damageType", a.damageType); Read(j, "range", a.range); Read(j, "radius", a.radius); Read(j, "cooldown", a.cooldown);
     Read(j, "costStat", a.costStat); Read(j, "cost", a.cost); Read(j, "ammo", a.ammo); Read(j, "needsItem", a.needsItem);
     Read(j, "usesItem", a.usesItem); Read(j, "minLevel", a.minLevel); Read(j, "needsFlag", a.needsFlag); Read(j, "speed", a.speed);
-    Read(j, "gravity", a.gravity); Read(j, "size", a.size); Read(j, "color", a.color); Read(j, "knockback", a.knockback);
+    Read(j, "gravity", a.gravity); Read(j, "size", a.size); Read(j, "color", a.color); Read(j, "knockback", a.knockback); Read(j, "hitDelay", a.hitDelay); Read(j, "hitSound", a.hitSound);
     Read(j, "anim", a.anim); Read(j, "effect", a.effect); Read(j, "hitEffect", a.hitEffect); Read(j, "sound", a.sound);
     Read(j, "power", a.power); Read(j, "realTime", a.realTime); Read(j, "turnBased", a.turnBased);
     Read(j, "status", a.status); Read(j, "statusChance", a.statusChance);
@@ -565,6 +603,10 @@ static json EntityToJson(Entity e) {
         j["shading"] = c->shading; j["toonBands"] = c->toonBands; j["rim"] = c->rim; j["rimColor"] = c->rimColor;
         j["outline"] = c->outline; j["outlineColor"] = c->outlineColor;
     }
+    if (auto* c = e.TryGet<MeshRendererComponent>(); c && !c->hiddenParts.empty()) je["meshRenderer"]["hide"] = c->hiddenParts;
+    if (auto* c = e.TryGet<MeshRendererComponent>(); c && !c->surface.empty()) je["meshRenderer"]["surface"] = c->surface;
+    if (auto* c = e.TryGet<AttachComponent>(); c && c->fromItem.empty())
+        je["attach"] = {{"to", c->to}, {"bone", c->bone}, {"offset", c->offset}, {"rotation", c->rotation}, {"scale", c->scale}};
     if (auto* c = e.TryGet<SpriteRendererComponent>())
         je["spriteRenderer"] = {{"color", c->color}, {"texture", c->texture}, {"order", c->order},
                                 {"flipX", c->flipX}, {"pixelArt", c->pixelArt}, {"uvRect", c->uvRect}};
@@ -621,16 +663,30 @@ static json EntityToJson(Entity e) {
         je["rules"] = rules;
     }
     if (auto* c = e.TryGet<AudioSourceComponent>())
+    {
         je["audioSource"] = {{"clip", c->clip}, {"volume", c->volume}, {"loop", c->loop}, {"playOnStart", c->playOnStart}};
+        auto& j = je["audioSource"];
+        if (c->spatial) { j["spatial"] = true; j["range"] = c->range; }
+        if (c->repeatMax > 0.0f) { j["repeatMin"] = c->repeatMin; j["repeatMax"] = c->repeatMax; }
+        if (c->pitchVariation > 0.0f) j["pitchVariation"] = c->pitchVariation;
+        if (c->group) j["group"] = c->group;
+    }
     if (auto* c = e.TryGet<AnimatorComponent>())
+    {
         je["animator"] = {{"clip", c->clip}, {"speed", c->speed}, {"loop", c->loop}, {"playing", c->playing},
                           {"inPlace", c->inPlace}, {"blendTime", c->blendTime}};
+        if (!c->clipMap.empty()) {
+            json m = json::object();
+            for (auto& [from, to] : c->clipMap) if (!from.empty() && !to.empty()) m[from] = to;
+            je["animator"]["clipNames"] = m;
+        }
+    }
     if (auto* c = e.TryGet<TerrainComponent>())
         je["terrain"] = {{"seed", c->seed}, {"chunkSize", c->chunkSize}, {"resolution", c->resolution}, {"viewChunks", c->viewChunks},
                          {"heightScale", c->heightScale}, {"frequency", c->frequency}, {"octaves", c->octaves},
                          {"flatCenter", c->flatCenter}, {"flatRadius", c->flatRadius}, {"flatHeight", c->flatHeight},
                          {"pondCenter", c->pondCenter}, {"pondRadius", c->pondRadius}, {"pondDepth", c->pondDepth},
-                         {"grassDensity", c->grassDensity}, {"treeDensity", c->treeDensity}, {"rockDensity", c->rockDensity},
+                         {"grassDensity", c->grassDensity}, {"treeDensity", c->treeDensity}, {"forest", c->forest}, {"rockDensity", c->rockDensity},
                          {"fernDensity", c->fernDensity}, {"bushDensity", c->bushDensity}, {"grassColorBase", c->grassColorBase},
                          {"grassColorTip", c->grassColorTip}, {"grassHeight", c->grassHeight}, {"tint", c->tint},
                          {"islandRadius", c->islandRadius}, {"islandCenter", c->islandCenter}, {"seaLevel", c->seaLevel},
@@ -865,7 +921,7 @@ std::string SceneSerializer::ToString(Scene& scene) {
     if (!env.postShader.empty()) { root["environment"]["postShader"] = env.postShader; root["environment"]["postParams"] = env.postParams; }
 
     json entities = json::array();
-    scene.Each([&](Entity e) { entities.push_back(EntityToJson(e)); });
+    scene.Each([&](Entity e) { if (e.Get<TagComponent>().tag != "__held") entities.push_back(EntityToJson(e)); });
     root["entities"] = entities;
     return root.dump(2);
 }
@@ -898,9 +954,14 @@ static Entity EntityFromJson(Scene& scene, const json& je, bool keepId) {
         Read(j, "unlit", c.unlit); Read(j, "castShadows", c.castShadows); Read(j, "triplanar", c.triplanar);
         Read(j, "triplanarScale", c.triplanarScale); Read(j, "moss", c.moss); Read(j, "wind", c.wind);
         Read(j, "translucency", c.translucency); Read(j, "useModelMaterials", c.useModelMaterials);
-        Read(j, "front", c.front);
+        Read(j, "front", c.front); Read(j, "surface", c.surface);
         Read(j, "shading", c.shading); Read(j, "toonBands", c.toonBands); Read(j, "rim", c.rim); Read(j, "rimColor", c.rimColor);
         Read(j, "outline", c.outline); Read(j, "outlineColor", c.outlineColor);
+        Read(j, "hide", c.hiddenParts);
+    }
+    if (je.contains("attach")) {
+        auto& j = je["attach"]; auto& c = e.Add<AttachComponent>();
+        Read(j, "to", c.to); Read(j, "bone", c.bone); Read(j, "offset", c.offset); Read(j, "rotation", c.rotation); Read(j, "scale", c.scale);
     }
     if (je.contains("spriteRenderer")) {
         auto& j = je["spriteRenderer"]; auto& c = e.Add<SpriteRendererComponent>();
@@ -981,6 +1042,8 @@ static Entity EntityFromJson(Scene& scene, const json& je, bool keepId) {
         auto& j = je["animator"]; auto& c = e.Add<AnimatorComponent>();
         Read(j, "clip", c.clip); Read(j, "speed", c.speed); Read(j, "loop", c.loop); Read(j, "playing", c.playing);
         Read(j, "inPlace", c.inPlace); Read(j, "blendTime", c.blendTime);
+        if (j.contains("clipNames") && j["clipNames"].is_object())
+            for (auto& [k, v] : j["clipNames"].items()) if (v.is_string()) c.clipMap.push_back({k, v.get<std::string>()});
     }
     if (je.contains("terrain")) {
         auto& j = je["terrain"]; auto& c = e.Add<TerrainComponent>();
@@ -988,7 +1051,7 @@ static Entity EntityFromJson(Scene& scene, const json& je, bool keepId) {
         Read(j, "viewChunks", c.viewChunks); Read(j, "heightScale", c.heightScale); Read(j, "frequency", c.frequency);
         Read(j, "octaves", c.octaves); Read(j, "flatCenter", c.flatCenter); Read(j, "flatRadius", c.flatRadius);
         Read(j, "flatHeight", c.flatHeight); Read(j, "pondCenter", c.pondCenter); Read(j, "pondRadius", c.pondRadius);
-        Read(j, "pondDepth", c.pondDepth); Read(j, "grassDensity", c.grassDensity); Read(j, "treeDensity", c.treeDensity);
+        Read(j, "pondDepth", c.pondDepth); Read(j, "grassDensity", c.grassDensity); Read(j, "treeDensity", c.treeDensity); Read(j, "forest", c.forest);
         Read(j, "rockDensity", c.rockDensity); Read(j, "fernDensity", c.fernDensity); Read(j, "bushDensity", c.bushDensity);
         Read(j, "grassColorBase", c.grassColorBase); Read(j, "grassColorTip", c.grassColorTip);
         Read(j, "grassHeight", c.grassHeight); Read(j, "tint", c.tint);
@@ -1075,6 +1138,8 @@ static Entity EntityFromJson(Scene& scene, const json& je, bool keepId) {
     if (je.contains("audioSource")) {
         auto& j = je["audioSource"]; auto& c = e.Add<AudioSourceComponent>();
         Read(j, "clip", c.clip); Read(j, "volume", c.volume); Read(j, "loop", c.loop); Read(j, "playOnStart", c.playOnStart);
+        Read(j, "spatial", c.spatial); Read(j, "range", c.range); Read(j, "repeatMin", c.repeatMin); Read(j, "repeatMax", c.repeatMax);
+        Read(j, "pitchVariation", c.pitchVariation); Read(j, "group", c.group);
     }
     SystemsFromJson(e, je);
     CombatFromJson(e, je);

@@ -1,0 +1,36 @@
+THE LAKE THAT REMEMBERS - credits
+=================================
+
+Made with the Ember Engine. Level design, story, scripts and the shovel and memory stone models: the Ember project (MIT).
+
+3D models (CC0 1.0, free for any use, no attribution required - thank you anyway!)
+  KayKit by Kay Lousberg - kaylousberg.com, github.com/KayKit-Game-Assets
+    Character Pack: Adventurers (the wanderer, the hermit, weapons), Character Pack: Skeletons,
+    Halloween Bits (graveyard, dead trees, shrine), Medieval Hexagon Pack (trees, rocks, mountains, props),
+    Dungeon Remastered (the crypt)
+
+Music (CC BY 4.0) - Tanner Helland, github.com/tannerhelland/free-music
+  "A Memory Away", "The Forest Awakes", "Hidden Tears", "Deeper", "Halls of Despair", "Daybreak"
+
+Sound effects
+  From the "sounds" mod by AntumMT (github.com/AntumMT/mod-sounds), recorded by:
+    loons - Jonathon Jongsma, xeno-canto.org (CC BY-SA 3.0)
+    owl hoot - Anthousai (CC0) / wolf howl - killyourpepe (CC0) / crow caw - Morris Gevirtz (CC BY 4.0)
+    frog - kayceemixer (CC0) / woodpecker - Benboncan (CC BY 3.0) / crickets - GB01 (CC0)
+    campfire - 16FThumaF (CC0) / wind - Jonathan Shaw, InspectorJ (CC BY 3.0) / tree creak - Department64 (CC0)
+    church bells, door creak - Jonathan Shaw, InspectorJ (CC BY 3.0)
+    skeleton bones, undead moans, stone scrape - AntumDeluge (CC0) / undead hurt and death - Under7dude (CC0)
+    swings - denao270, mrickey13, BranndyBottle (CC0) / melee hits - CGEffex (CC BY 3.0) / body hit - sonictechtonic (CC BY 3.0)
+    fireball - (see the mod's sources.md) / memory song - poots (CC BY 3.0) / coin - greenvwbeetle (CC0)
+    leaves - DSOADigital (CC0) / match - (see the mod's sources.md)
+    digging, footsteps on dirt, grass, wood and gravel - Mito551 (CC BY-SA 3.0); hard floor - Erdie (CC BY 3.0);
+    water steps - AGFX (CC BY 3.0) and AntumDeluge (CC0)
+  From "Ambience Redo" by TenPlus1 (github.com/minetest-mirrors/ambience):
+    lake waves - Benboncan / c97059890 (CC BY 3.0 / CC0) / wind in the trees - laurent and felix.blume (CC BY 3.0 / CC0)
+    stream - volivieri (CC BY 3.0) / robin - reinsamba (CC BY 3.0) / blue jay - UncleSigmund (CC0) / birdsong - HerbertBoland (CC BY 3.0)
+    crow - inchadney (CC BY 3.0) / horned owl - Mike Koenig (CC BY 3.0) / wolves - fws.gov (public domain)
+    dripping water - kddekadenz (CC0) / splash - qubodup (CC0)
+  Sounds were trimmed, made mono and evened out in loudness for the game.
+
+Licences: creativecommons.org/publicdomain/zero/1.0 - creativecommons.org/licenses/by/3.0 - creativecommons.org/licenses/by/4.0 -
+creativecommons.org/licenses/by-sa/3.0 (the CC BY-SA sounds stay under CC BY-SA as separate files).

@@ -20,7 +20,8 @@
 #include "ember/ModelBuilder.h"
 #include "ember/Systems.h"
 #include "ember/GameText.h"
+#include "ember/Zip.h"
 
 namespace ember {
-constexpr const char* kVersion = "3.8.0";
+constexpr const char* kVersion = "4.0.0";
 }

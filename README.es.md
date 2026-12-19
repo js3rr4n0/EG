@@ -5,7 +5,43 @@
 Un motor de videojuegos 2D + 3D ligero con un **editor visual sin código**, escrito en C++17 y OpenGL 3.3.
 Elige una plantilla, arrastra objetos desde la Biblioteca, dales comportamientos y reglas del tipo "cuando pase esto, haz aquello", presiona Jugar para probar y exporta una carpeta con el juego terminado, todo sin programar. Quien programa puede seguir agregando sus propios comportamientos en C++. Funciona en equipos con **1 GB de RAM** y gráficos integrados gracias a los ajustes de calidad.
 
-![Pantalla de inicio con plantillas](docs/v3-hub-es.jpg)
+![Pantalla de inicio con plantillas](docs/v40-hub-es.jpg)
+
+## Novedades de la 4.0
+
+**Un juego completo hecho con Ember, listo para cambiar y exportar: *The Lake That Remembers*.** Un lago con niebla al amanecer, pintado como un óleo. Tienes una pala, cuatro recuerdos enterrados que desenterrar, muertos ahogados con los que pelear, una cripta a la que bajar y una campana que tocar. Dura de 20 a 40 minutos. Está abierto: en la pantalla de inicio, *Juegos de ejemplo completos > Abrir mi propia copia para cambiarla* te da tu propia copia de cada nivel, script, modelo y sonido. Mira [su README](samples/The%20Lake%20That%20Remembers/README.es.md).
+
+![The Lake That Remembers](docs/v40-lake.jpg)
+
+Todo lo que el juego necesitó entró al motor, para cualquier juego:
+
+- **Óleo empastado**, un estilo artístico nuevo: pinceladas que siguen las formas, pintura que casi se puede tocar, trama de lienzo y un barniz cálido. **Bosques de pinos** para el terreno (*Bosque: Árboles de hoja / Mixto / Pinos y abetos*).
+- **Scripts Lua**: dale a cualquier objeto el comportamiento *Script Lua*, escribe `start()`, `update(dt)`, `touch()`, `interact()`... en cualquier editor de texto y guarda. El juego lo recarga incluso mientras juegas. Más de 60 funciones cubren objetos, inventario, estadísticas, combate, misiones, conversaciones, sonido, música, viajes entre niveles, el clima y el aspecto del mundo. Mira [Programar](docs/PROGRAMMING.es.md#scripts-lua).
+- **Sonido bien hecho**: archivos `.ogg`, sonidos ubicados en 3D (más fuertes de cerca, por la izquierda o la derecha), sonidos que se repiten al azar (un búho, una campana lejana), varios archivos elegidos al azar, cambios de tono, música de día y de noche que pasa de una pista a otra con fundido, pasos que cambian según el suelo (hierba, tierra, madera, piedra, agua) y controles de *Música / Efectos / Ambiente* en las opciones del jugador.
+- **Cosas en la mano**: los modelos siguen un hueso de otro modelo (una pala en la mano, un escudo en el brazo, un farol en el cinturón). Los objetos equipados pueden mostrar una parte del modelo del personaje o tener su propio modelo. Oculta partes de un modelo (armas de sobra, un segundo sombrero) con casillas.
+- **Nombres de animaciones**: dile a Ember cuál de las animaciones de un modelo es *Caminar*, *Correr*, *Recibir golpe* o *Morir*, o agrega nombres propios. Los golpes llegan en el fotograma en que el arma conecta (*Golpea a los*), con su propio sonido de impacto. Los personajes sin ragdoll reproducen su animación de muerte.
+- **Navegación de niveles enteros**: Ember mapea por dónde pueden caminar los personajes, con hasta 4 pisos (escaleras, rampas, cuartos de arriba). Los trayectos largos y a otro piso usan el mapa. Muéstralo en la vista o vuelve a mapearlo desde un script cuando el nivel cambia (`ember.bake_navigation()` después de abrir una reja).
+- **Niveles que conservan tu progreso**: al ir a otro nivel se mantienen los objetos, misiones, banderas, la hora del día, la vida, las estadísticas y el equipo, y puedes llegar a un sitio con nombre (`levels/crypt.scene.json#Crypt stairs`).
+- **Exportar solo lo que el juego usa, en un .zip**: *Exportar juego* ahora deja fuera los modelos, sonidos e imágenes que ningún nivel ni script menciona, y hace un solo .zip para compartir. `ember_editor --project <juego> --export <carpeta>` lo hace desde la línea de comandos.
+
+| Pelea con los ahogados | La cripta |
+|---|---|
+| ![Pelea](docs/v40-fight.jpg) | ![Cripta](docs/v40-crypt.jpg) |
+| **Amanecer en el lago** | **Juegos de ejemplo en la pantalla de inicio** |
+| ![Amanecer](docs/v40-dawn.jpg) | ![Pantalla de inicio](docs/v40-hub-es.jpg) |
+| **Sonidos ubicados en el mundo** | |
+| ![Editor](docs/v40-editor-es.jpg) | |
+
+Los modelos del juego son KayKit de Kay Lousberg (CC0). La música es de Tanner Helland (CC BY 4.0). Los sonidos vienen de mods de Minetest de AntumMT y TenPlus1, grabados por mucha gente con licencias CC0, CC BY y CC BY-SA. Cada nombre y licencia está en el `CREDITS.txt` del juego.
+
+### Notas honestas de la 4.0
+
+- El aspecto de óleo es un efecto de pantalla, no pintura simulada. Es el más pesado de los estilos artísticos; en una laptop modesta, elige otro estilo.
+- Los personajes son modelos low-poly de KayKit. La pintura sale del filtro, no de texturas pintadas.
+- Los scripts Lua no tienen depurador paso a paso. Los errores salen en la Consola y bajo el nombre del script.
+- El mapa de navegación es una cuadrícula (celdas desde 0,25 m, más grandes en niveles muy grandes) de hasta 700 × 700 celdas y 4 pisos por punto. Las plataformas que se mueven no se mapean.
+- Los programas de Windows se compilaron y el juego se probó en Linux con OpenGL por software. No se midieron los FPS en hardware real.
+- Sigue sin haber DLSS, HDR10 ni iluminación global tipo Lumen (OpenGL 3.3).
 
 ## Novedades de la 3.8
 
@@ -380,11 +416,12 @@ game/     comportamientos (héroe, vehículos, IA, objetos, plataformas...)
 assets/   niveles, plantillas, Biblioteca, texturas, modelos, sonidos, fuentes
 tools/    generadores de texturas, modelos, plantillas, la Biblioteca y los textos en español
 tests/    pruebas del motor sin ventana
+samples/  juegos de ejemplo completos (The Lake That Remembers) con sus niveles, scripts, modelos, sonidos y música
 ```
 
 ## Créditos
 
-Hecho con [GLFW](https://www.glfw.org), [glad](https://github.com/Dav1dde/glad), [GLM](https://github.com/g-truc/glm), [EnTT](https://github.com/skypjack/entt), [Dear ImGui](https://github.com/ocornut/imgui), [ImGuizmo](https://github.com/CedricGuillemet/ImGuizmo), [cgltf](https://github.com/jkuhlmann/cgltf), [ufbx](https://github.com/ufbx/ufbx), [miniaudio](https://miniaud.io), [stb](https://github.com/nothings/stb), [nlohmann/json](https://github.com/nlohmann/json).
+Hecho con [GLFW](https://www.glfw.org), [glad](https://github.com/Dav1dde/glad), [GLM](https://github.com/g-truc/glm), [EnTT](https://github.com/skypjack/entt), [Dear ImGui](https://github.com/ocornut/imgui), [ImGuizmo](https://github.com/CedricGuillemet/ImGuizmo), [cgltf](https://github.com/jkuhlmann/cgltf), [ufbx](https://github.com/ufbx/ufbx), [miniaudio](https://miniaud.io), [stb](https://github.com/nothings/stb), [nlohmann/json](https://github.com/nlohmann/json), [Lua](https://www.lua.org).
 Fuentes: Roboto, Montserrat, Fredoka, Bangers, Cinzel, Press Start 2P, VT323, Orbitron y Creepster (SIL Open Font License, cada una con su `-OFL.txt` en `assets/fonts`), íconos Font Awesome Free (SIL OFL 1.1 / CC BY 4.0, ver `assets/fonts/FontAwesome-LICENSE.txt`). Modelo del zorro: ver `assets/models/CREDITS.txt`.
 
 ## Licencia

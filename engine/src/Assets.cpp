@@ -22,7 +22,7 @@ static std::vector<std::unique_ptr<Model>> g_retiredModels;
 static std::unique_ptr<Texture> g_white, g_flatNormal;
 static std::vector<std::string> g_names = {
     "Cube", "Sphere", "Plane", "Quad", "Cylinder", "Arch", "Stairs",
-    "Tree 1", "Tree 2", "Tree 3", "Tree 4", "Tree 5", "Tree 6",
+    "Tree 1", "Tree 2", "Tree 3", "Tree 4", "Tree 5", "Tree 6", "Pine 1", "Pine 2", "Pine 3", "Pine 4", "Pine 5", "Pine 6",
     "Bush 1", "Bush 2", "Bush 3", "Rock 1", "Rock 2", "Rock 3", "Rock 4", "Rock 5", "Rock 6",
     "Fern 1", "Fern 2", "Fern 3", "Vines 1", "Vines 2", "Vines 3",
     "Car 1", "Car 2", "Car 3", "Car 4", "Car 5", "Car 6", "Glider", "Sword", "Shield", "Bow", "Staff", "Barrel", "Explosive Barrel",
@@ -41,6 +41,17 @@ Material Assets::BarkMaterial() {
     m.moss = 0.35f;
     return m;
 }
+Material Assets::NeedlesMaterial() {
+    Material m;
+    m.albedo = Tex("textures/nature/needles.png");
+    m.alphaCutoff = 0.3f;   // the sprigs have solid cores: far away (small mips) a card stays a dark green mass
+    m.doubleSided = true;
+    m.roughness = 0.7f;
+    m.translucency = 0.35f;
+    m.wind = 0.35f;
+    return m;
+}
+
 Material Assets::LeavesMaterial() {
     Material m;
     m.albedo = Tex("textures/nature/leaves.png");
@@ -207,6 +218,18 @@ static std::unique_ptr<Model> Build(const std::string& name) {
         auto t = proc::Bush(num("Bush "));
         return Single(t.leaves, Assets::LeavesMaterial());
     }
+    if (name.rfind("Pine ", 0) == 0) {   // "Pine 3" or "Pine 3 LOD1"
+        uint32_t seed = num("Pine ");
+        int lod = 0;
+        auto p = name.find("LOD");
+        if (p != std::string::npos) lod = std::atoi(name.c_str() + p + 3);
+        auto t = proc::Pine(seed, lod);
+        auto m = std::make_unique<Model>();
+        AddSub(*m, t.trunk, Assets::BarkMaterial());
+        AddSub(*m, t.leaves, Assets::NeedlesMaterial());
+        Finish(*m);
+        return m;
+    }
     if (name.rfind("Tree ", 0) == 0) {
         // "Tree 3" (lod0) or "Tree 3 LOD1"
         uint32_t seed = num("Tree ");
@@ -249,7 +272,7 @@ Model* Assets::GetModel(const std::string& name) {
             g_names.push_back(name);
     }
     g_models[name] = std::move(m);   // cache failures too
-    if (raw && name.rfind("Tree ", 0) == 0 && name.find("LOD") == std::string::npos) {
+    if (raw && (name.rfind("Tree ", 0) == 0 || name.rfind("Pine ", 0) == 0) && name.find("LOD") == std::string::npos) {
         raw->lods = {raw, GetModel(name + " LOD1"), GetModel(name + " LOD2")};
         raw->lodDistances = {45.0f, 110.0f};
     }

@@ -80,6 +80,12 @@ public:
     int MakeLibraryThumbnails();
     // Opens a game folder / makes a new game from a template id (command line and start screen).
     bool OpenGameFolder(const std::string& folder) { return OpenProject(folder); }
+    // --export: the open game as a finished folder (and .zip), without opening a window for it
+    bool ExportTo(const std::string& folder, bool usedOnly, bool zip, std::string& message) {
+        m_exportUsedOnly = usedOnly;
+        m_exportZip = zip;
+        return ExportGame(m_projectName.empty() ? std::string("My Game") : m_projectName, folder, message);
+    }
     bool NewGame(const std::string& name, const std::string& parent, const std::string& templateId) {
         if (m_templates.empty()) LoadTemplates();
         for (auto& t : m_templates) if (t.id == templateId) return CreateProject(name, parent, &t);
@@ -147,6 +153,8 @@ private:
     void DrawGame();
     void DrawTest();
     void DrawExport();
+    void DrawSampleCards();
+    bool OpenSample(const std::string& folder);
     void LoadLibrary();
     void LoadTemplates();
     void OpenTemplate(const TemplateInfo& t);
@@ -261,6 +269,7 @@ private:
     int m_recordSpp = 64, m_recordSample = 0;
     // photo mode (path traced viewport)
     bool m_photoMode = false;
+    bool m_showNav = false;            // World > Navigation: draw the baked walk map in the view
     void SavePhoto();
     std::string m_lastVideo;
 
@@ -300,6 +309,7 @@ private:
     char m_exportName[64] = "My Game";
     char m_exportFolder[256] = "";
     std::string m_exportMessage;
+    bool m_exportUsedOnly = true, m_exportZip = true;   // leave out what the game never mentions; one file to share
 
     // caches
     std::vector<std::string> m_entityNames;

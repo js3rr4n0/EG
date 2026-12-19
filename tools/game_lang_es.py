@@ -11,7 +11,7 @@ IGNORE = {
     "radeon(tm) graphics", "vega", "radeon graphics", "rtx 40", "rtx 50", "rtx 3060", "rtx 3070", "rtx 3080",
     "rtx 3090", "rx 6700", "rx 6800", "rx 6900", "rx 7", "LMB", "RMB", "MMB", "HP", "MP", "XP", "VSync",
     "Enter", "Esc", "Tab", "Shift", "Ctrl", "E", "Q", "R", "F", "C", "G", "T", "I", "J", "M", "P", "1", "2", "3", "4", "5", "?",
-    "controls", "padkeys", "A", "B", "X", "Y", "LB", "RB", "Back", "Start", "Guide",
+    "controls", "sound", "padkeys", "A", "B", "X", "Y", "LB", "RB", "Back", "Start", "Guide",
     "English", "Español", " Hz", "Bloom", "NE", "SE", "SW", "NW", "NPC",
 }
 
@@ -471,4 +471,14 @@ ES = {
     "Bars are relative to 16.6 ms (60 FPS). Hover any option to see what it does.":
         "Las barras son relativas a 16,6 ms (60 FPS). Pasa el ratón por una opción para ver qué hace.",
     "RAM used: %.0f MB": "RAM usada: %.0f MB",
+    # 4.0: the Sound tab
+    "Sound": "Sonido",
+    "Volume": "Volumen",
+    "Everything": "Todo",
+    "Music": "Música",
+    "Ambience": "Ambiente",
+    "All the sound of the game.": "Todo el sonido del juego.",
+    "The songs.": "Las canciones.",
+    "Steps, hits, voices, things you use.": "Pasos, golpes, voces, cosas que usas.",
+    "Wind, water, birds, rain: the world around you.": "Viento, agua, pájaros, lluvia: el mundo a tu alrededor.",
 }

@@ -37,7 +37,7 @@ inline void PlayAnim(Entity e, std::initializer_list<const char*> names, float s
     Model* m = Assets::GetModel(mr->mesh);
     if (!m) return;
     for (const char* n : names) {
-        if (n && *n && m->FindClip(n) >= 0) { an->clip = n; an->speed = speed; an->loop = loop; return; }
+        if (n && *n && m->FindClip(n, an->clipMap) >= 0) { an->clip = n; an->speed = speed; an->loop = loop; return; }
     }
 }
 

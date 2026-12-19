@@ -241,7 +241,7 @@ void Scene::UpdateWorld(float dt) {
     // rain sound
     if (m_running) {
         bool want = m_wx.rain > 0.25f;
-        if (want && m_wx.rainLoop < 0) m_wx.rainLoop = Audio::PlayLoop("sounds/rain.wav", std::min(1.0f, 0.4f + m_wx.rain * 0.3f));
+        if (want && m_wx.rainLoop < 0) m_wx.rainLoop = Audio::PlayLoop("sounds/rain.wav", std::min(1.0f, 0.4f + m_wx.rain * 0.3f), kSoundAmbience);
         if (!want && m_wx.rainLoop >= 0) { Audio::Stop(m_wx.rainLoop); m_wx.rainLoop = -1; }
     }
     UpdateFire(dt);

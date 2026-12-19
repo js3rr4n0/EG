@@ -32,6 +32,7 @@ public:
     // Shared nature materials (used by procedural models and terrain foliage)
     static Material BarkMaterial();
     static Material LeavesMaterial();
+    static Material NeedlesMaterial();   // 4.0 pines
     static Material RockMaterial();
     static Material FernMaterial();
     static Material VinesMaterial();

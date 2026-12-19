@@ -30,6 +30,19 @@ int Model::FindClip(const std::string& name) const {
     return -1;
 }
 
+int Model::FindClip(const std::string& name, const std::vector<std::pair<std::string, std::string>>& renames) const {
+    for (auto& [from, to] : renames) {
+        if (to.empty() || from.size() != name.size()) continue;
+        bool same = true;
+        for (size_t i = 0; i < name.size() && same; ++i) same = std::tolower((unsigned char)from[i]) == std::tolower((unsigned char)name[i]);
+        if (!same) continue;
+        for (size_t i = 0; i < clips.size(); ++i) if (clips[i].name == to) return (int)i;
+        int c = FindClip(to);
+        if (c >= 0) return c;
+    }
+    return FindClip(name);
+}
+
 void Model::BindPose(Pose& out) const {
     out.t.resize(nodes.size()); out.r.resize(nodes.size()); out.s.resize(nodes.size());
     for (size_t i = 0; i < nodes.size(); ++i) { out.t[i] = nodes[i].t; out.r[i] = nodes[i].r; out.s[i] = nodes[i].s; }
@@ -242,6 +255,8 @@ static std::unique_ptr<Model> LoadGltf(const std::string& path) {
                 if (uv) cgltf_accessor_read_float(uv, v, glm::value_ptr(verts[v].uv), 2);
             }
             bool useSkin = skinned && jnt && wgt;
+            // 4.0: a mesh hanging from a bone of an animated rig (a sword in a hand slot, a hat on a head) moves with that bone
+            bool rigid = !useSkin && data->skins_count > 0 && data->animations_count > 0 && node.parent != nullptr;
             if (useSkin) {
                 joints.resize(pos->count);
                 weights.resize(pos->count);
@@ -278,6 +293,15 @@ static std::unique_ptr<Model> LoadGltf(const std::string& path) {
             SubMesh sm;
             sm.node = nodeIdx;
             sm.material = getMaterial(prim.material);
+            if (rigid) {   // skinned to its own node, all weight on it
+                joints.assign(verts.size(), glm::u16vec4(0));
+                weights.assign(verts.size(), glm::vec4(1, 0, 0, 0));
+                sm.joints.push_back(nodeIdx);
+                sm.inverseBind.push_back(glm::inverse(globals[nodeIdx]));
+                sm.mesh = std::make_unique<Mesh>(verts, idx, &joints, &weights);
+                model->meshes.push_back(std::move(sm));
+                continue;
+            }
             sm.mesh = std::make_unique<Mesh>(verts, idx, useSkin ? &joints : nullptr, useSkin ? &weights : nullptr);
             if (useSkin) {
                 const cgltf_skin* skin = node.skin;

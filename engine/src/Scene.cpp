@@ -170,6 +170,7 @@ Entity Scene::Duplicate(Entity src) {
     CopyIf<BoxColliderComponent>(src, e);
     CopyIf<SphereColliderComponent>(src, e);
     CopyIf<AudioSourceComponent>(src, e);
+    CopyIf<AttachComponent>(src, e);
     CopyIf<TerrainComponent>(src, e);
     CopyIf<WaterComponent>(src, e);
     CopyIf<DecalComponent>(src, e);
@@ -276,6 +277,7 @@ void Scene::Start() {
         if (calendar.enabled) game.season = SeasonName();
         m_talk = TalkState();
         m_corpses.clear();
+        m_pendingHits.clear();
         game.godMode = god;
         game.choosingClass = hud.classSelect && !m_restoring;
         if (Entity p = Player()) { game.checkpoint = p.Transform().position + glm::vec3(0, 0.2f, 0); game.hasCheckpoint = true; }
@@ -287,10 +289,10 @@ void Scene::Start() {
     m_accumulator = 0.0f;
     m_contacts.clear();
     m_prevContacts.clear();
-    for (auto [h, a] : m_registry.view<AudioSourceComponent>().each()) {
-        if (!a.playOnStart || a.clip.empty()) continue;
-        if (a.loop) Audio::PlayLoop(a.clip, a.volume); else Audio::Play(a.clip, a.volume);
-    }
+    if (navigation.bake) BakeNavigation();
+    for (auto [h, a] : m_registry.view<AudioSourceComponent>().each()) { a.handle = 0; a.timer = a.playOnStart ? 0.0f : -1.0f; }
+    m_steps.clear();
+    m_musicNow.clear();
     std::vector<entt::entity> scripted;
     for (auto h : m_registry.view<ScriptComponent>()) scripted.push_back(h);
     for (auto h : scripted)
@@ -307,6 +309,7 @@ void Scene::Stop() {
     if (!m_running) return;
     for (auto [h, sc] : m_registry.view<ScriptComponent>().each()) DestroyScripts(sc);
     Audio::StopAll();
+    for (auto [h, a] : m_registry.view<AudioSourceComponent>().each()) a.handle = 0;
     m_pendingSteps.clear();
     m_tweens.clear();
     m_wx.rainLoop = -1;
@@ -342,9 +345,11 @@ void Scene::Update(float dt) {
         }
     }
     UpdateGame(dt);
+    UpdateSounds(dt);
     UpdateWorld(dt);
 
     UpdateAnimations(dt);
+    UpdateAttachments();
     UpdateParticles(dt);
 
     const float step = 1.0f / 60.0f;
@@ -848,7 +853,7 @@ void Scene::UpdateAnimations(float dt) {
         auto& st = m_anim[e];
         if (!st) st = std::make_shared<AnimState>();
         if (st->rag) { StepRagdoll(Entity(e, this), *model, *st, dt); continue; }
-        int desired = an.clip.empty() ? 0 : model->FindClip(an.clip);
+        int desired = an.clip.empty() ? 0 : model->FindClip(an.clip, an.clipMap);
         if (desired < 0) desired = 0;
         if (desired != st->clip) {
             if (st->clip >= 0 && an.blendTime > 0.0f) { st->prevClip = st->clip; an.prevTime = an.time; an.blend = 0.0f; }
@@ -1010,7 +1015,26 @@ void Scene::StepRagdoll(Entity e, Model& model, AnimState& st, float dt) {
 
 void Scene::AnimatePreview(float dt) {
     UpdateShapes();
-    UpdateWorld(dt); UpdateAnimations(dt); UpdateParticles(dt); }
+    UpdateWorld(dt); UpdateAnimations(dt); UpdateAttachments(); UpdateParticles(dt); }
+
+void Scene::UpdateAttachments() {
+    for (auto [h, at, tf] : m_registry.view<AttachComponent, TransformComponent>().each()) {
+        if (at.to.empty()) continue;
+        Entity target = FindByName(at.to);
+        if (!target || target.Handle() == h) continue;
+        glm::mat4 base;
+        if (at.bone.empty() || !BoneWorld(target, at.bone, base)) base = target.Transform().Matrix();
+        glm::mat4 m = base * glm::translate(glm::mat4(1.0f), at.offset) * glm::mat4_cast(glm::quat(glm::radians(at.rotation))) *
+                      glm::scale(glm::mat4(1.0f), glm::vec3(at.scale));
+        glm::vec3 c0(m[0]), c1(m[1]), c2(m[2]);
+        glm::vec3 s(glm::length(c0), glm::length(c1), glm::length(c2));
+        glm::mat3 r(c0 / std::max(s.x, 1e-6f), c1 / std::max(s.y, 1e-6f), c2 / std::max(s.z, 1e-6f));
+        tf.position = glm::vec3(m[3]);
+        tf.rotation = glm::degrees(glm::eulerAngles(glm::quat_cast(r)));
+        tf.scale = s;
+        if (auto* tag = m_registry.try_get<TagComponent>(h)) tag->active = target.Get<TagComponent>().active;
+    }
+}
 
 Scene::AnimInfo Scene::Animation(Entity e) {
     AnimInfo info;
@@ -1080,6 +1104,7 @@ void Scene::UpdateVegetationBlockers(TerrainComponent& tc) {
 }
 
 void Scene::Render(const RenderCamera& camera, int w, int h) {
+    Audio::SetListener(camera.position, -glm::vec3(glm::inverse(camera.view)[2]));
     m_lastViewProj = camera.projection * camera.view;
     UpdateShapes();
     Environment env = EffectiveEnvironment();
@@ -1138,6 +1163,8 @@ void Scene::Render(const RenderCamera& camera, int w, int h) {
         own.color = glm::vec4(1.0f);
         for (size_t i = 0; i < model->meshes.size(); ++i) {
             const SubMesh& sm = model->meshes[i];
+            if (!mr.hiddenParts.empty() && sm.node >= 0 && sm.node < (int)model->nodes.size() &&
+                std::find(mr.hiddenParts.begin(), mr.hiddenParts.end(), model->nodes[sm.node].name) != mr.hiddenParts.end()) continue;
             Material mat = own;
             if (!primitive && sm.material >= 0 && sm.material < (int)model->materials.size()) {
                 mat = model->materials[sm.material].material;

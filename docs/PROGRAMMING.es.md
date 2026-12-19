@@ -4,6 +4,51 @@
 
 En Ember puedes hacer un juego completo **sin código**: las plantillas, la Biblioteca, las tarjetas de comportamiento, las reglas ("cuando pase esto, haz aquello"), la ventana Historia y el panel Probar cubren la mayoría de juegos. Esta guía es para cuando quieras agregar algo nuevo.
 
+## Dos caminos: scripts Lua o comportamientos en C++
+
+- **Scripts Lua** (nuevo en la 4.0): sin recompilar y sin compilador. Dale a un objeto el comportamiento *Script Lua*, pulsa *Script nuevo*, escribe unas líneas en cualquier editor de texto y guarda: el juego toma la versión nueva incluso mientras juegas. Ideal para puzles, palancas, escenas, jefes con fases, todo lo propio de un juego.
+- **Comportamientos en C++**: tarjetas nuevas para el editor, máxima velocidad, todo el motor. Ideal para sistemas nuevos que usarán muchos juegos.
+
+## Scripts Lua
+
+Un script es un archivo `.lua` en la carpeta `scripts/` del juego. Puede definir cualquiera de estas funciones:
+
+```lua
+function start() end                 -- empieza el juego (y otra vez al guardar el archivo mientras juegas)
+function update(dt) end              -- cada fotograma; dt = segundos desde el anterior
+function touch(other) end            -- algo sólido tocó este objeto
+function enter(other) end            -- algo entró en él (necesita un colisionador disparador)
+function death() end                 -- su vida llegó a 0
+function interact(user, action) end  -- el jugador pulsó E aquí (pon "Aviso (E)" en el comportamiento)
+```
+
+Todo lo demás pasa por la tabla `ember`. Esta es la palanca de la cripta de *The Lake That Remembers*:
+
+```lua
+local t = -1
+local gate, gy
+function interact(user, action)
+  if t >= 0 then return end
+  gate = ember.find("Iron gate")
+  local _, y = ember.position(gate)
+  gy, t = y, 0
+  ember.sound("sounds/crypt/stone_scrape.ogg", 1, gate)   -- se oye desde donde está la reja
+  ember.message("Somewhere, chains rattle. A gate is rising.", 3)
+end
+function update(dt)
+  if t < 0 then return end
+  t = t + dt
+  local k = math.min(t / 3, 1)
+  local x, _, z = ember.position(gate)
+  ember.set_position(gate, x, gy + k * 3.2, z)
+  if k >= 1 then t = -2; ember.bake_navigation() end      -- ahora los muertos pueden pasar
+end
+```
+
+La lista completa (objetos, mover, teclas, objetos del inventario, estadísticas, combate, misiones, conversaciones, sonido, música, viajar a otro nivel, el clima y el aspecto del mundo) está en `assets/scripts/README.txt`, junto al editor. La carpeta `scripts/` del juego de ejemplo trae cinco más: cavar (`dig.lua`), el día y la noche del lago (`lake.lua`), el santuario y el final (`shrine.lua`), un jefe que pide ayuda a media vida (`warden.lua`) y una luz flotante (`wisp.lua`).
+
+Los scripts no pueden abrir archivos ni ejecutar programas. Un script atascado en un bucle infinito se detiene con un error, y el editor muestra el error bajo el nombre del archivo hasta que lo vuelvas a guardar.
+
 ## El lenguaje: C++17
 
 Ember está escrito en **C++17** con OpenGL 3.3. Tu código es un **comportamiento**: una clase pequeña de C++ que el editor muestra como una tarjeta con barras, colores y listas. Pon un archivo `.cpp` en la carpeta `game/`, vuelve a compilar (mira *Compilar desde el código* en el README) y el comportamiento aparece en *Detalles > Agregar comportamiento*.

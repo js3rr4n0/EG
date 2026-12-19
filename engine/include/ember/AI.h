@@ -31,6 +31,28 @@ struct NavGrid {
     bool FindPath(const glm::vec3& from, const glm::vec3& to, std::vector<glm::vec3>& out) const;
 };
 
+// A map of where characters can walk in the whole level (4.0), several floors high: baked once (World >
+// Navigation, or when the game starts), then long walks and walks between floors use it instead of the
+// small grid around the walker.
+struct LevelNav {
+    static constexpr int kFloors = 4;
+    float cell = 0.5f, step = 0.45f;   // metres per cell; the most a walker climbs from one cell to the next
+    glm::vec3 origin{0.0f};
+    int nx = 0, nz = 0;
+    std::vector<float> floors;         // nx * nz * kFloors heights; NaN = no floor
+    int walkable = 0, layers = 0;      // what the bake found
+    float bakeMs = 0.0f;
+
+    bool Ready() const { return nx > 0 && nz > 0; }
+    float Y(int x, int z, int f) const { return floors[((size_t)z * nx + x) * kFloors + f]; }
+    bool Has(int x, int z, int f) const { return x >= 0 && z >= 0 && x < nx && z < nz && Y(x, z, f) == Y(x, z, f); }
+    int FloorNear(int x, int z, float y, float tolerance) const;   // -1 none
+    bool Cell(const glm::vec3& p, int& x, int& z) const;
+    bool Nearest(const glm::vec3& p, int& x, int& z, int& f) const;   // the closest walkable spot
+    void Bake(Scene& w, float cellSize, float radius = 0.3f);
+    bool FindPath(const glm::vec3& from, const glm::vec3& to, std::vector<glm::vec3>& out) const;
+};
+
 // ------------------------------------------------------------------ brains ---
 enum class BrainAction {
     Idle = 0,   // stands still

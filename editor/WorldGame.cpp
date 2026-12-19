@@ -102,7 +102,7 @@ void Editor::DrawWorld() {
     {
         static const char* styles[] = {"None", "Pixel art", "Retro 8-bit", "Handheld green", "16-bit", "Cel shading", "Comic book",
                                        "Pencil sketch", "Watercolour", "Oil painting", "CRT arcade", "VHS tape", "Noir", "Old photo",
-                                       "Night vision", "Thermal camera", "Blueprint", "128-bit era"};
+                                       "Night vision", "Thermal camera", "Blueprint", "128-bit era", "Impasto oil"};
         static const char* styleTips[] = {"The normal picture.",
                                           "Big square pixels and fewer colours.",
                                           "Big pixels in 16 colours with dithering, like old home computers and consoles.",
@@ -120,10 +120,11 @@ void Editor::DrawWorld() {
                                           "Green night vision goggles.",
                                           "Heat camera: warm things glow yellow, the sky is cold.",
                                           "White lines on blue paper, like a technical drawing.",
-                                          "A soft 480-line picture with fine colour dithering, like GameCube and PS2 games."};
-        int st = std::clamp(env.style, 0, 17);
+                                          "A soft 480-line picture with fine colour dithering, like GameCube and PS2 games.",
+                                          "Thick oil paint on canvas: strokes that follow the shapes, paint you could touch (Pixel size = brush size)."};
+        int st = std::clamp(env.style, 0, 18);
         if (ImGui::BeginCombo(T("Style"), T(styles[st]))) {
-            for (int i = 0; i < 18; ++i) {
+            for (int i = 0; i < 19; ++i) {
                 if (ImGui::Selectable(T(styles[i]), i == st)) env.style = i;
                 if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T(styleTips[i]));
             }
@@ -141,10 +142,10 @@ void Editor::DrawWorld() {
         for (size_t i = 0; i < env.styleLayers.size(); ++i) {
             auto& L = env.styleLayers[i];
             ImGui::PushID((int)i + 100);
-            int ls = std::clamp(L.style, 0, 17);
+            int ls = std::clamp(L.style, 0, 18);
             ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.5f);
             if (ImGui::BeginCombo("##ls", T(styles[ls]))) {
-                for (int k = 1; k < 18; ++k) {
+                for (int k = 1; k < 19; ++k) {
                     if (ImGui::Selectable(T(styles[k]), k == ls)) L.style = k;
                     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T(styleTips[k]));
                 }
@@ -182,6 +183,74 @@ void Editor::DrawWorld() {
             const char* vals[] = {"Value 1", "Value 2", "Value 3", "Value 4"};
             for (int k = 0; k < 4; ++k) ImGui::SliderFloat(T(vals[k]), &env.postParams[k], 0.0f, 1.0f, "%.2f");
         }
+    }
+
+    if (ImGui::CollapsingHeader(T("Music and footsteps"))) {
+        auto& so = m_scene->sound;
+        static std::vector<std::string> tracks, sfx;
+        if (tracks.empty()) {
+            tracks = ListAssets("music", {".ogg", ".mp3", ".wav", ".flac"});
+            for (auto& s : ListAssets("sounds", {".ogg", ".mp3", ".wav", ".flac"})) tracks.push_back(s);
+        }
+        if (sfx.empty()) sfx = ListAssets("sounds", {".ogg", ".mp3", ".wav", ".flac"});
+        auto pick = [&](const char* label, std::string& v, const std::vector<std::string>& list) {
+            if (ImGui::BeginCombo(label, v.empty() ? T("(none)") : v.c_str(), ImGuiComboFlags_HeightLarge)) {
+                if (ImGui::Selectable(T("(none)"), v.empty())) { v.clear(); Snapshot(); }
+                for (auto& s : list) if (ImGui::Selectable(s.c_str(), s == v)) { v = s; Snapshot(); }
+                ImGui::EndCombo();
+            }
+        };
+        pick(T("Music"), so.music, tracks);
+        pick(T("At night"), so.nightMusic, tracks);
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Plays instead after dark (with day and night on). Rules and scripts can change the music while playing."));
+        ImGui::SliderFloat(T("Music volume"), &so.musicVolume, 0.0f, 1.0f);
+        ImGui::SeparatorText(T("Footsteps"));
+        ImGui::TextWrapped("%s", T("Characters make a step sound as they walk, from the ground under them: the Footsteps sound like setting of a model, grass on terrain, water when wading."));
+        static const char* kSurf[] = {"", "Grass", "Dirt", "Stone", "Wood", "Water", "Sand", "Snow", "Metal", "Mud"};
+        for (const char* s : kSurf) {
+            auto it = std::find_if(so.steps.begin(), so.steps.end(), [&](auto& p) { return p.first == s; });
+            std::string v = it != so.steps.end() ? it->second : "";
+            std::string first = v.substr(0, v.find(';'));
+            ImGui::PushID(s);
+            std::string label = *s ? T(s) : T("Anywhere else");
+            if (ImGui::BeginCombo(label.c_str(), v.empty() ? T("(none)") : (first + (v.find(';') != std::string::npos ? " +" : "")).c_str(), ImGuiComboFlags_HeightLarge)) {
+                if (ImGui::Selectable(T("(none)"), v.empty())) { if (it != so.steps.end()) so.steps.erase(it); Snapshot(); }
+                else for (auto& f : sfx) {
+                    if (!ImGui::Selectable(f.c_str(), v.find(f) != std::string::npos)) continue;
+                    // the files that differ only by a number become one set (step_1, step_2...)
+                    auto stemOf = [](std::string n) {
+                        n = n.substr(0, n.rfind('.'));
+                        while (!n.empty() && (std::isdigit((unsigned char)n.back()) || n.back() == '_' || n.back() == '-')) n.pop_back();
+                        return n;
+                    };
+                    std::string stem = stemOf(f), set;
+                    for (auto& g : sfx) if (stemOf(g) == stem) set += (set.empty() ? "" : ";") + g;
+                    if (set.empty()) set = f;
+                    if (it != so.steps.end()) it->second = set; else so.steps.push_back({s, set});
+                    Snapshot();
+                    break;
+                }
+                ImGui::EndCombo();
+            }
+            ImGui::PopID();
+        }
+        ImGui::SliderFloat(T("Step volume"), &so.stepVolume, 0.0f, 1.0f);
+        ImGui::Checkbox(T("Everyone makes footsteps"), &so.everyoneSteps);
+    }
+
+    if (ImGui::CollapsingHeader(T("Navigation"))) {
+        auto& nav = m_scene->navigation;
+        ImGui::TextWrapped("%s", T("Characters find their way around walls on their own. For big levels with several floors (stairs, ramps, upstairs rooms), map where they can walk once: long walks and walks to another floor then use the map."));
+        if (ImGui::Checkbox(T("Map the level when the game starts"), &nav.bake)) Snapshot();
+        if (ImGui::SliderFloat(T("Cell size"), &nav.cell, 0.25f, 1.5f, "%.2f m")) Snapshot();
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Smaller cells fit through narrower gaps but take longer to map."));
+        if (ImGui::Button((std::string(ICON_ROUTE) + "  " + T("Map it now")).c_str())) { m_scene->BakeNavigation(); m_showNav = true; }
+        ImGui::SameLine();
+        ImGui::Checkbox(T("Show it in the view"), &m_showNav);
+        if (const LevelNav* ln = m_scene->LevelNavigation())
+            ImGui::TextDisabled(T("%d x %d cells of %.2f m, %d places to stand, up to %d floors (%.0f ms)"), ln->nx, ln->nz, ln->cell, ln->walkable, ln->layers, ln->bakeMs);
+        else
+            ImGui::TextDisabled("%s", T("Not mapped yet."));
     }
 
     if (ImGui::CollapsingHeader(T("Advanced"))) {

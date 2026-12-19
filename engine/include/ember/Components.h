@@ -41,6 +41,8 @@ struct TransformComponent {
 
 struct MeshRendererComponent {
     std::string mesh = "Cube";         // built-in / procedural name, or a .gltf/.glb/.fbx/.obj path
+    std::vector<std::string> hiddenParts;   // 4.0: parts of the model not drawn (spare weapons, a second hat...)
+    std::string surface;                    // 4.0: what footsteps on it sound like (Grass, Dirt, Stone, Wood, Water...), "" = default
     glm::vec4 color{1.0f};
     std::string texture;               // albedo, relative to assets/
     std::string normalMap;
@@ -88,6 +90,9 @@ struct AnimatorComponent {
     bool playing = true;
     bool inPlace = true;               // strip root motion (Mixamo-style)
     float blendTime = 0.25f;
+    // 4.0: what the engine's names mean for this model ("Walk" -> "mixamo.com|Walking_Fwd"); the systems ask for
+    // Idle, Walk, Run, Jump, Attack... and get your clip
+    std::vector<std::pair<std::string, std::string>> clipMap;
     // runtime
     std::string currentClip;
     float time = 0.0f;
@@ -142,6 +147,7 @@ struct TerrainComponent {
     float pondDepth = 0.0f;
     float grassDensity = 1.0f;
     float treeDensity = 0.5f;
+    int forest = 0;                    // 4.0: which trees grow: 0 leafy, 1 mixed, 2 pines and firs
     float rockDensity = 0.5f;
     float fernDensity = 0.6f;
     float bushDensity = 0.4f;
@@ -443,7 +449,8 @@ enum class RuleAction {
     ChangeStat, SetStat, SleepUntil, SkipTime, OpenShop, OpenInventory,   // 3.3
     Hurt, GiveXP, UseAbility, SetTeam,                                    // 3.4
     SetBrainState, Harvest, Water, ChangeForm, SaveGame, LoadGame,        // 3.5
-    GiveStatus, CureStatus, OpenCrafting, Equip, Count                    // 3.8
+    GiveStatus, CureStatus, OpenCrafting, Equip,                          // 3.8
+    PlayMusic, Count                                                      // 4.0
 };
 struct RuleStep {
     RuleAction action = RuleAction::ShowMessage;
@@ -469,11 +476,30 @@ struct RulesComponent {
     std::vector<Rule> rules;
 };
 
+// 4.0: follows a bone of another object (a shovel in a hand, a lantern on a belt). Worn items with a model make these.
+struct AttachComponent {
+    std::string to;                    // the other object's name
+    std::string bone = "handslot.r";   // a bone of its model ("hand", "head", "spine"...); "" = the object itself
+    glm::vec3 offset{0.0f};            // from the bone, in its space
+    glm::vec3 rotation{0.0f};          // degrees
+    float scale = 1.0f;
+    std::string fromItem;              // runtime: made by this worn item (not saved)
+};
+
 struct AudioSourceComponent {
-    std::string clip;            // path relative to assets/
+    std::string clip;            // path relative to assets/; several separated by ';' = a different one each time
     float volume = 1.0f;
     bool loop = false;
     bool playOnStart = true;
+    // 4.0
+    bool spatial = false;        // heard from where it is: louder up close, from the left or the right
+    float range = 25.0f;         // metres it can be heard from (spatial)
+    float repeatMin = 0.0f, repeatMax = 0.0f;   // > 0: plays again every few seconds (birds, owls, a far bell)
+    float pitchVariation = 0.0f; // each time a little higher or lower (0.1 = up to 10%)
+    int group = 0;               // which volume slider of the player it follows: 0 effects, 1 music, 2 ambience
+    // runtime
+    int handle = 0;
+    float timer = -1.0f;
 };
 
 } // namespace ember

@@ -6,6 +6,8 @@
 #include "ember/Core.h"
 #include "ember/Window.h"
 #include "ember/Shapes.h"
+#include "ember/Assets.h"
+#include "ember/Model.h"
 
 #include <algorithm>
 #include <cctype>
@@ -243,6 +245,19 @@ bool Scene::Damage(Entity target, float amount, const glm::vec3& from) {
             return true;
         }
     }
+    // 4.0: no ragdoll, but the model has a "Die" clip: it plays once, the body stays a while, then goes
+    if (auto* an = target.TryGet<AnimatorComponent>(); an && !h->ragdoll && target.Has<MeshRendererComponent>()) {
+        Model* m = Assets::GetModel(target.Get<MeshRendererComponent>().mesh);
+        for (const char* clip : {"Die", "Death"})
+            if (m && m->FindClip(clip, an->clipMap) >= 0) {
+                an->clip = clip; an->loop = false; an->speed = 1.0f; an->playing = true; an->blendTime = 0.15f;
+                if (auto* rb = target.TryGet<RigidBodyComponent>()) { rb->type = BodyType::Static; rb->velocity = glm::vec3(0.0f); }
+                if (auto* bc = target.TryGet<BoxColliderComponent>()) bc->isTrigger = true;
+                if (!h->deathEffect.empty()) SpawnEffect(h->deathEffect, pos + glm::vec3(0, 0.5f, 0), 0.8f);
+                if (h->destroyOnDeath) m_corpses.push_back({target.Handle(), game.time + 6.0f});
+                return true;
+            }
+    }
     if (!h->deathEffect.empty()) SpawnEffect(h->deathEffect, pos + glm::vec3(0, 0.5f, 0), 1.0f);
     if (h->destroyOnDeath) {
         if (target.Has<DestructibleComponent>()) Break(target, from == glm::vec3(0.0f) ? pos + glm::vec3(0, 1, 0) : from);
@@ -333,7 +348,19 @@ void Scene::DoStep(Entity self, Entity other, const RuleStep& st) {
     switch (st.action) {
         case RuleAction::ShowMessage: ShowMessage(st.text, st.value > 0.0f ? st.value : 3.0f); break;
         case RuleAction::SetObjective: hudObjective = st.text; break;
-        case RuleAction::PlaySound: if (!st.text.empty()) Audio::Play(st.text, st.value > 0.0f ? std::min(st.value, 1.0f) : 1.0f); break;
+        case RuleAction::PlaySound:
+            if (st.text.empty()) {   // no file: the target's own sound plays (its Sound section)
+                for (auto& t : targets()) if (auto* a = t.TryGet<AudioSourceComponent>()) a->timer = 0.0f;
+                break;
+            }
+            if (st.target.empty()) Audio::Play(st.text, st.value > 0.0f ? std::min(st.value, 1.0f) : 1.0f);
+            else for (auto& t : targets()) Audio::PlayAt(st.text, t.Transform().position + st.vec, st.value > 0.0f ? std::min(st.value, 1.0f) : 1.0f, 40.0f);
+            break;
+        case RuleAction::PlayMusic:   // the level's music from now on ("" = silence)
+            sound.music = st.text;
+            sound.nightMusic.clear();
+            if (st.value > 0.0f) sound.musicVolume = std::min(st.value, 1.0f);
+            break;
         case RuleAction::SpawnEffect:
             for (auto& t : targets()) SpawnEffect(st.text.empty() ? "Sparks" : st.text, t.Transform().position + st.vec, st.value > 0.0f ? st.value : 1.0f);
             break;

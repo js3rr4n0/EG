@@ -67,6 +67,8 @@ public:
     std::vector<float> lodDistances;       // switch distance for lods[1], lods[2]...
 
     int FindClip(const std::string& name) const;
+    // the same, first through a list of renames (AnimatorComponent::clipMap)
+    int FindClip(const std::string& name, const std::vector<std::pair<std::string, std::string>>& renames) const;
     void BindPose(Pose& out) const;
     void Sample(int clip, float time, bool loop, Pose& out) const;
     static void Blend(const Pose& a, const Pose& b, float t, Pose& out);
