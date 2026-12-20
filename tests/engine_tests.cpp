@@ -723,6 +723,48 @@ int main() {
         CHECK(game::LuaError("scripts/_test.lua").find("too long") != std::string::npos, "an endless loop stops with an error");
         std::filesystem::remove(path);
     }
+    {   // 26b. Lua feel: shake, hit-stop and slow motion end by themselves, more health, abilities on demand
+        std::string path = AssetPath("scripts") + "/_feel.lua";
+        {
+            std::ofstream f(path);
+            f << "function start()\n"
+                 "  ember.shake(0.4); ember.hitstop(0.1, 0.05)\n"
+                 "  local boss = ember.find('Boss'); ember.set_max_health(boss, 1500)\n"
+                 "  ember.set_flag('fan', ember.ability(boss, 'Fox fire', ember.player(), -20) and 1 or 0)\n"
+                 "end\n"
+                 "function update(dt) if ember.pressed('T') then ember.time_scale(0.3, 0.2) end end\n";
+        }
+        Scene s;
+        Entity p = s.CreateEntity("Hero");
+        p.Get<TagComponent>().tag = "Player";
+        p.Transform().position = {0, 0, 8};
+        p.Add<HealthComponent>();
+        Entity boss = s.CreateEntity("Boss");
+        boss.Add<HealthComponent>();
+        AbilityDef fire;
+        fire.name = "Fox fire";
+        fire.kind = (int)AbilityKind::Projectile;
+        fire.cooldown = 5.0f;
+        boss.Add<AbilitiesComponent>().list.push_back(fire);
+        Entity d = s.CreateEntity("Director");
+        d.Add<ScriptComponent>().Add("LuaScript").params.text["file"] = "scripts/_feel.lua";
+        s.Start();
+        s.Update(1.0f / 60.0f);
+        CHECK(s.cameraShake > 0.0f && s.timeHold > 0.0f && std::abs(s.timeHoldScale - 0.05f) < 1e-4f, "shake and hit-stop from Lua");
+        for (int i = 0; i < 10; ++i) s.Update(1.0f / 60.0f);
+        CHECK(s.timeHold == 0.0f && s.timeScale == 1.0f, "the hit-stop ends by itself after 0.1 real seconds");
+        CHECK(boss.Get<HealthComponent>().maxHp == 1500.0f && boss.Get<HealthComponent>().hp == 1500.0f, "set_max_health raises and fills it");
+        CHECK(s.Flag("fan") == 1, "ability() used the boss's ability on demand");
+        s.HoldTime(0.2f, 0.3f);
+        s.paused = true;
+        for (int i = 0; i < 30; ++i) s.Update(1.0f / 60.0f);
+        bool held = s.timeHold > 0.0f;
+        s.paused = false;
+        for (int i = 0; i < 20; ++i) s.Update(1.0f / 60.0f);
+        CHECK(held && s.timeHold == 0.0f, "slow motion waits during a pause and still ends after it");
+        CHECK(game::LuaError("scripts/_feel.lua").empty(), "no Lua errors %s", game::LuaError("scripts/_feel.lua").c_str());
+        std::filesystem::remove(path);
+    }
     {   // 27. 4.0 baked level navigation: two floors joined by stairs
         Scene s;
         auto solid = [&](const char* n, glm::vec3 pos, glm::vec3 size) {

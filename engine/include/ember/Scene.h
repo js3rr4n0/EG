@@ -200,6 +200,14 @@ public:
     void Break(Entity e, const glm::vec3& point, float force = -1.0f);   // shatter a Destructible (or any box)
     Entity SpawnEffect(const std::string& preset, const glm::vec3& position, float scale = 1.0f);
     void Shake(float amount) { cameraShake = std::max(cameraShake, amount); }
+    // Slows the game to `scale` for `seconds` of real time (hit-stop, slow motion), on top of timeScale. It always
+    // ends by itself, so the game can't stay slow; pausing simply pauses the countdown.
+    void HoldTime(float seconds, float scale) {
+        if (seconds <= 0.0f) { timeHold = 0.0f; return; }
+        timeHoldScale = std::clamp(scale, 0.0f, 4.0f);
+        timeHold = std::max(timeHold, seconds);
+    }
+    float timeHold = 0.0f, timeHoldScale = 1.0f;
     float cameraShake = 0.0f;
 
     // Cinematics

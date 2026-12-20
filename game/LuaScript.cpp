@@ -277,6 +277,48 @@ int l_quest_step(lua_State* L) {   // quest_step("id") -> the step it is at (1 =
     lua_pushinteger(L, S(L)->QuestStatus(id) == 0 ? 0 : S(L)->QuestStep(id) + 1);
     return 1;
 }
+// shake(amount): the camera trembles (0.1 a tap, 0.5 a stomp, 1 an explosion)
+int l_shake(lua_State* L) { S(L)->Shake(Num(L, 1, 0.3f)); return 0; }
+// hitstop(seconds, scale): the world almost freezes for a blink of real time when a hit lands
+int l_hitstop(lua_State* L) { S(L)->HoldTime(Num(L, 1, 0.05f), Num(L, 2, 0.05f)); return 0; }
+// time_scale(scale, seconds): slow motion (a boss falls); it ends by itself after `seconds` of real time
+int l_time_scale(lua_State* L) { S(L)->HoldTime(Num(L, 2, 1.0f), Num(L, 1, 0.3f)); return 0; }
+// set_max_health(obj, n, fill): more (or less) health; fill = true (the default) also fills it up
+int l_set_max_health(lua_State* L) {
+    Entity e = Obj(L, 1);
+    if (!e.Valid()) return 0;
+    auto& h = e.GetOrAdd<HealthComponent>();
+    float n = std::max(1.0f, Num(L, 2, h.maxHp));
+    bool fill = lua_isnoneornil(L, 3) ? true : lua_toboolean(L, 3);
+    h.maxHp = n;
+    h.hp = fill ? n : std::min(h.hp, n);
+    return 0;
+}
+// ability(obj, "Name", target, angle): obj uses one of its abilities now, aimed at target (or straight ahead),
+// turned `angle` degrees to the side (fans of shots). The script decides when: the cooldown is not checked.
+int l_ability(lua_State* L) {
+    Entity e = Obj(L, 1);
+    std::string name = Str(L, 2);
+    auto* c = e.Valid() ? e.TryGet<AbilitiesComponent>() : nullptr;
+    if (!c) { lua_pushboolean(L, 0); return 1; }
+    int idx = -1;
+    for (int i = 0; i < (int)c->list.size(); ++i) if (c->list[i].name == name) { idx = i; break; }
+    if (idx < 0) { luaL_error(L, "%s has no ability called \"%s\"", e.Get<TagComponent>().name.c_str(), name.c_str()); return 0; }
+    if ((int)c->cooldown.size() <= idx) c->cooldown.resize(c->list.size(), 0.0f);
+    c->cooldown[idx] = 0.0f;
+    c->busy = 0.0f;
+    glm::vec3 from = e.Transform().position;
+    glm::vec3 dir;
+    Entity target = lua_isnoneornil(L, 3) ? Entity{} : Obj(L, 3);
+    if (target.Valid()) dir = target.Transform().position - from;
+    else dir = glm::quat(glm::radians(e.Transform().rotation)) * glm::vec3(0, 0, 1);
+    dir.y = 0.0f;
+    if (glm::length(dir) < 1e-3f) dir = {0, 0, 1};
+    float angle = Num(L, 4, 0.0f);
+    if (angle != 0.0f) dir = glm::angleAxis(glm::radians(angle), glm::vec3(0, 1, 0)) * dir;
+    lua_pushboolean(L, S(L)->UseAbilityToward(e, idx, glm::normalize(dir)));
+    return 1;
+}
 int l_bake(lua_State* L) { S(L)->BakeNavigation(); return 0; }   // bake_navigation(): map the level again (a gate opened, a bridge fell)
 int l_level(lua_State* L) { S(L)->game.nextScene = Str(L, 1); return 0; }   // level("levels/crypt.scene.json#Door")
 int l_talk(lua_State* L) {   // talk("conversation id") with this object, or talk("id", obj)
@@ -337,7 +379,8 @@ const luaL_Reg kApi[] = {
     {"hurt", l_hurt}, {"heal", l_heal}, {"health", l_health}, {"status", l_status}, {"cure", l_cure}, {"has_status", l_has_status},
     {"flag", l_flag}, {"set_flag", l_set_flag}, {"effect", l_effect}, {"sound", l_sound}, {"music", l_music}, {"copy", l_copy}, {"destroy", l_destroy},
     {"enable", l_enable}, {"color", l_color}, {"anim", l_anim}, {"brain", l_brain}, {"equip", l_equip}, {"win", l_win},
-    {"lose", l_lose}, {"objective", l_objective}, {"quest", l_quest}, {"random", l_random}, {"talk", l_talk}, {"ground", l_ground}, {"quest_step", l_quest_step}, {"level", l_level}, {"bake_navigation", l_bake},
+    {"lose", l_lose}, {"objective", l_objective}, {"quest", l_quest}, {"random", l_random}, {"talk", l_talk}, {"ground", l_ground}, {"quest_step", l_quest_step}, {"level", l_level}, {"bake_navigation", l_bake}, {"shake", l_shake}, {"hitstop", l_hitstop},
+        {"time_scale", l_time_scale}, {"set_max_health", l_set_max_health}, {"ability", l_ability},
     {"env", l_env}, {"set_env", l_set_env}, {nullptr, nullptr}};
 
 // stops scripts stuck in a loop

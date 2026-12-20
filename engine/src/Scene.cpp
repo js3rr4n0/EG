@@ -331,7 +331,12 @@ void Scene::Update(float dt) {
     if (!m_pendingLoad.empty()) ApplyLoad();   // a saved game replaces the level before anything moves
     UpdateShapes();
     hudPrompt.clear();
-    dt = std::min(dt, 0.1f) * timeScale;
+    float scale = timeScale;
+    if (timeHold > 0.0f) {   // hit-stop / slow motion, counted in real seconds
+        timeHold = std::max(0.0f, timeHold - std::min(dt, 0.1f));
+        if (timeHold > 0.0f) scale *= timeHoldScale;
+    }
+    dt = std::min(dt, 0.1f) * scale;
 
     std::vector<entt::entity> scripted;
     for (auto h : m_registry.view<ScriptComponent>()) scripted.push_back(h);

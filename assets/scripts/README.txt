@@ -33,7 +33,12 @@ Stats       ember.stat("Mana")  ember.change_stat("Hunger", -10)  ember.set_stat
             (this object's stat when it has one, otherwise the player's; or name the object: ember.stat(o, "Mana"))
 Combat      ember.hurt(o, amount, "Fire")  ember.heal(o, amount)  ember.health(o) -> hp, max
             ember.status(o, "Poison", seconds)  ember.cure(o, "Poison")  ember.has_status(o, "Stun")
+            ember.set_max_health(o, 300) more health, filled up (ember.set_max_health(o, 300, false) keeps the hp)
+            ember.ability(o, "Fox fire", target, angle) uses one of o's abilities now, aimed at target, turned
+            angle degrees (fans of shots); the script decides when, so the cooldown is not checked
 Looks       ember.color(o, r, g, b)  ember.anim(o, "Run")  ember.effect("Sparks", x, y, z, scale)
+Feel        ember.shake(0.4) the camera trembles   ember.hitstop(0.05, 0.05) the world freezes for a blink
+            ember.time_scale(0.3, 1.2) slow motion for 1.2 real seconds; both end by themselves
 Sound       ember.sound("sounds/coin.wav", 0.8)  ember.sound("sounds/bell.ogg", 1, o) from where o is
             ember.music("music/night.ogg", 0.7) the level's music from now on ("" = silence)
 World       ember.ground(x, z) height of the terrain   ember.bake_navigation() maps where characters walk again   ember.env("fogDensity")  ember.set_env("fogDensity", 0.001)
