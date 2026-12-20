@@ -9,7 +9,7 @@ Nivel de prueba infinito (modo horda) para estresar Ember 4.0 con los mechas de 
 | 0 Mapa del motor | Hecho | tabla de abajo |
 | 1 Lua: shake, hitstop, time_scale, set_max_health | Hecho | + `ember.ability(o, "Nombre", objetivo, ángulo)`; prueba 26b en `tests/engine_tests.cpp` |
 | Modelos | Copiados | `models/` (10 .glb). **Sin animaciones**: el script de Blender exporta con `export_animations=False` |
-| Animaciones | En curso | Mixamo (Chrome de Julio) → retarget en su Blender → .glb con clips en `Pictures\Test` |
+| Animaciones | En curso | ver «Animaciones: cómo se hacen» abajo |
 | 2 Arena + Ronin | Pendiente | generador `tools/make_arena.py` |
 | 3 Enemigos + director | Pendiente | `scripts/horde.lua` |
 | 4 Élites y jefes | Pendiente | `scripts/boss_*.lua` |
@@ -61,3 +61,19 @@ Nivel de prueba infinito (modo horda) para estresar Ember 4.0 con los mechas de 
 | `models/bosses/gashadokuro_03.glb` | 7 090 | 63 | 6,24 m | ya mide 6 m: escala 1, no 2,5 |
 
 Ninguno trae animaciones. Los nombres de clip de la biblia se dejan en `Animator > Clip names`, para que funcionen en cuanto lleguen los .glb animados.
+
+## Animaciones: cómo se hacen
+
+Julio pidió no generar animaciones por código. Se usan clips de **Mixamo** puestos sobre cada esqueleto en su Blender:
+
+1. **Bajar de Mixamo** (Chrome de Julio, sesión de Adobe abierta). Desde la consola de la página, la API de Mixamo (`/api/v1/products`, `/api/v1/animations/export`, `/api/v1/characters/<id>/monitor`) exporta cada clip «Without Skin», FBX, 30 fps; caminar y correr «In Place». Hay que usar el personaje **Y Bot** (`4f5d21e1-4ccc-41f1-b35b-fb2547bd8493`), porque el personaje principal de Julio (Mascot_UE5) tiene su propio esqueleto sin nombres `mixamorig:`.
+   - Chrome pide «Guardar como» en cada descarga, así que el archivo no se descarga desde Chrome. La página manda la URL firmada a un receptor que corre en el Blender abierto de Julio (`127.0.0.1:8765`, hilo en `bpy.app.driver_namespace["mx_server"]`), y ese receptor guarda `C:\Users\PC\Pictures\Test\mixamo\<Nombre>.fbx`. Chrome tiene que permitir **Acceso a la red local** para mixamo.com.
+   - Lista de clips: las tablas `CLIPS` de `tools/mixamo_retarget.py` (38 animaciones distintas; las de `IN_PLACE` van «In Place»).
+2. **Retarget**: `tools/mixamo_retarget.py` se copia a `Pictures\Test` y se corre en un Blender **aparte**: `subprocess.Popen([bpy.app.binary_path, "--background", "--factory-startup", "--python", "Pictures\\Test\\run_test.py"])`. Así no se toca el archivo abierto de Julio (`Documents\Samurai_Mech_v8.blend`). Lee los .glb de `Documents\Ember_Export`, escribe `Pictures\Test\animated\<carpeta>\<modelo>.glb` (una pista NLA por clip) y su registro en `Pictures\Test\retarget_log.txt`.
+3. **Traer** los .glb con `device_stage_files` y copiarlos a `samples/Arena del Ronin/models/`.
+
+Prueba hecha: con el personaje de Julio, el Idle salió casi sin movimiento, porque los huesos no se emparejaron (Pelvis/Spine_01… no son `mixamorig`). Por eso se cambió a Y Bot.
+
+Kunai-dron y Ozutsu no son humanoides: no hay clips de Mixamo para ellos. Por ahora el dron puede girar los rotores con Lua (`ember.rotate`) y el Ozutsu queda quieto.
+
+La katana (`models/weapons/katana_ronin.glb`) va pegada al hueso `hand.R` con `attach`, rotación 0 (probado en el motor: la hoja sale de la mano). El .glb de la katana también trae la vaina; ocúltala con *Parts* si estorba.
