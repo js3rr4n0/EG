@@ -1,4 +1,4 @@
-Lua scripts (Ember 4.0)
+Lua scripts (Ember 4.1)
 =======================
 
 Give any object the "Lua script" behaviour and pick a .lua file from this folder. The file can define these
@@ -46,6 +46,31 @@ World       ember.ground(x, z) height of the terrain   ember.bake_navigation() m
              bloom godRays vignette styleAmount volumetric windStrength)
 Brains      ember.brain(o, "Flee")   the state the object's Brain goes to
 Debug       ember.log("anything", 1, 2)   shows in the editor's Console
+
+New in 4.1 (for whole games written in Lua, like PACKMARE)
+----------------------------------------------------------
+Files       ember.include("scripts/part.lua") runs another file here   ember.data("data/x.json") -> a table
+            ember.save("slot", table)  ember.load("slot") -> table or nil  ember.delete_save("slot")   ember.tr("text")
+Objects     ember.create{name="Box", mesh="models/box.glb", front=1, position={x,y,z}, rotation={0,90,0}, clip="Idle",
+            pointLight={intensity=2, range=5}, boxCollider={halfExtents={.5,.5,.5}}} any part of a level file works
+            ember.preload(file)  ember.set_mesh(o, file)  ember.hide_parts(o, {"Flame"})  ember.glow(o, r, g, b)
+            ember.text_on(o, "text", "second", "third")  ember.param(o, "Behaviour", "setting", value)
+            ember.light(o, strength, r, g, b, range)  ember.ambient(r, g, b, strength)
+Holding     ember.attach(o, "Arms", "Hand", x, y, z, rx, ry, rz, scale)  ember.detach(o)  ember.bone(o, "Hand") -> x,y,z,rx,ry,rz
+            ember.hold_by(o, "Camera") which of its own bones lands on the target
+Animation   ember.play(o, "Clip", loop, speed, start, blend)  ember.anim_time(o) -> now, length  ember.pause_anim(o)
+Camera      ember.camera() -> x,y,z,rx,ry,rz  ember.set_camera(x, y, z, rx, ry, rz)  ember.set_camera() gives it back
+            ember.camera_bone(o, "Camera", 0..1)  ember.forward()  ember.fov(60)  ember.set_look(yaw, pitch)
+Player      ember.freeze(true)  ember.crouching()  ember.free_mouse(true)  ember.clicked(0)  ember.mouse_delta()  ember.scroll()
+World       ember.ray(x,y,z, dx,dy,dz, distance) -> distance, object, x, y, z   ember.path(o, x, y, z) -> points around walls
+Sound       ember.loop(file, volume, "ambience"|"music"|"effects", o, range) -> handle   ember.loop_volume(h, v)
+            ember.loop_position(h, x, y, z)  ember.stop_loop(h)  ember.sound_at(file, x, y, z, volume, range, pitch)
+Menus       ember.own_menus(true) the script draws title and pause (Esc is yours)  ember.settings()  ember.quit()
+            ember.language() -> "en"/"es"...   ember.stats() -> memory MB, pictures on the graphics card MB, objects
+Screen      function gui() end   runs every frame; draw with ui (the screen is 1080 tall, colours are {r,g,b,a} 0..1)
+            ui.width()  ui.rect(x,y,w,h,color,round,border)  ui.text(x,y,size,"words",color,font,"left|center|right",wrap)
+            ui.gradient(x,y,w,h,top,bottom)  ui.line(x0,y0,x1,y1,color,thick)  ui.circle(x,y,r,color,border)
+            ui.image(file,x,y,w,h,color,degrees)  ui.measure(size,text,font,wrap)  ui.mouse()  ui.clicked()  ui.typed()  ui.key("Enter")
 
 Scripts can't open files or run programs. A script that runs too long (an endless loop) stops with an error,
 and the editor shows the error under the file name until you save it again.

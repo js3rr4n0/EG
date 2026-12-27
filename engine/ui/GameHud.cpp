@@ -1153,7 +1153,7 @@ static void DrawFightHud(Scene& s, HudContext& ctx, ImDrawList* dl, ImVec2 o, fl
         }
     }
     // controls for the first seconds
-    if (ctx.showHelp && !g.scriptMenus && ctx.elapsed < 12.0f && !f.help.empty()) {
+    if (ctx.showHelp && ctx.elapsed < 12.0f && !f.help.empty()) {
         int a = (int)(220 * std::min(1.0f, (12.0f - ctx.elapsed) / 2.0f));
         ImVec2 hs = Measure(ctx.text, 17 * sc, f.help.c_str());
         Text(dl, ctx.text, 17 * sc, {mid - hs.x * 0.5f, o.y + H - 74 * sc}, IM_COL32(255, 255, 255, a), f.help.c_str());

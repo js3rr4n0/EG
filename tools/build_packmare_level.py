@@ -50,7 +50,8 @@ add('Suelo', (0, -.25, 0), boxCollider={'halfExtents': [16, .25, 12]})
 lo, hi = box('Puerta_Gris')
 add('R01.Puerta_Gris', (4.1, 0, -6.2), (0, 90, 0), tag='R01', meshRenderer={'mesh': 'models/26_Salas/Puerta_Gris.glb', 'front': 1})
 add('R01.Pistola_Cinta', (7.05, .95, -5.5), (0, 40, 0), tag='R01', meshRenderer={'mesh': 'models/22_Herramientas/Pistola_Cinta.glb', 'front': 1})
-add('Jugador', (7.0, .02, -3.2), tag='Player',
+add('Jugador', (7.0, .02, -3.2), rigidBody={'type': 1, 'mass': 70, 'friction': 0, 'restitution': 0, 'stepHeight': .3, 'freezeRotation': True},
+    boxCollider={'halfExtents': [.24, .85, .24], 'offset': [0, .85, 0]}, tag='Player',
     behaviours=[{'type': 'FirstPersonCharacter', 'params': {'walkSpeed': 1.9, 'runSpeed': 3.4, 'jumpHeight': 0, 'jumps': 0, 'eyeHeight': 1.63, 'canCrouch': 1, 'crouchHeight': .95, 'canSwim': 0}}])
 add('Cam', (7.0, 1.63, -3.2), camera={'primary': True, 'fov': 62, 'near': .04, 'far': 60})
 add('Brazos', (7.0, 1.63, -3.2), meshRenderer={'mesh': 'models/20_Brazos/Brazos_FPS.glb', 'front': 1, 'hide': ['Brazos_Piel_Mano_Der', 'Brazos_Piel_Mano_Izq'], 'castShadows': False},

@@ -6117,6 +6117,26 @@
      1
     ]
    },
+   "rigidBody": {
+    "type": 1,
+    "mass": 70,
+    "friction": 0,
+    "restitution": 0,
+    "stepHeight": 0.3,
+    "freezeRotation": true
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.24,
+     0.85,
+     0.24
+    ],
+    "offset": [
+     0,
+     0.85,
+     0
+    ]
+   },
    "tag": "Player",
    "behaviours": [
     {

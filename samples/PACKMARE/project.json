@@ -1,2 +1,10 @@
-{"name": "PACKMARE", "engine": "Ember 4.1", "template": "sample", "startLevel": "levels/planta.scene.json",
- "description": {"en": "First-person horror: inspect packages through a night at Plant 04.", "es": "Terror en primera persona: inspecciona paquetes durante la noche en la Planta 04."}}
+{
+ "description": {
+  "en": "First-person horror: inspect packages through a night at Plant 04.",
+  "es": "Terror en primera persona: inspecciona paquetes durante la noche en la Planta 04."
+ },
+ "engine": "Ember 4.0.0",
+ "name": "PACKMARE",
+ "startLevel": "levels/planta.scene.json",
+ "template": "sample"
+}

@@ -294,6 +294,7 @@ local function targets()
   return best
 end
 
+DBG = E.load("debug") ~= nil
 -- steps: Paso_Concreto_1 Paso_Concreto_2 Paso_Concreto_3 Paso_Concreto_4 Paso_Concreto_5 Paso_Concreto_6 Paso_Concreto_7 Paso_Concreto_8 Paso_Azulejo_1 Paso_Azulejo_2 Paso_Azulejo_3 Paso_Azulejo_4 Paso_Azulejo_5 Paso_Azulejo_6 Paso_Azulejo_7 Paso_Azulejo_8
 -- ---------------------------------------------------------------- update ---
 local stepd, light_t = 0, 0
@@ -333,10 +334,11 @@ function update(dt)
     if BEACON[1] then E.light(BEACON[1], 1.2 + math.sin(N.knock * 6)) end
     if N.knock > BAL.knock_seconds then N.knock = nil; N.alert = 100 end
   end
-  if N.alert >= 100 and not N.taken and not S.busy then run(die) end
+  if N.alert >= 99 and not N.taken and not S.busy then run(die) end
   S.look = nil
   if S.mode == "play" and not S.busy and not S.jump then
     local t = targets(); S.look = t
+    if DBG and E.pressed("E") then E.log("E", t and t.label or "-") end
     if t then
       if E.pressed("E") and t.fn then t.fn() elseif E.pressed("F") and t.f_fn then t.f_fn() elseif E.clicked(0) and held and t.click and t.c_fn then t.c_fn() end
     end
@@ -381,7 +383,7 @@ local function command(c)
 end
 function gui()
   local W = ui.width(); local esc = ui.key("Escape")
-  if E.pressed("F9") and N then S.jump = not S.jump; E.free_mouse(S.jump); S.sel = 1 end
+  if E.pressed("F8") and N then S.jump = not S.jump; E.free_mouse(S.jump); S.sel = 1 end
   if E.pressed("F10") then S.perf = not S.perf end
   if S.mode == "title" then
     ui.gradient(0, 0, W, 1080, {0, 0, 0, .55}, {0, 0, 0, .8})
@@ -456,6 +458,9 @@ end
 function autotest()
   local function until_(f, t) while not f() do t = t - coroutine.yield(); if t < 0 then error("autotest stuck at package " .. N.i) end end end
   local function tool(n) for _, t in ipairs(TOOLS) do if t.name == n or t.verdict == n then take_tool(t) end end; wait(.3) end
+  if BOT.die then wait(1); N.alert = 100; return end
+  if BOT.term then N.scans["KV-0413"] = 3; wait(1); command("KV-0413"); command("LOG_1984"); S.mode = "terminal"; return end
+  if BOT.knock then left.open = false; wait(1); N.knock = 0; E.set_position(player, -5.9, .02, .1); E.set_look(20, -6); return end
   while S.mode == "play" and N.i <= #NIGHT.packages do
     local i = N.i; until_(function() return P and P.at == "belt" end, 60); local d = data()
     lift(); wait(.3); put("scale"); lift(); wait(.2); put("table"); tool("Escaner"); use_tool()

@@ -10,5 +10,5 @@
 3. `scripts/packmare.lua`: las reglas. `data/nights.json`: paquetes y números. `data/texts.json`: textos.
 4. Prueba sola: `saves/autotest.data.json` con `{"from": 1}` y correr el juego. El robot juega la noche y escribe `AUTOTEST ...` en el registro.
 
-F9 = saltos de prueba. F10 = FPS, RAM y memoria de texturas.
+F8 = saltos de prueba. F10 = FPS, RAM y memoria de texturas.
 El arte y el audio son de Julio y no están en el repositorio.
