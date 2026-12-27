@@ -1160,6 +1160,72 @@ static void DrawFightHud(Scene& s, HudContext& ctx, ImDrawList* dl, ImVec2 o, fl
     }
 }
 
+// What scripts draw (GuiPainter): a screen 1080 units tall scaled to the window.
+namespace {
+class ScriptPainter : public GuiPainter {
+public:
+    ScriptPainter(ImDrawList* d, HudContext& c, ImVec2 origin, ImVec2 size) : dl(d), ctx(c), o(origin), k(size.y / 1080.0f), w(size.x / k) {}
+    ImDrawList* dl; HudContext& ctx; ImVec2 o; float k, w;
+    static ImU32 C(const glm::vec4& c) {
+        auto b = [](float v) { return (int)(glm::clamp(v, 0.0f, 1.0f) * 255.0f + 0.5f); };
+        return IM_COL32(b(c.r), b(c.g), b(c.b), b(c.a));
+    }
+    ImVec2 P(float x, float y) const { return {o.x + x * k, o.y + y * k}; }
+    ImFont* Font(const std::string& f) const { return f.empty() ? ctx.text : f == "title" ? ctx.title : GameFont(f, ctx.text); }
+    float Width() const override { return w; }
+    void Rect(float x, float y, float rw, float h, const glm::vec4& c, float round, float border) override {
+        if (border > 0.0f) dl->AddRect(P(x, y), P(x + rw, y + h), C(c), round * k, 0, std::max(1.0f, border * k));
+        else dl->AddRectFilled(P(x, y), P(x + rw, y + h), C(c), round * k);
+    }
+    void Gradient(float x, float y, float rw, float h, const glm::vec4& t, const glm::vec4& b) override {
+        dl->AddRectFilledMultiColor(P(x, y), P(x + rw, y + h), C(t), C(t), C(b), C(b));
+    }
+    void Line(float x0, float y0, float x1, float y1, const glm::vec4& c, float thick) override { dl->AddLine(P(x0, y0), P(x1, y1), C(c), std::max(1.0f, thick * k)); }
+    void Circle(float x, float y, float r, const glm::vec4& c, float border) override {
+        if (border > 0.0f) dl->AddCircle(P(x, y), r * k, C(c), 0, std::max(1.0f, border * k));
+        else dl->AddCircleFilled(P(x, y), r * k, C(c));
+    }
+    glm::vec2 Measure(float size, const std::string& text, const std::string& font, float wrap) override {
+        ImVec2 s = Font(font)->CalcTextSizeA(size * k, FLT_MAX, wrap > 0.0f ? wrap * k : 0.0f, text.c_str());
+        return {s.x / k, s.y / k};
+    }
+    float Text(float x, float y, float size, const std::string& text, const glm::vec4& c, const std::string& font, int align, float wrap) override {
+        glm::vec2 s = Measure(size, text, font, wrap);
+        if (align == 1) x -= s.x * 0.5f;
+        if (align == 2) x -= s.x;
+        dl->AddText(Font(font), size * k, P(x, y), C(c), text.c_str(), nullptr, wrap > 0.0f ? wrap * k : 0.0f);
+        return s.y;
+    }
+    void Image(const std::string& file, float x, float y, float iw, float h, const glm::vec4& tint, float degrees) override {
+        auto tex = Assets::GetTexture(file);
+        if (!tex) return;
+        float a = glm::radians(degrees), ca = std::cos(a), sa = std::sin(a);
+        ImVec2 m = P(x + iw * 0.5f, y + h * 0.5f);
+        auto at = [&](float dx, float dy) { dx *= iw * 0.5f * k; dy *= h * 0.5f * k; return ImVec2(m.x + dx * ca - dy * sa, m.y + dx * sa + dy * ca); };
+        dl->AddImageQuad((ImTextureID)(intptr_t)tex->Id(), at(-1, -1), at(1, -1), at(1, 1), at(-1, 1), {0, 1}, {1, 1}, {1, 0}, {0, 0}, C(tint));
+    }
+    glm::vec2 Mouse() const override { ImVec2 p = ImGui::GetIO().MousePos; return {(p.x - o.x) / k, (p.y - o.y) / k}; }
+    bool Clicked(int button) const override { return ImGui::IsMouseClicked(button) || Input::MousePressed(button); }
+    std::string Typed() const override {
+        std::string out;
+        for (ImWchar c : ImGui::GetIO().InputQueueCharacters) {
+            if (c < 32 || c == 127) continue;
+            if (c < 0x80) out += (char)c;
+            else if (c < 0x800) { out += (char)(0xC0 | (c >> 6)); out += (char)(0x80 | (c & 0x3F)); }
+            else { out += (char)(0xE0 | (c >> 12)); out += (char)(0x80 | ((c >> 6) & 0x3F)); out += (char)(0x80 | (c & 0x3F)); }
+        }
+        return out;
+    }
+    bool Tapped(const std::string& key) const override {
+        static const std::map<std::string, ImGuiKey> keys{{"Enter", ImGuiKey_Enter}, {"Backspace", ImGuiKey_Backspace}, {"Escape", ImGuiKey_Escape},
+            {"Up", ImGuiKey_UpArrow}, {"Down", ImGuiKey_DownArrow}, {"Left", ImGuiKey_LeftArrow}, {"Right", ImGuiKey_RightArrow}, {"Tab", ImGuiKey_Tab},
+            {"PageUp", ImGuiKey_PageUp}, {"PageDown", ImGuiKey_PageDown}, {"Space", ImGuiKey_Space}};
+        auto it = keys.find(key);
+        return it != keys.end() && ImGui::IsKeyPressed(it->second, true);
+    }
+};
+}   // namespace
+
 HudAction GameHud(Scene& s, HudContext& ctx, ImVec2 o, ImVec2 size, float dt, bool interactive) {
     HudAction action = HudAction::None;
     if (!ctx.text) ctx.text = ImGui::GetFont();
@@ -1176,6 +1242,10 @@ HudAction GameHud(Scene& s, HudContext& ctx, ImVec2 o, ImVec2 size, float dt, bo
     if (Entity cam = s.PrimaryCamera()) if (auto* cc = cam.TryGet<CameraComponent>()) is3D = !cc->orthographic;
     if (player && hud.minimap && is3D) ctx.map.Update(s, player.Transform().position);
     if (cinematic) { dl->PopClipRect(); return action; }
+    if (!ctx.behindWindows || s.game.scriptMenus) {
+        ScriptPainter painter(dl, ctx, o, size);
+        s.DrawGui(painter);
+    }
     if (g.choice.open) {   // a menu of choices on top of everything
         DrawChoiceMenu(s, ctx, dl, o, W, H, interactive);
         DrawLifeHud(s, ctx, dl, o, W, H);

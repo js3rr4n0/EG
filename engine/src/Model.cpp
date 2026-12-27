@@ -130,7 +130,8 @@ static void ComputeBounds(Model& m) {
     }
 }
 
-static std::shared_ptr<Texture> LoadImageFile(const fs::path& p, bool flip) {
+static std::shared_ptr<Texture> LoadImageFile(const fs::path& p, bool flip, bool normalMap = false) {
+    if (!flip) return Texture::LoadShared(p.string(), normalMap);   // one copy for every model that uses it
     std::ifstream f(p, std::ios::binary);
     if (!f) { EMBER_WARN("Missing texture '%s'", p.string().c_str()); return nullptr; }
     std::vector<uint8_t> bytes((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
@@ -140,7 +141,7 @@ static std::shared_ptr<Texture> LoadImageFile(const fs::path& p, bool flip) {
 
 // ================================================================= glTF =====
 static std::shared_ptr<Texture> GltfTexture(const cgltf_texture_view& view, const fs::path& dir,
-                                            std::map<const cgltf_image*, std::shared_ptr<Texture>>& cache) {
+                                            std::map<const cgltf_image*, std::shared_ptr<Texture>>& cache, bool normalMap = false) {
     if (!view.texture || !view.texture->image) return nullptr;
     const cgltf_image* img = view.texture->image;
     auto it = cache.find(img);
@@ -153,7 +154,7 @@ static std::shared_ptr<Texture> GltfTexture(const cgltf_texture_view& view, cons
         std::string uri = img->uri;
         cgltf_decode_uri(uri.data());
         uri = uri.c_str();
-        tex = LoadImageFile(dir / uri, false);
+        tex = LoadImageFile(dir / fs::u8path(uri), false, normalMap);
     }
     cache[img] = tex;
     return tex;
@@ -214,15 +215,17 @@ static std::unique_ptr<Model> LoadGltf(const std::string& path) {
                 mm.orm = GltfTexture(pbr.metallic_roughness_texture, dir, texCache);
                 if (mm.orm) { mm.material.metallic = pbr.metallic_factor; mm.material.roughness = pbr.roughness_factor; }
             }
-            mm.normal = GltfTexture(cm->normal_texture, dir, texCache);
+            mm.normal = GltfTexture(cm->normal_texture, dir, texCache, true);
             mm.material.emissive = glm::make_vec3(cm->emissive_factor);
+            mm.emissive = GltfTexture(cm->emissive_texture, dir, texCache);
             if (cm->alpha_mode == cgltf_alpha_mode_mask) mm.material.alphaCutoff = cm->alpha_cutoff;
-            if (cm->alpha_mode == cgltf_alpha_mode_blend) mm.material.alphaCutoff = 0.5f;
+            if (cm->alpha_mode == cgltf_alpha_mode_blend) { mm.material.blend = true; mm.material.alphaCutoff = 0.004f; }
             mm.material.doubleSided = cm->double_sided;
         }
         mm.material.albedo = mm.albedo.get();
         mm.material.normal = mm.normal.get();
         mm.material.orm = mm.orm.get();
+        mm.material.emissiveMap = mm.emissive.get();
         model->materials.push_back(mm);
         return matIndex[cm] = (int)model->materials.size() - 1;
     };

@@ -91,6 +91,11 @@ public:
     ~Texture();
     static std::shared_ptr<Texture> Load(const std::string& path, bool pixelArt = false);
     static std::shared_ptr<Texture> LoadFromMemory(const uint8_t* bytes, size_t size, const std::string& debugName);
+    // 4.1: a model's picture from a file, shared by every model that uses the same file and compressed on the graphics
+    // card (DXT, 4 to 8 times less video memory; normal maps keep full precision at half size).
+    static std::shared_ptr<Texture> LoadShared(const std::string& file, bool normalMap = false);
+    static size_t VideoMemory();       // bytes of pictures on the graphics card now (an estimate)
+    static bool compress;              // new textures from LoadShared are compressed (default true)
     // Colour look-up table (3.7): a .cube file or a PNG strip of N tiles of N x N. size = N.
     static std::shared_ptr<Texture> LoadLut(const std::string& path, int& size);
     void Bind(int slot = 0) const;
@@ -103,6 +108,8 @@ public:
     int Height() const { return m_h; }
     bool hasAlpha = false;
 private:
+    Texture() = default;               // LoadShared fills it
+    size_t m_bytes = 0;
     uint32_t m_id = 0;
     int m_w = 0, m_h = 0;
     TextureFormat m_format = TextureFormat::RGBA8;
@@ -137,7 +144,7 @@ public:
     void Bind() const;
     uint32_t Fbo() const { return m_fbo; }
     uint32_t Color() const { return m_color; }
-    uint32_t Color(int i) const { return i == 0 ? m_color : m_extra[i - 1]; }
+    uint32_t Color(int i) const { return i == 0 || (size_t)(i - 1) >= m_extra.size() ? m_color : m_extra[i - 1]; }
     uint32_t Depth() const { return m_depth; }
     int Width() const { return m_w; }
     int Height() const { return m_h; }

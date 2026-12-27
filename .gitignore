@@ -9,3 +9,10 @@ out/
 compile_commands.json
 .DS_Store
 tools/__pycache__/
+
+# PACKMARE: the art and sound belong to its author and are not in the repository
+samples/PACKMARE/models/
+samples/PACKMARE/textures/
+samples/PACKMARE/sounds/
+samples/PACKMARE/music/
+samples/PACKMARE/fonts/

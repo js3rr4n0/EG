@@ -1,0 +1,420 @@
+// More of the `ember` table (4.1): what a whole game written in Lua needs. Making objects from tables, holding things
+// with bones, playing clips, looping sounds, reading data files, saving progress, and drawing on the screen with `ui`.
+#include "Common.h"
+#include "Lua.h"
+
+#include "ember/Assets.h"
+#include "ember/Core.h"
+#include "ember/GameText.h"
+#include "ember/Serializer.h"
+
+#include <nlohmann/json.hpp>
+
+extern "C" {
+#include <lauxlib.h>
+#include <lua.h>
+}
+
+#include <filesystem>
+#include <fstream>
+
+namespace ember::game {
+namespace {
+using json = nlohmann::json;
+
+GuiPainter* g_gui = nullptr;
+
+Scene* S(lua_State* L) { return static_cast<Scene*>(lua_touserdata(L, lua_upvalueindex(1))); }
+Entity Obj(lua_State* L, int i) {
+    if (lua_isnoneornil(L, i)) {
+        lua_getfield(L, LUA_REGISTRYINDEX, "ember_self");
+        auto id = (entt::entity)(uint32_t)lua_tointeger(L, -1);
+        lua_pop(L, 1);
+        return Entity(id, S(L));
+    }
+    return Entity((entt::entity)(uint32_t)luaL_checkinteger(L, i), S(L));
+}
+int Push(lua_State* L, Entity e) {
+    if (e.Valid()) lua_pushinteger(L, (lua_Integer)(uint32_t)e.Handle()); else lua_pushnil(L);
+    return 1;
+}
+std::string Str(lua_State* L, int i, const char* def = "") { return lua_isnoneornil(L, i) ? def : luaL_checkstring(L, i); }
+float Num(lua_State* L, int i, float def = 0.0f) { return lua_isnoneornil(L, i) ? def : (float)luaL_checknumber(L, i); }
+bool Bool(lua_State* L, int i, bool def) { return lua_isnoneornil(L, i) ? def : (bool)lua_toboolean(L, i); }
+glm::vec4 Color(lua_State* L, int i, glm::vec4 def = glm::vec4(1.0f)) {   // {r, g, b, a}
+    if (!lua_istable(L, i)) return def;
+    glm::vec4 c = def;
+    for (int k = 0; k < 4; ++k) {
+        lua_rawgeti(L, i, k + 1);
+        if (lua_isnumber(L, -1)) c[k] = (float)lua_tonumber(L, -1); else if (k == 3) c[k] = 1.0f;
+        lua_pop(L, 1);
+    }
+    return c;
+}
+
+// ------------------------------------------------------------ tables <-> JSON ---
+void PushJson(lua_State* L, const json& j) {
+    luaL_checkstack(L, 4, "data too deep");
+    if (j.is_object()) {
+        lua_createtable(L, 0, (int)j.size());
+        for (auto& [k, v] : j.items()) { PushJson(L, v); lua_setfield(L, -2, k.c_str()); }
+    } else if (j.is_array()) {
+        lua_createtable(L, (int)j.size(), 0);
+        for (size_t i = 0; i < j.size(); ++i) { PushJson(L, j[i]); lua_rawseti(L, -2, (lua_Integer)i + 1); }
+    } else if (j.is_string()) lua_pushstring(L, j.get<std::string>().c_str());
+    else if (j.is_boolean()) lua_pushboolean(L, j.get<bool>());
+    else if (j.is_number_integer()) lua_pushinteger(L, j.get<lua_Integer>());
+    else if (j.is_number()) lua_pushnumber(L, j.get<double>());
+    else lua_pushnil(L);
+}
+json ToJson(lua_State* L, int i, int depth = 0) {
+    if (depth > 24) luaL_error(L, "the table is too deep (does it contain itself?)");
+    i = lua_absindex(L, i);
+    switch (lua_type(L, i)) {
+        case LUA_TBOOLEAN: return (bool)lua_toboolean(L, i);
+        case LUA_TNUMBER: if (lua_isinteger(L, i)) return (long long)lua_tointeger(L, i); return lua_tonumber(L, i);
+        case LUA_TSTRING: return std::string(lua_tostring(L, i));
+        case LUA_TTABLE: {
+            lua_Integer n = (lua_Integer)lua_rawlen(L, i);
+            bool list = n > 0;
+            if (list) {
+                json a = json::array();
+                for (lua_Integer k = 1; k <= n; ++k) { lua_rawgeti(L, i, k); a.push_back(ToJson(L, -1, depth + 1)); lua_pop(L, 1); }
+                return a;
+            }
+            json o = json::object();
+            lua_pushnil(L);
+            while (lua_next(L, i)) {
+                std::string key;
+                if (lua_type(L, -2) == LUA_TSTRING) key = lua_tostring(L, -2);
+                else if (lua_isinteger(L, -2)) key = std::to_string(lua_tointeger(L, -2));
+                if (!key.empty() && !lua_isfunction(L, -1)) o[key] = ToJson(L, -1, depth + 1);
+                lua_pop(L, 1);
+            }
+            return o;
+        }
+        default: return nullptr;
+    }
+}
+bool Inside(const std::string& p) { return !p.empty() && p.find("..") == std::string::npos && p[0] != '/' && p.find(':') == std::string::npos; }
+
+int l_data(lua_State* L) {   // data("data/nights.json") -> a table (nil when there is no such file)
+    std::string path = Str(L, 1), text;
+    if (!Inside(path) || !ReadTextFile(AssetPath(path), text)) return 0;
+    json j = json::parse(text, nullptr, false, true);
+    if (j.is_discarded()) { luaL_error(L, "%s is not valid JSON", path.c_str()); return 0; }
+    PushJson(L, j);
+    return 1;
+}
+std::string SaveFile(const std::string& slot) {
+    std::string s;
+    for (char c : slot) s += (std::isalnum((unsigned char)c) || c == '-' || c == '_') ? c : '_';
+    return "saves/" + (s.empty() ? std::string("game") : s) + ".data.json";
+}
+int l_save(lua_State* L) {   // save("progress", table)
+    std::string file = SaveFile(Str(L, 1));
+    luaL_checktype(L, 2, LUA_TTABLE);
+    std::string text = ToJson(L, 2).dump(1);
+    std::error_code ec;
+    std::filesystem::create_directories("saves", ec);
+    {   // written next to it first: a power cut can't leave half a save
+        std::ofstream out(file + ".tmp", std::ios::binary);
+        out << text;
+        if (!out) { lua_pushboolean(L, 0); return 1; }
+    }
+    std::filesystem::rename(file + ".tmp", file, ec);
+    lua_pushboolean(L, !ec);
+    return 1;
+}
+int l_load(lua_State* L) {   // load("progress") -> the table saved, or nil
+    std::ifstream in(SaveFile(Str(L, 1)), std::ios::binary);
+    if (!in) return 0;
+    json j = json::parse(std::string((std::istreambuf_iterator<char>(in)), {}), nullptr, false);
+    if (j.is_discarded()) return 0;
+    PushJson(L, j);
+    return 1;
+}
+int l_delete_save(lua_State* L) { std::error_code ec; std::filesystem::remove(SaveFile(Str(L, 1)), ec); return 0; }
+
+// ------------------------------------------------------------------ objects ---
+int l_create(lua_State* L) {   // create{name=, position={x,y,z}, rotation=, scale=, mesh="...", any component as in a scene file}
+    luaL_checktype(L, 1, LUA_TTABLE);
+    json t = ToJson(L, 1), e = json::object();
+    json tf = {{"position", {0, 0, 0}}, {"rotation", {0, 0, 0}}, {"scale", {1, 1, 1}}};
+    for (auto& [k, v] : t.items()) {
+        if (k == "position" || k == "rotation") tf[k] = v;
+        else if (k == "scale") tf[k] = v.is_number() ? json{v, v, v} : v;
+        else if (k == "mesh") e["meshRenderer"]["mesh"] = v;
+        else if (k == "front" || k == "hide" || k == "color" || k == "emissive" || k == "surface") e["meshRenderer"][k] = v;
+        else if (k == "clip") e["animator"] = {{"clip", v}, {"loop", true}, {"inPlace", false}};
+        else e[k] = v;
+    }
+    if (e.contains("animator") && !e["animator"].contains("inPlace")) e["animator"]["inPlace"] = false;
+    if (!e.contains("name")) e["name"] = "Object";
+    e["transform"] = tf;
+    Entity made;
+    try { made = SceneSerializer::EntityFromString(*S(L), e.dump()); }
+    catch (const std::exception& ex) { return luaL_error(L, "create: %s", ex.what()); }
+    if (made.Valid() && t.contains("position")) made.Transform().position = {tf["position"][0].get<float>(), tf["position"][1].get<float>(), tf["position"][2].get<float>()};
+    return Push(L, made);
+}
+int l_set_mesh(lua_State* L) { Entity e = Obj(L, 1); if (e.Valid()) e.GetOrAdd<MeshRendererComponent>().mesh = Str(L, 2); return 0; }
+int l_preload(lua_State* L) { lua_pushboolean(L, Assets::GetModel(Str(L, 1)) != nullptr); return 1; }
+int l_hide_parts(lua_State* L) {   // hide_parts(o, {"Flame", "Beam"}); {} shows everything
+    Entity e = Obj(L, 1);
+    auto* mr = e.Valid() ? e.TryGet<MeshRendererComponent>() : nullptr;
+    if (!mr) return 0;
+    mr->hiddenParts.clear();
+    if (lua_istable(L, 2))
+        for (lua_Integer k = 1, n = (lua_Integer)lua_rawlen(L, 2); k <= n; ++k) {
+            lua_rawgeti(L, 2, k);
+            if (lua_isstring(L, -1)) mr->hiddenParts.push_back(lua_tostring(L, -1));
+            lua_pop(L, 1);
+        }
+    return 0;
+}
+int l_glow(lua_State* L) {   // glow(o, r, g, b): light of its own (0, 0, 0 = none)
+    Entity e = Obj(L, 1);
+    if (auto* mr = e.Valid() ? e.TryGet<MeshRendererComponent>() : nullptr) mr->emissive = {Num(L, 2), Num(L, 3), Num(L, 4)};
+    return 0;
+}
+int l_active(lua_State* L) { Entity e = Obj(L, 1); lua_pushboolean(L, e.Valid() && e.Get<TagComponent>().active); return 1; }
+int l_scale(lua_State* L) { Entity e = Obj(L, 1); if (!e.Valid()) return 0; auto s = e.Transform().scale; lua_pushnumber(L, s.x); lua_pushnumber(L, s.y); lua_pushnumber(L, s.z); return 3; }
+int l_attach(lua_State* L) {   // attach(o, "Arms", "Hand", ox, oy, oz, rx, ry, rz, scale)
+    Entity e = Obj(L, 1);
+    if (!e.Valid()) return 0;
+    auto& a = e.GetOrAdd<AttachComponent>();
+    a.to = Str(L, 2); a.bone = Str(L, 3);
+    a.offset = {Num(L, 4), Num(L, 5), Num(L, 6)};
+    a.rotation = {Num(L, 7), Num(L, 8), Num(L, 9)};
+    a.scale = Num(L, 10, 1.0f);
+    return 0;
+}
+int l_detach(lua_State* L) { Entity e = Obj(L, 1); if (e.Valid() && e.Has<AttachComponent>()) e.Remove<AttachComponent>(); return 0; }
+int l_play(lua_State* L) {   // play(o, "Clip", loop, speed, start, blend): from `start` seconds
+    Entity e = Obj(L, 1);
+    if (!e.Valid()) return 0;
+    auto& an = e.GetOrAdd<AnimatorComponent>();
+    std::string clip = Str(L, 2);
+    bool again = an.currentClip == clip;
+    an.clip = clip;
+    an.loop = Bool(L, 3, false);
+    an.speed = Num(L, 4, 1.0f);
+    an.inPlace = false;
+    an.playing = true;
+    an.blendTime = Num(L, 6, 0.15f);
+    if (again || !lua_isnoneornil(L, 5)) {
+        an.currentClip = clip; an.prevClip.clear(); an.blend = 1.0f;
+        an.time = Num(L, 5, 0.0f);
+    }
+    return 0;
+}
+int l_anim_time(lua_State* L) {   // anim_time(o) -> seconds into the clip, its length
+    Entity e = Obj(L, 1);
+    if (!e.Valid()) return 0;
+    auto i = S(L)->Animation(e);
+    lua_pushnumber(L, i.time); lua_pushnumber(L, i.duration);
+    return 2;
+}
+int l_pause_anim(lua_State* L) { Entity e = Obj(L, 1); if (auto* a = e.Valid() ? e.TryGet<AnimatorComponent>() : nullptr) a->playing = !Bool(L, 2, true); return 0; }
+int l_set_anim_time(lua_State* L) { Entity e = Obj(L, 1); if (auto* a = e.Valid() ? e.TryGet<AnimatorComponent>() : nullptr) a->time = Num(L, 2); return 0; }
+int l_text_on(lua_State* L) {   // text_on(o, first, second, third): words written on it (the "Text written on it" behaviour)
+    Entity e = Obj(L, 1);
+    if (!e.Valid()) return 0;
+    auto& sc = e.GetOrAdd<ScriptComponent>();
+    BehaviourSlot* slot = nullptr;
+    for (auto& s : sc.slots) if (s.type == "TextOnObject") slot = &s;
+    if (!slot) slot = &sc.Add("TextOnObject");
+    slot->params.text["text"] = Str(L, 2);
+    slot->params.text["title"] = Str(L, 3);
+    slot->params.text["message"] = Str(L, 4);
+    return 0;
+}
+int l_param(lua_State* L) {   // param(o, "Behaviour", "name", value): a behaviour's setting while playing
+    Entity e = Obj(L, 1);
+    auto* sc = e.Valid() ? e.TryGet<ScriptComponent>() : nullptr;
+    if (!sc) return 0;
+    std::string name = Str(L, 2), key = Str(L, 3);
+    for (auto& s : sc->slots)
+        if (s.type == name) {
+            if (lua_type(L, 4) == LUA_TSTRING) s.params.text[key] = lua_tostring(L, 4);
+            else s.params.num[key] = lua_isboolean(L, 4) ? (lua_toboolean(L, 4) ? 1.0f : 0.0f) : Num(L, 4);
+        }
+    return 0;
+}
+int l_light(lua_State* L) {   // light(o, intensity, r, g, b, range)
+    Entity e = Obj(L, 1);
+    if (!e.Valid()) return 0;
+    auto& p = e.GetOrAdd<PointLightComponent>();
+    p.intensity = Num(L, 2, p.intensity);
+    if (!lua_isnoneornil(L, 5)) p.color = {Num(L, 3), Num(L, 4), Num(L, 5)};
+    if (!lua_isnoneornil(L, 6)) p.range = Num(L, 6);
+    return 0;
+}
+int l_bone(lua_State* L) {   // bone(o, "Hand") -> x, y, z, pitch, yaw, roll in the world
+    Entity e = Obj(L, 1);
+    glm::mat4 m;
+    if (!e.Valid() || !S(L)->BoneWorld(e, Str(L, 2), m)) return 0;
+    TransformComponent t;
+    SetFromMatrix(t, m);
+    for (int i = 0; i < 3; ++i) lua_pushnumber(L, t.position[i]);
+    for (int i = 0; i < 3; ++i) lua_pushnumber(L, t.rotation[i]);
+    return 6;
+}
+
+// ------------------------------------------------------- the camera and the player ---
+int l_camera(lua_State* L) {   // camera() -> x, y, z, pitch, yaw, roll
+    Entity c = S(L)->PrimaryCamera();
+    if (!c.Valid()) return 0;
+    auto& t = c.Transform();
+    for (int i = 0; i < 3; ++i) lua_pushnumber(L, t.position[i]);
+    for (int i = 0; i < 3; ++i) lua_pushnumber(L, t.rotation[i]);
+    return 6;
+}
+int l_set_camera(lua_State* L) {   // set_camera(x, y, z, pitch, yaw, roll) takes the camera; set_camera() gives it back
+    Entity c = S(L)->PrimaryCamera();
+    bool take = !lua_isnoneornil(L, 1);
+    S(L)->game.scriptCamera = take;
+    if (take && c.Valid()) {
+        c.Transform().position = {Num(L, 1), Num(L, 2), Num(L, 3)};
+        c.Transform().rotation = {Num(L, 4), Num(L, 5), Num(L, 6)};
+    }
+    return 0;
+}
+int l_fov(lua_State* L) {
+    Entity c = S(L)->PrimaryCamera();
+    auto* cc = c.Valid() ? c.TryGet<CameraComponent>() : nullptr;
+    if (!cc) return 0;
+    if (!lua_isnoneornil(L, 1)) cc->fov = Num(L, 1);
+    lua_pushnumber(L, cc->fov);
+    return 1;
+}
+int l_forward(lua_State* L) {   // where the camera looks: x, y, z
+    Entity c = S(L)->PrimaryCamera();
+    glm::vec3 d = c.Valid() ? glm::quat(glm::radians(c.Transform().rotation)) * glm::vec3(0, 0, -1) : glm::vec3(0, 0, -1);
+    for (int i = 0; i < 3; ++i) lua_pushnumber(L, d[i]);
+    return 3;
+}
+int l_set_look(lua_State* L) { auto& g = S(L)->game; g.look = {Num(L, 1), Num(L, 2)}; g.lookSet = true; return 0; }   // set_look(yaw, pitch)
+int l_freeze(lua_State* L) { S(L)->game.freeze = Bool(L, 1, true); return 0; }
+int l_crouching(lua_State* L) { lua_pushboolean(L, S(L)->game.crouched); return 1; }
+int l_free_mouse(lua_State* L) { S(L)->game.freeMouse = Bool(L, 1, true); return 0; }
+int l_own_menus(lua_State* L) { S(L)->game.scriptMenus = Bool(L, 1, true); return 0; }
+int l_quit(lua_State* L) { S(L)->game.quit = true; return 0; }
+int l_settings(lua_State* L) { S(L)->game.openSettings = true; return 0; }
+int l_mouse_delta(lua_State* L) { auto d = Input::MouseDelta(); lua_pushnumber(L, d.x); lua_pushnumber(L, d.y); return 2; }
+int l_clicked(lua_State* L) { lua_pushboolean(L, Input::MousePressed((int)Num(L, 1, 0))); return 1; }
+int l_scroll(lua_State* L) { lua_pushnumber(L, Input::ScrollDelta()); return 1; }
+int l_language(lua_State* L) { lua_pushstring(L, GameLanguage().c_str()); return 1; }
+int l_stats(lua_State* L) {   // stats() -> memory in MB, pictures on the graphics card in MB, objects drawn
+    lua_pushnumber(L, ProcessMemoryMB()); lua_pushnumber(L, Texture::VideoMemory() / 1048576.0); lua_pushinteger(L, Renderer::LastStats().instances);
+    return 3;
+}
+
+int l_camera_bone(lua_State* L) {   // camera_bone(o, "Camera", 0..1): the camera goes from the player's eyes to that bone; camera_bone() lets go
+    auto& g = S(L)->game;
+    if (lua_isnoneornil(L, 1)) { g.cameraBlend = 0.0f; g.cameraFrom = entt::null; return 0; }
+    g.cameraFrom = Obj(L, 1).Handle();
+    g.cameraBone = Str(L, 2);
+    g.cameraBlend = Num(L, 3, 1.0f);
+    return 0;
+}
+int l_hold_by(lua_State* L) { Entity e = Obj(L, 1); if (e.Valid()) e.GetOrAdd<AttachComponent>().own = Str(L, 2); return 0; }   // hold_by(o, "Camera"): after attach(), which of its own bones lands on the target
+int l_front(lua_State* L) { Entity e = Obj(L, 1); if (auto* m = e.Valid() ? e.TryGet<MeshRendererComponent>() : nullptr) m->front = (int)Num(L, 2); return 0; }
+int l_ray(lua_State* L) {   // ray(x, y, z, dx, dy, dz, distance, ignore) -> distance, object, x, y, z (nil when nothing is hit)
+    glm::vec3 o(Num(L, 1), Num(L, 2), Num(L, 3)), d(Num(L, 4), Num(L, 5), Num(L, 6));
+    if (glm::length(d) < 1e-5f) return 0;
+    Scene::RayHit hit;
+    if (!S(L)->Raycast(o, glm::normalize(d), Num(L, 7, 100.0f), hit, lua_isnoneornil(L, 8) ? S(L)->Player() : Obj(L, 8))) return 0;
+    lua_pushnumber(L, hit.distance);
+    Push(L, hit.entity);
+    for (int i = 0; i < 3; ++i) lua_pushnumber(L, hit.point[i]);
+    return 5;
+}
+int l_path(lua_State* L) {   // path(o, x, y, z) -> {{x, y, z}, ...} around the walls, or nil when there is no way
+    std::vector<glm::vec3> out;
+    Entity e = Obj(L, 1);
+    if (!e.Valid() || !S(L)->FindPath(e, {Num(L, 2), Num(L, 3), Num(L, 4)}, out)) return 0;
+    lua_createtable(L, (int)out.size(), 0);
+    for (size_t i = 0; i < out.size(); ++i) {
+        lua_createtable(L, 3, 0);
+        for (int k = 0; k < 3; ++k) { lua_pushnumber(L, out[i][k]); lua_rawseti(L, -2, k + 1); }
+        lua_rawseti(L, -2, (lua_Integer)i + 1);
+    }
+    return 1;
+}
+int l_ambient(lua_State* L) {   // ambient(r, g, b, strength)
+    auto& e = S(L)->environment;
+    e.ambient = {Num(L, 1), Num(L, 2), Num(L, 3)};
+    e.ambientIntensity = Num(L, 4, 1.0f);
+    return 0;
+}
+int l_tr(lua_State* L) { lua_pushstring(L, GT(Str(L, 1).c_str())); return 1; }
+
+// -------------------------------------------------------------------- sound ---
+int l_loop(lua_State* L) {   // loop("sounds/hum.ogg", volume, "ambience" | "music" | "effects", o, range) -> a handle
+    std::string group = Str(L, 3, "effects");
+    int g = group == "ambience" ? kSoundAmbience : group == "music" ? kSoundMusic : kSoundEffects;
+    int h;
+    if (!lua_isnoneornil(L, 4)) {
+        Entity e = Obj(L, 4);
+        h = e.Valid() ? Audio::PlayLoopAt(Str(L, 1), e.Transform().position, Num(L, 2, 1.0f), Num(L, 5, 20.0f), g) : 0;
+    } else h = Audio::PlayLoop(Str(L, 1), Num(L, 2, 1.0f), g);
+    lua_pushinteger(L, h);
+    return 1;
+}
+int l_loop_volume(lua_State* L) { Audio::SetLoopVolume((int)Num(L, 1), Num(L, 2)); return 0; }
+int l_loop_position(lua_State* L) { Audio::SetLoopPosition((int)Num(L, 1), {Num(L, 2), Num(L, 3), Num(L, 4)}); return 0; }
+int l_stop_loop(lua_State* L) { Audio::Stop((int)Num(L, 1), Num(L, 2, 0.2f)); return 0; }
+int l_sound_at(lua_State* L) {   // sound_at("x.ogg", x, y, z, volume, range, pitch)
+    Audio::PlayAt(Str(L, 1), {Num(L, 2), Num(L, 3), Num(L, 4)}, Num(L, 5, 1.0f), Num(L, 6, 25.0f), Num(L, 7, 1.0f));
+    return 0;
+}
+
+// ------------------------------------------------------------ the ui table (inside gui()) ---
+GuiPainter& G(lua_State* L) { if (!g_gui) luaL_error(L, "ui functions only work inside gui()"); return *g_gui; }
+int u_width(lua_State* L) { lua_pushnumber(L, G(L).Width()); return 1; }
+int u_rect(lua_State* L) { G(L).Rect(Num(L, 1), Num(L, 2), Num(L, 3), Num(L, 4), Color(L, 5), Num(L, 6), Num(L, 7)); return 0; }   // x, y, w, h, color, round, border
+int u_gradient(lua_State* L) { G(L).Gradient(Num(L, 1), Num(L, 2), Num(L, 3), Num(L, 4), Color(L, 5), Color(L, 6)); return 0; }
+int u_line(lua_State* L) { G(L).Line(Num(L, 1), Num(L, 2), Num(L, 3), Num(L, 4), Color(L, 5), Num(L, 6, 2.0f)); return 0; }
+int u_circle(lua_State* L) { G(L).Circle(Num(L, 1), Num(L, 2), Num(L, 3), Color(L, 4), Num(L, 5)); return 0; }
+int u_text(lua_State* L) {   // text(x, y, size, "words", color, font, "left" | "center" | "right", wrap) -> height
+    std::string al = Str(L, 7, "left");
+    lua_pushnumber(L, G(L).Text(Num(L, 1), Num(L, 2), Num(L, 3, 24.0f), Str(L, 4), Color(L, 5), Str(L, 6), al == "center" ? 1 : al == "right" ? 2 : 0, Num(L, 8)));
+    return 1;
+}
+int u_measure(lua_State* L) { auto s = G(L).Measure(Num(L, 1, 24.0f), Str(L, 2), Str(L, 3), Num(L, 4)); lua_pushnumber(L, s.x); lua_pushnumber(L, s.y); return 2; }
+int u_image(lua_State* L) { G(L).Image(Str(L, 1), Num(L, 2), Num(L, 3), Num(L, 4), Num(L, 5), Color(L, 6), Num(L, 7)); return 0; }
+int u_mouse(lua_State* L) { auto m = G(L).Mouse(); lua_pushnumber(L, m.x); lua_pushnumber(L, m.y); return 2; }
+int u_clicked(lua_State* L) { lua_pushboolean(L, G(L).Clicked((int)Num(L, 1, 0))); return 1; }
+int u_typed(lua_State* L) { lua_pushstring(L, G(L).Typed().c_str()); return 1; }        // the letters typed since the last frame
+int u_key(lua_State* L) { lua_pushboolean(L, G(L).Tapped(Str(L, 1))); return 1; }        // key("Enter"): pressed now, repeats while held
+
+const luaL_Reg kApi[] = {
+    {"data", l_data}, {"save", l_save}, {"load", l_load}, {"delete_save", l_delete_save}, {"create", l_create}, {"set_mesh", l_set_mesh}, {"preload", l_preload},
+    {"hide_parts", l_hide_parts}, {"glow", l_glow}, {"active", l_active}, {"scale", l_scale}, {"attach", l_attach}, {"detach", l_detach}, {"play", l_play},
+    {"anim_time", l_anim_time}, {"set_anim_time", l_set_anim_time}, {"pause_anim", l_pause_anim}, {"text_on", l_text_on}, {"param", l_param}, {"light", l_light}, {"bone", l_bone},
+    {"camera", l_camera}, {"set_camera", l_set_camera}, {"fov", l_fov}, {"forward", l_forward}, {"set_look", l_set_look}, {"freeze", l_freeze}, {"crouching", l_crouching},
+    {"camera_bone", l_camera_bone}, {"hold_by", l_hold_by}, {"front", l_front}, {"ray", l_ray}, {"path", l_path}, {"ambient", l_ambient}, {"tr", l_tr},
+    {"free_mouse", l_free_mouse}, {"own_menus", l_own_menus}, {"quit", l_quit}, {"settings", l_settings}, {"mouse_delta", l_mouse_delta}, {"clicked", l_clicked},
+    {"scroll", l_scroll}, {"language", l_language}, {"stats", l_stats}, {"loop", l_loop}, {"loop_volume", l_loop_volume}, {"loop_position", l_loop_position},
+    {"stop_loop", l_stop_loop}, {"sound_at", l_sound_at}, {nullptr, nullptr}};
+const luaL_Reg kUi[] = {
+    {"width", u_width}, {"rect", u_rect}, {"gradient", u_gradient}, {"line", u_line}, {"circle", u_circle}, {"text", u_text}, {"measure", u_measure}, {"image", u_image},
+    {"mouse", u_mouse}, {"clicked", u_clicked}, {"typed", u_typed}, {"key", u_key}, {nullptr, nullptr}};
+
+}   // namespace
+
+void SetLuaPainter(GuiPainter* g) { g_gui = g; }
+
+// the ember table is on top of the stack
+void RegisterLuaGame(lua_State* L, Scene* scene) {
+    lua_pushlightuserdata(L, scene);
+    luaL_setfuncs(L, kApi, 1);
+    lua_newtable(L);
+    lua_pushlightuserdata(L, scene);
+    luaL_setfuncs(L, kUi, 1);
+    lua_setglobal(L, "ui");
+}
+
+}   // namespace ember::game

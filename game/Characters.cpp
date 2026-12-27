@@ -11,6 +11,8 @@ class FirstPersonCharacter : public Script {
 public:
     MoveState m;
     float yaw = 0.0f, pitch = 0.0f, bob = 0.0f;
+    float low = 0.0f;          // 0 standing .. 1 crouched
+    bool crouch = false;
     void OnCreate() override { yaw = Transform().rotation.y; }
     void OnUpdate(float dt) override {
         auto* rb = TryGet<RigidBodyComponent>();
@@ -24,13 +26,24 @@ public:
             yaw -= d.x * s;
             pitch = glm::clamp(pitch - d.y * s, -88.0f, 88.0f);
         }
+        if (w.game.lookSet) { yaw = w.game.look.x; pitch = w.game.look.y; w.game.lookSet = false; }   // a script turned the head
+        if (PB("canCrouch")) {
+            bool key = !blocked && (Input::KeyDown(Key::LeftControl) || Input::KeyDown('C'));
+            bool tap = !blocked && (Input::KeyPressed(Key::LeftControl) || Input::KeyPressed('C'));
+            if (PB("crouchToggle")) { if (tap) crouch = !crouch; } else crouch = key;
+            low += ((crouch ? 1.0f : 0.0f) - low) * std::min(1.0f, 9.0f * dt);
+            w.game.crouched = crouch;
+        }
         float level;
         UpdateWaterAndLanding(w, entity, *rb, m, dt, PB("canSwim"), level);
         glm::vec3 fwd = YawForward(yaw), right = glm::cross(fwd, glm::vec3(0, 1, 0));
         glm::vec3 move = blocked ? glm::vec3(0.0f) : fwd * Input::AxisVertical() + right * Input::AxisHorizontal();
-        bool running = !blocked && Input::KeyDown(Key::LeftShift);
+        bool running = !blocked && !crouch && Input::KeyDown(Key::LeftShift);
         float target = 0.0f;
-        if (glm::length(move) > 0.01f) { move = glm::normalize(move); target = (running ? P("runSpeed") : P("walkSpeed")) * World().SpeedMultiplier(entity); }
+        if (glm::length(move) > 0.01f) {
+            move = glm::normalize(move);
+            target = (running ? P("runSpeed") : P("walkSpeed") * (1.0f - 0.55f * low)) * World().SpeedMultiplier(entity);
+        }
         float accel = rb->grounded || m.swimming ? 14.0f : 3.0f;
         glm::vec3 hv(rb->velocity.x, 0, rb->velocity.z);
         hv += (move * target - hv) * std::min(1.0f, accel * dt);
@@ -53,8 +66,9 @@ public:
         float sp = glm::length(hv);
         if (rb->grounded && sp > 0.5f) bob += dt * sp * 1.9f;
         float bobAmt = PB("headBob") ? 0.035f * std::min(sp / 4.0f, 1.0f) : 0.0f;
-        if (Entity cam = OwnCamera(w)) {
-            cam.Transform().position = tf.position + glm::vec3(0, P("eyeHeight") + std::sin(bob * 2.0f) * bobAmt, 0) + right * std::cos(bob) * bobAmt;
+        if (Entity cam = w.game.scriptCamera ? Entity() : OwnCamera(w)) {
+            float eye = glm::mix(P("eyeHeight"), P("crouchHeight"), low);
+            cam.Transform().position = tf.position + glm::vec3(0, eye + std::sin(bob * 2.0f) * bobAmt, 0) + right * std::cos(bob) * bobAmt;
             cam.Transform().rotation = {pitch, yaw, 0.0f};
         }
     }
@@ -70,6 +84,9 @@ EMBER_BEHAVIOUR(FirstPersonCharacter,
         .Float("eyeHeight", "Eye height", 1.65f, 0.3f, 3.0f)
         .Float("mouseSensitivity", "Mouse sensitivity", 0.1f, 0.02f, 0.5f)
         .Bool("headBob", "Head bob", true)
+        .Bool("canCrouch", "Can crouch (Ctrl or C)", false)
+        .Bool("crouchToggle", "Press once to crouch", false)
+        .Float("crouchHeight", "Eye height when crouched", 0.95f, 0.2f, 2.0f)
         .Bool("canSwim", "Can swim", true)
         .Setup([](Entity e) {
             e.Get<TagComponent>().tag = "Player";

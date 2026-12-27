@@ -418,6 +418,7 @@ const char* kLuaTemplate =
 class LuaScript : public Script {
 public:
     lua_State* L = nullptr;
+    std::vector<std::pair<std::string, long long>> parts;   // files brought in with ember.include
     std::string file;
     long long stamp = 0;
     float check = 0.0f;
@@ -451,8 +452,19 @@ public:
         }
         return true;
     }
+    // include("scripts/other.lua"): runs another file in this same script (big games split in several files)
+    static int Include(lua_State* L) {
+        auto* me = static_cast<LuaScript*>(lua_touserdata(L, lua_upvalueindex(1)));
+        std::string path = luaL_checkstring(L, 1), code;
+        if (path.find("..") != std::string::npos || !ReadTextFile(AssetPath(path), code)) return luaL_error(L, "can't read %s", path.c_str());
+        me->parts.push_back({path, Stamp(path)});
+        if (luaL_loadbuffer(L, code.data(), code.size(), ("@" + path).c_str()) != LUA_OK) return lua_error(L);
+        lua_call(L, 0, 0);
+        return 0;
+    }
     void Load() {
         Close();
+        parts.clear();
         file = PS("file");
         stamp = Stamp(file);
         Errors().erase(file);
@@ -466,11 +478,16 @@ public:
         luaL_requiref(L, LUA_STRLIBNAME, luaopen_string, 1);
         luaL_requiref(L, LUA_TABLIBNAME, luaopen_table, 1);
         luaL_requiref(L, LUA_UTF8LIBNAME, luaopen_utf8, 1);
-        lua_pop(L, 5);
+        luaL_requiref(L, LUA_COLIBNAME, luaopen_coroutine, 1);
+        lua_pop(L, 6);
         for (const char* unsafe : {"dofile", "loadfile", "load", "require", "collectgarbage"}) { lua_pushnil(L); lua_setglobal(L, unsafe); }
         lua_newtable(L);
         lua_pushlightuserdata(L, &World());
         luaL_setfuncs(L, kApi, 1);
+        RegisterLuaGame(L, &World());
+        lua_pushlightuserdata(L, this);
+        lua_pushcclosure(L, Include, 1);
+        lua_setfield(L, -2, "include");
         lua_setglobal(L, "ember");
         lua_pushinteger(L, (lua_Integer)(uint32_t)entity.Handle());
         lua_setfield(L, LUA_REGISTRYINDEX, "ember_self");
@@ -489,11 +506,19 @@ public:
     void OnUpdate(float dt) override {
         if ((check -= dt) <= 0.0f) {   // saved the file? run the new one
             check = 0.5f;
-            if (PS("file") != file || Stamp(PS("file")) != stamp) Load();
+            bool changed = PS("file") != file || Stamp(PS("file")) != stamp;
+            for (auto& [p, t] : parts) if (Stamp(p) != t) changed = true;
+            if (changed) Load();
         }
         if (!L) return;
         lua_pushnumber(L, dt);
         Call("update", 1);
+    }
+    void OnGui(GuiPainter& g) override {   // gui(): draw on the screen with the ui table
+        if (!L) return;
+        SetLuaPainter(&g);
+        Call("gui");
+        SetLuaPainter(nullptr);
     }
     void OnCollision(Entity other) override { if (L) { Push(L, other); Call("touch", 1); } }
     void OnTrigger(Entity other) override { if (L) { Push(L, other); Call("enter", 1); } }

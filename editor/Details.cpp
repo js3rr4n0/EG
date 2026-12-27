@@ -1013,6 +1013,15 @@ void Editor::DetailsComponents(Entity e) {
         ImGui::DragFloat(T("Brightness"), &c.intensity, 0.05f, 0.0f, 50.0f);
         ImGui::DragFloat(T("Range"), &c.range, 0.1f, 0.1f, 200.0f, "%.1f m");
         ImGui::Checkbox(T("Only at night"), &c.nightOnly);
+        bool cone = c.cone > 0.0f;
+        if (ImGui::Checkbox(T("A cone of light"), &cone)) c.cone = cone ? 70.0f : 0.0f;
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Flashlights, ceiling lamps, headlights: light in one direction instead of all around."));
+        if (cone) {
+            ImGui::SliderFloat(T("Cone width"), &c.cone, 5.0f, 175.0f, "%.0f deg");
+            ImGui::Checkbox(T("Points straight down"), &c.down);
+            ImGui::Checkbox(T("Casts shadows indoors"), &c.shadows);
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("When the sun gives no light (its strength is 0), the 4 closest lamps with this on cast shadows."));
+        }
     });
     ComponentSection<RigidBodyComponent>(e, ICON_ARROWS_UP_DOWN_LEFT_RIGHT, T("Physics"), [&](RigidBodyComponent& c) {
         int type = (int)c.type;

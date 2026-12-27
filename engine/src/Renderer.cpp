@@ -31,9 +31,9 @@ const std::vector<const char*>& ArtStyleNames() {
 }
 
 bool Material::operator==(const Material& o) const {
-    return color == o.color && albedo == o.albedo && normal == o.normal && orm == o.orm && tiling == o.tiling && uvOffset == o.uvOffset &&
+    return color == o.color && albedo == o.albedo && normal == o.normal && orm == o.orm && emissiveMap == o.emissiveMap && tiling == o.tiling && uvOffset == o.uvOffset &&
            metallic == o.metallic && roughness == o.roughness && normalStrength == o.normalStrength && emissive == o.emissive &&
-           alphaCutoff == o.alphaCutoff && doubleSided == o.doubleSided && unlit == o.unlit && triplanar == o.triplanar &&
+           alphaCutoff == o.alphaCutoff && blend == o.blend && doubleSided == o.doubleSided && unlit == o.unlit && triplanar == o.triplanar &&
            triplanarScale == o.triplanarScale && moss == o.moss && wind == o.wind && translucency == o.translucency && terrain == o.terrain &&
            seaLevel == o.seaLevel && snowHeight == o.snowHeight && nightGlow == o.nightGlow && terrainCut == o.terrainCut && cutAbove == o.cutAbove &&
            toon == o.toon && rim == o.rim && rimColor == o.rimColor && outline == o.outline && outlineColor == o.outlineColor;
@@ -52,6 +52,7 @@ struct FrameUBO {
     glm::vec4 sky;         // x cloud cover, y underwater, z rain, w unused
     glm::vec4 clouds;      // x base, y thickness, z volumetric on, w density
     glm::vec4 cloudDrift;  // xy wind offset, z slow change
+    glm::vec4 pointDir[16];
 };
 
 struct Single { InstanceData inst; glm::vec4 sphere; };
@@ -206,7 +207,7 @@ static Shader& MeshShader(int v) {
     if (!s) {
         s = Make(kMeshVS, kMeshFS, "mesh", Defines(v), true);
         s->Bind();
-        s->Set("uAlbedo", 0); s->Set("uNormalMap", 1); s->Set("uORM", 2); s->Set("uMoss", 3); s->Set("uMossNormal", 4);
+        s->Set("uAlbedo", 0); s->Set("uNormalMap", 1); s->Set("uORM", 2); s->Set("uMoss", 3); s->Set("uMossNormal", 4); s->Set("uEmissiveMap", 15);
         s->Set("uShadow", 5);
         for (int i = 0; i < 4; ++i) {
             s->Set(("uLayerA[" + std::to_string(i) + "]").c_str(), 6 + i);
@@ -612,6 +613,7 @@ static void BindMaterial(Shader& s, const Material& m) {
     (m.albedo ? m.albedo : Assets::White())->Bind(0);
     (m.normal ? m.normal : Assets::FlatNormal())->Bind(1);
     (m.orm ? m.orm : Assets::White())->Bind(2);
+    (m.emissiveMap ? m.emissiveMap : Assets::White())->Bind(15);
     s.Set("uColor", m.color);
     s.Set("uTiling", m.tiling);
     s.Set("uUVOffset", m.uvOffset);
@@ -620,6 +622,7 @@ static void BindMaterial(Shader& s, const Material& m) {
     s.Set("uNormalStrength", m.normalStrength);
     s.Set("uEmissive", m.emissive);
     s.Set("uAlphaCutoff", m.alphaCutoff);
+    s.Set("uBlend", m.blend ? 1.0f : 0.0f);
     s.Set("uMossAmount", m.moss);
     s.Set("uTranslucency", m.translucency * R->settings.foliageTranslucency);
     s.Set("uTriScale", m.triplanarScale);
@@ -884,6 +887,25 @@ void Renderer::EndScene() {
     } else {
         R->shadowValid = false;
     }
+    // keep the 16 lights that matter most (close and strong)
+    {
+        auto score = [&](const PointLightData& l) { return glm::distance(l.position, cam.position) / std::max(l.range * std::sqrt(l.intensity), 0.01f); };
+        std::sort(R->points.begin(), R->points.end(), [&](const PointLightData& a, const PointLightData& b) { return score(a) < score(b); });
+        if (R->points.size() > 16) R->points.resize(16);
+    }
+    // indoors (no sun): the closest lamps with a cone use the shadow atlas (4.1)
+    int lampTile[16] = {};
+    int lamps = 0;
+    if (!doShadows && env.shadows && set.shadows && !cam.orthographic && !pt && (!R->batches.empty() || !R->skinned.empty()))
+        for (size_t i = 0; i < R->points.size() && lamps < 4; ++i) {
+            auto& l = R->points[i];
+            if (!l.shadows || l.cone <= 0.0f) continue;
+            glm::vec3 up = std::abs(l.direction.y) > 0.95f ? glm::vec3(1, 0, 0) : glm::vec3(0, 1, 0);
+            glm::mat4 view = glm::lookAt(l.position, l.position + l.direction, up);
+            lightVP[lamps] = glm::perspective(glm::radians(std::min(l.cone + 4.0f, 150.0f)), 1.0f, 0.12f, std::max(l.range, 0.5f)) * view;
+            u.cascadeMat[lamps] = lightVP[lamps];
+            lampTile[i] = ++lamps;
+        }
     u.camPos = glm::vec4(cam.position, Time());
     u.sunDir = glm::vec4(sunDir, doShadows ? 1.0f : 0.0f);
     u.sunColor = glm::vec4(Lin(env.sunColor) * env.sunIntensity * 3.0f, (float)cascades);
@@ -892,13 +914,6 @@ void Renderer::EndScene() {
     u.ambient = glm::vec4(Lin(env.ambient), env.fogHeightFalloff);
     u.fogColor = glm::vec4(Lin(env.fogColor), env.windStrength);
     u.screen = glm::vec4(R->inW, R->inH, 1.0f / R->inW, 1.0f / R->inH);
-    // keep the 16 lights that matter most (close and strong)
-    if (R->points.size() > 16) {
-        auto score = [&](const PointLightData& l) { return glm::distance(l.position, cam.position) / std::max(l.range * std::sqrt(l.intensity), 0.01f); };
-        std::partial_sort(R->points.begin(), R->points.begin() + 16, R->points.end(),
-                          [&](const PointLightData& a, const PointLightData& b) { return score(a) < score(b); });
-        R->points.resize(16);
-    }
     u.shadowParams = glm::vec4(1.0f / R->shadow->Size(), set.softShadows ? 1.0f : 0.0f, (float)R->points.size(), env.clouds ? std::max(env.cloudCover, 0.01f) : 0.0f);
     {
         glm::vec2 wd = glm::length(env.windDirection) > 1e-4f ? glm::normalize(env.windDirection) : glm::vec2(1.0f, 0.0f);
@@ -927,7 +942,10 @@ void Renderer::EndScene() {
     }
     for (size_t i = 0; i < R->points.size(); ++i) {
         u.pointPos[i] = glm::vec4(R->points[i].position, std::max(R->points[i].range, 0.01f));
-        u.pointColor[i] = glm::vec4(Lin(R->points[i].color) * R->points[i].intensity, 0);
+        u.pointColor[i] = glm::vec4(Lin(R->points[i].color) * R->points[i].intensity, (float)lampTile[i]);
+        const auto& l = R->points[i];
+        glm::vec3 dir = glm::length(l.direction) > 1e-4f ? glm::normalize(l.direction) : glm::vec3(0, -1, 0);
+        u.pointDir[i] = glm::vec4(dir, l.cone > 0.0f ? std::cos(glm::radians(std::min(l.cone, 178.0f) * 0.5f)) : -2.0f);
     }
     glBindBuffer(GL_UNIFORM_BUFFER, R->ubo);
     glBufferSubData(GL_UNIFORM_BUFFER, 0, sizeof(FrameUBO), &u);
@@ -944,7 +962,7 @@ void Renderer::EndScene() {
 
     // ---- 1. Cascaded shadow maps ----------------------------------------------
     PassBegin(GP_Shadows);
-    if (doShadows) {
+    if (doShadows || lamps > 0) {
         R->shadow->Bind();
         glEnable(GL_SCISSOR_TEST);
         glEnable(GL_DEPTH_TEST);
@@ -952,14 +970,14 @@ void Renderer::EndScene() {
         glEnable(GL_POLYGON_OFFSET_FILL);
         glPolygonOffset(1.5f, 2.0f);
         int res = R->shadow->Size() / 2;
-        for (int c = 0; c < cascades; ++c) {
-            if (!updateCascade[c]) continue;
+        for (int c = 0; c < (doShadows ? cascades : lamps); ++c) {
+            if (doShadows && !updateCascade[c]) continue;
             R->stats.shadowCascadesDrawn++;
             glViewport((c % 2) * res, (c / 2) * res, res, res);
             glScissor((c % 2) * res, (c / 2) * res, res, res);
             glDepthMask(GL_TRUE);
             glClear(GL_DEPTH_BUFFER_BIT);
-            float minRadius = c == 2 ? 0.35f : c == 3 ? 0.8f : 0.0f;   // tiny props do not need far shadows
+            float minRadius = !doShadows ? 0.03f : c == 2 ? 0.35f : c == 3 ? 0.8f : 0.0f;   // tiny props do not need far shadows
             glm::vec4 planes[6];
             ExtractFrustum(lightVP[c], planes);
             auto sphereIn = [&](const glm::vec3& p, float r) {
@@ -978,6 +996,7 @@ void Renderer::EndScene() {
                 auto& b = R->batches[bi];
                 if (!b.shadows || b.mesh->boundsRadius < minRadius) continue;
                 const Material& m = R->materials[b.material];
+                if (m.blend) continue;   // glass lets the light through
                 int n = Gather(b, false, sphereIn, boxIn);
                 if (!n) continue;
                 if (m.doubleSided) glDisable(GL_CULL_FACE); else glEnable(GL_CULL_FACE);
@@ -991,6 +1010,7 @@ void Renderer::EndScene() {
             for (auto& sk : R->skinned) {
                 if (!sk.shadows || !sphereIn(glm::vec3(sk.sphere), sk.sphere.w)) continue;
                 const Material& m = R->materials[sk.material];
+                if (m.blend) continue;
                 Shader& s = DepthShader(VariantOf(m, true));
                 s.Bind();
                 s.Set("uLightVP", lightVP[c]);
@@ -1074,6 +1094,7 @@ void Renderer::EndScene() {
     for (int bi : order) {
         auto& b = R->batches[bi];
         const Material& m = R->materials[b.material];
+        if (m.blend) continue;   // drawn in the transparent pass
         int n = Gather(b, true, noCull, boxVis);
         if (!n) continue;
         int v = VariantOf(m, false);
@@ -1091,6 +1112,7 @@ void Renderer::EndScene() {
     for (auto& sk : R->skinned) {
         if (!SphereVisible(glm::vec3(sk.sphere), sk.sphere.w)) continue;
         const Material& m = R->materials[sk.material];
+        if (m.blend) continue;
         Shader& s = MeshShader(VariantOf(m, true));
         s.Bind();
         BindMaterial(s, m);
@@ -1395,6 +1417,61 @@ void Renderer::EndScene() {
 
     // ---- 4b. Particles (soft, sorted far to near) --------------------------------
     PassBegin(GP_Transparent);
+    {   // glass and liquids: far to near, blended, tested against depth but not written to it
+        struct Clear { float dist; int batch, skin; };
+        std::vector<Clear> list;
+        glm::vec3 eye(glm::inverse(cam.view)[3]);
+        for (int bi : order) {
+            auto& b = R->batches[bi];
+            if (!R->materials[b.material].blend) continue;
+            float d = 1e9f;
+            for (auto& s : b.singles) d = std::min(d, glm::length(glm::vec3(s.sphere) - eye));
+            list.push_back({d, bi, -1});
+        }
+        for (int i = 0; i < (int)R->skinned.size(); ++i) {
+            auto& sk = R->skinned[i];
+            if (R->materials[sk.material].blend && SphereVisible(glm::vec3(sk.sphere), sk.sphere.w)) list.push_back({glm::length(glm::vec3(sk.sphere) - eye), -1, i});
+        }
+        if (!list.empty()) {
+            std::stable_sort(list.begin(), list.end(), [](const Clear& a, const Clear& b) { return a.dist > b.dist; });
+            R->hdr->Bind();
+            R->hdr->DrawBuffers(1);
+            glEnable(GL_DEPTH_TEST);
+            glDepthFunc(GL_LEQUAL);
+            glDepthMask(GL_FALSE);
+            glEnable(GL_BLEND);
+            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+            glActiveTexture(GL_TEXTURE5); glBindTexture(GL_TEXTURE_2D, R->shadow->DepthTexture());
+            glActiveTexture(GL_TEXTURE13); glBindTexture(GL_TEXTURE_2D, R->cloudMap);
+            glActiveTexture(GL_TEXTURE0);
+            auto noCullB = [](const glm::vec3&, float) { return false; };
+            auto boxVisB = [](const glm::vec3& mn, const glm::vec3& mx) { return Renderer::BoxVisible(mn, mx); };
+            for (auto& c : list) {
+                bool skin = c.skin >= 0;
+                const Mesh* mesh = skin ? R->skinned[c.skin].mesh : R->batches[c.batch].mesh;
+                const Material& m = R->materials[skin ? R->skinned[c.skin].material : R->batches[c.batch].material];
+                Shader& s = MeshShader(VariantOf(m, skin));
+                s.Bind();
+                BindMaterial(s, m);
+                if (m.doubleSided) glDisable(GL_CULL_FACE); else glEnable(GL_CULL_FACE);
+                if (skin) {
+                    auto& sk = R->skinned[c.skin];
+                    s.SetArray("uBones", sk.bones.data(), (int)std::min<size_t>(sk.bones.size(), 96));
+                    InstanceData inst{sk.model, glm::vec4(1)};
+                    Mesh::UploadInstances(&inst, 1);
+                    mesh->DrawInstanced(1);
+                } else {
+                    int n = Gather(R->batches[c.batch], true, noCullB, boxVisB);
+                    if (!n) continue;
+                    Mesh::UploadInstances(R->scratch.data(), n);
+                    mesh->DrawInstanced(n);
+                }
+            }
+            glDepthMask(GL_TRUE);
+            glEnable(GL_CULL_FACE);
+            glDisable(GL_BLEND);
+        }
+    }
     if (!R->particles.empty()) {
         if (!needDepth) {
             glBindFramebuffer(GL_READ_FRAMEBUFFER, R->hdr->Fbo());

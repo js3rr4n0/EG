@@ -370,6 +370,18 @@ void Scene::Update(float dt) {
     FlushDestroyed();
 }
 
+void Scene::DrawGui(GuiPainter& g) {
+    std::vector<entt::entity> scripted;
+    for (auto h : m_registry.view<ScriptComponent>()) scripted.push_back(h);
+    for (auto h : scripted) {
+        if (!m_registry.valid(h) || !m_registry.get<TagComponent>(h).active) continue;
+        for (size_t i = 0; m_registry.valid(h) && i < m_registry.get<ScriptComponent>(h).slots.size(); ++i) {
+            auto& sl = m_registry.get<ScriptComponent>(h).slots[i];
+            if (sl.instance && sl.enabled) sl.instance->OnGui(g);
+        }
+    }
+}
+
 // -------------------------------------------------------------- physics ----
 // Oriented boxes (SAT) + spheres, terrain, water buoyancy, step climbing, tumbling debris.
 struct Shape {
@@ -1023,7 +1035,30 @@ void Scene::AnimatePreview(float dt) {
     UpdateWorld(dt); UpdateAnimations(dt); UpdateAttachments(); UpdateParticles(dt); }
 
 void Scene::UpdateAttachments() {
-    for (auto [h, at, tf] : m_registry.view<AttachComponent, TransformComponent>().each()) {
+    // the camera of a scripted moment: from the player's eyes to a bone of an animated object (4.1)
+    if (game.cameraBlend > 0.0f && m_registry.valid(game.cameraFrom)) {
+        glm::mat4 b;
+        Entity cam = PrimaryCamera();
+        if (cam.Valid() && BoneWorld({game.cameraFrom, this}, game.cameraBone, b)) {
+            auto& tf = cam.Transform();
+            glm::quat q = glm::quat_cast(glm::mat3(glm::normalize(glm::vec3(b[0])), glm::normalize(glm::vec3(b[1])), glm::normalize(glm::vec3(b[2]))));
+            float k = glm::smoothstep(0.0f, 1.0f, glm::min(game.cameraBlend, 1.0f));
+            tf.position = glm::mix(tf.position, glm::vec3(b[3]), k);
+            tf.rotation = glm::degrees(glm::eulerAngles(glm::slerp(glm::quat(glm::radians(tf.rotation)), q, k)));
+        }
+    }
+    // things held by things held: the first ones first
+    std::vector<std::pair<int, entt::entity>> order;
+    for (auto h : m_registry.view<AttachComponent, TransformComponent>()) {
+        int depth = 0;
+        Entity t = FindByName(m_registry.get<AttachComponent>(h).to);
+        while (t.Valid() && depth < 8 && t.Has<AttachComponent>()) { ++depth; t = FindByName(t.Get<AttachComponent>().to); }
+        order.push_back({depth, h});
+    }
+    std::stable_sort(order.begin(), order.end(), [](auto& a, auto& b) { return a.first < b.first; });
+    for (auto& [depth, h] : order) {
+        auto& at = m_registry.get<AttachComponent>(h);
+        auto& tf = m_registry.get<TransformComponent>(h);
         if (at.to.empty()) continue;
         Entity target = FindByName(at.to);
         if (!target || target.Handle() == h) continue;
@@ -1031,6 +1066,7 @@ void Scene::UpdateAttachments() {
         if (at.bone.empty() || !BoneWorld(target, at.bone, base)) base = target.Transform().Matrix();
         glm::mat4 m = base * glm::translate(glm::mat4(1.0f), at.offset) * glm::mat4_cast(glm::quat(glm::radians(at.rotation))) *
                       glm::scale(glm::mat4(1.0f), glm::vec3(at.scale));
+        if (glm::mat4 own; !at.own.empty() && BoneWorld({h, this}, at.own, own)) m = m * glm::inverse(glm::inverse(tf.Matrix()) * own);
         glm::vec3 c0(m[0]), c1(m[1]), c2(m[2]);
         glm::vec3 s(glm::length(c0), glm::length(c1), glm::length(c2));
         glm::mat3 r(c0 / std::max(s.x, 1e-6f), c1 / std::max(s.y, 1e-6f), c2 / std::max(s.z, 1e-6f));
@@ -1204,7 +1240,9 @@ void Scene::Render(const RenderCamera& camera, int w, int h) {
         if (!tag.active) continue;
         float on = pl.nightOnly ? glm::smoothstep(0.15f, 0.7f, env.night) : 1.0f;
         if (on <= 0.001f) continue;
-        Renderer::SubmitPointLight({tf.position, pl.color, pl.intensity * on, pl.range});
+        if (pl.intensity <= 0.001f) continue;
+        glm::vec3 dir = pl.down ? glm::vec3(0, -1, 0) : glm::quat(glm::radians(tf.rotation)) * glm::vec3(0, 0, -1);
+        Renderer::SubmitPointLight({tf.position, pl.color, pl.intensity * on, pl.range, pl.cone, dir, pl.shadows});
     }
     for (auto [e, wc, tf, tag] : m_registry.view<WaterComponent, TransformComponent, TagComponent>().each()) {
         if (!tag.active) continue;

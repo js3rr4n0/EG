@@ -25,6 +25,7 @@ struct Material {
     Texture* albedo = nullptr;
     Texture* normal = nullptr;
     Texture* orm = nullptr;          // R = ambient occlusion, G = roughness, B = metallic (glTF layout)
+    Texture* emissiveMap = nullptr;  // what glows and in which colour (lava, screens, fire); multiplied by emissive
     glm::vec2 tiling{1.0f};
     glm::vec2 uvOffset{0.0f};        // sprite sheets: which frame
     float metallic = 0.0f;
@@ -32,6 +33,7 @@ struct Material {
     float normalStrength = 1.0f;
     glm::vec3 emissive{0.0f};
     float alphaCutoff = 0.0f;        // > 0 enables alpha testing (leaves, fences)
+    bool blend = false;              // real transparency (glass, liquids): drawn after everything opaque, no shadow
     bool doubleSided = false;
     bool unlit = false;
     bool triplanar = false;          // world-space projection (rocks, cliffs) - no UVs needed
@@ -207,6 +209,9 @@ struct PointLightData {
     glm::vec3 color;
     float intensity;
     float range;
+    float cone = 0.0f;                 // degrees, 0 = all around
+    glm::vec3 direction{0.0f, -1.0f, 0.0f};
+    bool shadows = false;
 };
 
 struct GrassParams {

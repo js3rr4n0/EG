@@ -375,6 +375,7 @@ int main(int argc, char** argv) {
                 if (showSettings) showSettings = false;
                 else if (scene.game.choice.open) scene.CloseChoiceMenu();
                 else if (scene.game.bag.open) scene.game.bag.open = false;
+                else if (scene.game.scriptMenus) {}   // the game's own script answers Esc
                 else if (inTitle) {}
                 else if (gameHud.mapOpen || gameHud.journalOpen) { gameHud.mapOpen = false; gameHud.journalOpen = false; }
                 else { paused = !paused; pauseMenu = ui::MenuState(); Input::SetCursorLocked(!paused && !headless); }
@@ -387,9 +388,12 @@ int main(int argc, char** argv) {
             ui::ApplyDisplay(window, Renderer::Settings());
         }
         if (Input::KeyPressed(Key::F3)) hud.overlay = (hud.overlay + 1) % 3;
-        if (Input::KeyPressed(Key::M) && !paused && scene.hud.minimap && !scene.InDialog()) gameHud.mapOpen = !gameHud.mapOpen;
-        if (Input::KeyPressed(Key::J) && !paused && !scene.quests.empty() && !scene.InDialog()) gameHud.journalOpen = !gameHud.journalOpen;
-        bool wantMouse = inTitle || scene.game.battle.menuOpen || scene.game.choice.open || scene.game.bag.open || scene.game.freeMouse || scene.game.result != 0 || scene.game.choosingClass || (scene.InDialog() && !scene.Talk().choices.empty());
+        const bool ownMenus = scene.game.scriptMenus;   // typing in a terminal must not open the map or photo mode
+        if (scene.game.quit) window.Close();
+        if (scene.game.openSettings) { scene.game.openSettings = false; showSettings = true; }
+        if (!ownMenus && Input::KeyPressed(Key::M) && !paused && scene.hud.minimap && !scene.InDialog()) gameHud.mapOpen = !gameHud.mapOpen;
+        if (!ownMenus && Input::KeyPressed(Key::J) && !paused && !scene.quests.empty() && !scene.InDialog()) gameHud.journalOpen = !gameHud.journalOpen;
+        bool wantMouse = inTitle || (ownMenus && showSettings) || scene.game.battle.menuOpen || scene.game.choice.open || scene.game.bag.open || scene.game.freeMouse || scene.game.result != 0 || scene.game.choosingClass || (scene.InDialog() && !scene.Talk().choices.empty());
         {
             static bool menuScreen = false;   // result / class screens and answers in a conversation use the mouse
             if (wantMouse && Input::CursorLocked()) Input::SetCursorLocked(false);
@@ -413,7 +417,7 @@ int main(int argc, char** argv) {
             if (scene.ActiveCinematic().Get<CinematicComponent>().skippable) scene.StopCinematic();
         }
         if (Input::KeyPressed(Key::F12)) wantScreenshot = true;
-        if (Input::KeyPressed(Key::P) && !paused && !gameHud.mapOpen && scene.game.result == 0 && !scene.game.choosingClass) {
+        if (!ownMenus && Input::KeyPressed(Key::P) && !paused && !gameHud.mapOpen && scene.game.result == 0 && !scene.game.choosingClass) {
             photo = !photo;   // photo mode: the game holds still and a path traced picture builds up
             if (photo) Renderer::ResetPathTrace();
             toast = photo ? "Photo mode: hold still... F12 saves the picture, P goes back to the game" : "";
@@ -463,7 +467,7 @@ int main(int argc, char** argv) {
         if (!paused && !headless && !wantMouse && !Input::CursorLocked() && Input::MousePressed(Mouse::Left)) Input::SetCursorLocked(true);
 
         Input::SetEnabled(!paused && !inTitle && !inCinematic && !scene.ActiveCinematic());
-        scene.paused = paused || inTitle || gameHud.mapOpen || gameHud.journalOpen || photo;
+        scene.paused = paused || (ownMenus && showSettings) || inTitle || gameHud.mapOpen || gameHud.journalOpen || photo;
         scene.Update(dt);
         if (inTitle) scene.AnimatePreview(dt);   // the world stays alive behind the title (idle animations, fire, water)
         int w = window.Width(), h = window.Height();
@@ -550,7 +554,7 @@ int main(int argc, char** argv) {
                 default: break;
             }
         };
-        if ((paused || inTitle) && !noHud && showSettings) {
+        if ((paused || inTitle || ownMenus) && !noHud && showSettings) {
             ImGui::GetBackgroundDrawList()->AddRectFilled({0, 0}, {(float)w, (float)h}, IM_COL32(0, 0, 0, 140));
             ImGui::SetNextWindowPos({w * 0.5f, h * 0.5f}, ImGuiCond_Always, {0.5f, 0.5f});
             ImGui::SetNextWindowSize({std::min(820.0f, w * 0.9f), std::min(640.0f, h * 0.88f)});

@@ -11,7 +11,7 @@ namespace ember {
 
 struct ModelMaterial {
     Material material;
-    std::shared_ptr<Texture> albedo, normal, orm;
+    std::shared_ptr<Texture> albedo, normal, orm, emissive;
     std::string name;
 };
 

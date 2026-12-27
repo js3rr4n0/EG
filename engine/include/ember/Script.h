@@ -86,6 +86,25 @@ struct BehaviourInfo {
     }
 };
 
+// 4.1: what a script can draw on the screen (its own HUD, menus, a computer terminal). Units are pixels of a screen
+// 1080 tall; the width follows the window (1920 at 16:9). Colours are 0..1.
+struct GuiPainter {
+    virtual ~GuiPainter() = default;
+    virtual float Width() const = 0;
+    virtual void Rect(float x, float y, float w, float h, const glm::vec4& c, float round = 0.0f, float border = 0.0f) = 0;   // border > 0: only the outline
+    virtual void Gradient(float x, float y, float w, float h, const glm::vec4& top, const glm::vec4& bottom) = 0;
+    virtual void Line(float x0, float y0, float x1, float y1, const glm::vec4& c, float thick) = 0;
+    virtual void Circle(float x, float y, float r, const glm::vec4& c, float border = 0.0f) = 0;
+    // align 0 left, 1 centre, 2 right; wrap > 0 breaks lines at that width; returns the height used
+    virtual float Text(float x, float y, float size, const std::string& text, const glm::vec4& c, const std::string& font, int align, float wrap) = 0;
+    virtual glm::vec2 Measure(float size, const std::string& text, const std::string& font, float wrap) = 0;
+    virtual void Image(const std::string& file, float x, float y, float w, float h, const glm::vec4& tint, float degrees) = 0;
+    virtual glm::vec2 Mouse() const = 0;       // the pointer, in the same units
+    virtual bool Clicked(int button) const = 0;
+    virtual std::string Typed() const = 0;     // letters typed since the last frame (UTF-8)
+    virtual bool Tapped(const std::string& key) const = 0;   // Enter, Backspace, Up...: pressed now, repeats while held
+};
+
 class Script {
 public:
     virtual ~Script() = default;
@@ -94,6 +113,7 @@ public:
     virtual void OnDestroy() {}
     virtual void OnCollision(Entity other) { (void)other; }   // solid contact began
     virtual void OnTrigger(Entity other) { (void)other; }     // entered a trigger
+    virtual void OnGui(GuiPainter& g) { (void)g; }            // draw on the screen, after the world (4.1)
     virtual void OnDeath() {}                                  // its HealthComponent reached 0
     virtual void OnInteract(Entity user, const std::string& action) { (void)user; (void)action; }   // someone finished an interaction with it (4.0)
 

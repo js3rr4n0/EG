@@ -333,6 +333,11 @@ struct PointLightComponent {
     float intensity = 1.5f;
     float range = 10.0f;
     bool nightOnly = false;            // street lamps, windows: switches on after sunset
+    // 4.1: a cone instead of all around (flashlights, ceiling lamps). It points along the object's -Z (where a camera
+    // or a character looks) or straight down. Cones can cast shadows when the sun doesn't (indoors): the 4 closest do.
+    float cone = 0.0f;                 // degrees from edge to edge, 0 = all around
+    bool down = false;                 // points down whatever the object's rotation (hanging lamps)
+    bool shadows = false;
 };
 
 enum class BodyType { Static = 0, Dynamic = 1, Kinematic = 2 };
@@ -483,6 +488,7 @@ struct AttachComponent {
     glm::vec3 offset{0.0f};            // from the bone, in its space
     glm::vec3 rotation{0.0f};          // degrees
     float scale = 1.0f;
+    std::string own;                   // 4.1: a bone of THIS object that must land on the target (first-person arms by their camera bone)
     std::string fromItem;              // runtime: made by this worn item (not saved)
 };
 

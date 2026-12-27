@@ -1,4 +1,7 @@
 #include <set>
+#include <filesystem>
+#include <fstream>
+#include <map>
 #include "ember/Graphics.h"
 #include "ember/Core.h"
 
@@ -270,7 +273,8 @@ Texture::Texture(int w, int h, TextureFormat f, bool linear, const void* data) :
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 }
 
-Texture::~Texture() { g_mipTextures.erase(this); glDeleteTextures(1, &m_id); }
+static size_t g_sharedBytes = 0;
+Texture::~Texture() { g_mipTextures.erase(this); g_sharedBytes -= m_bytes; glDeleteTextures(1, &m_id); }
 void Texture::SetAnisotropy(int level) {
     g_aniso = std::max(1, level);
     for (Texture* t : g_mipTextures) ApplyAniso(t->m_id);
@@ -345,6 +349,87 @@ std::shared_ptr<Texture> Texture::Load(const std::string& path, bool pixelArt) {
     auto tex = MakeScaled(w, h, data, pixelArt);
     stbi_image_free(data);
     return tex;
+}
+
+// ------------------------------------------------------------ shared, compressed pictures (4.1) ---
+bool Texture::compress = true;
+size_t Texture::VideoMemory() { return g_sharedBytes; }
+
+static bool HasS3tc() {
+    static int has = -1;
+    if (has < 0) {
+        has = 0;
+        GLint n = 0;
+        glGetIntegerv(GL_NUM_EXTENSIONS, &n);
+        for (GLint i = 0; i < n; ++i) {
+            auto* e = (const char*)glGetStringi(GL_EXTENSIONS, (GLuint)i);
+            if (e && !std::strcmp(e, "GL_EXT_texture_compression_s3tc")) { has = 1; break; }
+        }
+    }
+    return has == 1;
+}
+
+static std::vector<uint8_t> Halve(const std::vector<uint8_t>& px, int& w, int& h) {
+    int nw = std::max(1, w / 2), nh = std::max(1, h / 2);
+    std::vector<uint8_t> out((size_t)nw * nh * 4);
+    for (int y = 0; y < nh; ++y) {
+        int y0 = std::min(y * 2, h - 1), y1 = std::min(y * 2 + 1, h - 1);
+        for (int x = 0; x < nw; ++x) {
+            int x0 = std::min(x * 2, w - 1), x1 = std::min(x * 2 + 1, w - 1);
+            for (int c = 0; c < 4; ++c)
+                out[((size_t)y * nw + x) * 4 + c] = (uint8_t)((px[((size_t)y0 * w + x0) * 4 + c] + px[((size_t)y0 * w + x1) * 4 + c] +
+                                                               px[((size_t)y1 * w + x0) * 4 + c] + px[((size_t)y1 * w + x1) * 4 + c] + 2) / 4);
+        }
+    }
+    w = nw; h = nh;
+    return out;
+}
+
+std::shared_ptr<Texture> Texture::LoadShared(const std::string& file, bool normalMap) {
+    static std::map<std::string, std::weak_ptr<Texture>> cache;
+    std::error_code ec;
+    std::string key = std::filesystem::weakly_canonical(std::filesystem::u8path(file), ec).string() + (normalMap ? "|n" : "") +
+                      "|" + std::to_string(g_texQuality);
+    if (auto it = cache.find(key); it != cache.end())
+        if (auto t = it->second.lock()) return t;
+    std::ifstream f(std::filesystem::u8path(file), std::ios::binary);
+    if (!f) { EMBER_WARN("Missing texture '%s'", file.c_str()); return nullptr; }
+    std::vector<uint8_t> bytes((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    int w, h, c;
+    stbi_set_flip_vertically_on_load(0);
+    uint8_t* data = stbi_load_from_memory(bytes.data(), (int)bytes.size(), &w, &h, &c, 4);
+    if (!data) { EMBER_WARN("Could not decode texture '%s'", file.c_str()); return nullptr; }
+    std::vector<uint8_t> px(data, data + (size_t)w * h * 4);
+    stbi_image_free(data);
+    for (int q = 0; q < g_texQuality && w > 64 && h > 64; ++q) px = Halve(px, w, h);
+    bool dxt = compress && HasS3tc() && w >= 128 && h >= 128;
+    if (dxt && normalMap && w >= 1024 && h >= 1024) px = Halve(px, w, h);
+    std::shared_ptr<Texture> t(new Texture());
+    t->m_w = w; t->m_h = h;
+    for (size_t i = 3; i < px.size(); i += 4) if (px[i] < 250) { t->hasAlpha = true; break; }
+    GLenum internal = !dxt || normalMap ? GL_RGBA8 : t->hasAlpha ? 0x83F3 /* DXT5 */ : 0x83F0 /* DXT1 */;
+    glGenTextures(1, &t->m_id);
+    glBindTexture(GL_TEXTURE_2D, t->m_id);
+    glHint(GL_TEXTURE_COMPRESSION_HINT, GL_FASTEST);
+    int level = 0, lw = w, lh = h;
+    for (;;) {
+        glTexImage2D(GL_TEXTURE_2D, level, (GLint)internal, lw, lh, 0, GL_RGBA, GL_UNSIGNED_BYTE, px.data());
+        size_t texels = (size_t)std::max(lw, 4) * std::max(lh, 4);
+        t->m_bytes += internal == GL_RGBA8 ? (size_t)lw * lh * 4 : internal == 0x83F3 ? texels : texels / 2;
+        if (lw == 1 && lh == 1) break;
+        px = Halve(px, lw, lh);
+        ++level;
+    }
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, level);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    ApplyAniso(t->m_id);
+    g_mipTextures.insert(t.get());
+    g_sharedBytes += t->m_bytes;
+    cache[key] = t;
+    return t;
 }
 
 std::shared_ptr<Texture> Texture::LoadLut(const std::string& path, int& size) {

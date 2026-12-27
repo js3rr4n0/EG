@@ -606,7 +606,7 @@ static json EntityToJson(Entity e) {
     if (auto* c = e.TryGet<MeshRendererComponent>(); c && !c->hiddenParts.empty()) je["meshRenderer"]["hide"] = c->hiddenParts;
     if (auto* c = e.TryGet<MeshRendererComponent>(); c && !c->surface.empty()) je["meshRenderer"]["surface"] = c->surface;
     if (auto* c = e.TryGet<AttachComponent>(); c && c->fromItem.empty())
-        je["attach"] = {{"to", c->to}, {"bone", c->bone}, {"offset", c->offset}, {"rotation", c->rotation}, {"scale", c->scale}};
+        je["attach"] = {{"to", c->to}, {"bone", c->bone}, {"offset", c->offset}, {"rotation", c->rotation}, {"scale", c->scale}, {"own", c->own}};
     if (auto* c = e.TryGet<SpriteRendererComponent>())
         je["spriteRenderer"] = {{"color", c->color}, {"texture", c->texture}, {"order", c->order},
                                 {"flipX", c->flipX}, {"pixelArt", c->pixelArt}, {"uvRect", c->uvRect}};
@@ -614,8 +614,10 @@ static json EntityToJson(Entity e) {
         je["camera"] = {{"primary", c->primary}, {"orthographic", c->orthographic}, {"fov", c->fov},
                         {"orthoSize", c->orthoSize}, {"near", c->nearClip}, {"far", c->farClip},
                         {"aperture", c->aperture}, {"focusDistance", c->focusDistance}};
-    if (auto* c = e.TryGet<PointLightComponent>())
+    if (auto* c = e.TryGet<PointLightComponent>()) {
         je["pointLight"] = {{"color", c->color}, {"intensity", c->intensity}, {"range", c->range}, {"nightOnly", c->nightOnly}};
+        if (c->cone > 0.0f) { je["pointLight"]["cone"] = c->cone; je["pointLight"]["down"] = c->down; je["pointLight"]["shadows"] = c->shadows; }
+    }
     if (auto* c = e.TryGet<RigidBodyComponent>())
         je["rigidBody"] = {{"type", (int)c->type}, {"mass", c->mass}, {"gravityScale", c->gravityScale},
                            {"restitution", c->restitution}, {"friction", c->friction},
@@ -961,7 +963,7 @@ static Entity EntityFromJson(Scene& scene, const json& je, bool keepId) {
     }
     if (je.contains("attach")) {
         auto& j = je["attach"]; auto& c = e.Add<AttachComponent>();
-        Read(j, "to", c.to); Read(j, "bone", c.bone); Read(j, "offset", c.offset); Read(j, "rotation", c.rotation); Read(j, "scale", c.scale);
+        Read(j, "to", c.to); Read(j, "bone", c.bone); Read(j, "own", c.own); Read(j, "offset", c.offset); Read(j, "rotation", c.rotation); Read(j, "scale", c.scale);
     }
     if (je.contains("spriteRenderer")) {
         auto& j = je["spriteRenderer"]; auto& c = e.Add<SpriteRendererComponent>();
@@ -978,6 +980,7 @@ static Entity EntityFromJson(Scene& scene, const json& je, bool keepId) {
         auto& j = je["pointLight"]; auto& c = e.Add<PointLightComponent>();
         Read(j, "color", c.color); Read(j, "intensity", c.intensity); Read(j, "range", c.range);
         Read(j, "nightOnly", c.nightOnly);
+        Read(j, "cone", c.cone); Read(j, "down", c.down); Read(j, "shadows", c.shadows);
     }
     if (je.contains("rigidBody")) {
         auto& j = je["rigidBody"]; auto& c = e.Add<RigidBodyComponent>();

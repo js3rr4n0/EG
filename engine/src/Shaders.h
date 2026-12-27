@@ -25,6 +25,7 @@ layout(std140) uniform Frame {
   vec4 uSkyParams;    // x cloud cover, y underwater, z rain
   vec4 uClouds;       // x base height, y thickness, z volumetric on, w density
   vec4 uCloudDrift;   // xy wind offset (metres), z slow change, w unused
+  vec4 uPointDir[16]; // xyz where a cone points, w cosine of its edge (-2 = all around)
 };
 )";
 
@@ -145,6 +146,24 @@ float CloudShadow(vec3 world) {
   return 1.0 - smoothstep(0.45, 0.75, C) * clamp(uClouds.w, 0.0, 1.5) * 0.6;
 }
 
+// Lamps with a cone cast shadows when the sun doesn't: they use the four tiles of the sun's shadow atlas.
+float LampShadow(int tile, vec3 world, vec3 N) {
+  vec4 lp = uCascadeMat[tile] * vec4(world + N * 0.025, 1.0);
+  if (lp.w <= 0.0) return 1.0;
+  vec3 s = lp.xyz / lp.w * 0.5 + 0.5;
+  if (s.z > 1.0 || s.x < 0.0 || s.y < 0.0 || s.x > 1.0 || s.y > 1.0) return 1.0;
+  float texel = uShadowParams.x;
+  vec2 offset = vec2(float(tile % 2), float(tile / 2)) * 0.5;
+  vec2 lo = offset + vec2(texel * 2.0), hi = offset + vec2(0.5 - texel * 2.0), uv = offset + s.xy * 0.5;
+  float bias = 0.0006, sum = 0.0;
+  if (uShadowParams.y > 0.5 && gSoft > 0.5) {
+    for (int x = -1; x <= 1; ++x) for (int y = -1; y <= 1; ++y)
+      sum += texture(uShadow, vec3(clamp(uv + vec2(x, y) * texel * 1.5, lo, hi), s.z - bias));
+    return sum / 9.0;
+  }
+  return texture(uShadow, vec3(clamp(uv, lo, hi), s.z - bias));
+}
+
 vec3 Shade(vec3 world, vec3 N, vec3 albedo, float metallic, float rough, float ao, float transl, float viewDepth) {
   vec3 V = normalize(uCamPos.xyz - world);
   vec3 L = normalize(-uSunDir.xyz);
@@ -163,6 +182,14 @@ vec3 Shade(vec3 world, vec3 N, vec3 albedo, float metallic, float rough, float a
     vec3 d = uPointPos[i].xyz - world;
     float dist = length(d);
     float att = clamp(1.0 - dist / uPointPos[i].w, 0.0, 1.0); att *= att;
+    if (att <= 0.0) continue;
+    if (uPointDir[i].w > -1.5) {
+      float c = dot(-d / max(dist, 1e-4), uPointDir[i].xyz);
+      att *= smoothstep(uPointDir[i].w, mix(uPointDir[i].w, 1.0, 0.45), c);
+      if (att <= 0.0) continue;
+      int tile = int(uPointColor[i].w + 0.5) - 1;
+      if (tile >= 0) att *= LampShadow(tile, world, N);
+    }
     color += Brdf(N, V, d / max(dist, 1e-4), albedo, metallic, rough) * uPointColor[i].rgb * att * PI;
   }
   // Ambient: hemisphere irradiance + sky reflection
@@ -266,14 +293,15 @@ layout(location = 0) out vec4 FragColor;
 layout(location = 1) out vec4 GNormal;    // world normal * 0.5 + 0.5, a = roughness (0 = no surface)
 layout(location = 2) out vec4 GAlbedo;    // sqrt(albedo), a = metallic
 layout(location = 3) out vec4 GEmissive;  // emitted light, a = translucency (path tracer only)
-uniform sampler2D uAlbedo, uNormalMap, uORM, uMoss, uMossNormal;
+uniform sampler2D uAlbedo, uNormalMap, uORM, uMoss, uMossNormal, uEmissiveMap;
 uniform vec4 uColor; uniform vec3 uEmissive;
+uniform float uBlend;   // 1 = glass: alpha is kept, edges and highlights get denser
 uniform float uMetallic, uRoughness, uNormalStrength, uAlphaCutoff, uMossAmount, uTranslucency, uTriScale;
 uniform int uHasNormal, uHasORM, uUnlit, uDoubleSided, uNightGlow;
 uniform float uCutAbove;
 uniform float uToon, uRim;      // 3.7: cel bands (0 = off), rim light
 uniform vec3 uRimColor, uOutlineColor;
-vec3 Emission() { return uNightGlow == 1 ? uEmissive * smoothstep(0.15, 0.7, uWeather.w) : uEmissive; }
+vec3 Emission() { vec3 e = uEmissive * ToLinear(texture(uEmissiveMap, vUV).rgb); return uNightGlow == 1 ? e * smoothstep(0.15, 0.7, uWeather.w) : e; }
 #ifdef TERRAIN
 uniform sampler2D uLayerA[4];
 uniform sampler2D uLayerN[4];
@@ -441,7 +469,13 @@ void main() {
   if (uRim > 0.0) color += ToLinear(uRimColor) * uRim * pow(1.0 - max(dot(N, normalize(uCamPos.xyz - vWorld)), 0.0), 3.0);
   color += Emission();
   color = ApplyFog(color, vWorld);
-  FragColor = vec4(SafeColor(color), 1.0);
+  float outA = 1.0;
+  if (uBlend > 0.5) {
+    float edge = pow(1.0 - abs(dot(N, normalize(uCamPos.xyz - vWorld))), 3.0);
+    float shine = smoothstep(0.9, 3.5, dot(color, vec3(0.2126, 0.7152, 0.0722)));
+    outA = clamp(max(mix(base.a, 0.75, edge * 0.7), shine), 0.0, 1.0);
+  }
+  FragColor = vec4(SafeColor(color), outA);
   GNormal = vec4(N * 0.5 + 0.5, clamp(rough, 0.02, 1.0));
   GAlbedo = vec4(sqrt(clamp(base.rgb, 0.0, 1.0)), metal);
   GEmissive = vec4(SafeColor(Emission()), uTranslucency);

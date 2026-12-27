@@ -199,6 +199,7 @@ public:
     // Effects & destruction
     void Break(Entity e, const glm::vec3& point, float force = -1.0f);   // shatter a Destructible (or any box)
     Entity SpawnEffect(const std::string& preset, const glm::vec3& position, float scale = 1.0f);
+    void DrawGui(struct GuiPainter& g);           // 4.1: what the scripts draw on the screen
     void Shake(float amount) { cameraShake = std::max(cameraShake, amount); }
     // Slows the game to `scale` for `seconds` of real time (hit-stop, slow motion), on top of timeScale. It always
     // ends by itself, so the game can't stay slow; pausing simply pauses the countdown.
@@ -263,6 +264,17 @@ public:
         float actionProgress = -1.0f;                 // 0..1 progress bar of a timed action (eating, sleeping...), -1 none
         std::string actionLabel;
         bool freeMouse = false;                       // the game wants the mouse pointer (click to move, menus)
+        bool scriptMenus = false;                     // 4.1: a script draws the title and pause menus (Esc goes to it)
+        bool quit = false;                            // 4.1: a script asked to close the game
+        bool openSettings = false;                    // 4.1: a script asked for the settings page
+        bool freeze = false;                          // 4.1: the player's controls are off (a terminal, a cutscene made in Lua)
+        bool scriptCamera = false;                    // 4.1: a script moves the camera; characters leave it alone
+        bool crouched = false;                        // 4.1: set by the first-person character
+        entt::entity cameraFrom = entt::null;         // 4.1: the camera follows a bone of this object (looks along its -Z)
+        std::string cameraBone;
+        float cameraBlend = 0.0f;                     // 0 the normal camera .. 1 the bone
+        bool lookSet = false;                         // 4.1: a script turned the player's head to look (yaw, pitch)
+        glm::vec2 look{0.0f};
         bool clickToMove = false;                     // a controller walks to what is clicked (the engine leaves clicks alone)
         // 3.4 combat: the foe the player locked onto, damage numbers, the ability bar
         entt::entity lockTarget = entt::null;
