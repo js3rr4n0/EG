@@ -1,0 +1,6234 @@
+{
+ "engine": "Ember",
+ "version": 1,
+ "name": "Planta 04",
+ "gravity": [
+  0,
+  -9.81,
+  0
+ ],
+ "environment": {
+  "dayNight": false,
+  "drawSky": false,
+  "clouds": false,
+  "clearColor": [
+   0,
+   0,
+   0
+  ],
+  "ambient": [
+   0.09,
+   0.105,
+   0.09
+  ],
+  "ambientIntensity": 1,
+  "sunIntensity": 0,
+  "shadows": true,
+  "fogDensity": 0.02,
+  "fogColor": [
+   0.02,
+   0.025,
+   0.02
+  ],
+  "tonemap": 1,
+  "exposure": 1.15,
+  "bloom": 0.05,
+  "vignette": 0.45,
+  "godRays": 0
+ },
+ "hud": {
+  "compass": false,
+  "minimap": false,
+  "health": false,
+  "score": false,
+  "timer": false,
+  "crosshair": false,
+  "hints": false
+ },
+ "menus": {
+  "titleScreen": false
+ },
+ "entities": [
+  {
+   "id": "100",
+   "name": "R00.Sala_00_Pasillo",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "meshRenderer": {
+    "mesh": "models/26_Salas/Sala_00_Pasillo.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "101",
+   "name": "R00.Puerta_Pesada",
+   "transform": {
+    "position": [
+     -6.4,
+     0.0,
+     -1.5
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Puerta_Pesada.glb",
+    "front": 1
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.6869999766349792,
+     1.065000057220459,
+     0.14249999448657036
+    ],
+    "offset": [
+     0.0,
+     1.065000057220459,
+     0.02149999514222145
+    ]
+   }
+  },
+  {
+   "id": "102",
+   "name": "R00.Baliza_Roja",
+   "transform": {
+    "position": [
+     -5.45,
+     2.05,
+     -1.39
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "animator": {
+    "clip": "Girar",
+    "loop": true,
+    "inPlace": false
+   },
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Baliza_Roja.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "103",
+   "name": "R00.Baliza",
+   "transform": {
+    "position": [
+     -5.45,
+     2.05,
+     -1.09
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1,
+     0.1,
+     0.07
+    ],
+    "intensity": 0.0,
+    "range": 3.0
+   },
+   "tag": "R00"
+  },
+  {
+   "id": "104",
+   "name": "R00.Puerta_Pesada.2",
+   "transform": {
+    "position": [
+     0.9,
+     0.0,
+     -1.5
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Puerta_Pesada.glb",
+    "front": 1
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.6869999766349792,
+     1.065000057220459,
+     0.14249999448657036
+    ],
+    "offset": [
+     0.0,
+     1.065000057220459,
+     0.02149999514222145
+    ]
+   }
+  },
+  {
+   "id": "105",
+   "name": "R00.Baliza_Roja.2",
+   "transform": {
+    "position": [
+     1.85,
+     2.05,
+     -1.39
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "animator": {
+    "clip": "Girar",
+    "loop": true,
+    "inPlace": false
+   },
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Baliza_Roja.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "106",
+   "name": "R00.Baliza.2",
+   "transform": {
+    "position": [
+     1.85,
+     2.05,
+     -1.09
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1,
+     0.1,
+     0.07
+    ],
+    "intensity": 0.0,
+    "range": 3.0
+   },
+   "tag": "R00"
+  },
+  {
+   "id": "107",
+   "name": "R00.Puerta_Pesada.3",
+   "transform": {
+    "position": [
+     7.3,
+     0.0,
+     -1.5
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Puerta_Pesada.glb",
+    "front": 1
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.6869999766349792,
+     1.065000057220459,
+     0.14249999448657036
+    ],
+    "offset": [
+     0.0,
+     1.065000057220459,
+     0.02149999514222145
+    ]
+   }
+  },
+  {
+   "id": "108",
+   "name": "R00.Baliza_Roja.3",
+   "transform": {
+    "position": [
+     8.25,
+     2.05,
+     -1.39
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "animator": {
+    "clip": "Girar",
+    "loop": true,
+    "inPlace": false
+   },
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Baliza_Roja.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "109",
+   "name": "R00.Baliza.3",
+   "transform": {
+    "position": [
+     8.25,
+     2.05,
+     -1.09
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1,
+     0.1,
+     0.07
+    ],
+    "intensity": 0.0,
+    "range": 3.0
+   },
+   "tag": "R00"
+  },
+  {
+   "id": "110",
+   "name": "R00.Puerta_Gris",
+   "transform": {
+    "position": [
+     -7.0,
+     0.0,
+     1.5
+    ],
+    "rotation": [
+     -0.0,
+     180.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "meshRenderer": {
+    "mesh": "models/26_Salas/Puerta_Gris.glb",
+    "front": 1
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5619999766349792,
+     1.0799999237060547,
+     0.10812689363956451
+    ],
+    "offset": [
+     0.0,
+     1.0799999237060547,
+     0.006126895546913147
+    ]
+   }
+  },
+  {
+   "id": "111",
+   "name": "R00.Puerta_Gris.2",
+   "transform": {
+    "position": [
+     0.5,
+     0.0,
+     1.5
+    ],
+    "rotation": [
+     -0.0,
+     180.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "meshRenderer": {
+    "mesh": "models/26_Salas/Puerta_Gris.glb",
+    "front": 1
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5619999766349792,
+     1.0799999237060547,
+     0.10812689363956451
+    ],
+    "offset": [
+     0.0,
+     1.0799999237060547,
+     0.006126895546913147
+    ]
+   }
+  },
+  {
+   "id": "112",
+   "name": "R00.Puerta_Gris.3",
+   "transform": {
+    "position": [
+     7.5,
+     0.0,
+     1.5
+    ],
+    "rotation": [
+     -0.0,
+     180.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "meshRenderer": {
+    "mesh": "models/26_Salas/Puerta_Gris.glb",
+    "front": 1
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5619999766349792,
+     1.0799999237060547,
+     0.10812689363956451
+    ],
+    "offset": [
+     0.0,
+     1.0799999237060547,
+     0.006126895546913147
+    ]
+   }
+  },
+  {
+   "id": "113",
+   "name": "R00.Puerta_Salida",
+   "transform": {
+    "position": [
+     10.5,
+     0.0,
+     0.0
+    ],
+    "rotation": [
+     -0.0,
+     -90.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "meshRenderer": {
+    "mesh": "models/26_Salas/Puerta_Salida.glb",
+    "front": 1
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.9819999933242798,
+     1.2899999618530273,
+     0.16599999368190765
+    ],
+    "offset": [
+     0.0,
+     1.2899999618530273,
+     0.03399999439716339
+    ]
+   }
+  },
+  {
+   "id": "114",
+   "name": "R00.Puerta_Gris.4",
+   "transform": {
+    "position": [
+     -10.5,
+     0.0,
+     0.0
+    ],
+    "rotation": [
+     -0.0,
+     90.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "meshRenderer": {
+    "mesh": "models/26_Salas/Puerta_Gris.glb",
+    "front": 1
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5619999766349792,
+     1.0799999237060547,
+     0.10812689363956451
+    ],
+    "offset": [
+     0.0,
+     1.0799999237060547,
+     0.006126895546913147
+    ]
+   }
+  },
+  {
+   "id": "115",
+   "name": "R00.Tuberias",
+   "transform": {
+    "position": [
+     -9.4,
+     2.42,
+     1.28
+    ],
+    "rotation": [
+     -0.0,
+     180.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Tuberias.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "116",
+   "name": "R00.Tuberias.2",
+   "transform": {
+    "position": [
+     -7.4,
+     2.42,
+     1.28
+    ],
+    "rotation": [
+     -0.0,
+     180.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Tuberias.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "117",
+   "name": "R00.Tuberias.3",
+   "transform": {
+    "position": [
+     -5.4,
+     2.42,
+     1.28
+    ],
+    "rotation": [
+     -0.0,
+     180.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Tuberias.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "118",
+   "name": "R00.Tuberias.4",
+   "transform": {
+    "position": [
+     -3.4,
+     2.42,
+     1.28
+    ],
+    "rotation": [
+     -0.0,
+     180.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Tuberias.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "119",
+   "name": "R00.Tuberias.5",
+   "transform": {
+    "position": [
+     -1.4,
+     2.42,
+     1.28
+    ],
+    "rotation": [
+     -0.0,
+     180.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Tuberias.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "120",
+   "name": "R00.Tuberias.6",
+   "transform": {
+    "position": [
+     0.6,
+     2.42,
+     1.28
+    ],
+    "rotation": [
+     -0.0,
+     180.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Tuberias.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "121",
+   "name": "R00.Tuberias.7",
+   "transform": {
+    "position": [
+     2.6,
+     2.42,
+     1.28
+    ],
+    "rotation": [
+     -0.0,
+     180.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Tuberias.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "122",
+   "name": "R00.Tuberias.8",
+   "transform": {
+    "position": [
+     4.6,
+     2.42,
+     1.28
+    ],
+    "rotation": [
+     -0.0,
+     180.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Tuberias.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "123",
+   "name": "R00.Tuberias.9",
+   "transform": {
+    "position": [
+     6.6,
+     2.42,
+     1.28
+    ],
+    "rotation": [
+     -0.0,
+     180.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Tuberias.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "124",
+   "name": "R00.Tuberias.10",
+   "transform": {
+    "position": [
+     8.6,
+     2.42,
+     1.28
+    ],
+    "rotation": [
+     -0.0,
+     180.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Tuberias.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "125",
+   "name": "R00.Lampara_Colgante",
+   "transform": {
+    "position": [
+     -6.3,
+     2.75,
+     0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "animator": {
+    "clip": "Oscilar",
+    "loop": true,
+    "inPlace": false
+   },
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Lampara_Colgante.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "126",
+   "name": "R00.Luz",
+   "transform": {
+    "position": [
+     -6.3,
+     2.25,
+     0.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     0.84,
+     0.93,
+     0.74
+    ],
+    "intensity": 2.6,
+    "range": 6.0,
+    "cone": 150,
+    "down": true,
+    "shadows": true
+   },
+   "tag": "R00"
+  },
+  {
+   "id": "127",
+   "name": "R00.Lampara_Colgante.2",
+   "transform": {
+    "position": [
+     -2.5,
+     2.75,
+     0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "animator": {
+    "clip": "Oscilar",
+    "loop": true,
+    "inPlace": false
+   },
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Lampara_Colgante.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "128",
+   "name": "R00.Luz.2",
+   "transform": {
+    "position": [
+     -2.5,
+     2.25,
+     0.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     0.84,
+     0.93,
+     0.74
+    ],
+    "intensity": 2.6,
+    "range": 6.0,
+    "cone": 150,
+    "down": true,
+    "shadows": true
+   },
+   "tag": "R00"
+  },
+  {
+   "id": "129",
+   "name": "R00.Lampara_Colgante.3",
+   "transform": {
+    "position": [
+     1.2,
+     2.75,
+     0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "animator": {
+    "clip": "Oscilar",
+    "loop": true,
+    "inPlace": false
+   },
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Lampara_Colgante.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "130",
+   "name": "R00.Luz.3",
+   "transform": {
+    "position": [
+     1.2,
+     2.25,
+     0.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     0.84,
+     0.93,
+     0.74
+    ],
+    "intensity": 2.6,
+    "range": 6.0,
+    "cone": 150,
+    "down": true,
+    "shadows": true
+   },
+   "tag": "R00"
+  },
+  {
+   "id": "131",
+   "name": "R00.Lampara_Colgante.4",
+   "transform": {
+    "position": [
+     4.7,
+     2.75,
+     0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "animator": {
+    "clip": "Oscilar",
+    "loop": true,
+    "inPlace": false
+   },
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Lampara_Colgante.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "132",
+   "name": "R00.Luz.4",
+   "transform": {
+    "position": [
+     4.7,
+     2.25,
+     0.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     0.84,
+     0.93,
+     0.74
+    ],
+    "intensity": 2.6,
+    "range": 6.0,
+    "cone": 150,
+    "down": true,
+    "shadows": true
+   },
+   "tag": "R00"
+  },
+  {
+   "id": "133",
+   "name": "R00.Lampara_Colgante.5",
+   "transform": {
+    "position": [
+     7.5,
+     2.75,
+     0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "animator": {
+    "clip": "Oscilar",
+    "loop": true,
+    "inPlace": false
+   },
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Lampara_Colgante.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "134",
+   "name": "R00.Luz.5",
+   "transform": {
+    "position": [
+     7.5,
+     2.25,
+     0.0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     0.84,
+     0.93,
+     0.74
+    ],
+    "intensity": 2.6,
+    "range": 6.0,
+    "cone": 150,
+    "down": true,
+    "shadows": true
+   },
+   "tag": "R00"
+  },
+  {
+   "id": "135",
+   "name": "R00.Valvula_Vapor",
+   "transform": {
+    "position": [
+     -3.5,
+     0.0,
+     1.4
+    ],
+    "rotation": [
+     -0.0,
+     180.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "meshRenderer": {
+    "mesh": "models/27_Maquinas/Valvula_Vapor.glb",
+    "front": 1
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.16425000131130219,
+     1.4600000381469727,
+     0.20350000262260437
+    ],
+    "offset": [
+     0.0,
+     1.4600000381469727,
+     0.20350000262260437
+    ]
+   }
+  },
+  {
+   "id": "136",
+   "name": "R00.Valvula_Vapor.2",
+   "transform": {
+    "position": [
+     -2.7,
+     0.0,
+     1.4
+    ],
+    "rotation": [
+     -0.0,
+     180.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "meshRenderer": {
+    "mesh": "models/27_Maquinas/Valvula_Vapor.glb",
+    "front": 1
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.16425000131130219,
+     1.4600000381469727,
+     0.20350000262260437
+    ],
+    "offset": [
+     0.0,
+     1.4600000381469727,
+     0.20350000262260437
+    ]
+   }
+  },
+  {
+   "id": "137",
+   "name": "R00.Caja_Fusibles",
+   "transform": {
+    "position": [
+     3.9,
+     0.0,
+     1.4
+    ],
+    "rotation": [
+     -0.0,
+     180.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "meshRenderer": {
+    "mesh": "models/27_Maquinas/Caja_Fusibles.glb",
+    "front": 1
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.31700000166893005,
+     0.9364999532699585,
+     0.10449999570846558
+    ],
+    "offset": [
+     0.025000005960464478,
+     1.9835001230239868,
+     0.10449999570846558
+    ]
+   }
+  },
+  {
+   "id": "138",
+   "name": "R00.Campana_Industrial",
+   "transform": {
+    "position": [
+     3.9,
+     2.15,
+     -1.4
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "meshRenderer": {
+    "mesh": "models/27_Maquinas/Campana_Industrial.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "139",
+   "name": "R00.Altavoz",
+   "transform": {
+    "position": [
+     -2.9,
+     2.32,
+     -1.4
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "meshRenderer": {
+    "mesh": "models/27_Maquinas/Altavoz.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "140",
+   "name": "R00.Drenaje",
+   "transform": {
+    "position": [
+     -1.2,
+     0.0,
+     -0.1
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Drenaje.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "141",
+   "name": "R00.Cubeta_Agua",
+   "transform": {
+    "position": [
+     2.7,
+     0.0,
+     -1.05
+    ],
+    "rotation": [
+     -0.0,
+     30.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "meshRenderer": {
+    "mesh": "models/22_Herramientas/Cubeta_Agua.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "142",
+   "name": "R00.Pallet",
+   "transform": {
+    "position": [
+     9.6,
+     0.0,
+     -0.82
+    ],
+    "rotation": [
+     -0.0,
+     4.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Pallet.glb",
+    "front": 1
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5042003095149994,
+     0.08320000022649765,
+     0.6004948616027832
+    ],
+    "offset": [
+     0.0024199187755584717,
+     0.08320000022649765,
+     0.0
+    ]
+   }
+  },
+  {
+   "id": "143",
+   "name": "R00.Caja_L",
+   "transform": {
+    "position": [
+     9.4335,
+     0.168,
+     -0.4776
+    ],
+    "rotation": [
+     -0.0,
+     7.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_L.glb",
+    "front": 1
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.27090001106262207,
+     0.23145000636577606,
+     0.22049999982118607
+    ],
+    "offset": [
+     0.0,
+     0.22945000231266022,
+     9.99942421913147e-05
+    ]
+   }
+  },
+  {
+   "id": "144",
+   "name": "R00.Caja_L.2",
+   "transform": {
+    "position": [
+     9.4095,
+     0.168,
+     -1.1074
+    ],
+    "rotation": [
+     -0.0,
+     2.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_L.glb",
+    "front": 1
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.27090001106262207,
+     0.23145000636577606,
+     0.22049999982118607
+    ],
+    "offset": [
+     0.0,
+     0.22945000231266022,
+     9.99942421913147e-05
+    ]
+   }
+  },
+  {
+   "id": "145",
+   "name": "R00.Caja_M",
+   "transform": {
+    "position": [
+     9.847,
+     0.168,
+     -1.1581
+    ],
+    "rotation": [
+     -0.0,
+     96.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_M.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "146",
+   "name": "R00.Caja_M.2",
+   "transform": {
+    "position": [
+     9.8968,
+     0.168,
+     -0.5901
+    ],
+    "rotation": [
+     -0.0,
+     92.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_M.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "147",
+   "name": "R00.Caja_L.3",
+   "transform": {
+    "position": [
+     9.4942,
+     0.63,
+     -0.6121
+    ],
+    "rotation": [
+     -0.0,
+     12.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_L.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "148",
+   "name": "R00.Caja_M.3",
+   "transform": {
+    "position": [
+     9.4807,
+     0.63,
+     -1.0923
+    ],
+    "rotation": [
+     -0.0,
+     -6.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_M.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "149",
+   "name": "R00.Caja_S",
+   "transform": {
+    "position": [
+     9.5142,
+     1.094,
+     -0.6135
+    ],
+    "rotation": [
+     -0.0,
+     24.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_S.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "150",
+   "name": "R00.Caja_L.4",
+   "transform": {
+    "position": [
+     8.75,
+     0.0,
+     -1.05
+    ],
+    "rotation": [
+     -0.0,
+     12.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_L.glb",
+    "front": 1
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.27090001106262207,
+     0.23145000636577606,
+     0.22049999982118607
+    ],
+    "offset": [
+     0.0,
+     0.22945000231266022,
+     9.99942421913147e-05
+    ]
+   }
+  },
+  {
+   "id": "151",
+   "name": "R00.Escombros",
+   "transform": {
+    "position": [
+     -9.4,
+     0.0,
+     -0.9
+    ],
+    "rotation": [
+     -0.0,
+     20.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Escombros.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "152",
+   "name": "R00.Escombros.2",
+   "transform": {
+    "position": [
+     5.2,
+     0.0,
+     0.9
+    ],
+    "rotation": [
+     -0.0,
+     150.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R00",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Escombros.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "153",
+   "name": "R00.Muro",
+   "transform": {
+    "position": [
+     -8.98,
+     1.375,
+     1.5
+    ],
+    "rotation": [
+     0,
+     0.0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     1.42,
+     1.375,
+     0.1
+    ]
+   },
+   "tag": "R00"
+  },
+  {
+   "id": "154",
+   "name": "R00.Muro.2",
+   "transform": {
+    "position": [
+     -7.0,
+     2.452,
+     1.5
+    ],
+    "rotation": [
+     0,
+     0.0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.56,
+     0.2975,
+     0.1
+    ]
+   },
+   "tag": "R00"
+  },
+  {
+   "id": "155",
+   "name": "R00.Muro.3",
+   "transform": {
+    "position": [
+     -3.25,
+     1.375,
+     1.5
+    ],
+    "rotation": [
+     0,
+     0.0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     3.19,
+     1.375,
+     0.1
+    ]
+   },
+   "tag": "R00"
+  },
+  {
+   "id": "156",
+   "name": "R00.Muro.4",
+   "transform": {
+    "position": [
+     0.5,
+     2.452,
+     1.5
+    ],
+    "rotation": [
+     0,
+     0.0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.56,
+     0.2975,
+     0.1
+    ]
+   },
+   "tag": "R00"
+  },
+  {
+   "id": "157",
+   "name": "R00.Muro.5",
+   "transform": {
+    "position": [
+     4.0,
+     1.375,
+     1.5
+    ],
+    "rotation": [
+     0,
+     0.0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.94,
+     1.375,
+     0.1
+    ]
+   },
+   "tag": "R00"
+  },
+  {
+   "id": "158",
+   "name": "R00.Muro.6",
+   "transform": {
+    "position": [
+     7.5,
+     2.452,
+     1.5
+    ],
+    "rotation": [
+     0,
+     0.0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.56,
+     0.2975,
+     0.1
+    ]
+   },
+   "tag": "R00"
+  },
+  {
+   "id": "159",
+   "name": "R00.Muro.7",
+   "transform": {
+    "position": [
+     9.23,
+     1.375,
+     1.5
+    ],
+    "rotation": [
+     0,
+     0.0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     1.17,
+     1.375,
+     0.1
+    ]
+   },
+   "tag": "R00"
+  },
+  {
+   "id": "160",
+   "name": "R00.Muro.8",
+   "transform": {
+    "position": [
+     10.5,
+     1.375,
+     1.189
+    ],
+    "rotation": [
+     0,
+     90.0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.211,
+     1.375,
+     0.1
+    ]
+   },
+   "tag": "R00"
+  },
+  {
+   "id": "161",
+   "name": "R00.Muro.9",
+   "transform": {
+    "position": [
+     10.5,
+     2.518,
+     0.0
+    ],
+    "rotation": [
+     0,
+     90.0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.9775,
+     0.2325,
+     0.1
+    ]
+   },
+   "tag": "R00"
+  },
+  {
+   "id": "162",
+   "name": "R00.Muro.10",
+   "transform": {
+    "position": [
+     10.5,
+     1.375,
+     -1.189
+    ],
+    "rotation": [
+     0,
+     90.0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.211,
+     1.375,
+     0.1
+    ]
+   },
+   "tag": "R00"
+  },
+  {
+   "id": "163",
+   "name": "R00.Muro.11",
+   "transform": {
+    "position": [
+     9.193,
+     1.375,
+     -1.5
+    ],
+    "rotation": [
+     0,
+     180.0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     1.2075,
+     1.375,
+     0.1
+    ]
+   },
+   "tag": "R00"
+  },
+  {
+   "id": "164",
+   "name": "R00.Muro.12",
+   "transform": {
+    "position": [
+     7.3,
+     2.438,
+     -1.5
+    ],
+    "rotation": [
+     0,
+     180.0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.685,
+     0.3125,
+     0.1
+    ]
+   },
+   "tag": "R00"
+  },
+  {
+   "id": "165",
+   "name": "R00.Muro.13",
+   "transform": {
+    "position": [
+     4.1,
+     1.375,
+     -1.5
+    ],
+    "rotation": [
+     0,
+     180.0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.515,
+     1.375,
+     0.1
+    ]
+   },
+   "tag": "R00"
+  },
+  {
+   "id": "166",
+   "name": "R00.Muro.14",
+   "transform": {
+    "position": [
+     0.9,
+     2.438,
+     -1.5
+    ],
+    "rotation": [
+     0,
+     180.0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.685,
+     0.3125,
+     0.1
+    ]
+   },
+   "tag": "R00"
+  },
+  {
+   "id": "167",
+   "name": "R00.Muro.15",
+   "transform": {
+    "position": [
+     -2.75,
+     1.375,
+     -1.5
+    ],
+    "rotation": [
+     0,
+     180.0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.965,
+     1.375,
+     0.1
+    ]
+   },
+   "tag": "R00"
+  },
+  {
+   "id": "168",
+   "name": "R00.Muro.16",
+   "transform": {
+    "position": [
+     -6.4,
+     2.438,
+     -1.5
+    ],
+    "rotation": [
+     0,
+     180.0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.685,
+     0.3125,
+     0.1
+    ]
+   },
+   "tag": "R00"
+  },
+  {
+   "id": "169",
+   "name": "R00.Muro.17",
+   "transform": {
+    "position": [
+     -8.742,
+     1.375,
+     -1.5
+    ],
+    "rotation": [
+     0,
+     180.0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     1.6575,
+     1.375,
+     0.1
+    ]
+   },
+   "tag": "R00"
+  },
+  {
+   "id": "170",
+   "name": "R00.Muro.18",
+   "transform": {
+    "position": [
+     -10.5,
+     1.375,
+     -0.98
+    ],
+    "rotation": [
+     0,
+     -90.0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.42,
+     1.375,
+     0.1
+    ]
+   },
+   "tag": "R00"
+  },
+  {
+   "id": "171",
+   "name": "R00.Muro.19",
+   "transform": {
+    "position": [
+     -10.5,
+     2.452,
+     0.0
+    ],
+    "rotation": [
+     0,
+     -90.0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.56,
+     0.2975,
+     0.1
+    ]
+   },
+   "tag": "R00"
+  },
+  {
+   "id": "172",
+   "name": "R00.Muro.20",
+   "transform": {
+    "position": [
+     -10.5,
+     1.375,
+     0.98
+    ],
+    "rotation": [
+     0,
+     -90.0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.42,
+     1.375,
+     0.1
+    ]
+   },
+   "tag": "R00"
+  },
+  {
+   "id": "173",
+   "name": "R01.Sala_01_Inspeccion",
+   "transform": {
+    "position": [
+     7.3,
+     0,
+     -4.6
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "meshRenderer": {
+    "mesh": "models/26_Salas/Sala_01_Inspeccion.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "174",
+   "name": "R01.Banco_Trabajo",
+   "transform": {
+    "position": [
+     6.65,
+     0.0,
+     -5.6
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Banco_Trabajo.glb",
+    "front": 1
+   },
+   "boxCollider": {
+    "halfExtents": [
+     1.4084659218788147,
+     0.4660000205039978,
+     0.6216844022274017
+    ],
+    "offset": [
+     0.0013640522956848145,
+     0.4660000205039978,
+     0.10331562161445618
+    ]
+   }
+  },
+  {
+   "id": "175",
+   "name": "R01.Taburete",
+   "transform": {
+    "position": [
+     6.6,
+     0.0,
+     -4.6
+    ],
+    "rotation": [
+     -0.0,
+     20.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Taburete.glb",
+    "front": 1
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.18199999630451202,
+     0.33435001969337463,
+     0.18199999630451202
+    ],
+    "offset": [
+     0.0,
+     0.33435001969337463,
+     0.0
+    ]
+   }
+  },
+  {
+   "id": "176",
+   "name": "R01.Bascula",
+   "transform": {
+    "position": [
+     5.65,
+     0.912,
+     -5.7
+    ],
+    "rotation": [
+     -0.0,
+     4.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Bascula.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "177",
+   "name": "R01.Cuter",
+   "transform": {
+    "position": [
+     6.75,
+     0.922,
+     -5.32
+    ],
+    "rotation": [
+     90.0,
+     30.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "meshRenderer": {
+    "mesh": "models/22_Herramientas/Cuter.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "178",
+   "name": "R01.Escaner",
+   "transform": {
+    "position": [
+     6.15,
+     0.942,
+     -5.4
+    ],
+    "rotation": [
+     -0.0,
+     120.0,
+     -90.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "meshRenderer": {
+    "mesh": "models/22_Herramientas/Escaner.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "179",
+   "name": "R01.Grada_Sellos",
+   "transform": {
+    "position": [
+     6.75,
+     0.912,
+     -5.94
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "meshRenderer": {
+    "mesh": "models/22_Herramientas/Grada_Sellos.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "180",
+   "name": "R01.Sello_Alaska",
+   "transform": {
+    "position": [
+     6.6,
+     0.944,
+     -5.895
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "meshRenderer": {
+    "mesh": "models/22_Herramientas/Sello_Alaska.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "181",
+   "name": "R01.Sello_China",
+   "transform": {
+    "position": [
+     6.7,
+     0.944,
+     -5.895
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "meshRenderer": {
+    "mesh": "models/22_Herramientas/Sello_China.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "182",
+   "name": "R01.Sello_Transiberiano",
+   "transform": {
+    "position": [
+     6.8,
+     0.944,
+     -5.895
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "meshRenderer": {
+    "mesh": "models/22_Herramientas/Sello_Transiberiano.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "183",
+   "name": "R01.Almohadilla_Tinta",
+   "transform": {
+    "position": [
+     6.75,
+     0.912,
+     -5.72
+    ],
+    "rotation": [
+     -0.0,
+     5.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "meshRenderer": {
+    "mesh": "models/22_Herramientas/Almohadilla_Tinta.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "184",
+   "name": "R01.Cinta_Rodillos",
+   "transform": {
+    "position": [
+     9.25,
+     0.0,
+     -5.6
+    ],
+    "rotation": [
+     -0.0,
+     90.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Cinta_Rodillos.glb",
+    "front": 1
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.35600000619888306,
+     0.37780001759529114,
+     0.8799999952316284
+    ],
+    "offset": [
+     0.0,
+     0.37780001759529114,
+     0.0
+    ]
+   }
+  },
+  {
+   "id": "185",
+   "name": "R01.Chute",
+   "transform": {
+    "position": [
+     10.3,
+     0.36,
+     -5.6
+    ],
+    "rotation": [
+     -0.0,
+     90.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "animator": {
+    "clip": "Brisa",
+    "loop": true,
+    "inPlace": false
+   },
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Chute.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "186",
+   "name": "R01.Estanteria",
+   "transform": {
+    "position": [
+     5.15,
+     0.0,
+     -7.28
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Estanteria.glb",
+    "front": 1
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.8054999709129333,
+     1.0399999618530273,
+     0.2854999899864197
+    ],
+    "offset": [
+     0.0,
+     1.0399999618530273,
+     0.0
+    ]
+   }
+  },
+  {
+   "id": "187",
+   "name": "R01.Caja_S",
+   "transform": {
+    "position": [
+     4.535,
+     0.622,
+     -7.2635
+    ],
+    "rotation": [
+     -0.0,
+     3.83,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_S.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "188",
+   "name": "R01.Caja_S.2",
+   "transform": {
+    "position": [
+     4.535,
+     0.824,
+     -7.28
+    ],
+    "rotation": [
+     -0.0,
+     5.37,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_S.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "189",
+   "name": "R01.Caja_Plana",
+   "transform": {
+    "position": [
+     4.923,
+     0.622,
+     -7.2474
+    ],
+    "rotation": [
+     -0.0,
+     -2.61,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_Plana.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "190",
+   "name": "R01.Caja_Plana.2",
+   "transform": {
+    "position": [
+     4.923,
+     0.764,
+     -7.28
+    ],
+    "rotation": [
+     -0.0,
+     -0.3,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_Plana.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "191",
+   "name": "R01.Caja_M",
+   "transform": {
+    "position": [
+     4.61,
+     1.102,
+     -7.2634
+    ],
+    "rotation": [
+     -0.0,
+     1.44,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_M.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "192",
+   "name": "R01.Caja_Plana.3",
+   "transform": {
+    "position": [
+     5.0562,
+     1.102,
+     -7.2654
+    ],
+    "rotation": [
+     -0.0,
+     -7.27,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_Plana.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "193",
+   "name": "R01.Caja_Plana.4",
+   "transform": {
+    "position": [
+     5.0562,
+     1.244,
+     -7.28
+    ],
+    "rotation": [
+     -0.0,
+     -6.03,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_Plana.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "194",
+   "name": "R01.Caja_M.2",
+   "transform": {
+    "position": [
+     5.5168,
+     1.102,
+     -7.2596
+    ],
+    "rotation": [
+     -0.0,
+     -2.07,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_M.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "195",
+   "name": "R01.Caja_Plana.5",
+   "transform": {
+    "position": [
+     4.9657,
+     1.582,
+     -7.316
+    ],
+    "rotation": [
+     -0.0,
+     -3.27,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_Plana.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "196",
+   "name": "R01.Caja_S.3",
+   "transform": {
+    "position": [
+     5.344,
+     1.582,
+     -7.2973
+    ],
+    "rotation": [
+     -0.0,
+     3.96,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_S.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "197",
+   "name": "R01.Caja_S.4",
+   "transform": {
+    "position": [
+     5.344,
+     1.784,
+     -7.28
+    ],
+    "rotation": [
+     -0.0,
+     -1.1,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_S.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "198",
+   "name": "R01.Caja_M.3",
+   "transform": {
+    "position": [
+     5.3993,
+     2.042,
+     -7.2867
+    ],
+    "rotation": [
+     -0.0,
+     2.57,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_M.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "199",
+   "name": "R01.Archivero",
+   "transform": {
+    "position": [
+     6.35,
+     0.0,
+     -7.27
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Archivero.glb",
+    "front": 1
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.23499999940395355,
+     0.6705000400543213,
+     0.3392655700445175
+    ],
+    "offset": [
+     0.0,
+     0.6705000400543213,
+     0.029265567660331726
+    ]
+   }
+  },
+  {
+   "id": "200",
+   "name": "R01.Campana_Industrial",
+   "transform": {
+    "position": [
+     9.5,
+     2.2,
+     -7.6
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "meshRenderer": {
+    "mesh": "models/27_Maquinas/Campana_Industrial.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "201",
+   "name": "R01.Drenaje",
+   "transform": {
+    "position": [
+     8.9,
+     0.0,
+     -3.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Drenaje.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "202",
+   "name": "R01.Taburete.2",
+   "transform": {
+    "position": [
+     8.9,
+     0.0,
+     -7.0
+    ],
+    "rotation": [
+     -0.0,
+     70.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Taburete.glb",
+    "front": 1
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.18199999630451202,
+     0.33435001969337463,
+     0.18199999630451202
+    ],
+    "offset": [
+     0.0,
+     0.33435001969337463,
+     0.0
+    ]
+   }
+  },
+  {
+   "id": "203",
+   "name": "R01.Cubeta_Agua",
+   "transform": {
+    "position": [
+     9.9,
+     0.0,
+     -2.1
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "meshRenderer": {
+    "mesh": "models/22_Herramientas/Cubeta_Agua.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "204",
+   "name": "R01.Lampara_Colgante",
+   "transform": {
+    "position": [
+     6.6,
+     2.9,
+     -4.9
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "animator": {
+    "clip": "Oscilar",
+    "loop": true,
+    "inPlace": false
+   },
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Lampara_Colgante.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "205",
+   "name": "R01.Luz",
+   "transform": {
+    "position": [
+     6.6,
+     2.4,
+     -4.9
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     0.84,
+     0.93,
+     0.74
+    ],
+    "intensity": 2.6,
+    "range": 6.0,
+    "cone": 150,
+    "down": true,
+    "shadows": true
+   },
+   "tag": "R01"
+  },
+  {
+   "id": "206",
+   "name": "R01.Lampara_Colgante.2",
+   "transform": {
+    "position": [
+     7.9,
+     2.9,
+     -6.8
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "animator": {
+    "clip": "Oscilar",
+    "loop": true,
+    "inPlace": false
+   },
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Lampara_Colgante.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "207",
+   "name": "R01.Luz.2",
+   "transform": {
+    "position": [
+     7.9,
+     2.4,
+     -6.8
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     0.84,
+     0.93,
+     0.74
+    ],
+    "intensity": 2.6,
+    "range": 6.0,
+    "cone": 150,
+    "down": true,
+    "shadows": true
+   },
+   "tag": "R01"
+  },
+  {
+   "id": "208",
+   "name": "R01.Lampara_Colgante.3",
+   "transform": {
+    "position": [
+     7.6,
+     2.9,
+     -2.6
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "animator": {
+    "clip": "Oscilar",
+    "loop": true,
+    "inPlace": false
+   },
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Lampara_Colgante.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "209",
+   "name": "R01.Luz.3",
+   "transform": {
+    "position": [
+     7.6,
+     2.4,
+     -2.6
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     0.84,
+     0.93,
+     0.74
+    ],
+    "intensity": 2.6,
+    "range": 6.0,
+    "cone": 150,
+    "down": true,
+    "shadows": true
+   },
+   "tag": "R01"
+  },
+  {
+   "id": "210",
+   "name": "R01.Tuberias",
+   "transform": {
+    "position": [
+     5.3,
+     2.52,
+     -7.48
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Tuberias.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "211",
+   "name": "R01.Tuberias.2",
+   "transform": {
+    "position": [
+     7.3,
+     2.52,
+     -7.48
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Tuberias.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "212",
+   "name": "R01.Tuberias.3",
+   "transform": {
+    "position": [
+     9.3,
+     2.52,
+     -7.48
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Tuberias.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "213",
+   "name": "R01.Valvula_Vapor",
+   "transform": {
+    "position": [
+     10.05,
+     0.0,
+     -7.6
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "meshRenderer": {
+    "mesh": "models/27_Maquinas/Valvula_Vapor.glb",
+    "front": 1
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.16425000131130219,
+     1.4600000381469727,
+     0.20350000262260437
+    ],
+    "offset": [
+     0.0,
+     1.4600000381469727,
+     0.20350000262260437
+    ]
+   }
+  },
+  {
+   "id": "214",
+   "name": "R01.Pallet",
+   "transform": {
+    "position": [
+     4.9,
+     0.0,
+     -2.4
+    ],
+    "rotation": [
+     -0.0,
+     90.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Pallet.glb",
+    "front": 1
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5042003095149994,
+     0.08320000022649765,
+     0.6004948616027832
+    ],
+    "offset": [
+     0.0024199187755584717,
+     0.08320000022649765,
+     0.0
+    ]
+   }
+  },
+  {
+   "id": "215",
+   "name": "R01.Caja_L",
+   "transform": {
+    "position": [
+     5.23,
+     0.168,
+     -2.21
+    ],
+    "rotation": [
+     -0.0,
+     93.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_L.glb",
+    "front": 1
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.27090001106262207,
+     0.23145000636577606,
+     0.22049999982118607
+    ],
+    "offset": [
+     0.0,
+     0.22945000231266022,
+     9.99942421913147e-05
+    ]
+   }
+  },
+  {
+   "id": "216",
+   "name": "R01.Caja_L.2",
+   "transform": {
+    "position": [
+     4.6,
+     0.168,
+     -2.23
+    ],
+    "rotation": [
+     -0.0,
+     88.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_L.glb",
+    "front": 1
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.27090001106262207,
+     0.23145000636577606,
+     0.22049999982118607
+    ],
+    "offset": [
+     0.0,
+     0.22945000231266022,
+     9.99942421913147e-05
+    ]
+   }
+  },
+  {
+   "id": "217",
+   "name": "R01.Caja_M.4",
+   "transform": {
+    "position": [
+     4.58,
+     0.168,
+     -2.67
+    ],
+    "rotation": [
+     -0.0,
+     -178.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_M.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "218",
+   "name": "R01.Caja_M.5",
+   "transform": {
+    "position": [
+     5.15,
+     0.168,
+     -2.68
+    ],
+    "rotation": [
+     -0.0,
+     178.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_M.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "219",
+   "name": "R01.Muro",
+   "transform": {
+    "position": [
+     5.407,
+     1.45,
+     -1.5
+    ],
+    "rotation": [
+     0,
+     0.0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     1.2075,
+     1.45,
+     0.1
+    ]
+   },
+   "tag": "R01"
+  },
+  {
+   "id": "220",
+   "name": "R01.Muro.2",
+   "transform": {
+    "position": [
+     7.3,
+     2.513,
+     -1.5
+    ],
+    "rotation": [
+     0,
+     0.0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.685,
+     0.3875,
+     0.1
+    ]
+   },
+   "tag": "R01"
+  },
+  {
+   "id": "221",
+   "name": "R01.Muro.3",
+   "transform": {
+    "position": [
+     9.192,
+     1.45,
+     -1.5
+    ],
+    "rotation": [
+     0,
+     0.0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     1.2075,
+     1.45,
+     0.1
+    ]
+   },
+   "tag": "R01"
+  },
+  {
+   "id": "222",
+   "name": "R01.Muro.4",
+   "transform": {
+    "position": [
+     10.5,
+     1.45,
+     -4.6
+    ],
+    "rotation": [
+     0,
+     90.0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     3.0,
+     1.45,
+     0.1
+    ]
+   },
+   "tag": "R01"
+  },
+  {
+   "id": "223",
+   "name": "R01.Muro.5",
+   "transform": {
+    "position": [
+     7.3,
+     1.45,
+     -7.7
+    ],
+    "rotation": [
+     0,
+     180.0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     3.1,
+     1.45,
+     0.1
+    ]
+   },
+   "tag": "R01"
+  },
+  {
+   "id": "224",
+   "name": "R01.Muro.6",
+   "transform": {
+    "position": [
+     4.1,
+     1.45,
+     -7.18
+    ],
+    "rotation": [
+     0,
+     -90.0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.42,
+     1.45,
+     0.1
+    ]
+   },
+   "tag": "R01"
+  },
+  {
+   "id": "225",
+   "name": "R01.Muro.7",
+   "transform": {
+    "position": [
+     4.1,
+     2.527,
+     -6.2
+    ],
+    "rotation": [
+     0,
+     -90.0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.56,
+     0.3725,
+     0.1
+    ]
+   },
+   "tag": "R01"
+  },
+  {
+   "id": "226",
+   "name": "R01.Muro.8",
+   "transform": {
+    "position": [
+     4.1,
+     1.45,
+     -3.62
+    ],
+    "rotation": [
+     0,
+     -90.0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.02,
+     1.45,
+     0.1
+    ]
+   },
+   "tag": "R01"
+  },
+  {
+   "id": "227",
+   "name": "R02.Sala_02_Oficina",
+   "transform": {
+    "position": [
+     0.9,
+     0,
+     -4.6
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/26_Salas/Sala_02_Oficina.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "228",
+   "name": "R02.Banco_Trabajo",
+   "transform": {
+    "position": [
+     0.15,
+     0.0,
+     -5.15
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Banco_Trabajo.glb",
+    "front": 1
+   },
+   "boxCollider": {
+    "halfExtents": [
+     1.4084659218788147,
+     0.4660000205039978,
+     0.6216844022274017
+    ],
+    "offset": [
+     0.0013640522956848145,
+     0.4660000205039978,
+     0.10331562161445618
+    ]
+   }
+  },
+  {
+   "id": "229",
+   "name": "R02.Banco_Trabajo.2",
+   "transform": {
+    "position": [
+     2.25,
+     0.0,
+     -4.15
+    ],
+    "rotation": [
+     -0.0,
+     -90.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Banco_Trabajo.glb",
+    "front": 1
+   },
+   "boxCollider": {
+    "halfExtents": [
+     1.4084659218788147,
+     0.4660000205039978,
+     0.6216844022274017
+    ],
+    "offset": [
+     0.0013640522956848145,
+     0.4660000205039978,
+     0.10331562161445618
+    ]
+   }
+  },
+  {
+   "id": "230",
+   "name": "R02.Taburete",
+   "transform": {
+    "position": [
+     0.15,
+     0.0,
+     -4.15
+    ],
+    "rotation": [
+     -0.0,
+     10.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Taburete.glb",
+    "front": 1
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.18199999630451202,
+     0.33435001969337463,
+     0.18199999630451202
+    ],
+    "offset": [
+     0.0,
+     0.33435001969337463,
+     0.0
+    ]
+   }
+  },
+  {
+   "id": "231",
+   "name": "R02.Taburete.2",
+   "transform": {
+    "position": [
+     1.25,
+     0.0,
+     -3.85
+    ],
+    "rotation": [
+     -0.0,
+     60.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Taburete.glb",
+    "front": 1
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.18199999630451202,
+     0.33435001969337463,
+     0.18199999630451202
+    ],
+    "offset": [
+     0.0,
+     0.33435001969337463,
+     0.0
+    ]
+   }
+  },
+  {
+   "id": "232",
+   "name": "R02.Monitor_CRT",
+   "transform": {
+    "position": [
+     -0.45,
+     0.912,
+     -5.32
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Monitor_CRT.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "233",
+   "name": "R02.Teclado",
+   "transform": {
+    "position": [
+     -0.43,
+     0.912,
+     -4.9
+    ],
+    "rotation": [
+     -0.0,
+     -4.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Teclado.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "234",
+   "name": "R02.Torre_PC",
+   "transform": {
+    "position": [
+     0.1,
+     0.24,
+     -5.37
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Torre_PC.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "235",
+   "name": "R02.Impresora_Matricial",
+   "transform": {
+    "position": [
+     0.45,
+     0.912,
+     -5.32
+    ],
+    "rotation": [
+     -0.0,
+     3.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/27_Maquinas/Impresora_Matricial.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "236",
+   "name": "R02.Expediente",
+   "transform": {
+    "position": [
+     -1.05,
+     0.912,
+     -4.95
+    ],
+    "rotation": [
+     -0.0,
+     12.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/10_Documentos/Expediente.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "237",
+   "name": "R02.Contrato",
+   "transform": {
+    "position": [
+     1.05,
+     0.912,
+     -4.95
+    ],
+    "rotation": [
+     -0.0,
+     -8.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/10_Documentos/Contrato.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "238",
+   "name": "R02.Monitor_CRT.2",
+   "transform": {
+    "position": [
+     2.42,
+     0.912,
+     -3.65
+    ],
+    "rotation": [
+     -0.0,
+     -90.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Monitor_CRT.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "239",
+   "name": "R02.Teclado.2",
+   "transform": {
+    "position": [
+     2.0,
+     0.912,
+     -3.63
+    ],
+    "rotation": [
+     -0.0,
+     -94.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Teclado.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "240",
+   "name": "R02.Torre_PC.2",
+   "transform": {
+    "position": [
+     2.47,
+     0.24,
+     -3.1
+    ],
+    "rotation": [
+     -0.0,
+     -90.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Torre_PC.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "241",
+   "name": "R02.Reproductor_Casetes",
+   "transform": {
+    "position": [
+     2.3,
+     0.912,
+     -4.65
+    ],
+    "rotation": [
+     -0.0,
+     -95.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/27_Maquinas/Reproductor_Casetes.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "242",
+   "name": "R02.Casete",
+   "transform": {
+    "position": [
+     2.08,
+     0.912,
+     -4.98
+    ],
+    "rotation": [
+     -0.0,
+     -120.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/10_Documentos/Casete.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "243",
+   "name": "R02.Impresora_Termica",
+   "transform": {
+    "position": [
+     2.45,
+     0.912,
+     -5.15
+    ],
+    "rotation": [
+     -0.0,
+     -85.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Impresora_Termica.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "244",
+   "name": "R02.Sobre_Dinero",
+   "transform": {
+    "position": [
+     2.1,
+     0.912,
+     -3.0
+    ],
+    "rotation": [
+     -0.0,
+     -110.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/10_Documentos/Sobre_Dinero.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "245",
+   "name": "R02.Archivero",
+   "transform": {
+    "position": [
+     -1.92,
+     0.0,
+     -7.28
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Archivero.glb",
+    "front": 1
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.23499999940395355,
+     0.6705000400543213,
+     0.3392655700445175
+    ],
+    "offset": [
+     0.0,
+     0.6705000400543213,
+     0.029265567660331726
+    ]
+   }
+  },
+  {
+   "id": "246",
+   "name": "R02.Archivero.2",
+   "transform": {
+    "position": [
+     -1.43,
+     0.0,
+     -7.28
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Archivero.glb",
+    "front": 1
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.23499999940395355,
+     0.6705000400543213,
+     0.3392655700445175
+    ],
+    "offset": [
+     0.0,
+     0.6705000400543213,
+     0.029265567660331726
+    ]
+   }
+  },
+  {
+   "id": "247",
+   "name": "R02.Archivero.3",
+   "transform": {
+    "position": [
+     -0.94,
+     0.0,
+     -7.28
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Archivero.glb",
+    "front": 1
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.23499999940395355,
+     0.6705000400543213,
+     0.3392655700445175
+    ],
+    "offset": [
+     0.0,
+     0.6705000400543213,
+     0.029265567660331726
+    ]
+   }
+  },
+  {
+   "id": "248",
+   "name": "R02.Archivero.4",
+   "transform": {
+    "position": [
+     -0.45,
+     0.0,
+     -7.28
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Archivero.glb",
+    "front": 1
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.23499999940395355,
+     0.6705000400543213,
+     0.3392655700445175
+    ],
+    "offset": [
+     0.0,
+     0.6705000400543213,
+     0.029265567660331726
+    ]
+   }
+  },
+  {
+   "id": "249",
+   "name": "R02.Estanteria",
+   "transform": {
+    "position": [
+     1.25,
+     0.0,
+     -7.3
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Estanteria.glb",
+    "front": 1
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.8054999709129333,
+     1.0399999618530273,
+     0.2854999899864197
+    ],
+    "offset": [
+     0.0,
+     1.0399999618530273,
+     0.0
+    ]
+   }
+  },
+  {
+   "id": "250",
+   "name": "R02.Caja_M",
+   "transform": {
+    "position": [
+     0.71,
+     0.142,
+     -7.2731
+    ],
+    "rotation": [
+     -0.0,
+     -2.98,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_M.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "251",
+   "name": "R02.Caja_Plana",
+   "transform": {
+    "position": [
+     1.1811,
+     0.142,
+     -7.294
+    ],
+    "rotation": [
+     -0.0,
+     -1.38,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_Plana.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "252",
+   "name": "R02.Caja_M.2",
+   "transform": {
+    "position": [
+     1.1672,
+     0.622,
+     -7.2666
+    ],
+    "rotation": [
+     -0.0,
+     6.29,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_M.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "253",
+   "name": "R02.Caja_M.3",
+   "transform": {
+    "position": [
+     1.5991,
+     0.622,
+     -7.3371
+    ],
+    "rotation": [
+     -0.0,
+     9.57,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_M.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "254",
+   "name": "R02.Frasco_Ojos",
+   "transform": {
+    "position": [
+     0.71,
+     1.102,
+     -7.25
+    ],
+    "rotation": [
+     -0.0,
+     -2.86,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/15_Frascos_y_Criaturas/Frasco_Ojos.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "255",
+   "name": "R02.Frasco_Mano",
+   "transform": {
+    "position": [
+     1.13,
+     1.102,
+     -7.25
+    ],
+    "rotation": [
+     -0.0,
+     10.91,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/15_Frascos_y_Criaturas/Frasco_Mano.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "256",
+   "name": "R02.Caja_M.4",
+   "transform": {
+    "position": [
+     0.71,
+     1.582,
+     -7.2904
+    ],
+    "rotation": [
+     -0.0,
+     1.47,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_M.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "257",
+   "name": "R02.Caja_S",
+   "transform": {
+    "position": [
+     1.0854,
+     1.582,
+     -7.2898
+    ],
+    "rotation": [
+     -0.0,
+     0.64,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_S.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "258",
+   "name": "R02.Caja_S.2",
+   "transform": {
+    "position": [
+     1.3995,
+     1.582,
+     -7.3088
+    ],
+    "rotation": [
+     -0.0,
+     -2.48,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_S.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "259",
+   "name": "R02.Caja_S.3",
+   "transform": {
+    "position": [
+     1.3995,
+     1.784,
+     -7.3
+    ],
+    "rotation": [
+     -0.0,
+     6.59,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_S.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "260",
+   "name": "R02.Caja_S.4",
+   "transform": {
+    "position": [
+     0.635,
+     2.042,
+     -7.2512
+    ],
+    "rotation": [
+     -0.0,
+     -0.28,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_S.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "261",
+   "name": "R02.Caja_M.5",
+   "transform": {
+    "position": [
+     1.0493,
+     2.042,
+     -7.3003
+    ],
+    "rotation": [
+     -0.0,
+     0.39,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_M.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "262",
+   "name": "R02.Estanteria.2",
+   "transform": {
+    "position": [
+     2.95,
+     0.0,
+     -7.3
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Estanteria.glb",
+    "front": 1
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.8054999709129333,
+     1.0399999618530273,
+     0.2854999899864197
+    ],
+    "offset": [
+     0.0,
+     1.0399999618530273,
+     0.0
+    ]
+   }
+  },
+  {
+   "id": "263",
+   "name": "R02.Caja_Larga",
+   "transform": {
+    "position": [
+     2.57,
+     0.142,
+     -7.3128
+    ],
+    "rotation": [
+     -0.0,
+     6.8,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_Larga.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "264",
+   "name": "R02.Caja_S.5",
+   "transform": {
+    "position": [
+     2.57,
+     0.344,
+     -7.3
+    ],
+    "rotation": [
+     -0.0,
+     -2.17,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_S.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "265",
+   "name": "R02.Caja_M.6",
+   "transform": {
+    "position": [
+     2.41,
+     0.622,
+     -7.252
+    ],
+    "rotation": [
+     -0.0,
+     4.04,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_M.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "266",
+   "name": "R02.Caja_Plana.2",
+   "transform": {
+    "position": [
+     2.8855,
+     0.622,
+     -7.3111
+    ],
+    "rotation": [
+     -0.0,
+     -4.51,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_Plana.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "267",
+   "name": "R02.Frasco_Cabeza",
+   "transform": {
+    "position": [
+     2.41,
+     1.102,
+     -7.25
+    ],
+    "rotation": [
+     -0.0,
+     4.26,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/15_Frascos_y_Criaturas/Frasco_Cabeza.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "268",
+   "name": "R02.Caja_Plana.3",
+   "transform": {
+    "position": [
+     2.855,
+     1.102,
+     -7.3354
+    ],
+    "rotation": [
+     -0.0,
+     -0.42,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_Plana.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "269",
+   "name": "R02.Caja_S.6",
+   "transform": {
+    "position": [
+     3.2505,
+     1.102,
+     -7.2836
+    ],
+    "rotation": [
+     -0.0,
+     -3.95,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_S.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "270",
+   "name": "R02.Caja_Larga.2",
+   "transform": {
+    "position": [
+     3.0632,
+     1.582,
+     -7.3082
+    ],
+    "rotation": [
+     -0.0,
+     5.79,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_Larga.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "271",
+   "name": "R02.Caja_S.7",
+   "transform": {
+    "position": [
+     3.0632,
+     1.784,
+     -7.3
+    ],
+    "rotation": [
+     -0.0,
+     -2.02,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_S.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "272",
+   "name": "R02.Caja_Larga.3",
+   "transform": {
+    "position": [
+     2.57,
+     2.042,
+     -7.2799
+    ],
+    "rotation": [
+     -0.0,
+     0.95,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_Larga.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "273",
+   "name": "R02.Caja_S.8",
+   "transform": {
+    "position": [
+     2.57,
+     2.244,
+     -7.3
+    ],
+    "rotation": [
+     -0.0,
+     1.9,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_S.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "274",
+   "name": "R02.Caja_S.9",
+   "transform": {
+    "position": [
+     3.4158,
+     2.042,
+     -7.3117
+    ],
+    "rotation": [
+     -0.0,
+     4.46,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_S.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "275",
+   "name": "R02.Caja_S.10",
+   "transform": {
+    "position": [
+     3.4158,
+     2.244,
+     -7.3
+    ],
+    "rotation": [
+     -0.0,
+     5.31,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_S.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "276",
+   "name": "R02.Altavoz",
+   "transform": {
+    "position": [
+     -2.2,
+     2.36,
+     -3.0
+    ],
+    "rotation": [
+     -0.0,
+     90.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/27_Maquinas/Altavoz.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "277",
+   "name": "R02.Carpeta",
+   "transform": {
+    "position": [
+     -1.9,
+     1.342,
+     -7.15
+    ],
+    "rotation": [
+     -0.0,
+     20.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/10_Documentos/Carpeta.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "278",
+   "name": "R02.Pallet",
+   "transform": {
+    "position": [
+     -1.5,
+     0.0,
+     -2.5
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Pallet.glb",
+    "front": 1
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.5042003095149994,
+     0.08320000022649765,
+     0.6004948616027832
+    ],
+    "offset": [
+     0.0024199187755584717,
+     0.08320000022649765,
+     0.0
+    ]
+   }
+  },
+  {
+   "id": "279",
+   "name": "R02.Caja_L",
+   "transform": {
+    "position": [
+     -1.69,
+     0.168,
+     -2.17
+    ],
+    "rotation": [
+     -0.0,
+     3.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_L.glb",
+    "front": 1
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.27090001106262207,
+     0.23145000636577606,
+     0.22049999982118607
+    ],
+    "offset": [
+     0.0,
+     0.22945000231266022,
+     9.99942421913147e-05
+    ]
+   }
+  },
+  {
+   "id": "280",
+   "name": "R02.Caja_L.2",
+   "transform": {
+    "position": [
+     -1.67,
+     0.168,
+     -2.8
+    ],
+    "rotation": [
+     -0.0,
+     -2.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_L.glb",
+    "front": 1
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.27090001106262207,
+     0.23145000636577606,
+     0.22049999982118607
+    ],
+    "offset": [
+     0.0,
+     0.22945000231266022,
+     9.99942421913147e-05
+    ]
+   }
+  },
+  {
+   "id": "281",
+   "name": "R02.Caja_M.7",
+   "transform": {
+    "position": [
+     -1.23,
+     0.168,
+     -2.82
+    ],
+    "rotation": [
+     -0.0,
+     92.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_M.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "282",
+   "name": "R02.Caja_M.8",
+   "transform": {
+    "position": [
+     -1.22,
+     0.168,
+     -2.25
+    ],
+    "rotation": [
+     -0.0,
+     88.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_M.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "283",
+   "name": "R02.Caja_L.3",
+   "transform": {
+    "position": [
+     -1.62,
+     0.63,
+     -2.3
+    ],
+    "rotation": [
+     -0.0,
+     8.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_L.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "284",
+   "name": "R02.Caja_M.9",
+   "transform": {
+    "position": [
+     -1.6,
+     0.63,
+     -2.78
+    ],
+    "rotation": [
+     -0.0,
+     -10.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/01_Cajas/Caja_M.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "285",
+   "name": "R02.Lampara_Colgante",
+   "transform": {
+    "position": [
+     0.2,
+     2.9,
+     -4.6
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "animator": {
+    "clip": "Oscilar",
+    "loop": true,
+    "inPlace": false
+   },
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Lampara_Colgante.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "286",
+   "name": "R02.Luz",
+   "transform": {
+    "position": [
+     0.2,
+     2.4,
+     -4.6
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     0.84,
+     0.93,
+     0.74
+    ],
+    "intensity": 2.6,
+    "range": 6.0,
+    "cone": 150,
+    "down": true,
+    "shadows": true
+   },
+   "tag": "R02"
+  },
+  {
+   "id": "287",
+   "name": "R02.Lampara_Colgante.2",
+   "transform": {
+    "position": [
+     0.9,
+     2.9,
+     -6.6
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "animator": {
+    "clip": "Oscilar",
+    "loop": true,
+    "inPlace": false
+   },
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Lampara_Colgante.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "288",
+   "name": "R02.Luz.2",
+   "transform": {
+    "position": [
+     0.9,
+     2.4,
+     -6.6
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     0.84,
+     0.93,
+     0.74
+    ],
+    "intensity": 2.6,
+    "range": 6.0,
+    "cone": 150,
+    "down": true,
+    "shadows": true
+   },
+   "tag": "R02"
+  },
+  {
+   "id": "289",
+   "name": "R02.Lampara_Colgante.3",
+   "transform": {
+    "position": [
+     3.2,
+     2.9,
+     -3.4
+    ],
+    "rotation": [
+     -0.0,
+     90.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "animator": {
+    "clip": "Oscilar",
+    "loop": true,
+    "inPlace": false
+   },
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Lampara_Colgante.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "290",
+   "name": "R02.Luz.3",
+   "transform": {
+    "position": [
+     3.2,
+     2.4,
+     -3.4
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     0.84,
+     0.93,
+     0.74
+    ],
+    "intensity": 2.6,
+    "range": 6.0,
+    "cone": 150,
+    "down": true,
+    "shadows": true
+   },
+   "tag": "R02"
+  },
+  {
+   "id": "291",
+   "name": "R02.Tuberias",
+   "transform": {
+    "position": [
+     -2.08,
+     2.52,
+     -3.2
+    ],
+    "rotation": [
+     -0.0,
+     90.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Tuberias.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "292",
+   "name": "R02.Tuberias.2",
+   "transform": {
+    "position": [
+     -2.08,
+     2.52,
+     -5.2
+    ],
+    "rotation": [
+     -0.0,
+     90.0,
+     0.0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R02",
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Tuberias.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "293",
+   "name": "R02.Muro",
+   "transform": {
+    "position": [
+     -0.993,
+     1.45,
+     -1.5
+    ],
+    "rotation": [
+     0,
+     0.0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     1.2075,
+     1.45,
+     0.1
+    ]
+   },
+   "tag": "R02"
+  },
+  {
+   "id": "294",
+   "name": "R02.Muro.2",
+   "transform": {
+    "position": [
+     0.9,
+     2.513,
+     -1.5
+    ],
+    "rotation": [
+     0,
+     0.0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.685,
+     0.3875,
+     0.1
+    ]
+   },
+   "tag": "R02"
+  },
+  {
+   "id": "295",
+   "name": "R02.Muro.3",
+   "transform": {
+    "position": [
+     2.792,
+     1.45,
+     -1.5
+    ],
+    "rotation": [
+     0,
+     0.0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     1.2075,
+     1.45,
+     0.1
+    ]
+   },
+   "tag": "R02"
+  },
+  {
+   "id": "296",
+   "name": "R02.Muro.4",
+   "transform": {
+    "position": [
+     4.1,
+     1.45,
+     -3.62
+    ],
+    "rotation": [
+     0,
+     90.0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     2.02,
+     1.45,
+     0.1
+    ]
+   },
+   "tag": "R02"
+  },
+  {
+   "id": "297",
+   "name": "R02.Muro.5",
+   "transform": {
+    "position": [
+     4.1,
+     2.527,
+     -6.2
+    ],
+    "rotation": [
+     0,
+     90.0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.56,
+     0.3725,
+     0.1
+    ]
+   },
+   "tag": "R02"
+  },
+  {
+   "id": "298",
+   "name": "R02.Muro.6",
+   "transform": {
+    "position": [
+     4.1,
+     1.45,
+     -7.18
+    ],
+    "rotation": [
+     0,
+     90.0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     0.42,
+     1.45,
+     0.1
+    ]
+   },
+   "tag": "R02"
+  },
+  {
+   "id": "299",
+   "name": "R02.Muro.7",
+   "transform": {
+    "position": [
+     0.9,
+     1.45,
+     -7.7
+    ],
+    "rotation": [
+     0,
+     180.0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     3.1,
+     1.45,
+     0.1
+    ]
+   },
+   "tag": "R02"
+  },
+  {
+   "id": "300",
+   "name": "R02.Muro.8",
+   "transform": {
+    "position": [
+     -2.3,
+     1.45,
+     -4.6
+    ],
+    "rotation": [
+     0,
+     -90.0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     3.0,
+     1.45,
+     0.1
+    ]
+   },
+   "tag": "R02"
+  },
+  {
+   "id": "301",
+   "name": "Suelo",
+   "transform": {
+    "position": [
+     0,
+     -0.25,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "boxCollider": {
+    "halfExtents": [
+     16,
+     0.25,
+     12
+    ]
+   }
+  },
+  {
+   "id": "302",
+   "name": "R01.Puerta_Gris",
+   "transform": {
+    "position": [
+     4.1,
+     0,
+     -6.2
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "meshRenderer": {
+    "mesh": "models/26_Salas/Puerta_Gris.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "303",
+   "name": "R01.Pistola_Cinta",
+   "transform": {
+    "position": [
+     7.05,
+     0.95,
+     -5.5
+    ],
+    "rotation": [
+     0,
+     40,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "R01",
+   "meshRenderer": {
+    "mesh": "models/22_Herramientas/Pistola_Cinta.glb",
+    "front": 1
+   }
+  },
+  {
+   "id": "304",
+   "name": "Jugador",
+   "transform": {
+    "position": [
+     7.0,
+     0.02,
+     -3.2
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tag": "Player",
+   "behaviours": [
+    {
+     "type": "FirstPersonCharacter",
+     "params": {
+      "walkSpeed": 1.9,
+      "runSpeed": 3.4,
+      "jumpHeight": 0,
+      "jumps": 0,
+      "eyeHeight": 1.63,
+      "canCrouch": 1,
+      "crouchHeight": 0.95,
+      "canSwim": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "305",
+   "name": "Cam",
+   "transform": {
+    "position": [
+     7.0,
+     1.63,
+     -3.2
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "camera": {
+    "primary": true,
+    "fov": 62,
+    "near": 0.04,
+    "far": 60
+   }
+  },
+  {
+   "id": "306",
+   "name": "Brazos",
+   "transform": {
+    "position": [
+     7.0,
+     1.63,
+     -3.2
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/20_Brazos/Brazos_FPS.glb",
+    "front": 1,
+    "hide": [
+     "Brazos_Piel_Mano_Der",
+     "Brazos_Piel_Mano_Izq"
+    ],
+    "castShadows": false
+   },
+   "animator": {
+    "clip": "Reposo",
+    "loop": true,
+    "inPlace": false
+   },
+   "attach": {
+    "to": "Cam",
+    "bone": "",
+    "scale": 1
+   }
+  },
+  {
+   "id": "307",
+   "name": "PACKMARE",
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "behaviours": [
+    {
+     "type": "LuaScript",
+     "params": {
+      "file": "scripts/packmare.lua"
+     }
+    }
+   ]
+  }
+ ]
+}

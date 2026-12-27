@@ -1153,7 +1153,7 @@ static void DrawFightHud(Scene& s, HudContext& ctx, ImDrawList* dl, ImVec2 o, fl
         }
     }
     // controls for the first seconds
-    if (ctx.showHelp && ctx.elapsed < 12.0f && !f.help.empty()) {
+    if (ctx.showHelp && !g.scriptMenus && ctx.elapsed < 12.0f && !f.help.empty()) {
         int a = (int)(220 * std::min(1.0f, (12.0f - ctx.elapsed) / 2.0f));
         ImVec2 hs = Measure(ctx.text, 17 * sc, f.help.c_str());
         Text(dl, ctx.text, 17 * sc, {mid - hs.x * 0.5f, o.y + H - 74 * sc}, IM_COL32(255, 255, 255, a), f.help.c_str());
@@ -1473,7 +1473,7 @@ HudAction GameHud(Scene& s, HudContext& ctx, ImVec2 o, ImVec2 size, float dt, bo
     DrawHudElements(s, dl, ctx.text, ctx.title, o, {W, H});
     DrawStoryToasts(s, ctx, dl, o, W, H);
     // help line for the first seconds
-    if (ctx.showHelp && ctx.elapsed < 10.0f && g.result == 0 && !g.fight.active) {
+    if (ctx.showHelp && !g.scriptMenus && ctx.elapsed < 10.0f && g.result == 0 && !g.fight.active) {
         int a = (int)(200 * std::min(1.0f, (10.0f - ctx.elapsed) / 2.0f));
         bool fighter = player && player.Has<AbilitiesComponent>() && player.Get<AbilitiesComponent>().playerKeys;
         const char* help = g.clickToMove ? "Click: walk / use  |  Shift+click: queue  |  Q E turn  |  Wheel zoom  |  WASD camera  |  Esc menu"

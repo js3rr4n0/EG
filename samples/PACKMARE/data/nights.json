@@ -1,0 +1,17 @@
+{"balance": {"day_seconds": 1500, "wrong_verdict": 25, "process_error": 10, "scale_tolerance": 0.4, "knock_seconds": 100, "music_box_seconds": 60, "alert_cooldown": 0.12},
+ "nights": [{"id": 1, "packages": [
+  {"code": "KV-0411", "box": "Caja_M", "declared": 3.2, "real": 3.2, "content": "Peluche_Oso", "verdict": "APROBADO",
+   "es": {"from": "Taller Rivas, Oslo", "to": "M. Halvorsen", "goods": "Juguete de felpa", "note": "", "why": "Todo coincide: peso, código y contenido. Se aprueba."},
+   "en": {"from": "Rivas Workshop, Oslo", "to": "M. Halvorsen", "goods": "Plush toy", "note": "", "why": "Weight, code and content all match. It is approved."}},
+  {"code": "KV-0412", "box": "Caja_S", "declared": 1.5, "real": 2.4, "content": "Radio", "verdict": "CUARENTENA",
+   "es": {"from": "Correo Central, Praga", "to": "Archivo B", "goods": "Cartas", "note": "", "why": "Pesa 0.9 kg más de lo declarado. Más de 0.4 kg de diferencia siempre va a cuarentena."},
+   "en": {"from": "Central Post, Prague", "to": "Archive B", "goods": "Letters", "note": "", "why": "It weighs 0.9 kg more than declared. Over 0.4 kg of difference always goes to quarantine."}},
+  {"code": "KV-0413", "box": "Caja_M", "declared": 4.1, "real": 4.1, "content": "Carpeta", "verdict": "CONFIDENCIAL", "sealed": true,
+   "es": {"from": "Dirección Kestrel-Vane", "to": "Nivel 0", "goods": "Documentos reservados", "note": "NO ABRIR. SOLO PERSONAL AUTORIZADO.", "why": "El manifiesto prohíbe abrirla: se sella CONFIDENCIAL sin cortar la cinta."},
+   "en": {"from": "Kestrel-Vane Board", "to": "Level 0", "goods": "Restricted documents", "note": "DO NOT OPEN. AUTHORISED STAFF ONLY.", "why": "The manifest forbids opening it: stamp it CONFIDENTIAL without cutting the tape."}},
+  {"code": "KV-0414", "box": "Caja_M", "declared": 2.8, "real": 2.8, "content": "Caja_Musical", "verdict": "CUARENTENA", "music": true,
+   "es": {"from": "Sin remitente", "to": "Sra. Vane", "goods": "Reloj de mesa", "note": "", "why": "No era un reloj: el tic-tac era una caja musical viva. Se le da cuerda, se cierra y va a cuarentena."},
+   "en": {"from": "No sender", "to": "Mrs. Vane", "goods": "Table clock", "note": "", "why": "It was no clock: the ticking was a living music box. Wind it, close it and send it to quarantine."}},
+  {"code": "KV-0415", "box": "Caja_L", "declared": 7.0, "real": 7.1, "content": "Zapatos", "verdict": "APROBADO", "knock": true,
+   "es": {"from": "Zapatería Lind, Malmö", "to": "Inspector, Planta 04", "goods": "Calzado de trabajo", "note": "", "why": "0.1 kg de diferencia es normal. Se aprueba."},
+   "en": {"from": "Lind Shoes, Malmo", "to": "Inspector, Plant 04", "goods": "Work shoes", "note": "", "why": "0.1 kg of difference is normal. It is approved."}}]}]}
