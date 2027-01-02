@@ -77,7 +77,7 @@ class Apk:
         size = s.f.tell() - at; s.f.write(b'PK\5\6' + struct.pack('<HHHHIIH', 0, 0, len(s.dir), len(s.dir), size, at, 0)); s.f.close()
 
 def main():
-    p = argparse.ArgumentParser(); p.add_argument('shell'); p.add_argument('game'); p.add_argument('out'); p.add_argument('--key'); p.add_argument('--astc', type=int, default=6); p.add_argument('--max', type=int, default=2048); p.add_argument('--icon'); p.add_argument('--abi', default=''); p.add_argument('--arg', action='append', default=[]); p.add_argument('--cache', default=str(Path(tempfile.gettempdir()) / 'ember_astc'))
+    p = argparse.ArgumentParser(); p.add_argument('shell'); p.add_argument('game'); p.add_argument('out'); p.add_argument('--key'); p.add_argument('--astc', type=int, default=6); p.add_argument('--max', type=int, default=2048); p.add_argument('--keep', action='append', default=[], help='folder whose pictures stay as they are'); p.add_argument('--icon'); p.add_argument('--abi', default=''); p.add_argument('--arg', action='append', default=[]); p.add_argument('--cache', default=str(Path(tempfile.gettempdir()) / 'ember_astc'))
     a = p.parse_args(); game = Path(a.game); files = {}
     def take(folder, into):
         for f in sorted(Path(folder).rglob('*')):
@@ -91,7 +91,7 @@ def main():
     if a.astc:
         jobs = []; cache = Path(a.cache); cache.mkdir(parents=True, exist_ok=True)
         for k, f in list(files.items()):
-            if isinstance(f, Path) and f.suffix.lower() in PIC and ('/textures/' in k or '/models/' in k) and '/fx/' not in k:
+            if isinstance(f, Path) and f.suffix.lower() in PIC and ('/textures/' in k or '/models/' in k) and '/fx/' not in k and not any('/' + d + '/' in k for d in a.keep):
                 st = f.stat(); c = cache / (hashlib.sha1(f'{f}|{st.st_size}|{st.st_mtime_ns}|{a.astc}|{a.max}'.encode()).hexdigest() + '.etx'); del files[k]; files[k + '.etx'] = c
                 if not c.exists(): jobs.append((str(f), str(c), a.astc, a.max))
         print(len(jobs), 'pictures to compress')

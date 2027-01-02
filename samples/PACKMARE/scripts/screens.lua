@@ -179,10 +179,10 @@ end
 -- ------------------------------------------------------------------------- menus ---
 function menu(x, y, list, c, size)
   local mx, my = ui.mouse(); if S.no_input then mx, my = -1e6, -1e6 end; S.hot = S.hot or {}
-  if S.sel > #list then S.sel = 1 end
+  if S.sel > #list then S.sel = 1 end; local step, reach = 1.85, 10; if PHONE then size = size * 1.25; step, reach = 1.78, size * .38 end      -- a finger is bigger than an arrow
   for i, it in ipairs(list) do
-    local yy = y + (i - 1) * size * 1.85; local w = ui.measure(size, it[1], FONT)
-    if mx > x - 20 and mx < x + w + 60 and my > yy - 10 and my < yy + size + 10 then if S.sel ~= i then S.sel = i; play("Tecla_1", .25) end; if ui.clicked() then play("Tecla_2", .6); it[2](); return end end
+    local yy = y + (i - 1) * size * step; local w = ui.measure(size, it[1], FONT)
+    if mx > x - 20 and mx < x + w + 60 and my > yy - reach and my < yy + size + reach then if S.sel ~= i then S.sel = i; play("Tecla_1", .25) end; if ui.clicked() then play("Tecla_2", .6); it[2](); return end end
     S.hot[i] = near(S.hot[i] or 0, S.sel == i and 1 or 0, 14, 1 / 60); local k = S.hot[i]
     ui.rect(x - 22, yy + 2, 4, size * .8 * k, {c[1], c[2], c[3], k}); ui.text(x + 10 * k, yy, size, it[1], {c[1], c[2], c[3], .5 + .5 * k}, FONT)
   end

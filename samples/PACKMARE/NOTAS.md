@@ -52,7 +52,7 @@ Si te equivocás llegan dos cajas de repuesto y después otras al azar, sin sust
 3. Prueba automática: poné `{"stop":"none"}` en `saves/autotest.data.json` y abrí el juego. Juega el día entero y escribe `TEST ...` en el registro. Con `--skip 8999 --frames 9000` no dibuja y tarda menos de un minuto.
 
 ## Android
-La app vacía la compila GitHub (`.github/workflows/android.yml`, resultado `android-shells`). El arte nunca pasa por ahí: `python3 tools/make_apk.py packmare.apk samples/PACKMARE PACKMARE.apk --key clave.pem --max 1024 --abi arm64-v8a` lo mete en esta computadora, comprime las texturas a ASTC y firma. Guardá `clave.pem`: sin la misma clave, Android no instala una versión nueva encima de la anterior. Los botones de pantalla están en `touch_draw` (`scripts/screens.lua`).
+La app vacía la compila GitHub (`.github/workflows/android.yml`, resultado `android-shells`). El arte nunca pasa por ahí: `python3 tools/make_apk.py packmare.apk samples/PACKMARE PACKMARE.apk --key clave.pem --max 1024 --abi arm64-v8a --keep Calcomanias` lo mete en esta computadora, comprime las texturas a ASTC y firma. Guardá `clave.pem`: sin la misma clave, Android no instala una versión nueva encima de la anterior. Los botones de pantalla están en `touch_draw` (`scripts/screens.lua`).
 
 F8 = saltos de prueba. F10 = FPS, RAM y memoria de texturas.
 

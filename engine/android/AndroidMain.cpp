@@ -81,6 +81,21 @@ void FullScreen(ANativeActivity* a) {   // on the thread of the interface: no ba
 }
 void OnFocus(ANativeActivity* a, int has) { if (has) FullScreen(a); if (g_glueFocus) g_glueFocus(a, has); }
 
+// after a crash, at the next start: the phone offers to share the report as text. Nothing is sent unless the person chooses where
+void ShareReport(const std::string& text) {
+    JNIEnv* e = nullptr; ANativeActivity* a = g_app->activity; if (a->vm->AttachCurrentThread(&e, nullptr) != JNI_OK || !e) return;
+    jclass I = e->FindClass("android/content/Intent"); jobject i = I ? e->NewObject(I, e->GetMethodID(I, "<init>", "(Ljava/lang/String;)V"), e->NewStringUTF("android.intent.action.SEND")) : nullptr;
+    if (i) {
+        std::string plain; for (char c : text) plain += (unsigned char)c < 128 ? c : '?';      // JNI wants its own kind of UTF-8
+        e->CallObjectMethod(i, e->GetMethodID(I, "setType", "(Ljava/lang/String;)Landroid/content/Intent;"), e->NewStringUTF("text/plain"));
+        e->CallObjectMethod(i, e->GetMethodID(I, "putExtra", "(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;"), e->NewStringUTF("android.intent.extra.TEXT"), e->NewStringUTF(plain.c_str()));
+        jobject menu = e->CallStaticObjectMethod(I, e->GetStaticMethodID(I, "createChooser", "(Landroid/content/Intent;Ljava/lang/CharSequence;)Landroid/content/Intent;"), i, e->NewStringUTF("The game closed last time. Share the report?"));
+        if (menu && !e->ExceptionCheck()) e->CallVoidMethod(a->clazz, e->GetMethodID(e->GetObjectClass(a->clazz), "startActivity", "(Landroid/content/Intent;)V"), menu);
+    }
+    if (e->ExceptionCheck()) e->ExceptionClear();
+    a->vm->DetachCurrentThread();
+}
+
 // ------------------------------------------------------------------ the picture ---
 void DropSurface() {
     if (g_surface == EGL_NO_SURFACE) return;
@@ -275,10 +290,12 @@ void android_main(android_app* app) {
     g_home = app->activity->internalDataPath; mkdir(g_home.c_str(), 0700); chdir(g_home.c_str()); setenv("HOME", g_home.c_str(), 1);
     std::snprintf(g_crashFile, sizeof g_crashFile, "%s/crash.txt", g_home.c_str());
     for (int s : {SIGSEGV, SIGABRT, SIGBUS, SIGILL, SIGFPE}) { struct sigaction a{}; a.sa_sigaction = OnCrash; a.sa_flags = SA_SIGINFO | SA_ONSTACK; sigaction(s, &a, nullptr); }
-    if (std::ifstream f(g_crashFile); f) { std::string l; __android_log_print(ANDROID_LOG_WARN, "ember", "the last time it ended badly:"); while (std::getline(f, l)) __android_log_print(ANDROID_LOG_WARN, "ember", "%s", l.c_str()); f.close(); std::rename(g_crashFile, (g_home + "/last_crash.txt").c_str()); }
+    std::string report;
+    if (std::ifstream f(g_crashFile); f) { std::string l; __android_log_print(ANDROID_LOG_WARN, "ember", "the last time it ended badly:"); while (std::getline(f, l)) { __android_log_print(ANDROID_LOG_WARN, "ember", "%s", l.c_str()); report += l + "\n"; } f.close(); std::rename(g_crashFile, (g_home + "/last_crash.txt").c_str()); }
     ANativeActivity_setWindowFlags(app->activity, AWINDOW_FLAG_KEEP_SCREEN_ON | AWINDOW_FLAG_FULLSCREEN, 0);
     g_glueFocus = app->activity->callbacks->onWindowFocusChanged; app->activity->callbacks->onWindowFocusChanged = OnFocus;
     while (!g_window.close && (g_surface == EGL_NO_SURFACE || !g_running)) Pump(true);
+    if (!g_window.close && !report.empty()) { ShareReport(report); while (!g_window.close && (g_surface == EGL_NO_SURFACE || !g_running)) Pump(true); }
     if (!g_window.close && gladLoadGL((GLADloadfunc)eglGetProcAddress)) {
         ember::Input::SetTouchDevice(true);
         if (Unpack()) {

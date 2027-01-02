@@ -175,7 +175,7 @@ int main(int argc, char** argv) {
     int width = 1600, height = 900, maxFrames = -1, preset = -1;
     std::vector<std::string> overrides;
     std::string dumpTexts, settingsTab, give;
-    bool openBag = false;
+    bool openBag = false, asPhone = false;
     float fixedDt = 1.0f / 60.0f;
     const char* recordTo = nullptr;
     int skipDraw = 0, drawEvery = 1;
@@ -206,6 +206,7 @@ int main(int argc, char** argv) {
         else if (!std::strcmp(argv[i], "--set") && i + 1 < argc) overrides.push_back(argv[++i]);
         else if (!std::strcmp(argv[i], "--fullscreen")) forceFull = true;
         else if (!std::strcmp(argv[i], "--touch")) Input::SetTouchDevice(true);   // phone controls; the mouse is a finger
+        else if (!std::strcmp(argv[i], "--phone")) { Input::SetTouchDevice(true); asPhone = true; }   // and its graphics settings
         else if (!std::strcmp(argv[i], "--nohud")) noHud = true;
         else if (!std::strcmp(argv[i], "--dump-texts") && i + 1 < argc) dumpTexts = argv[++i];
         else if (!std::strcmp(argv[i], "--settings") && i + 1 < argc) settingsTab = argv[++i];
@@ -257,6 +258,7 @@ int main(int argc, char** argv) {
 #else
         Renderer::Settings() = GraphicsSettings::Preset(ui::RecommendedPreset());   // first run: pick for this GPU
 #endif
+    if (asPhone) Renderer::Settings() = GraphicsSettings::Phone(window.Height());
     if (preset >= 0) Renderer::Settings() = GraphicsSettings::Preset(preset);
     for (auto& o : overrides) {   // --set key=value (any graphics setting, for testing)
         size_t eq = o.find('=');

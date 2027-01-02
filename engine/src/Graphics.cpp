@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include <set>
 #include <filesystem>
 #include <fstream>
@@ -78,6 +79,24 @@ Shader::Shader(const std::string& vs, const std::string& fs, const char* name, c
         glGetProgramInfoLog(m_id, sizeof(log), nullptr, log);
         EMBER_ERROR("Shader '%s' link failed:\n%s", name, log);
         m_ok = false;
+    }
+    static const bool measure = std::getenv("EMBER_GPU_LIMITS") != nullptr;   // how much of a phone's room each shader takes (Adreno: 224 rows, 16 pictures)
+    if (ok && measure) {
+        GLint n = 0; int rows = 0, loose = 0, pictures = 0;
+        glGetProgramiv(m_id, GL_ACTIVE_UNIFORMS, &n);
+        for (GLint i = 0; i < n; ++i) {
+            char u[128]; GLint size = 0, block = -1; GLenum type = 0;
+            glGetActiveUniform(m_id, (GLuint)i, sizeof(u), nullptr, &size, &type, u);
+            GLuint at = (GLuint)i;
+            glGetActiveUniformsiv(m_id, 1, &at, GL_UNIFORM_BLOCK_INDEX, &block);
+            if (block >= 0) continue;
+            if (type == GL_FLOAT_MAT4) rows += 4 * size;
+            else if (type == GL_FLOAT_MAT3) rows += 3 * size;
+            else if (type == GL_FLOAT || type == GL_INT || type == GL_BOOL) { if (size > 1) rows += size; else ++loose; }
+            else if (type == GL_FLOAT_VEC2 || type == GL_FLOAT_VEC3 || type == GL_FLOAT_VEC4 || type == GL_INT_VEC2 || type == GL_INT_VEC3 || type == GL_INT_VEC4) rows += size;
+            else pictures += size;
+        }
+        EMBER_INFO("LIMITS %-24s rows %3d  pictures %2d", name, rows + (loose + 3) / 4, pictures);
     }
 #ifdef EMBER_GLES
     if (uint32_t b = glGetUniformBlockIndex(m_id, "Bones"); b != GL_INVALID_INDEX) glUniformBlockBinding(m_id, b, 1);
