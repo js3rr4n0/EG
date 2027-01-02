@@ -232,6 +232,10 @@ struct PointLightData {
     float cone = 0.0f;                 // degrees, 0 = all around
     glm::vec3 direction{0.0f, -1.0f, 0.0f};
     bool shadows = false;
+    uint32_t id = 0;                   // who it is: a lamp that stays keeps its shadow
+    float size = 0.06f;                // metres: the edges of its shadows
+    bool real = false;                 // falls off as real light does
+    float air = 1.0f;                  // how much is seen in the air (times Environment::volumetric)
 };
 
 struct GrassParams {

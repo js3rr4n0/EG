@@ -25,6 +25,8 @@ function test(o)
   if o.title then return end
   if o.intro then intro(); E.set_position(p, o.x or -5, .02, 0); return end
   begin(o.save); if o.stop == "start" then if o.at then wait(.5); stand(table.unpack(o.at)) end; return end
+  if o.stop == "dolls" then wait(.5); local i = 0; for _, d in ipairs{"Hueso", "Luto", "Vino", "Azul"} do for _, s in ipairs{"entera", "rota", "quemada", "mojada", "sangre"} do local t = {id = E.create{name = "D" .. i, mesh = MODEL.Muneca_Porcelana, front = 1, position = {6.35 + (i % 5) * .42, .94, -5.2 - (i // 5) * .3}, clip = "Quieta"}}; dress_doll(t, {dress = d, state = s, hair = i % 7 == 6 and "sin" or "con"}); doll_rest(t); i = i + 1 end end; stand(7.2, -3.75, 7.2, .95, -5.5); S.power = 1.6; lights(1.6); E.freeze(true); return end
+  if o.stop == "monster" then wait(.5); S.red = .8; monster(o.who, {state = o.state or "normal", wood = o.wood}, "M", {4.1, 0, 0}, -90, o.clip); stand(o.far or 1.5, 0, 4.1, o.who == "Enemigo" and 1.7 or 1.15, 0); E.freeze(true); return end
   if o.report or o.dead then wait(.5); N.results = {}; for i, d in ipairs(DAY.boxes) do N.results[i] = {code = d.code, state = i == 5 and "TAKEN" or d.order, ok = i ~= 5, why = {}} end; N.good, N.bad, N.after = 5, 1, {letter = "taken", doll = "burnt", jar = "out"}; S.mode = o.dead and "dead" or "report"; return end
   if o.pause then wait(1); S.mode = "pause"; return end
   local function claim(b)
@@ -86,5 +88,6 @@ function test(o)
   if N.over then until_(function() for _, b in ipairs(items) do if b.kind == "box" and b.data.mine and b.at then return true end end end, 40, "my box"); wait(1)
     for _, b in ipairs(items) do if b.kind == "box" and b.data.mine then face(b); take(b); if o.stop == "mine" then look_at(b, 0); return end
       place(b, SPOTS.scale); face(b); wait(2); take(b); stand(RX - 1.9, RZ - .1, SPOTS.shelf[1], SPOTS.shelf[2] + .05, SPOTS.shelf[3]); local q = aim_place(b); E.log("TEST shelf " .. tostring(q and q[2])); put_down(b, {SPOTS.shelf[1], SPOTS.shelf[2], SPOTS.shelf[3]}, 0); wait(.5); stand(RX - 1.9, RZ + .1, SPOTS.shelf[1], 1.6, SPOTS.shelf[3]); if o.stop == "shelf" then wait(3); return end end end
-    until_(function() return S.mode == "report" end, 60, "report"); E.log("TEST report bad=" .. N.bad) end
+    until_(function() return S.mode == "report" end, 60, "report"); E.log("TEST report bad=" .. N.bad)
+    if (o.again or 0) > 0 then o.again = o.again - 1; to_title(); wait(2); local a, b, c = E.stats(); E.log(string.format("TEST memory RAM %.0f MB, pictures %.0f MB, objects %d", a, b, c)); S.mode = "play"; return test(o) end end
 end

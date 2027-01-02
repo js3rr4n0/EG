@@ -1349,11 +1349,17 @@ void Scene::Render(const RenderCamera& camera, int w, int h) {
         auto* morph = m_registry.try_get<MorphComponent>(e);
         if (morph && morph->amount > 0.0005f) MakeMorph(*model, mr.mesh, *morph); else morph = nullptr;
         const bool moving = anim && std::any_of(anim->skins.begin(), anim->skins.end(), [](auto& s) { return !s.empty(); });
-        if (!primitive && !moving && !morph && !model->materials.empty() && (model->skinned || model->meshes.size() > model->materials.size())) {
+        auto look = [&](int node, Material& m) {
+            m.emissive *= mr.emit;
+            if (mr.looks.empty() || node < 0 || node >= (int)model->nodes.size()) return;
+            for (auto& k : mr.looks) if (k.part == model->nodes[node].name) { m.color *= glm::vec4(k.color, 1.0f); m.emissive *= k.emit; if (k.rough >= 0.0f) m.roughness = k.rough; }
+        };
+        if (!primitive && !moving && !morph && mr.looks.empty() && !model->materials.empty() && (model->skinned || model->meshes.size() > model->materials.size())) {
             for (auto& part : model->Still(hidden)) {
                 Material mat = own;
                 if (part.material >= 0 && part.material < (int)model->materials.size()) {
                     mat = model->materials[part.material].material;
+                    look(-1, mat);
                     mat.emissive += mr.emissive;
                     StyleFrom(mr, mat);
                 }
@@ -1370,6 +1376,7 @@ void Scene::Render(const RenderCamera& camera, int w, int h) {
             Material mat = own;
             if (!primitive && sm.material >= 0 && sm.material < (int)model->materials.size()) {
                 mat = model->materials[sm.material].material;
+                look(sm.node, mat);
                 mat.emissive += mr.emissive;
                 StyleFrom(mr, mat);
             }
@@ -1404,7 +1411,16 @@ void Scene::Render(const RenderCamera& camera, int w, int h) {
         if (on <= 0.001f) continue;
         if (pl.intensity <= 0.001f) continue;
         glm::vec3 dir = pl.down ? glm::vec3(0, -1, 0) : glm::quat(glm::radians(tf.rotation)) * glm::vec3(0, 0, -1);
-        Renderer::SubmitPointLight({tf.position, pl.color, pl.intensity * on, pl.range, pl.cone, dir, pl.shadows});
+        Renderer::SubmitPointLight({tf.position, pl.color, pl.intensity * on, pl.range, pl.cone, dir, pl.shadows, (uint32_t)e + 1, pl.size, pl.real, pl.air});
+        if (pl.bounce > 0.0f && pl.cone > 0.0f) {   // one bounce: what the lamp hits sends light back, soft and with no shadow
+            if (std::abs(game.time - pl.hitAge) > 0.5f || glm::distance(pl.hitFrom, tf.position) > 0.05f || glm::dot(pl.hitWay, dir) < 0.995f) {
+                RayHit h;
+                pl.hitFrom = tf.position; pl.hitWay = dir; pl.hitAge = game.time;
+                pl.hit = tf.position + dir * (Raycast(tf.position + dir * 0.2f, dir, pl.range, h, Entity{e, this}) ? h.distance + 0.2f : pl.range * 0.6f);
+            }
+            const float far_ = glm::distance(pl.hit, tf.position), weak = glm::clamp(1.0f - far_ / std::max(pl.range, 0.1f), 0.0f, 1.0f);
+            Renderer::SubmitPointLight({pl.hit - dir * 0.03f, pl.color, pl.intensity * on * pl.bounce * weak * (pl.real ? 0.16f : 0.5f), std::max(3.2f, pl.range * 0.75f), 178.0f, -dir, false, 0, 0.06f, false, 0.0f});
+        }
     }
     for (auto [e, wc, tf, tag] : m_registry.view<WaterComponent, TransformComponent, TagComponent>().each()) {
         if (!tag.active) continue;

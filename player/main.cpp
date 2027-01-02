@@ -319,6 +319,7 @@ int main(int argc, char** argv) {
     // ---- loading screen: models, textures and the ground around the player are ready before play ----
     nlohmann::json loadLook;
     bool simpleSettings = false;        // project.json "settings": "simple"
+    bool fixedCamera = false;           // project.json "fixedCamera": true: the player cannot change the field of view, and nothing is out of focus
     std::vector<std::string> preload;   // project.json "preload": files the scripts will ask for later
     {
         std::string text;
@@ -327,6 +328,7 @@ int main(int argc, char** argv) {
             if (pj.is_object()) {
                 if (pj.contains("loading")) loadLook = pj["loading"];
                 simpleSettings = pj.value("settings", nlohmann::json()) == "simple";
+                fixedCamera = pj.value("fixedCamera", false);
                 if (pj.contains("preload") && pj["preload"].is_array()) for (auto& v : pj["preload"]) if (v.is_string()) preload.push_back(v.get<std::string>());
             }
         }
@@ -473,6 +475,7 @@ int main(int argc, char** argv) {
     int frames = 0, frameCount = 0;
     while (!window.ShouldClose()) {
         ui::ApplyControls(Renderer::Settings());
+        if (fixedCamera) { Renderer::Settings().fov = 0.0f; Renderer::Settings().dof = false; }
         hud.text = gameHud.text = ui::GameFont(scene.hud.font, engineText);
         hud.title = gameHud.title = ui::GameFont(scene.hud.titleFont, engineTitle);
         ImGui::GetIO().FontDefault = hud.text;   // the options speak with the letters of the game
@@ -701,7 +704,7 @@ int main(int argc, char** argv) {
             ImGui::PopFont();
             ImGui::Spacing();
             ImGui::BeginChild("##opts", {0, -48 * us});
-            ui::SettingsMenu(&window, simpleSettings ? ui::MenuSimple : 0);
+            ui::SettingsMenu(&window, (simpleSettings ? ui::MenuSimple : 0) | (fixedCamera ? ui::MenuFixedCamera : 0));
             ImGui::EndChild();
             if (ImGui::Button(GT("Save settings"), {260 * us, 34 * us})) { SaveUserSettings(Renderer::Settings()); toast = GT("Settings saved"); toastTime = 2.0f; }
             ImGui::SameLine();
@@ -721,8 +724,8 @@ int main(int argc, char** argv) {
         ++frameCount;
         if (headless && frameCount >= maxFrames) {
             if (screenshot) SaveScreenshot(screenshot, w, h);
-            EMBER_INFO("Frames: %d | Memory: %.1f MB | Draw calls: %u | Instances: %u", frameCount, ProcessMemoryMB(), Stats().drawCalls,
-                       Renderer::LastStats().instances);
+            EMBER_INFO("Frames: %d | Memory: %.1f MB | Draw calls: %u | Instances: %u | Lamp shadows redrawn: %u", frameCount, ProcessMemoryMB(), Stats().drawCalls,
+                       Renderer::LastStats().instances, Renderer::LastStats().shadowCascadesDrawn);
             break;
         }
         auto cpuEnd = std::chrono::steady_clock::now();   // CPU work done; SwapBuffers waits for the GPU / vsync

@@ -1,0 +1,17 @@
+{
+ "nota": "Todo lo que cambia al azar en cada turno. El numero es cuantas papeletas tiene en la rifa: 0 lo saca, 6 sale el doble que 3. Los colores multiplican la textura (de Opciones/*.json).",
+ "doll": {
+  "dress": {"Hueso": 3, "Luto": 3, "Vino": 3, "Azul": 3},
+  "state": {"entera": 3, "rota": 3, "quemada": 3, "mojada": 3, "sangre": 2},
+  "hair": {"con": 4, "sin": 1}
+ },
+ "dress": {"Hueso": "#ffffff", "Luto": "#4a4644", "Vino": "#a8585a", "Azul": "#8296b4"},
+ "jar": {"Ojos": 3, "Mano": 3, "Cabeza": 3, "Parasito": 3},
+ "liquid": {"Ojos": "#ffffff", "Mano": "#ccffdb", "Cabeza": "#ffd694", "Parasito": "#ffbda8"},
+ "loose": {"Ojos": {"walk": 0.45, "run": 1.5}, "Mano": {"walk": 0.55, "run": 1.9}, "Cabeza": {"walk": 0.5, "run": 1.45}, "Parasito": {"walk": 0.6, "run": 2.2}},
+ "visitor": {"Enemigo": 3, "Maniqui": 2},
+ "monster": {"normal": 3, "quemado": 2, "mojado": 2, "palido": 2, "desollado": 2},
+ "wood": {"Nogal": 2, "Ceniza": 2, "Quemado": 2, "Rojizo": 2},
+ "woods": {"Nogal": "#ffffff", "Ceniza": "#c9cdd2", "Quemado": "#6a5f58", "Rojizo": "#d99a80"},
+ "ghost": {"Enemigo": 2, "Maniqui": 2, "Silueta": 3}
+}

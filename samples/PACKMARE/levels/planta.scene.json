@@ -17,9 +17,9 @@
    0
   ],
   "ambient": [
-   0.09,
-   0.105,
-   0.09
+   0.04,
+   0.047,
+   0.041
   ],
   "ambientIntensity": 1,
   "sunIntensity": 0,
@@ -31,8 +31,9 @@
    0.02
   ],
   "tonemap": 1,
-  "exposure": 1.15,
-  "bloom": 0.05,
+  "exposure": 1.08,
+  "bloom": 0.1,
+  "volumetric": 0.55,
   "vignette": 0.4,
   "godRays": 0,
   "skyTop": [
@@ -148,7 +149,8 @@
    "tag": "R00",
    "meshRenderer": {
     "mesh": "models/23_Mobiliario/Baliza_Roja.glb",
-    "front": 1
+    "front": 1,
+    "castShadows": false
    }
   },
   {
@@ -158,11 +160,11 @@
     "position": [
      -5.45,
      2.05,
-     -1.09
+     -1.2
     ],
     "rotation": [
      0,
-     0,
+     180,
      0
     ],
     "scale": [
@@ -174,11 +176,17 @@
    "pointLight": {
     "color": [
      1,
-     0.1,
-     0.07
+     0.07,
+     0.035
     ],
-    "intensity": 0.0,
-    "range": 3.0
+    "intensity": 2.4,
+    "range": 7.0,
+    "cone": 158,
+    "shadows": true,
+    "real": true,
+    "size": 0.07,
+    "bounce": 0.6,
+    "air": 2.6
    },
    "tag": "R00"
   },
@@ -243,7 +251,8 @@
    "tag": "R00",
    "meshRenderer": {
     "mesh": "models/23_Mobiliario/Baliza_Roja.glb",
-    "front": 1
+    "front": 1,
+    "castShadows": false
    }
   },
   {
@@ -253,11 +262,11 @@
     "position": [
      1.85,
      2.05,
-     -1.09
+     -1.2
     ],
     "rotation": [
      0,
-     0,
+     180,
      0
     ],
     "scale": [
@@ -269,11 +278,17 @@
    "pointLight": {
     "color": [
      1,
-     0.1,
-     0.07
+     0.07,
+     0.035
     ],
-    "intensity": 0.0,
-    "range": 3.0
+    "intensity": 2.4,
+    "range": 7.0,
+    "cone": 158,
+    "shadows": true,
+    "real": true,
+    "size": 0.07,
+    "bounce": 0.6,
+    "air": 2.6
    },
    "tag": "R00"
   },
@@ -326,7 +341,8 @@
    "tag": "R00",
    "meshRenderer": {
     "mesh": "models/23_Mobiliario/Baliza_Roja.glb",
-    "front": 1
+    "front": 1,
+    "castShadows": false
    }
   },
   {
@@ -336,11 +352,11 @@
     "position": [
      8.25,
      2.05,
-     -1.09
+     -1.2
     ],
     "rotation": [
      0,
-     0,
+     180,
      0
     ],
     "scale": [
@@ -352,11 +368,17 @@
    "pointLight": {
     "color": [
      1,
-     0.1,
-     0.07
+     0.07,
+     0.035
     ],
-    "intensity": 0.0,
-    "range": 3.0
+    "intensity": 2.4,
+    "range": 7.0,
+    "cone": 158,
+    "shadows": true,
+    "real": true,
+    "size": 0.07,
+    "bounce": 0.6,
+    "air": 2.6
    },
    "tag": "R00"
   },
@@ -838,7 +860,8 @@
    },
    "meshRenderer": {
     "mesh": "models/23_Mobiliario/Lampara_Colgante.glb",
-    "front": 1
+    "front": 1,
+    "castShadows": false
    }
   },
   {
@@ -867,11 +890,14 @@
      0.93,
      0.74
     ],
-    "intensity": 2.6,
-    "range": 6.0,
-    "cone": 150,
+    "intensity": 2,
+    "range": 8.0,
+    "cone": 140,
     "down": true,
-    "shadows": true
+    "shadows": true,
+    "real": true,
+    "size": 0.28,
+    "bounce": 0.4
    },
    "tag": "R00"
   },
@@ -903,7 +929,8 @@
    },
    "meshRenderer": {
     "mesh": "models/23_Mobiliario/Lampara_Colgante.glb",
-    "front": 1
+    "front": 1,
+    "castShadows": false
    }
   },
   {
@@ -932,11 +959,14 @@
      0.93,
      0.74
     ],
-    "intensity": 2.6,
-    "range": 6.0,
-    "cone": 150,
+    "intensity": 2,
+    "range": 8.0,
+    "cone": 140,
     "down": true,
-    "shadows": true
+    "shadows": true,
+    "real": true,
+    "size": 0.28,
+    "bounce": 0.4
    },
    "tag": "R00"
   },
@@ -968,7 +998,8 @@
    },
    "meshRenderer": {
     "mesh": "models/23_Mobiliario/Lampara_Colgante.glb",
-    "front": 1
+    "front": 1,
+    "castShadows": false
    }
   },
   {
@@ -997,11 +1028,14 @@
      0.93,
      0.74
     ],
-    "intensity": 2.6,
-    "range": 6.0,
-    "cone": 150,
+    "intensity": 2,
+    "range": 8.0,
+    "cone": 140,
     "down": true,
-    "shadows": true
+    "shadows": true,
+    "real": true,
+    "size": 0.28,
+    "bounce": 0.4
    },
    "tag": "R00"
   },
@@ -1033,7 +1067,8 @@
    },
    "meshRenderer": {
     "mesh": "models/23_Mobiliario/Lampara_Colgante.glb",
-    "front": 1
+    "front": 1,
+    "castShadows": false
    }
   },
   {
@@ -1062,11 +1097,14 @@
      0.93,
      0.74
     ],
-    "intensity": 2.6,
-    "range": 6.0,
-    "cone": 150,
+    "intensity": 2,
+    "range": 8.0,
+    "cone": 140,
     "down": true,
-    "shadows": true
+    "shadows": true,
+    "real": true,
+    "size": 0.28,
+    "bounce": 0.4
    },
    "tag": "R00"
   },
@@ -1098,7 +1136,8 @@
    },
    "meshRenderer": {
     "mesh": "models/23_Mobiliario/Lampara_Colgante.glb",
-    "front": 1
+    "front": 1,
+    "castShadows": false
    }
   },
   {
@@ -1127,11 +1166,14 @@
      0.93,
      0.74
     ],
-    "intensity": 2.6,
-    "range": 6.0,
-    "cone": 150,
+    "intensity": 2,
+    "range": 8.0,
+    "cone": 140,
     "down": true,
-    "shadows": true
+    "shadows": true,
+    "real": true,
+    "size": 0.28,
+    "bounce": 0.4
    },
    "tag": "R00"
   },
@@ -2397,7 +2439,8 @@
    },
    "meshRenderer": {
     "mesh": "models/23_Mobiliario/Chute.glb",
-    "front": 1
+    "front": 1,
+    "castShadows": false
    }
   },
   {
@@ -2868,7 +2911,8 @@
    },
    "meshRenderer": {
     "mesh": "models/23_Mobiliario/Lampara_Colgante.glb",
-    "front": 1
+    "front": 1,
+    "castShadows": false
    }
   },
   {
@@ -2897,11 +2941,14 @@
      0.91,
      0.76
     ],
-    "intensity": 2.6,
-    "range": 6.0,
-    "cone": 150,
+    "intensity": 2,
+    "range": 8.0,
+    "cone": 140,
     "down": true,
-    "shadows": true
+    "shadows": true,
+    "real": true,
+    "size": 0.28,
+    "bounce": 0.4
    },
    "tag": "R01"
   },
@@ -2933,7 +2980,8 @@
    },
    "meshRenderer": {
     "mesh": "models/23_Mobiliario/Lampara_Colgante.glb",
-    "front": 1
+    "front": 1,
+    "castShadows": false
    }
   },
   {
@@ -2962,11 +3010,14 @@
      0.93,
      0.74
     ],
-    "intensity": 2.6,
-    "range": 6.0,
-    "cone": 150,
+    "intensity": 2,
+    "range": 8.0,
+    "cone": 140,
     "down": true,
-    "shadows": true
+    "shadows": true,
+    "real": true,
+    "size": 0.28,
+    "bounce": 0.4
    },
    "tag": "R01"
   },
@@ -2998,7 +3049,8 @@
    },
    "meshRenderer": {
     "mesh": "models/23_Mobiliario/Lampara_Colgante.glb",
-    "front": 1
+    "front": 1,
+    "castShadows": false
    }
   },
   {
@@ -3027,11 +3079,14 @@
      0.93,
      0.74
     ],
-    "intensity": 2.6,
-    "range": 6.0,
-    "cone": 150,
+    "intensity": 2,
+    "range": 8.0,
+    "cone": 140,
     "down": true,
-    "shadows": true
+    "shadows": true,
+    "real": true,
+    "size": 0.28,
+    "bounce": 0.4
    },
    "tag": "R01"
   },
@@ -4355,8 +4410,9 @@
      0.68,
      0.6
     ],
-    "intensity": 0.34,
-    "range": 5.5
+    "intensity": 0.14,
+    "range": 5.5,
+    "air": 0
    }
   },
   {
@@ -4385,8 +4441,9 @@
      0.68,
      0.6
     ],
-    "intensity": 0.34,
-    "range": 9
+    "intensity": 0.14,
+    "range": 9,
+    "air": 0
    }
   },
   {
@@ -4415,8 +4472,9 @@
      0.9,
      0.72
     ],
-    "intensity": 1,
-    "range": 2.6
+    "intensity": 0.5,
+    "range": 2.6,
+    "air": 0
    }
   },
   {
@@ -4445,8 +4503,9 @@
      0.9,
      0.72
     ],
-    "intensity": 1,
-    "range": 2.6
+    "intensity": 0.5,
+    "range": 2.6,
+    "air": 0
    }
   },
   {
@@ -4475,8 +4534,9 @@
      0.9,
      0.72
     ],
-    "intensity": 1,
-    "range": 2.6
+    "intensity": 0.5,
+    "range": 2.6,
+    "air": 0
    }
   },
   {
@@ -4501,7 +4561,8 @@
    },
    "meshRenderer": {
     "mesh": "models/23_Mobiliario/Baliza_Roja.glb",
-    "front": 1
+    "front": 1,
+    "castShadows": false
    },
    "animator": {
     "clip": "Girar",
@@ -4517,8 +4578,8 @@
    "transform": {
     "position": [
      7.3,
-     2.3,
-     -2.05
+     2.33,
+     -1.83
     ],
     "rotation": [
      0,
@@ -4535,10 +4596,16 @@
     "color": [
      1,
      0.07,
-     0.04
+     0.035
     ],
     "intensity": 0,
-    "range": 7
+    "range": 7,
+    "cone": 158,
+    "shadows": true,
+    "real": true,
+    "size": 0.07,
+    "bounce": 0.6,
+    "air": 2.4
    },
    "tag": "R01"
   },
@@ -4548,8 +4615,8 @@
    "transform": {
     "position": [
      6.1,
-     1.15,
-     -2.9
+     1.17,
+     -2.6
     ],
     "rotation": [
      0,
@@ -4564,17 +4631,59 @@
    },
    "pointLight": {
     "color": [
-     0.45,
+     0.35,
      1,
-     0.6
+     0.5
     ],
-    "intensity": 0.3,
-    "range": 1.6
+    "intensity": 0.2,
+    "range": 3,
+    "cone": 150,
+    "shadows": true,
+    "real": true,
+    "size": 0.2,
+    "bounce": 0.3
    },
    "tag": "R01"
   },
   {
    "id": "247",
+   "name": "LuzSalida",
+   "transform": {
+    "position": [
+     10.26,
+     2.46,
+     0
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     0.16,
+     1,
+     0.32
+    ],
+    "intensity": 1.1,
+    "range": 5,
+    "cone": 158,
+    "shadows": true,
+    "real": true,
+    "size": 0.2,
+    "bounce": 0.6,
+    "air": 1.8
+   },
+   "tag": "R00"
+  },
+  {
+   "id": "248",
    "name": "LuzMia",
    "transform": {
     "position": [
@@ -4607,7 +4716,7 @@
    "tag": "R01"
   },
   {
-   "id": "248",
+   "id": "249",
    "name": "Jugador",
    "transform": {
     "position": [
@@ -4665,7 +4774,7 @@
    ]
   },
   {
-   "id": "249",
+   "id": "250",
    "name": "Cam",
    "transform": {
     "position": [
@@ -4692,7 +4801,7 @@
    }
   },
   {
-   "id": "250",
+   "id": "251",
    "name": "Brazos",
    "transform": {
     "position": [
@@ -4727,7 +4836,7 @@
    }
   },
   {
-   "id": "251",
+   "id": "252",
    "name": "PACKMARE",
    "transform": {
     "position": [

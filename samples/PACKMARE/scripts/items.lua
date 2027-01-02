@@ -38,7 +38,7 @@ function use_thing(t)
   if t.name:sub(1, 7) == "Peluche" then press(t, u)
   elseif D and D.own[#D.own][1] == u[1] then duet(t, D, u)
   else
-    E.play(t.id, u[1], false, 1.15, 0, .05); play(u[2], .7); t.busy = E.time() + .8
+    E.play(t.id, doll_clip(t, u[1]), false, 1.15, 0, .05); play(u[2], .7); t.busy = E.time() + .8
     if u.after then run(function() wait(1.7); if E.exists(t.id) and not t.broken then E.play(t.id, u.after, true, 1, 0, .3) end end) end
   end
   if not u.again then t.step = (t.step or 1) % #USE[t.name] + 1 end
@@ -82,9 +82,10 @@ function new_thing(name, b, listed)
   local t = new{kind = "thing", name = name, listed = listed, from = b, low = ly, mid = {(lx + hx) / 2, (ly + hy) / 2, (lz + hz) / 2}, size = {hx - lx, hy - ly, hz - lz}, burnt = 0, wet = 0}
   t.radius = math.max(t.size[1], t.size[2], t.size[3]) * .5
   local clip = name == "Carta_Doblada" and "Desdoblar" or name == "Muneca_Porcelana" and "Quieta" or ""      -- the letter comes folded
-  t.id = E.create{name = "Thing" .. count, mesh = MODEL[name], front = 1, position = {0, -30, 0}, animator = {clip = clip, playing = false, loop = false, keepPose = true}}
-  if name == "Frasco_Ojos" then E.play(t.id, "Flotar", true); t.size, t.mid, t.radius, t.low = {.13, .23, .13}, {0, .115, 0}, .12, 0 end
+  local jar = name == "Frasco_Ojos" and N.looks.jar.what
+  t.id = E.create{name = "Thing" .. count, mesh = MODEL[jar and "Frasco_" .. jar or name], front = 1, position = {0, -30, 0}, animator = {clip = clip, playing = false, loop = false, keepPose = true}}
   local words = T("n_" .. name); t.label, t.clue = words:match("^(.-)|(.*)$"); if not t.label then t.label = name end
+  if jar then dress_jar(t, jar) elseif name == "Muneca_Porcelana" then dress_doll(t, N.looks.doll); doll_rest(t) end
   put_inside(t, b); return t
 end
 function put_inside(t, b)
@@ -419,12 +420,12 @@ function fires_update(dt)
     end
     if f.left <= 0 or not E.exists(f.id) then put_out(k) else E.set_position(f.id, f.p[1], f.p[2], f.p[3]); most = f end
   end
-  if not S.firelight then S.firelight = E.create{name = "FireLight", position = {0, -9, 0}, pointLight = {color = {1, .5, .18}, intensity = 0, range = 2.6}} end
-  if most then E.set_position(S.firelight, most.p[1], most.p[2] + .18, most.p[3]); E.light(S.firelight, 1.5 + math.random() * .7); if not S.firesound then S.firesound = E.loop(snd("Incinerador_Bucle"), .3, "effects") end
-  elseif S.firesound then E.light(S.firelight, 0); E.stop_loop(S.firesound, .4); S.firesound = nil end
+  flame_light(most and add(most.p, {0, .12, 0}) or S.torch, most and 1.5 or S.torch and .55 or 0, dt); S.torch = nil
+  if most then if not S.firesound then S.firesound = E.loop(snd("Incinerador_Bucle"), .3, "effects") end
+  elseif S.firesound then E.stop_loop(S.firesound, .4); S.firesound = nil end
 end
 function burn_thing(t, amount)
-  if HARD[t.name] then t.burnt = math.min(.55, t.burnt + amount * .5); E.burnt(t.id, t.burnt); return end
+  if HARD[t.name] then t.burnt = math.min(.55, t.burnt + amount * .5); if t.burnt > (t.scorch or 0) then E.burnt(t.id, t.burnt) end; return end
   local before = t.burnt; t.burnt = math.min(1, t.burnt + amount * (PAPER_[t.name] and .75 or .5) * (1 - math.min(.8, t.wet))); E.burnt(t.id, t.burnt)
   if t.burnt > .14 and t.burnt < 1 then ignite(t, add(item_pos(t), {0, t.mid[2], 0}), clamp(t.radius * 1.5, .14, .3), .9) end
   if t.burnt >= 1 and before < 1 then     -- there is nothing left to read
@@ -546,7 +547,7 @@ function tool_update(dt)
         fx("Splash", a.wp, .16); for k, f in pairs(fires) do if len(sub(f.p, a.wp)) < .4 then put_out(k) end end
         local b = a.it
         if b and b.kind == "box" then local q = uncrushed(b, a.p); E.mark(b.id, q[1], q[2], q[3], b.dims[1] * .24 + .02, "water", .9); E.cool(b.id, .4); local old = box_state(b); b.wet = math.min(1.2, b.wet + .15); state_changed(b, old)
-        elseif b then b.wet = math.min(1, b.wet + .2); E.soaked(b.id, b.wet) else E.mark(a.id, a.p[1], a.p[2], a.p[3], .07, "water", .7) end
+        elseif b then b.wet = math.min(1, b.wet + .2); E.soaked(b.id, math.max(b.wet, b.soak or 0)) else E.mark(a.id, a.p[1], a.p[2], a.p[3], .07, "water", .7) end
       end
     end
     if not down and t.was then fingers("Atomizador_Sostener", 0, 1, .15, true) end; t.was = down
@@ -554,7 +555,7 @@ function tool_update(dt)
     if down and not t.on then t.on = true; E.hide_parts(t.id, {}); play("Soplete_Encender", .7); loop = E.loop(snd("Soplete_Arder"), .5, "effects"); fingers("Soplete_Quemar", .5, 0, .1); E.play(t.id, "Arder", true, 1, nil, .1)
     elseif not down and t.on then tool_stop(t); fingers("Soplete_Sostener", 0, 1, .15, true) end
     if t.on then
-      local a = aimed(false, 1.9); if a then
+      local a = aimed(false, 1.9); S.torch = a and add(a.wp, scaled(a.wn or {0, 1, 0}, .14)) or from_eye({.2, -.1, -.6}); if a then
         local e = to_eye(a.wp); t.push = mix3(t.push, scaled(e, clamp(len(e) - .78, 0, .34) / len(e)), 1 - math.exp(-14 * dt)); flame = flame - dt; local b = a.it
         if b and b.kind == "box" then
           local old = box_state(b); b.burnt = b.burnt + dt * .5 * (1 - math.min(.7, b.wet)); b.wet = math.max(0, b.wet - dt * .15); state_changed(b, old); if b.burnt > .3 then ignite(b, a.wp, .22, 1.4) end; if b.open and b.fill then burst(b, b.fill.strip and (math.random() < dt * 1.2 and 1 or 0) or dt / 1.6) end

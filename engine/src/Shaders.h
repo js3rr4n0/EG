@@ -17,15 +17,18 @@ layout(std140) uniform Frame {
   vec4 uFogColor;     // w = wind strength
   vec4 uScreen;       // xy size, zw 1/size
   vec4 uShadowParams; // x atlas texel, y soft, z point count, w clouds
-  vec4 uPointPos[16]; // w = range
-  vec4 uPointColor[16];
+  vec4 uPointPos[32]; // w = range; below 0: light that falls off as real light does
+  vec4 uPointColor[32]; // w = its shadow tile + 1
   vec4 uCascadeTexel;
   vec4 uWindDir;      // xy direction, z strength, w time
   vec4 uWeather;      // x wetness, y snow, z lightning, w night
   vec4 uSkyParams;    // x cloud cover, y underwater, z rain
   vec4 uClouds;       // x base height, y thickness, z volumetric on, w density
   vec4 uCloudDrift;   // xy wind offset (metres), z slow change, w unused
-  vec4 uPointDir[16]; // xyz where a cone points, w cosine of its edge (-2 = all around)
+  vec4 uPointDir[32]; // xyz where a cone points, w cosine of its edge (-2 = all around)
+  mat4 uLampMat[16];  // lamps with shadows
+  vec4 uLampInfo[16]; // near, far, tangent of half the cone, size of the lamp (metres)
+  vec4 uLampRect[16]; // its tile in the atlas: x, y, width; w texel
 };
 )";
 
@@ -146,22 +149,54 @@ float CloudShadow(vec3 world) {
   return 1.0 - smoothstep(0.45, 0.75, C) * clamp(uClouds.w, 0.0, 1.5) * 0.6;
 }
 
-// Lamps with a cone cast shadows when the sun doesn't: they use the four tiles of the sun's shadow atlas.
+// Lamps with a cone cast shadows when the sun doesn't: up to 16 tiles in the sun's shadow atlas (4.2).
+// The edge of a shadow is sharp where the thing touches the floor and soft far from it, as the size of the lamp says.
+uniform sampler2D uShadowRaw;   // the same atlas, read as plain depth
+float LampNoise(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 float LampShadow(int tile, vec3 world, vec3 N) {
-  vec4 lp = uCascadeMat[tile] * vec4(world + N * 0.025, 1.0);
+  vec4 info = uLampInfo[tile], rect = uLampRect[tile];
+  vec4 lp = uLampMat[tile] * vec4(world, 1.0);
   if (lp.w <= 0.0) return 1.0;
+  float zr = lp.w, wide = 2.0 * info.z * zr;                       // metres across the tile at this distance
+  float texel = rect.w, step_ = wide * texel / rect.z;             // metres in one texel
+  lp = uLampMat[tile] * vec4(world + N * clamp(step_ * 1.6, 0.006, 0.05), 1.0);
   vec3 s = lp.xyz / lp.w * 0.5 + 0.5;
   if (s.z > 1.0 || s.x < 0.0 || s.y < 0.0 || s.x > 1.0 || s.y > 1.0) return 1.0;
-  float texel = uShadowParams.x;
-  vec2 offset = vec2(float(tile % 2), float(tile / 2)) * 0.5;
-  vec2 lo = offset + vec2(texel * 2.0), hi = offset + vec2(0.5 - texel * 2.0), uv = offset + s.xy * 0.5;
-  float bias = 0.0006, sum = 0.0;
-  if (uShadowParams.y > 0.5 && gSoft > 0.5) {
-    for (int x = -1; x <= 1; ++x) for (int y = -1; y <= 1; ++y)
-      sum += texture(uShadow, vec3(clamp(uv + vec2(x, y) * texel * 1.5, lo, hi), s.z - bias));
+  vec2 lo = rect.xy + vec2(texel * 1.5), hi = rect.xy + vec2(rect.z - texel * 1.5), uv = rect.xy + s.xy * rect.z;
+  float n = info.x, f = info.y, bias = (0.004 + step_ * 0.35) * n / (zr * zr);      // the same few millimetres at every distance
+  if (gSoft < 0.5 || uShadowParams.y < 0.5) return texture(uShadow, vec3(clamp(uv, lo, hi), s.z - bias));
+  if (uShadowParams.y < 1.5) {
+    float sum = 0.0;
+    for (int x = -1; x <= 1; ++x) for (int y = -1; y <= 1; ++y) sum += texture(uShadow, vec3(clamp(uv + vec2(x, y) * texel * 1.5, lo, hi), s.z - bias));
     return sum / 9.0;
   }
-  return texture(uShadow, vec3(clamp(uv, lo, hi), s.z - bias));
+  float turn = LampNoise(gl_FragCoord.xy + (uShadowParams.y > 2.5 ? 5.588238 * mod(floor(uCamPos.w * 60.0), 64.0) : 0.0)) * 6.2831853;
+  float look = clamp(info.w / wide, 0.0, 0.08) * rect.z, near_ = 0.0, found = 0.0;
+  for (int i = 0; i < 6; ++i) {                                     // what is in the way, and how far from the lamp
+    float a = turn + float(i) * 2.3999632, r = sqrt((float(i) + 0.5) / 6.0) * max(look, texel * 2.0);
+    float d = texture(uShadowRaw, clamp(uv + vec2(cos(a), sin(a)) * r, lo, hi)).r;
+    if (d < s.z - bias * 1.5) { near_ += n * f / (f - d * (f - n)); found += 1.0; }
+  }
+  if (found < 0.5) return 1.0;
+  float zb = near_ / found;
+  float wideEdge = clamp((zr - zb) / max(zb, 0.05) * info.w / wide * rect.z, texel * 1.1, 0.05 * rect.z), sum = 0.0;
+  for (int i = 0; i < 12; ++i) {
+    float a = turn + float(i) * 2.3999632, r = sqrt((float(i) + 0.5) / 12.0) * wideEdge;
+    sum += texture(uShadow, vec3(clamp(uv + vec2(cos(a), sin(a)) * r, lo, hi), s.z - bias));
+  }
+  return sum / 12.0;
+}
+// how much of lamp i gets here (without its shadow): d goes to the lamp
+float LampReach(int i, vec3 d, float dist) {
+  float x = dist / abs(uPointPos[i].w);
+  if (x >= 1.0) return 0.0;
+  float att = (1.0 - x) * (1.0 - x);
+  if (uPointPos[i].w < 0.0) { float w = 1.0 - x * x * x * x; att = w * w / (dist * dist + 0.06); }
+  if (uPointDir[i].w > -1.5) {
+    float c = dot(-d / max(dist, 1e-4), uPointDir[i].xyz);
+    att *= smoothstep(uPointDir[i].w, mix(uPointDir[i].w, 1.0, 0.45), c);
+  }
+  return att;
 }
 
 vec3 Shade(vec3 world, vec3 N, vec3 albedo, float metallic, float rough, float ao, float transl, float viewDepth) {
@@ -177,19 +212,14 @@ vec3 Shade(vec3 world, vec3 N, vec3 albedo, float metallic, float rough, float a
     color += tc * uSunColor.rgb * (wrap * 0.35 + forward) * transl * mix(0.25, 1.0, sh);
   }
   int pc = int(uShadowParams.z);
-  for (int i = 0; i < 16; ++i) {
+  for (int i = 0; i < 32; ++i) {
     if (i >= pc) break;
     vec3 d = uPointPos[i].xyz - world;
     float dist = length(d);
-    float att = clamp(1.0 - dist / uPointPos[i].w, 0.0, 1.0); att *= att;
+    float att = LampReach(i, d, dist);
     if (att <= 0.0) continue;
-    if (uPointDir[i].w > -1.5) {
-      float c = dot(-d / max(dist, 1e-4), uPointDir[i].xyz);
-      att *= smoothstep(uPointDir[i].w, mix(uPointDir[i].w, 1.0, 0.45), c);
-      if (att <= 0.0) continue;
-      int tile = int(uPointColor[i].w + 0.5) - 1;
-      if (tile >= 0) att *= LampShadow(tile, world, N);
-    }
+    int tile = int(uPointColor[i].w + 0.5) - 1;
+    if (tile >= 0 && dot(N, d) > 0.0) att *= LampShadow(tile, world, N);
     color += Brdf(N, V, d / max(dist, 1e-4), albedo, metallic, rough) * uPointColor[i].rgb * att * PI;
   }
   // Ambient: hemisphere irradiance + sky reflection
@@ -374,7 +404,7 @@ void Wear(inout vec3 albedo, inout float rough, inout float metal, inout vec3 gl
     vec3 film = vec3(0.215, 0.115, 0.038) * (0.86 + 0.2 * streak) * (1.0 + 0.22 * bubble) * (1.0 - 0.35 * edge);
     albedo = mix(albedo * vec3(0.55, 0.36, 0.17), film, 0.7); rough = mix(0.2, 0.42, streak * 0.6 + bubble * 0.4); metal = 0.0; gPaper = max(gPaper, 0.7);
   }
-  float wet = 0.0, line = 0.0, oil = 0.0, mud = 0.0, ink = 0.0, toast = 0.0, charred = 0.0, ember = 0.0;
+  float wet = 0.0, line = 0.0, oil = 0.0, mud = 0.0, ink = 0.0, blood = 0.0, toast = 0.0, charred = 0.0, ember = 0.0;
   for (int i = 0; i < uMarkCount; ++i) {
     vec3 q = vRest - uMark[i].xyz; float kind = uMarkInfo[i].x, s = uMarkInfo[i].y, seed = uMarkInfo[i].z;
     if (kind != 1.0 && q.y < 0.0) q.y *= 0.5;                       // liquids run down
@@ -389,20 +419,22 @@ void Wear(inout vec3 albedo, inout float rough, inout float metal, inout vec3 gl
     }
     else if (kind < 2.5) oil = max(oil, smoothstep(1.0, 0.7, d) * s);
     else if (kind < 3.5) mud = max(mud, smoothstep(1.0, 0.85, d) * s);
-    else ink = max(ink, smoothstep(1.0, 0.9, d) * s);
+    else if (kind < 4.5) ink = max(ink, smoothstep(1.0, 0.9, d) * s);
+    else blood = max(blood, smoothstep(1.0, 0.8, d) * s);
   }
   float g = WFbm(vRest * 90.0);
   if (uSoaked > 0.0) wet = max(wet, smoothstep(-0.05, 0.1, uSoaked * 1.15 - WFbm(vRest * 16.0 + 3.0)));
-  if (uBurnt > 0.0) {   // the whole thing catches fire: the black grows from a few places with a glowing edge
-    float f = uBurnt * 1.25 - WFbm(vRest * 20.0 + 11.0);
+  if (uBurnt != 0.0) {   // the whole thing catches fire: the black grows from a few places with a glowing edge (below 0: it burnt long ago)
+    float burnt = abs(uBurnt), f = burnt * 1.25 - WFbm(vRest * 20.0 + 11.0);
     toast = max(toast, smoothstep(-0.28, 0.0, f)); charred = max(charred, smoothstep(-0.04, 0.08, f));
-    ember = max(ember, smoothstep(0.07, 0.0, abs(f)) * smoothstep(1.0, 0.8, uBurnt));
+    if (uBurnt > 0.0) ember = max(ember, smoothstep(0.07, 0.0, abs(f)) * smoothstep(1.0, 0.8, burnt));
   }
   albedo *= mix(1.0, 0.34 + 0.1 * g, wet); albedo = mix(albedo, albedo * vec3(0.5, 0.42, 0.33), line * (1.0 - wet) * 0.8);
   rough = mix(rough, 0.24 + 0.25 * g, wet);
   albedo = mix(albedo, albedo * vec3(0.38, 0.3, 0.16), oil); rough = mix(rough, 0.18, oil);
   albedo = mix(albedo, vec3(0.055, 0.035, 0.02) * (0.6 + g), mud); rough = mix(rough, 0.85, mud);
   albedo = mix(albedo, vec3(0.006, 0.007, 0.012), ink); rough = mix(rough, 0.35, ink);
+  albedo = mix(albedo, vec3(0.11, 0.004, 0.003) * (0.5 + g), blood); rough = mix(rough, 0.3 + 0.3 * g, blood);
   albedo = mix(albedo, albedo * vec3(0.3, 0.16, 0.07), toast); albedo = mix(albedo, vec3(0.008) + 0.02 * g * g, charred);
   rough = mix(rough, 0.95, max(toast, charred)); metal *= 1.0 - charred;
   glow += vec3(3.2, 0.75, 0.08) * ember * (0.55 + 0.45 * sin(uCamPos.w * 9.0 + g * 30.0)) * (0.35 + g);
@@ -2459,6 +2491,47 @@ void main() {
   }
   vec3 inscatter = uSunColor.rgb * phase * scatter * uStrength * 4.0 + uAmbient.rgb * scatter * uStrength * 0.12;
   FragColor = vec4(SafeColor(inscatter), 1.0);
+}
+)";
+// Indoors: the air around each lamp. Marches from the eye to what is seen; in every step, what each lamp sends there (4.2)
+static const char* kLampAirFS = R"(
+in vec2 vUV; out vec4 FragColor;
+uniform sampler2D uDepth; uniform float uStrength, uFrame; uniform int uSteps, uAirCount; uniform int uAir[16]; uniform float uAirK[16];
+void main() {
+  gSoft = 0.0;
+  vec3 P = WorldPos(vUV, min(texture(uDepth, vUV).r, 0.99999)), ro = uCamPos.xyz, rd = P - ro;
+  float dist = length(rd); rd /= max(dist, 1e-4); dist = min(dist, 20.0);
+  float jitter = IGN(gl_FragCoord.xy + uFrame * 5.3), stepLen = dist / float(uSteps);
+  vec3 sum = vec3(0.0);
+  for (int k = 0; k < 16; ++k) {
+    if (k >= uAirCount) break;
+    int i = uAir[k];
+    // only the part of the ray inside the reach of this lamp
+    vec3 o = ro - uPointPos[i].xyz; float R = min(abs(uPointPos[i].w), 7.0), b = dot(o, rd), c = dot(o, o) - R * R, h = b * b - c;
+    if (h <= 0.0) continue;
+    h = sqrt(h); float t0 = max(-b - h, 0.0), t1 = min(-b + h, dist);
+    if (t1 <= t0) continue;
+    float st = (t1 - t0) / float(uSteps); int tile = int(uPointColor[i].w + 0.5) - 1; float got = 0.0;
+    for (int j = 0; j < 24; ++j) {
+      if (j >= uSteps) break;
+      vec3 q = ro + rd * (t0 + (float(j) + jitter) * st), d = uPointPos[i].xyz - q;
+      float l = length(d), att = LampReach(i, d, l);
+      if (att <= 0.0) continue;
+      if (tile >= 0) att *= LampShadow(tile, q, vec3(0.0));
+      float mu = dot(rd, d / max(l, 1e-3));
+      got += min(att, 6.0) * (0.7 + 0.6 * mu * mu) * (0.75 + 0.5 * VNoise(q.xz * 1.7 + vec2(q.y * 1.3 - uCamPos.w * 0.12, uCamPos.w * 0.05)));
+    }
+    sum += uPointColor[i].rgb * got * st * uAirK[k];
+  }
+  FragColor = vec4(SafeColor(sum * uStrength), 1.0);
+}
+)";
+static const char* kLampAirAddFS = R"(
+in vec2 vUV; out vec4 FragColor; uniform sampler2D uSrc;
+void main() {
+  vec2 t = 1.0 / vec2(textureSize(uSrc, 0)); vec3 s = vec3(0.0);
+  for (int x = -1; x <= 1; ++x) for (int y = -1; y <= 1; ++y) s += texture(uSrc, vUV + vec2(x, y) * t * 1.3).rgb * (x == 0 ? 2.0 : 1.0) * (y == 0 ? 2.0 : 1.0);
+  FragColor = vec4(s / 16.0, 1.0);
 }
 )";
 static const char* kCopyFS = R"(

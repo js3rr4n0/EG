@@ -14,6 +14,7 @@ namespace ember::ui {
 
 // ------------------------------------------------------------------ helpers ---
 static bool g_custom = false;   // set when any individual option changed (preset becomes Custom)
+static bool g_fixedCamera = false;
 
 static void Help(const char* tip) {
     if (tip && ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort)) {
@@ -231,8 +232,8 @@ static bool TabDisplay(Window* window, GraphicsSettings& s) {
 
     Section("Picture");
     float fov = s.fov > 1.0f ? s.fov : 0.0f;
-    Label("Field of view", "0 keeps the game's own camera. Wider = see more, objects look smaller.");
-    if (ImGui::SliderFloat("##fov", &fov, 0.0f, 110.0f, fov < 1.0f ? GT("Game default") : "%.0f deg")) { s.fov = fov < 40.0f ? (fov < 20.0f ? 0.0f : 40.0f) : fov; changed = true; }
+    if (!g_fixedCamera) Label("Field of view", "0 keeps the game's own camera. Wider = see more, objects look smaller.");
+    if (!g_fixedCamera && ImGui::SliderFloat("##fov", &fov, 0.0f, 110.0f, fov < 1.0f ? GT("Game default") : "%.0f deg")) { s.fov = fov < 40.0f ? (fov < 20.0f ? 0.0f : 40.0f) : fov; changed = true; }
     changed |= Slider("Brightness", s.brightness, 0.5f, 2.0f, "%.2f", "Exposure of the final image.");
     changed |= Slider("Contrast", s.contrast, 0.7f, 1.4f, "%.2f");
     changed |= Slider("Color saturation", s.saturation, 0.0f, 1.6f, "%.2f");
@@ -334,9 +335,11 @@ static bool TabEffects(GraphicsSettings& s) {
     changed |= Check("Light shafts", s.godRays, "God rays from the sun through trees.");
     changed |= Slider("Light shaft intensity", s.godRaysIntensity, 0.0f, 2.0f, "%.2f", nullptr, s.godRays);
     Section("Camera");
+    if (!g_fixedCamera) {
     changed |= Check("Depth of field", s.dof, "Background/foreground blur used by cinematic cameras and cameras with an aperture.");
     static const char* dq[] = {"Low (22 samples)", "High (43 samples)", "Ultra (71 samples)"};
     changed |= Choice("Depth of field quality", s.dofQuality, dq, 3, nullptr, s.dof);
+    }
     changed |= Check("Motion blur", s.motionBlur, "Blur when the camera turns fast. Nearby objects stay sharp.");
     changed |= Slider("Motion blur strength", s.motionBlurStrength, 0.0f, 1.5f, "%.2f", nullptr, s.motionBlur);
     changed |= Slider("Film grain", s.filmGrain, 0.0f, 1.0f, "%.2f");
@@ -487,6 +490,7 @@ static ImGuiTabItemFlags Pick(const char* name) {
 }
 
 bool SettingsMenu(Window* window, int flags) {
+    g_fixedCamera = flags & MenuFixedCamera;
     GraphicsSettings& s = Renderer::Settings();
     GraphicsSettings before = s;
     g_custom = false;

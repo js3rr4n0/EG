@@ -47,15 +47,18 @@ struct FrameUBO {
     glm::mat4 cascadeMat[4];
     glm::vec4 cascadeSplits;
     glm::vec4 camPos, sunDir, sunColor, skyTop, skyHorizon, ambient, fogColor, screen, shadowParams;
-    glm::vec4 pointPos[16], pointColor[16];
+    glm::vec4 pointPos[32], pointColor[32];
     glm::vec4 cascadeTexel;
     glm::vec4 wind;        // xy direction (x, z), z strength, w gust phase
     glm::vec4 weather;     // x wetness, y snow, z lightning flash, w night
     glm::vec4 sky;         // x cloud cover, y underwater, z rain, w unused
     glm::vec4 clouds;      // x base, y thickness, z volumetric on, w density
     glm::vec4 cloudDrift;  // xy wind offset, z slow change
-    glm::vec4 pointDir[16];
+    glm::vec4 pointDir[32];
+    glm::mat4 lampMat[16];
+    glm::vec4 lampInfo[16], lampRect[16];
 };
+static constexpr int kLights = 32, kLampTiles = 16;
 
 struct Single { InstanceData inst; glm::vec4 sphere; };
 struct Group { const InstanceData* data; int count; glm::vec3 bmin, bmax; };
@@ -84,6 +87,12 @@ struct RendererData {
     std::unique_ptr<RenderTarget> ao, history[2], dofHalfA, dofHalfB, dofOut, focus[2], mbOut, giA, giB;
     std::unique_ptr<Shader> ssgi, ssBlur, ssLight, volumetric, addTex;
     std::unique_ptr<RenderTarget> volRT;
+    std::unique_ptr<Shader> lampAir, lampAirAdd;
+    int lampAtlas = 0;
+    uint32_t rawSampler = 0;
+    struct LampTile { uint32_t id = 0; uint64_t hash = 0; uint32_t used = 0; glm::mat4 view{0.0f}; };
+    LampTile lampTiles[16];
+    int lampGrid = 0;
     std::unique_ptr<Mesh> oceanMesh;
     int focusIndex = 0;
     bool focusValid = false;
@@ -212,7 +221,7 @@ static Shader& MeshShader(int v) {
         s = Make(kMeshVS, kMeshFS, "mesh", Defines(v), true);
         s->Bind();
         s->Set("uAlbedo", 0); s->Set("uNormalMap", 1); s->Set("uORM", 2); s->Set("uMoss", 3); s->Set("uMossNormal", 4); s->Set("uEmissiveMap", 15);
-        s->Set("uShadow", 5);
+        s->Set("uShadow", 5); s->Set("uShadowRaw", 14);
         for (int i = 0; i < 4; ++i) {
             s->Set(("uLayerA[" + std::to_string(i) + "]").c_str(), 6 + i);
             s->Set(("uLayerN[" + std::to_string(i) + "]").c_str(), 10 + i);
@@ -275,7 +284,7 @@ void Renderer::Init(int shadowMapSize) {
     R->ssBlur = Make(kFullscreenVS, std::string(kSsCommon) + kSsBlurFS, "ssBlur");
     R->ssLight = Make(kFullscreenVS, std::string(kSsCommon) + kSsLightFS, "ssLight");
     R->volumetric = Make(kFullscreenVS, std::string(kSsCommon) + kVolumetricFS, "volumetric", {}, true);
-    R->volumetric->Bind(); R->volumetric->Set("uShadow", 5); R->volumetric->Set("uDepth", 0);
+    R->volumetric->Bind(); R->volumetric->Set("uShadow", 5); R->volumetric->Set("uShadowRaw", 14); R->volumetric->Set("uDepth", 0);
     R->addTex = Make(kFullscreenVS, kCopyFS, "addTex");
     R->volRT = std::make_unique<RenderTarget>(16, 16, TextureFormat::RGBA16F, false);
     {   // dense grid for the ocean (vertices pulled toward the centre in the shader)
@@ -321,7 +330,7 @@ void Renderer::Init(int shadowMapSize) {
     for (auto& f : R->focus) f = std::make_unique<RenderTarget>(1, 1, TextureFormat::RGBA16F, false);
     R->particleShader = Make(kParticleVS, kParticleFS, "particles", {}, true);
     R->particleShader->Bind();
-    R->particleShader->Set("uTex", 0); R->particleShader->Set("uSceneDepth", 1); R->particleShader->Set("uShadow", 5);
+    R->particleShader->Set("uTex", 0); R->particleShader->Set("uSceneDepth", 1); R->particleShader->Set("uShadow", 5); R->particleShader->Set("uShadowRaw", 14);
     glGenVertexArrays(1, &R->particleVao);
     glGenBuffers(1, &R->particleQuad);
     glGenBuffers(1, &R->particleInst);
@@ -338,7 +347,7 @@ void Renderer::Init(int shadowMapSize) {
     glEnableVertexAttribArray(3); glVertexAttribPointer(3, 1, GL_FLOAT, GL_FALSE, sizeof(ParticleInstance), (void*)32); glVertexAttribDivisor(3, 1);
     glEnableVertexAttribArray(4); glVertexAttribPointer(4, 4, GL_FLOAT, GL_FALSE, sizeof(ParticleInstance), (void*)offsetof(ParticleInstance, velocity)); glVertexAttribDivisor(4, 1);
     glBindVertexArray(0);
-    for (Shader* s : {R->grass.get(), R->water.get(), R->decal.get()}) { s->Bind(); s->Set("uShadow", 5); }
+    for (Shader* s : {R->grass.get(), R->water.get(), R->decal.get()}) { s->Bind(); s->Set("uShadow", 5); s->Set("uShadowRaw", 14); }
     R->grass->Bind(); R->grass->Set("uHeight", 0);
     R->water->Bind(); R->water->Set("uSceneColor", 0); R->water->Set("uSceneDepth", 1);
     R->decal->Bind(); R->decal->Set("uSceneDepth", 0); R->decal->Set("uDecal", 1); R->decal->Set("uDecalNormal", 2);
@@ -928,34 +937,51 @@ void Renderer::EndScene() {
     } else {
         R->shadowValid = false;
     }
-    // keep the 16 lights that matter most (close and strong)
+    // keep the 32 lights that matter most (close and strong)
     {
         auto score = [&](const PointLightData& l) { return glm::distance(l.position, cam.position) / std::max(l.range * std::sqrt(l.intensity), 0.01f); };
         std::sort(R->points.begin(), R->points.end(), [&](const PointLightData& a, const PointLightData& b) { return score(a) < score(b); });
-        if (R->points.size() > 16) R->points.resize(16);
+        if (R->points.size() > (size_t)kLights) R->points.resize(kLights);
     }
-    // indoors (no sun): the closest lamps with a cone use the shadow atlas (4.1)
-    int lampTile[16] = {};
-    bool lampRedraw[4] = {true, true, true, true};
-    int lamps = 0;
-    if (!doShadows && env.shadows && set.shadows && !cam.orthographic && !pt && (!R->batches.empty() || !R->skinned.empty()))
-        for (size_t i = 0; i < R->points.size() && lamps < 4; ++i) {
-            auto& l = R->points[i];
-            if (!l.shadows || l.cone <= 0.0f) continue;
-            glm::vec3 up = std::abs(l.direction.y) > 0.95f ? glm::vec3(1, 0, 0) : glm::vec3(0, 1, 0);
-            glm::mat4 view = glm::lookAt(l.position, l.position + l.direction, up);
-            lightVP[lamps] = glm::perspective(glm::radians(std::min(l.cone + 4.0f, 150.0f)), 1.0f, 0.12f, std::max(l.range, 0.5f)) * view;
-            u.cascadeMat[lamps] = lightVP[lamps];
-            // few things to draw: every lamp, every frame. Many: each lamp in turn, and at once when another lamp takes its place (4.1)
-            static glm::vec4 last[4];
-            static uint32_t turn = 0;
-            if (lamps == 0) ++turn;
-            glm::vec4 now(l.position, l.cone + l.direction.y * 7.0f + l.direction.x * 3.0f + l.direction.z * 5.0f);
-            lampRedraw[lamps] = !R->lampShadowsValid || glm::distance(now, last[lamps]) > 1e-3f || turn % 4 == (uint32_t)lamps || g_lampRefresh > 0 || R->batches.size() + R->skinned.size() < 400;
-            last[lamps] = now;
-            lampTile[i] = ++lamps;
+    // indoors (no sun): the closest lamps with a cone share the shadow atlas, 4 or 16 tiles (4.1, 4.2)
+    int lampTile[kLights] = {};
+    std::vector<int> lampDraw;        // the tiles in use in this frame
+    glm::mat4 lampVP[kLampTiles];
+    uint64_t lampKey[kLampTiles] = {};
+    if (!doShadows && env.shadows && set.shadows && !cam.orthographic && !pt && (!R->batches.empty() || !R->skinned.empty())) {
+        std::vector<int> want;
+        for (size_t i = 0; i < R->points.size() && want.size() < (size_t)kLampTiles; ++i)
+            if (R->points[i].shadows && R->points[i].cone > 0.0f) want.push_back((int)i);
+        int grid = want.size() > 4 ? 4 : 2;
+        if (grid != R->lampGrid || R->shadow->Size() != R->lampAtlas) { for (auto& t : R->lampTiles) t = {}; R->lampGrid = grid; R->lampAtlas = R->shadow->Size(); }
+        auto idOf = [&](int i) { return R->points[i].id ? R->points[i].id : 0x80000000u + (uint32_t)i; };
+        for (auto& t : R->lampTiles) t.used = 0;
+        std::vector<int> late;        // a lamp keeps its tile while it can: what does not move is not drawn again
+        for (int i : want) {
+            bool kept = false;
+            for (int t = 0; t < grid * grid && !kept; ++t) if (R->lampTiles[t].id == idOf(i) && !R->lampTiles[t].used) { R->lampTiles[t].used = 1; lampTile[i] = t + 1; kept = true; }
+            if (!kept) late.push_back(i);
         }
+        for (int i : late)
+            for (int t = 0; t < grid * grid; ++t) if (!R->lampTiles[t].used) { R->lampTiles[t] = {idOf(i), 0, 1}; lampTile[i] = t + 1; break; }
+        for (int i : want) {
+            int t = lampTile[i] - 1;
+            if (t < 0) continue;
+            auto& l = R->points[i];
+            glm::vec3 up = std::abs(l.direction.y) > 0.95f ? glm::vec3(1, 0, 0) : glm::vec3(0, 1, 0);
+            float angle = glm::radians(std::min(l.cone + 4.0f, 150.0f)), nearZ = 0.08f, farZ = std::max(l.range, 0.5f);
+            lampVP[t] = glm::perspective(angle, 1.0f, nearZ, farZ) * glm::lookAt(l.position, l.position + l.direction, up);
+            u.lampMat[t] = lampVP[t];
+            u.lampInfo[t] = glm::vec4(nearZ, farZ, std::tan(angle * 0.5f), std::max(l.size, 0.01f));
+            u.lampRect[t] = glm::vec4((float)(t % grid) / grid, (float)(t / grid) / grid, 1.0f / grid, 1.0f / R->shadow->Size());
+            lampKey[t] = 1469598103934665603ull;
+            lampDraw.push_back(t);
+        }
+    }
+    int lamps = (int)lampDraw.size();
     R->lampShadowsValid = !doShadows && lamps > 0;
+    if (!R->lampShadowsValid) for (auto& t : R->lampTiles) t.hash = 0;      // the sun has drawn over them
+    const bool lampsAgain = g_lampRefresh > 0;
     if (g_lampRefresh > 0) --g_lampRefresh;
     u.camPos = glm::vec4(cam.position, Time());
     u.sunDir = glm::vec4(sunDir, doShadows ? 1.0f : 0.0f);
@@ -965,7 +991,7 @@ void Renderer::EndScene() {
     u.ambient = glm::vec4(Lin(env.ambient), env.fogHeightFalloff);
     u.fogColor = glm::vec4(Lin(env.fogColor), env.windStrength);
     u.screen = glm::vec4(R->inW, R->inH, 1.0f / R->inW, 1.0f / R->inH);
-    u.shadowParams = glm::vec4(1.0f / R->shadow->Size(), set.softShadows ? 1.0f : 0.0f, (float)R->points.size(), env.clouds ? std::max(env.cloudCover, 0.01f) : 0.0f);
+    u.shadowParams = glm::vec4(1.0f / R->shadow->Size(), !set.softShadows ? 0.0f : set.preset < 2 ? 1.0f : set.taa ? 3.0f : 2.0f, (float)R->points.size(), env.clouds ? std::max(env.cloudCover, 0.01f) : 0.0f);
     {
         glm::vec2 wd = glm::length(env.windDirection) > 1e-4f ? glm::normalize(env.windDirection) : glm::vec2(1.0f, 0.0f);
         u.wind = glm::vec4(wd, env.windStrength, now);
@@ -992,7 +1018,7 @@ void Renderer::EndScene() {
         u.cloudDrift = glm::vec4(R->cloudDrift, R->cloudEvolve, 0.0f);
     }
     for (size_t i = 0; i < R->points.size(); ++i) {
-        u.pointPos[i] = glm::vec4(R->points[i].position, std::max(R->points[i].range, 0.01f));
+        u.pointPos[i] = glm::vec4(R->points[i].position, std::max(R->points[i].range, 0.01f) * (R->points[i].real ? -1.0f : 1.0f));
         u.pointColor[i] = glm::vec4(Lin(R->points[i].color) * R->points[i].intensity, (float)lampTile[i]);
         const auto& l = R->points[i];
         glm::vec3 dir = glm::length(l.direction) > 1e-4f ? glm::normalize(l.direction) : glm::vec3(0, -1, 0);
@@ -1020,22 +1046,32 @@ void Renderer::EndScene() {
         glDepthFunc(GL_LESS);
         glEnable(GL_POLYGON_OFFSET_FILL);
         glPolygonOffset(1.5f, 2.0f);
-        int res = R->shadow->Size() / 2;
-        for (int c = 0; c < (doShadows ? cascades : lamps); ++c) {
-            if (doShadows ? !updateCascade[c] : !lampRedraw[c]) continue;
-            R->stats.shadowCascadesDrawn++;
-            glViewport((c % 2) * res, (c / 2) * res, res, res);
-            glScissor((c % 2) * res, (c / 2) * res, res, res);
-            glDepthMask(GL_TRUE);
-            glClear(GL_DEPTH_BUFFER_BIT);
+        int grid = doShadows ? 2 : R->lampGrid, res = R->shadow->Size() / grid;
+        static uint32_t turn = 0;
+        ++turn;
+        float nearLamps = 0.0f;   // as far as the second nearest lamp
+        if (!doShadows) {
+            float one = 1e9f, two = 1e9f;
+            for (size_t i = 0; i < R->points.size(); ++i) if (lampTile[i]) { float d = glm::distance(R->points[i].position, cam.position); if (d < one) { two = one; one = d; } else if (d < two) two = d; }
+            nearLamps = two;
+        }
+        for (int k = 0; k < (doShadows ? cascades : lamps); ++k) {
+            const int c = doShadows ? k : lampDraw[k];
+            const glm::mat4& VP = doShadows ? lightVP[c] : lampVP[c];
+            if (doShadows && !updateCascade[c]) continue;
             float minRadius = !doShadows ? 0.03f : c == 2 ? 0.35f : c == 3 ? 0.8f : 0.0f;   // tiny props do not need far shadows
             glm::vec4 planes[6];
-            ExtractFrustum(lightVP[c], planes);
+            ExtractFrustum(VP, planes);
+            // a lamp has an end: nothing beyond its reach throws a shadow (things kept under the floor, other rooms)
+            glm::vec3 eye(0.0f); float reach = 1e9f;
+            if (!doShadows) for (size_t i = 0; i < R->points.size(); ++i) if (lampTile[i] == c + 1) { eye = R->points[i].position; reach = R->points[i].range; }
             auto sphereIn = [&](const glm::vec3& p, float r) {
+                if (glm::distance(p, eye) > reach + r) return false;
                 for (int i = 0; i < 4; ++i) if (glm::dot(glm::vec3(planes[i]), p) + planes[i].w < -r) return false;
                 return true;
             };
             auto boxIn = [&](const glm::vec3& mn, const glm::vec3& mx) {
+                if (glm::distance(glm::clamp(eye, mn, mx), eye) > reach) return false;
                 for (int i = 0; i < 4; ++i) {
                     glm::vec3 n(planes[i]);
                     glm::vec3 p(n.x >= 0 ? mx.x : mn.x, n.y >= 0 ? mx.y : mn.y, n.z >= 0 ? mx.z : mn.z);
@@ -1043,6 +1079,31 @@ void Renderer::EndScene() {
                 }
                 return true;
             };
+            if (!doShadows) {   // the same things in the same places give the same shadow: the tile is still good
+                uint64_t h = lampKey[c];
+                auto mix = [&](const void* p, size_t n) { auto* q = (const uint32_t*)p; for (size_t i = 0; i < n / 4; ++i) { h ^= q[i]; h *= 1099511628211ull; } };
+                mix(&VP, sizeof(VP));
+                for (int bi : order) {
+                    auto& b = R->batches[bi];
+                    if (!b.shadows || b.mesh->boundsRadius < minRadius || R->materials[b.material].blend) continue;
+                    if (int n = Gather(b, false, sphereIn, boxIn)) { uint64_t m = (uint64_t)(uintptr_t)b.mesh; mix(&m, 8); for (int i = 0; i < n; ++i) mix(&R->scratch[i].model, sizeof(glm::mat4)); }
+                }
+                for (auto& sk : R->skinned) {
+                    if (!sk.shadows || !sphereIn(glm::vec3(sk.sphere), sk.sphere.w)) continue;
+                    mix(&sk.model, sizeof(glm::mat4)); mix(sk.bones.data(), sk.bones.size() * sizeof(glm::mat4));
+                }
+                if (h == 0) h = 1;
+                if (h == R->lampTiles[c].hash && !lampsAgain && turn % 64 != (uint32_t)c * 4) continue;
+                // something alive is under many lamps at once: the two nearest follow it every frame, the others take turns
+                auto& tile = R->lampTiles[c];
+                if (!lampsAgain && tile.hash && tile.view == VP && glm::distance(eye, cam.position) > nearLamps && (turn + c) % 3) continue;
+                tile.hash = h; tile.view = VP;
+            }
+            R->stats.shadowCascadesDrawn++;
+            glViewport((c % grid) * res, (c / grid) * res, res, res);
+            glScissor((c % grid) * res, (c / grid) * res, res, res);
+            glDepthMask(GL_TRUE);
+            glClear(GL_DEPTH_BUFFER_BIT);
             for (int bi : order) {
                 auto& b = R->batches[bi];
                 if (!b.shadows || b.mesh->boundsRadius < minRadius) continue;
@@ -1053,7 +1114,7 @@ void Renderer::EndScene() {
                 if (m.doubleSided) glDisable(GL_CULL_FACE); else glEnable(GL_CULL_FACE);
                 Shader& s = DepthShader(VariantOf(m, false));
                 s.Bind();
-                s.Set("uLightVP", lightVP[c]);
+                s.Set("uLightVP", VP);
                 DepthMaterial(s, m);
                 Mesh::UploadInstances(R->scratch.data(), n);
                 b.mesh->DrawInstanced(n);
@@ -1064,7 +1125,7 @@ void Renderer::EndScene() {
                 if (m.blend) continue;
                 Shader& s = DepthShader(VariantOf(m, true));
                 s.Bind();
-                s.Set("uLightVP", lightVP[c]);
+                s.Set("uLightVP", VP);
                 s.SetArray("uBones", sk.bones.data(), (int)std::min<size_t>(sk.bones.size(), 96));
                 DepthMaterial(s, m);
                 InstanceData inst{sk.model, glm::vec4(1)};
@@ -1076,6 +1137,14 @@ void Renderer::EndScene() {
         glDisable(GL_SCISSOR_TEST);
         glEnable(GL_CULL_FACE);
     }
+    if (!R->rawSampler) {   // the atlas once more, as plain depth: how far is what makes the shadow
+        glGenSamplers(1, &R->rawSampler);
+        glSamplerParameteri(R->rawSampler, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glSamplerParameteri(R->rawSampler, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        glSamplerParameteri(R->rawSampler, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glSamplerParameteri(R->rawSampler, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        glSamplerParameteri(R->rawSampler, GL_TEXTURE_COMPARE_MODE, GL_NONE);
+    }
+    glActiveTexture(GL_TEXTURE14); glBindTexture(GL_TEXTURE_2D, R->shadow->DepthTexture()); glBindSampler(14, R->rawSampler);
+    glActiveTexture(GL_TEXTURE0);
 
     // ---- 1b. Volumetric clouds (quarter or half resolution) ---------------------
     glActiveTexture(GL_TEXTURE13); glBindTexture(GL_TEXTURE_2D, R->cloudMap);   // also read by every lit shader (cloud shadows)
@@ -1634,6 +1703,45 @@ void Renderer::EndScene() {
         R->addTex->Bind();
         glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, R->volRT->Color());
         R->addTex->Set("uSrc", 0);
+        DrawFullscreen();
+        glDisable(GL_BLEND);
+    }
+
+    // ---- 5c. Indoors: light in the air around the lamps ------------------------
+    if (!volumetric && set.volumetricFog && env.volumetric > 0.0f && !doShadows && lamps > 0 && !cam.orthographic) {
+        PassBegin(GP_Effects);
+        if (!R->lampAir) {
+            R->lampAir = Make(kFullscreenVS, std::string(kSsCommon) + kLampAirFS, "lampAir", {}, true);
+            R->lampAirAdd = Make(kFullscreenVS, kLampAirAddFS, "lampAirAdd");
+            R->lampAir->Bind(); R->lampAir->Set("uShadow", 5); R->lampAir->Set("uShadowRaw", 14); R->lampAir->Set("uDepth", 0);
+        }
+        if (!needDepth) {
+            glBindFramebuffer(GL_READ_FRAMEBUFFER, R->hdr->Fbo());
+            glBindFramebuffer(GL_DRAW_FRAMEBUFFER, R->depthCopy->Fbo());
+            glBlitFramebuffer(0, 0, R->inW, R->inH, 0, 0, R->inW, R->inH, GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT, GL_NEAREST);
+        }
+        int div = set.preset >= 2 ? 2 : 3, count = 0;
+        R->volRT->Resize(std::max(1, R->inW / div), std::max(1, R->inH / div));
+        R->volRT->Bind();
+        R->lampAir->Bind();
+        for (size_t i = 0; i < R->points.size() && count < 16; ++i)
+            if (R->points[i].air > 0.0f) {
+                R->lampAir->Set(("uAirK[" + std::to_string(count) + "]").c_str(), R->points[i].air);
+                R->lampAir->Set(("uAir[" + std::to_string(count++) + "]").c_str(), (int)i);
+            }
+        glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, R->depthCopy->Depth());
+        glActiveTexture(GL_TEXTURE5); glBindTexture(GL_TEXTURE_2D, R->shadow->DepthTexture());
+        R->lampAir->Set("uAirCount", count);
+        R->lampAir->Set("uStrength", env.volumetric * 0.01f);
+        R->lampAir->Set("uFrame", taa ? (float)(R->frameIndex % 64) : 0.0f);
+        R->lampAir->Set("uSteps", set.preset >= 3 ? 14 : set.preset == 2 ? 10 : 7);
+        DrawFullscreen();
+        R->hdr->Bind();
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_ONE, GL_ONE);
+        R->lampAirAdd->Bind();
+        glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, R->volRT->Color());
+        R->lampAirAdd->Set("uSrc", 0);
         DrawFullscreen();
         glDisable(GL_BLEND);
     }

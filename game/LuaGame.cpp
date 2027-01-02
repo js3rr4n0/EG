@@ -181,6 +181,24 @@ int l_glow(lua_State* L) {   // glow(o, r, g, b): light of its own (0, 0, 0 = no
     if (auto* mr = e.Valid() ? e.TryGet<MeshRendererComponent>() : nullptr) mr->emissive = {Num(L, 2), Num(L, 3), Num(L, 4)};
     return 0;
 }
+int l_emit(lua_State* L) {   // emit(o, 6): what the model itself gives off, times this (0 = switched off)
+    Entity e = Obj(L, 1);
+    if (auto* mr = e.Valid() ? e.TryGet<MeshRendererComponent>() : nullptr) mr->emit = Num(L, 2, 1.0f);
+    return 0;
+}
+int l_part(lua_State* L) {   // part(o, "Dress", r, g, b, emit, roughness): the look of one part. part(o) gives them all back
+    Entity e = Obj(L, 1);
+    auto* mr = e.Valid() ? e.TryGet<MeshRendererComponent>() : nullptr;
+    if (!mr) return 0;
+    if (lua_isnoneornil(L, 2)) { mr->looks.clear(); return 0; }
+    std::string name = Str(L, 2);
+    auto it = std::find_if(mr->looks.begin(), mr->looks.end(), [&](auto& k) { return k.part == name; });
+    if (it == mr->looks.end()) { mr->looks.push_back({name}); it = mr->looks.end() - 1; }
+    if (!lua_isnoneornil(L, 3)) it->color = {Num(L, 3), Num(L, 4), Num(L, 5)};
+    it->emit = Num(L, 6, it->emit);
+    it->rough = Num(L, 7, it->rough);
+    return 0;
+}
 int l_active(lua_State* L) { Entity e = Obj(L, 1); lua_pushboolean(L, e.Valid() && e.Get<TagComponent>().active); return 1; }
 int l_scale(lua_State* L) { Entity e = Obj(L, 1); if (!e.Valid()) return 0; auto s = e.Transform().scale; lua_pushnumber(L, s.x); lua_pushnumber(L, s.y); lua_pushnumber(L, s.z); return 3; }
 int l_attach(lua_State* L) {   // attach(o, "Arms", "Hand", ox, oy, oz, rx, ry, rz, scale)
@@ -245,13 +263,14 @@ int l_param(lua_State* L) {   // param(o, "Behaviour", "name", value): a behavio
         }
     return 0;
 }
-int l_light(lua_State* L) {   // light(o, intensity, r, g, b, range)
+int l_light(lua_State* L) {   // light(o, intensity, r, g, b, range, cone)
     Entity e = Obj(L, 1);
     if (!e.Valid()) return 0;
     auto& p = e.GetOrAdd<PointLightComponent>();
     p.intensity = Num(L, 2, p.intensity);
     if (!lua_isnoneornil(L, 5)) p.color = {Num(L, 3), Num(L, 4), Num(L, 5)};
     if (!lua_isnoneornil(L, 6)) p.range = Num(L, 6);
+    if (!lua_isnoneornil(L, 7)) p.cone = Num(L, 7);
     return 0;
 }
 int l_bone(lua_State* L) {   // bone(o, "Hand") -> x, y, z, pitch, yaw, roll in the world
@@ -272,11 +291,11 @@ ObjectWear* Wear(Entity e) {
     if (!mr->wear) mr->wear = std::make_shared<ObjectWear>();
     return mr->wear.get();
 }
-int l_mark(lua_State* L) {   // mark(o, x, y, z, radius, "water"|"burn"|"oil"|"mud"|"ink", strength, embers) in the model's own space -> number of the mark
+int l_mark(lua_State* L) {   // mark(o, x, y, z, radius, "water"|"burn"|"oil"|"mud"|"ink"|"blood", strength, embers) in the model's own space -> number of the mark
     ObjectWear* w = Wear(Obj(L, 1));
     if (!w) return 0;
     std::string k = Str(L, 6, "water");
-    float kind = k == "burn" ? 1.0f : k == "oil" ? 2.0f : k == "mud" ? 3.0f : k == "ink" ? 4.0f : 0.0f;
+    float kind = k == "burn" ? 1.0f : k == "oil" ? 2.0f : k == "mud" ? 3.0f : k == "ink" ? 4.0f : k == "blood" ? 5.0f : 0.0f;
     glm::vec3 p(Num(L, 2), Num(L, 3), Num(L, 4));
     float r = Num(L, 5, 0.05f), s = Num(L, 7, 1.0f), heat = Num(L, 8, 0.0f);
     int at = -1;
@@ -314,7 +333,7 @@ int l_dent(lua_State* L) {   // dent(o, x, y, z, px, py, pz, radius): the cardbo
     return 0;
 }
 int l_crush(lua_State* L) { if (ObjectWear* w = Wear(Obj(L, 1))) w->crush = glm::clamp(Num(L, 2), 0.0f, 1.0f); Renderer::RefreshLampShadows(); return 0; }   // crush(o, 0..1)
-int l_burnt(lua_State* L) { if (ObjectWear* w = Wear(Obj(L, 1))) w->burnt = glm::clamp(Num(L, 2), 0.0f, 1.0f); return 0; }     // burnt(o, 0..1): all of it, from a few black spots to charcoal
+int l_burnt(lua_State* L) { if (ObjectWear* w = Wear(Obj(L, 1))) w->burnt = glm::clamp(Num(L, 2), -1.0f, 1.0f); return 0; }     // burnt(o, 0..1): all of it, from a few black spots to charcoal; below 0 it burnt long ago: no embers
 int l_soaked(lua_State* L) { if (ObjectWear* w = Wear(Obj(L, 1))) w->soaked = glm::clamp(Num(L, 2), 0.0f, 1.0f); return 0; }   // soaked(o, 0..1)
 int l_stick(lua_State* L) {   // stick(o, "canvas:name", x, y, z, "front"|"top"|"back", width, height, v0, v1): a label on the object
     ObjectWear* w = Wear(Obj(L, 1));
@@ -657,7 +676,7 @@ int u_key(lua_State* L) { lua_pushboolean(L, G(L).Tapped(Str(L, 1))); return 1; 
 
 const luaL_Reg kApi[] = {
     {"data", l_data}, {"save", l_save}, {"load", l_load}, {"delete_save", l_delete_save}, {"create", l_create}, {"set_mesh", l_set_mesh}, {"preload", l_preload},
-    {"hide_parts", l_hide_parts}, {"glow", l_glow}, {"active", l_active}, {"scale", l_scale}, {"attach", l_attach}, {"detach", l_detach}, {"play", l_play},
+    {"hide_parts", l_hide_parts}, {"glow", l_glow}, {"emit", l_emit}, {"part", l_part}, {"active", l_active}, {"scale", l_scale}, {"attach", l_attach}, {"detach", l_detach}, {"play", l_play},
     {"anim_time", l_anim_time}, {"set_anim_time", l_set_anim_time}, {"pause_anim", l_pause_anim}, {"text_on", l_text_on}, {"param", l_param}, {"light", l_light}, {"bone", l_bone}, {"mark", l_mark}, {"cool", l_cool}, {"dent", l_dent}, {"crush", l_crush}, {"stick", l_stick}, {"tape", l_tape}, {"burnt", l_burnt}, {"soaked", l_soaked}, {"reach", l_reach}, {"pose_parts", l_pose_parts}, {"morph", l_morph}, {"pieces", l_pieces}, {"pieces_set", l_pieces_set}, {"pieces_push", l_pieces_push},
     {"clear_wear", l_clear_wear}, {"skin_part", l_skin_part}, {"turn_part", l_turn_part}, {"tint", l_tint}, {"to_local", l_to_local}, {"to_world", l_to_world}, {"spin", l_spin},
     {"rotation_to", l_rotation_to}, {"size", l_size}, {"head", l_head}, {"on_screen", l_on_screen}, {"rim", l_rim}, {"shadows", l_shadows}, {"held", l_held},

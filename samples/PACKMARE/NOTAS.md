@@ -27,6 +27,8 @@ Si te equivocás llegan dos cajas de repuesto y después otras al azar, sin sust
 - **Girar una caja** mirándola de cerca la hace sonar según lo que lleva. Lo que está vivo contesta. Si la sacudís fuerte, lo frágil se quiebra adentro y cuenta como error.
 - **El frasco y la muñeca fuera de la caja** hacen ruido entre 11 y 28 segundos después, nunca igual. Si no los mirás, se van a otro lugar de la sala: hay que seguir el ruido y atraparlos con clic. Lugares y probabilidades están arriba en `scripts/alive.lua`.
 - **Si el frasco cae y se quiebra**, los ojos salen y corren por la sala. Hay que atraparlos. El informe cambia según cómo termine.
+- **Todo cambia al azar** en cada turno, sin repetir lo de la vez anterior: el vestido de la muñeca (hueso, luto, vino, azul), cómo llega (entera, rota, quemada, mojada, con sangre) y si tiene pelo; lo que vive en el frasco (ojos, mano, cabeza, parásito); quién toca la puerta (el monstruo o el maniquí a gatas) y cómo está (normal, quemado, mojado, pálido, desollado). Las probabilidades están en `data/variants.json`: 0 saca algo de la rifa, un número más alto lo hace salir más.
+- **Las luces** son lámparas de verdad: fuertes cerca, débiles lejos, con sombra, rebote y luz en el aire. Cada una tiene su costumbre (quieta, cansada, muriendo) y su fuerza arriba en `scripts/lamps.lua`. Si algo se ve muy claro o muy oscuro, se cambia ahí; la luz general de la planta es `ambient` en `tools/build_packmare_level.py`.
 - **Cada relleno hace lo suyo**: el maní y la viruta se mueven con las manos, el papel kraft se abre, las burbujas revientan con calor o al tocarlas, los cojines se desinflan, los esquineros se rompen al tercer golpe. Con la mano vacía, clic en la caja abierta revuelve el relleno.
 
 ## Archivos
@@ -34,6 +36,7 @@ Si te equivocás llegan dos cajas de repuesto y después otras al azar, sin sust
 |---|---|
 | `data/day1.json` | Las cajas, la cuota, el relleno de cada una, el tiempo de la puerta y dónde se asoma el monstruo |
 | `data/texts.json` | Todos los textos en español e inglés (las mismas claves en los dos) |
+| `data/variants.json` | La rifa: vestidos, estados, frascos, monstruos, colores y velocidades |
 | `data/hands.json` | Cómo agarran las manos, leído de los clips. Lo escribe `tools/packmare_hands.py` |
 | `data/grips.json` | Cada dedo de cada mano en cada objeto, en las cuatro vueltas. Lo escribe `tools/packmare_grips.py` a partir de `tools/packmare_grips.json` |
 | `data/dev.json` | Si existe, F8 abre los saltos de prueba. **Borralo antes de publicar** |
@@ -42,6 +45,8 @@ Si te equivocás llegan dos cajas de repuesto y después otras al azar, sin sust
 | `scripts/items.lua` | Cajas, relleno, objetos, cinta, fuego y herramientas |
 | `scripts/filling.lua` | El relleno y cómo suena una caja que se gira |
 | `scripts/alive.lua` | Lo paranormal fuera de la caja: ruidos, escapes y los ojos sueltos |
+| `scripts/looks.lua` | Las variaciones: viste a la muñeca, al frasco y a los monstruos con lo que salió en la rifa |
+| `scripts/lamps.lua` | Las luces, las balizas rojas, la alarma y el fuego |
 | `scripts/shift.lua` | El turno: cinta transportadora, pasos, muñeca, puerta y final |
 | `scripts/screens.lua` | Etiquetas, notas, computadora, báscula, textos y menús |
 | `scripts/test.lua` | El jugador automático |

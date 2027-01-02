@@ -594,7 +594,7 @@ static json EntityToJson(Entity e) {
     if (auto* c = e.TryGet<MeshRendererComponent>())
         je["meshRenderer"] = {{"mesh", c->mesh}, {"color", c->color}, {"texture", c->texture}, {"normalMap", c->normalMap},
                               {"ormMap", c->ormMap}, {"tiling", c->tiling}, {"uvOffset", c->uvOffset}, {"pixelArt", c->pixelArt}, {"metallic", c->metallic}, {"roughness", c->roughness},
-                              {"normalStrength", c->normalStrength}, {"emissive", c->emissive}, {"alphaCutoff", c->alphaCutoff},
+                              {"normalStrength", c->normalStrength}, {"emissive", c->emissive}, {"emit", c->emit}, {"alphaCutoff", c->alphaCutoff},
                               {"doubleSided", c->doubleSided}, {"unlit", c->unlit}, {"castShadows", c->castShadows},
                               {"triplanar", c->triplanar}, {"triplanarScale", c->triplanarScale}, {"moss", c->moss},
                               {"wind", c->wind}, {"translucency", c->translucency}, {"useModelMaterials", c->useModelMaterials}, {"front", c->front}};
@@ -617,6 +617,10 @@ static json EntityToJson(Entity e) {
     if (auto* c = e.TryGet<PointLightComponent>()) {
         je["pointLight"] = {{"color", c->color}, {"intensity", c->intensity}, {"range", c->range}, {"nightOnly", c->nightOnly}};
         if (c->cone > 0.0f) { je["pointLight"]["cone"] = c->cone; je["pointLight"]["down"] = c->down; je["pointLight"]["shadows"] = c->shadows; }
+        if (c->real) je["pointLight"]["real"] = true;
+        if (c->size != 0.06f) je["pointLight"]["size"] = c->size;
+        if (c->bounce > 0.0f) je["pointLight"]["bounce"] = c->bounce;
+        if (c->air != 1.0f) je["pointLight"]["air"] = c->air;
     }
     if (auto* c = e.TryGet<RigidBodyComponent>())
         je["rigidBody"] = {{"type", (int)c->type}, {"mass", c->mass}, {"gravityScale", c->gravityScale},
@@ -952,7 +956,7 @@ static Entity EntityFromJson(Scene& scene, const json& je, bool keepId) {
         Read(j, "mesh", c.mesh); Read(j, "color", c.color); Read(j, "texture", c.texture);
         Read(j, "normalMap", c.normalMap); Read(j, "ormMap", c.ormMap); Read(j, "tiling", c.tiling); Read(j, "uvOffset", c.uvOffset); Read(j, "pixelArt", c.pixelArt);
         Read(j, "metallic", c.metallic); Read(j, "roughness", c.roughness); Read(j, "normalStrength", c.normalStrength);
-        Read(j, "emissive", c.emissive); Read(j, "alphaCutoff", c.alphaCutoff); Read(j, "doubleSided", c.doubleSided);
+        Read(j, "emissive", c.emissive); Read(j, "emit", c.emit); Read(j, "alphaCutoff", c.alphaCutoff); Read(j, "doubleSided", c.doubleSided);
         Read(j, "unlit", c.unlit); Read(j, "castShadows", c.castShadows); Read(j, "triplanar", c.triplanar);
         Read(j, "triplanarScale", c.triplanarScale); Read(j, "moss", c.moss); Read(j, "wind", c.wind);
         Read(j, "translucency", c.translucency); Read(j, "useModelMaterials", c.useModelMaterials);
@@ -981,6 +985,7 @@ static Entity EntityFromJson(Scene& scene, const json& je, bool keepId) {
         Read(j, "color", c.color); Read(j, "intensity", c.intensity); Read(j, "range", c.range);
         Read(j, "nightOnly", c.nightOnly);
         Read(j, "cone", c.cone); Read(j, "down", c.down); Read(j, "shadows", c.shadows);
+        Read(j, "real", c.real); Read(j, "size", c.size); Read(j, "bounce", c.bounce); Read(j, "air", c.air);
     }
     if (je.contains("rigidBody")) {
         auto& j = je["rigidBody"]; auto& c = e.Add<RigidBodyComponent>();

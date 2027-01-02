@@ -2,27 +2,23 @@
 ember.include("scripts/base.lua")
 S = {mode = "title", sel = 1, fade = 1}
 N = nil
-for _, f in ipairs({"hands", "filling", "items", "alive", "shift", "screens"}) do E.include("scripts/" .. f .. ".lua") end
-local player, lamps = nil, {}
-S.lamps = lamps
+for _, f in ipairs({"lamps", "looks", "hands", "filling", "items", "alive", "shift", "screens"}) do E.include("scripts/" .. f .. ".lua") end
+local player
 
 function fx(name, p, size) local o = E.effect(name, p[1], p[2], p[3], size); run(function() wait(.9); if E.exists(o) then E.destroy(o) end end) end
-local function shine(l, k) E.light(l.id, l.v * (l.k or 1) * (S.power or 1) * (S.dim or 1) * (k or 1)) end      -- a lamp: its own strength, the group, the power of the plant and the close look
-function lights(k) S.power = k; for _, l in ipairs(lamps) do shine(l) end end
-local function dim(k) if math.abs(k - (S.dim or 1)) > .004 then S.dim = k; lights(S.power or 1) end end
-
 local function clean()
   hush(); stop_tasks(); hand = nil; S.inspect, S.place, S.ticket, S.toast, S.sub, S.jump, S.look_locked, S.leaving, S.arms_taken, S.caption = 0, nil, nil, nil, nil, false, nil, nil, nil, nil
   all_out(); alarm_off(); alive_reset(); S.duet, S.stirring = nil, nil
   for i = #items, 1, -1 do local it = items[i]; if it.kind ~= "tool" then forget(it) else tool_stop(it); E.detach(it.id); E.set_scale(it.id, 1, 1, 1); E.set_position(it.id, it.home[1], it.home[2], it.home[3]); E.set_rotation(it.id, it.turn[1], it.turn[2], it.turn[3]); it.ready = false end end
   if N then for _, k in ipairs({"enemy", "peeker"}) do if N[k] and E.exists(N[k]) then E.destroy(N[k]) end end end; if S.beastlight then E.light(S.beastlight, 0); E.light(S.nearlight, 0) end; for _, o in ipairs(S.stage or {}) do if E.exists(o) then E.destroy(o) end end; S.stage = nil; S.dim = 1; if N and N.beat then E.stop_loop(N.beat) end
-  for _, l in ipairs(lamps) do l.k, l.off = nil, nil end
+  lamps_reset(); S.red = nil; if S.far and E.exists(S.far) then E.destroy(S.far) end; S.far = nil
   H.real = 0; hands_away(); S.tape, S.playing = nil, nil; E.hide_parts(TOOLS.Escaner.item.id, {"Escaner_Laser_Haz", "Escaner_Laser_Punto"}); rollers(false); lights(1); E.camera_bone(); E.set_camera(); E.freeze(false); E.free_mouse(false); E.light(E.find("LuzMia"), 0)
 end
 local function fresh(saved)
   N = {i = 0, made = 0, sent = 0, good = 0, bad = 0, results = {}, after = {}, done = {}, taught = {}, seal = 0}
   notes_show((saved and saved.sent or 0) == 0)
   for k, v in pairs(saved or {}) do N[k] = v end
+  N.looks = N.looks or draw_looks(); looks_ahead(N.looks)
   if saved and not saved.done then for i = 1, N.i do if DAY.boxes[i] then N.done[DAY.boxes[i].code] = true end end end
 end
 function begin(saved)          -- inside the room, at the last box
@@ -44,7 +40,7 @@ function to_title()
   -- one parcel nobody picked up, under a lamp, and something at the end of the corridor
   local box = E.create{name = "TitleBox", mesh = MODEL.Caja_M, front = 1, position = {-2.35, 0, .62}, rotation = {0, 62, 0}}
   local glow = E.create{name = "TitleLight", position = {-2.5, 2.35, .5}, pointLight = {color = {1, .88, .66}, intensity = 3.2, range = 4, cone = 62, down = true, shadows = true}}
-  S.ghost = E.create{name = "TitleGhost", mesh = MODEL.Enemigo_Real, front = 1, position = {6.6, 0, .1}, rotation = {0, -90, 0}, clip = "Erguido"}; E.enable(S.ghost, false); S.ghost_t = 9
+  local who, L = any_ghost(); S.ghost = monster(who, L, "TitleGhost", {6.6, 0, .1}, -90); E.enable(S.ghost, false); S.ghost_t = 9
   S.stage = {box, glow, S.ghost}
 end
 function resume() S.mode = "play"; S.look_locked = nil; E.freeze(false); E.free_mouse(false) end
@@ -122,7 +118,7 @@ local function interact(dt)
       if hand and not (hand.name == "Cuter" and (not it.tape or it.open)) then L.lines[1] = {T("click"), T("u_" .. hand.name)} end
       if not it.open then L.lines[#L.lines + 1] = {"E", T("grab")}; if not it.tape then L.lines[#L.lines + 1] = {"F", T("open")} end end
       if E.pressed("E") and not it.open then grab(it) end
-    elseif it.hidden then L.name = it.label; L.lines = {{T("click"), T("catch")}}; if len(sub(item_pos(it), {E.camera()})) > 2.15 then L.lines, L.note = {}, T("closer"); S.look = L; return end; if E.clicked(0) or E.pressed("E") then local was = it; if hand then release_tool() end; grab(it); if not was.eyes then caught(was) else play("Ojos_Suelto_Brincar", .9, was.id) end; return end
+    elseif it.hidden then L.name = it.label; L.lines = {{T("click"), T("catch")}}; if len(sub(item_pos(it), {E.camera()})) > 2.15 then L.lines, L.note = {}, T("closer"); S.look = L; return end; if E.clicked(0) or E.pressed("E") then local was = it; if hand then release_tool() end; grab(it); if not was.eyes then caught(was) else play(was.what .. "_Suelto_Brincar", .9, was.id) end; return end
     else L.name = it.label; if hand then L.lines[1] = {T("click"), T("u_" .. hand.name)} end; L.lines[#L.lines + 1] = {"E", T("grab")}; if E.pressed("E") then grab(it) end end
     if L.fill and not hand and not it.hidden then table.insert(L.lines, #L.lines + 1, {T("click"), T("stir")}); if E.clicked(0) then local cx, cy, cz = E.camera(); local fx, fy, fz = E.forward(); local top = b.at[2] + b.level; if fy < -.05 then local k = (top - cy) / fy; stir(b, {cx + fx * k, top, cz + fz * k}) end end end
     if b and b.open then L.lines[#L.lines + 1] = {"F", T("close")} end
@@ -137,8 +133,8 @@ local lit
 function start()
   player = E.player(); S.inspect = 0; S.beastlight = E.create{name = "BeastLight", position = {0, -9, 0}, pointLight = {color = {1, .72, .5}, intensity = 0, range = 3.2}}; S.nearlight = E.create{name = "NearLight", position = {0, -9, 0}, pointLight = {color = {1, .9, .74}, intensity = 0, range = 2.2}}
   S.dev = E.data("data/dev.json"); E.own_menus(true); hands_start(); tools_start(); shift_start_objects(); S.saved = E.load("packmare")
-  for l, v in pairs({["R01.Luz"] = 2.7, LuzPuesto = 1.1, ["LuzPuesto.2"] = .7, ["LuzPuesto.3"] = .8, ["R01.Luz.2"] = 1.2, ["R01.Luz.3"] = 2.1, ["R00.Luz"] = 2.6, ["R00.Luz.2"] = 2.6, ["R00.Luz.3"] = 2.6, ["R00.Luz.4"] = 2.6, ["R00.Luz.5"] = 2.6, LuzAire = .34, ["LuzAire.2"] = .55}) do local id = E.find(l); if id then lamps[#lamps + 1] = {id = id, name = l, v = v, still = l:find("^Luz") ~= nil, hall = l:find("^R00") ~= nil or l == "LuzAire.2"} end end
-  for _, list in ipairs({DAY.boxes, DAY.spare}) do for _, d in ipairs(list) do for _, n in ipairs(d.things) do E.preload(MODEL[n]) end end end; for _, f in pairs(FILL) do for _, n in ipairs(f.mesh or {f.sheet or f.strip, f.flat}) do E.preload(MODEL[n]) end end; for _, n in ipairs{"Hoja_Kraft", "Esquinero_Unicel", "Esquinero_Unicel_Roto", "Ojos_Suelto"} do E.preload(MODEL[n]) end
+  lamps_start()
+  for _, list in ipairs({DAY.boxes, DAY.spare}) do for _, d in ipairs(list) do for _, n in ipairs(d.things) do E.preload(MODEL[n]) end end end; for _, f in pairs(FILL) do for _, n in ipairs(f.mesh or {f.sheet or f.strip, f.flat}) do E.preload(MODEL[n]) end end; for _, n in ipairs{"Hoja_Kraft", "Esquinero_Unicel", "Esquinero_Unicel_Roto"} do E.preload(MODEL[n]) end
   to_title()
   local t = E.load("autotest"); if t and t.stop == nil and t.title then S.saved = nil end; if t then E.delete_save("autotest"); E.include("scripts/test.lua"); TESTER = coroutine.create(function() test(t) end); if S.mode == "title" and not t.title then S.mode = "play" end end
 end
@@ -155,10 +151,10 @@ function update(dt)
   if TESTER then local ok, err = coroutine.resume(TESTER, dt); if not ok then E.log("ERROR " .. tostring(err)) end; if coroutine.status(TESTER) == "dead" then TESTER = nil end end
   step_tasks(dt)
   local t = E.time()
-  for _, l in ipairs(lamps) do if not l.still and math.random() < .09 * dt then l.off = .12 end; if l.off then l.off = l.off - dt; shine(l, .25); if l.off <= 0 then l.off = nil; shine(l) end end end
+  lamps_update(dt)
   if S.mode == "title" then
     E.set_camera(-5.1 + math.sin(t * .11) * .2, 1.45 + math.sin(t * .4) * .012, -.05 + math.sin(t * .17) * .1, -3 + math.sin(t * .23) * .5, -90 + math.sin(t * .13) * 1.6, math.sin(t * .31) * .3)
-    if S.ghost and E.exists(S.ghost) then S.ghost_t = S.ghost_t - dt; local on = S.ghost_t < 0; if on and not S.ghost_on then play("Fluorescente_Parpadeo", .35); for _, l in ipairs(lamps) do l.off = .1 + math.random() * .2 end end; if on ~= S.ghost_on then S.ghost_on = on; E.enable(S.ghost, on) end; if S.ghost_t < -.32 then S.ghost_t = 14 + math.random() * 12 end end
+    if S.ghost and E.exists(S.ghost) then S.ghost_t = S.ghost_t - dt; local on = S.ghost_t < 0; if on and not S.ghost_on then play("Fluorescente_Parpadeo", .35); for _, l in ipairs(S.lamps) do if l.way ~= "still" then l.beat = {n = 3, left = 0, rest = -1} end end end; if on ~= S.ghost_on then S.ghost_on = on; E.enable(S.ghost, on) end; if S.ghost_t < -.32 then S.ghost_t = 14 + math.random() * 12 end end
     return
   end
   if not N then return end
@@ -171,7 +167,7 @@ function update(dt)
   body_update(dt, player, playing and not S.look_locked); curtain(dt); if playing then reading(dt); alive_update(dt) end
   -- looking closely: the room goes dark and a small light shows the thing
   if S.inspect > 0 or (S.dim or 1) < 1 then
-    local I = smooth(S.inspect); dim(1 - .74 * I); local c, q = cam_pose(); local p = add(c, Q.rot(q, {-.34, .36, -.16})); E.set_position(S.nearlight, p[1], p[2], p[3]); E.light(S.nearlight, 1.7 * I)
+    local I = smooth(S.inspect); dim_to(1 - .74 * I); local c, q = cam_pose(); local p = add(c, Q.rot(q, {-.34, .36, -.16})); E.set_position(S.nearlight, p[1], p[2], p[3]); E.light(S.nearlight, 1.7 * I)
     if S.inspect > .9 and hand and E.clicked(0) then use_thing(hand) elseif S.inspect > .9 and hand and hand.kind == "thing" and not use_of(hand) then hand.told = true end
   end
   if playing and not S.jump then interact(dt) end

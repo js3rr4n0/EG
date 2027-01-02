@@ -25,7 +25,7 @@ function door_to(open, slam)
   N.door = open; E.turn_part(door, "Volante"); S.wheel_a = 0; E.play(door, open and "Abrir" or slam and "Azotar" or "Cerrar", false, open and 1 or 1.3, 0, .05); play(open and "Puerta_Abrir" or slam and "Puerta_Azotar" or "Volante_Puerta", .9, door)
   run(function() wait(open and .7 or .2); E.enable(doorwall, not open or N.visiting == true) end)
 end
-function alarm_off() E.light(beacon, 0); E.pause_anim(E.find("R01.Aviso"), true); if S.bell then E.stop_loop(S.bell, .2); S.bell = nil end end
+function alarm_off() alarm_shine(nil); E.pause_anim(E.find("R01.Aviso"), true); if S.bell then E.stop_loop(S.bell, .2); S.bell = nil end end
 
 -- what the inspector before you left stuck around the room: the five steps, each one where it happens
 function notes_start()
@@ -240,9 +240,10 @@ function doll_waits(b)        -- until she is out of the box for a moment, or th
   end
   if E.exists(b.id) then hunt(b, doll_of(b)) end
 end
-local function doll_at(t, x, z, yaw, clip, loop, from) t.gone, t.at = true, nil; E.detach(t.id); E.enable(t.id, true); E.set_scale(t.id, 1, 1, 1); E.set_position(t.id, x, .01 - t.low, z); E.set_rotation(t.id, 0, yaw, 0); E.play(t.id, clip, loop or false, 1, from or 0, 0); E.shadows(t.id, true) end
+local function doll_at(t, x, z, yaw, clip, loop, from) t.gone, t.at = true, nil; E.detach(t.id); E.enable(t.id, true); E.set_scale(t.id, 1, 1, 1); E.set_position(t.id, x, .01 - t.low, z); E.set_rotation(t.id, 0, yaw, 0); local c = doll_clip(t, clip); E.play(t.id, c, loop or c == "Respirar", 1, c == clip and from or 0, 0); E.shadows(t.id, true) end
 local function lamps_to(room, hall) for _, l in ipairs(S.lamps) do if l.hall then l.k = hall[l.name] or 0 else l.k = room end end; lights(1) end      -- the room, and which lamps of the corridor
 local function seen_from(x, y, z, r) local cx, cy, cz = E.camera(); local fx, fy, fz = E.forward(); local d = sub({x, y, z}, {cx, cy, cz}); local l = len(d); return l < r and (d[1] * fx + d[2] * fy + d[3] * fz) / l > .86 and not E.ray(cx, cy, cz, d[1], d[2], d[3], l - .3), l end
+local function r01(k) return (math.random() * 2 - 1) * k end
 function hunt(b, t)
   N.hunt, N.hunted = "dark", true; N.doll, N.dollbox = t, b; aim(nil)
   play("Luz_Se_Va", 1); lights(0); all_out(); wait(.5); if hand == t then let_go(0) end; t.falling = nil
@@ -251,22 +252,22 @@ function hunt(b, t)
   if hand ~= b and not b.open then b.cut, b.tape, b.cover = true, false, 0; for _, r in ipairs(b.strips) do r.cut = true end; E.play(b.id, "Despegar_Cinta_Sup", false, 6, 1, 0); wait(.15); box_open(b, true) end
   for i = 1, 5 do wait(.2); E.sound_at(snd("Silueta_Paso_" .. (i % 2 + 1)), mix(6.6, 7.3, i / 5), .1, mix(-4.4, -1.8, i / 5), .9, 14, 1.5) end
   door_to(true); wait(.9); N.hunt = 1; E.music("", 0); N.beat = E.loop("music/03_Capa_Latido.ogg", .35, "music")
-  lamps_to(.45, {["R00.Luz.3"] = 1.3}); doll_at(t, 1.2, .15, 90, "Quieta"); aim("o_doll"); play("Fluorescente_Parpadeo", .6)
+  lamps_to(.45, {["R00.Luz.3"] = 1.3}); doll_at(t, 1.2, .15, 90, "Quieta"); S.red = .5; local who, L = any_ghost(); S.far = monster(who == "Enemigo" and "Silueta" or who, L, "FarOne", {-3.9, 0, r01(.5)}, 90, who == "Maniqui" and "Acecho" or r01(1) > 0 and "Llamar" or "Quieto"); aim("o_doll"); play("Fluorescente_Parpadeo", .6)
   -- at the end of the light, under the only lamp
   while N.hunt == 1 do wait(.05); local _, l = seen_from(1.2, .2, .15, 9); local x = E.position(E.player()); if l < 2.7 or x < .2 then break end end
-  play("Luz_Se_Va", .8); lamps_to(0, {}); wait(.15); E.enable(t.id, false); for i = 1, 6 do wait(.16); E.sound_at(snd("Silueta_Paso_" .. (i % 2 + 1)), mix(1.2, 6.6, i / 6), .1, 0, .9, 14, 1.6) end
+  play("Luz_Se_Va", .8); lamps_to(0, {}); S.red = 0; wait(.15); if S.far and E.exists(S.far) then E.destroy(S.far) end; S.far = nil; E.enable(t.id, false); for i = 1, 6 do wait(.16); E.sound_at(snd("Silueta_Paso_" .. (i % 2 + 1)), mix(1.2, 6.6, i / 6), .1, 0, .9, 14, 1.6) end
   -- behind you, in the door you came through
-  doll_at(t, 7.3, -1.25, -90, "Alcanzar"); E.play(t.id, "Alcanzar", false, 0, 2.2, 0); lamps_to(.5, {["R00.Luz.5"] = .6}); E.sound_at(snd("Muneca_Respirar"), 7.3, .3, -1.2, 1, 12)
+  S.red = .6; doll_at(t, 7.3, -1.25, -90, "Alcanzar"); E.play(t.id, "Alcanzar", false, 0, 2.2, 0); lamps_to(.5, {["R00.Luz.5"] = .6}); E.sound_at(snd("Muneca_Respirar"), 7.3, .3, -1.2, 1, 12)
   while N.hunt == 1 do wait(.05); local s, l = seen_from(7.3, .2, -1.25, 9); if l < 2.3 then break end end
   play("Luz_Se_Va", .8); lamps_to(0, {}); wait(.5)
   -- and home: sitting next to her box
   local p = b.at and {clamp(b.at[1] + .55, RX - 1.7, RX + .5), .935 - t.low, RZ - .8} or {RX, .935 - t.low, RZ - .8}; doll_at(t, p[1], p[3], 15, "Ladear", true); E.set_position(t.id, p[1], p[2], p[3]); t.gone, t.at = nil, p
   lamps_to(.6, {["R00.Luz.5"] = .5}); N.hunt = 2; E.sound_at(snd("Muneca_Ladear"), p[1], 1, p[3], 1, 12); aim("o_doll2")
   while N.hunt == 2 do wait(.05); local _, _, z = E.position(E.player()); if z < -2.6 and N.door then door_to(false, true); E.shake(.2) end; if t == hand or t.inside then break end end
-  if t == hand then E.play(t.id, "Despertar", false, 1.2, 0, .05); play("Muneca_Despertar", .9, t.id); wait(1.1); if t == hand then E.play(t.id, "Grito", false, 1, 0, .05); play("Muneca_Grito", 1, t.id); E.shake(.35); H.kick = 1 end; wait(1.4); if E.exists(t.id) then E.play(t.id, "Respirar", true, 1, 0, .3) end end
+  if t == hand then if not t.awake then E.play(t.id, "Despertar", false, 1.2, 0, .05); play("Muneca_Despertar", .9, t.id); wait(1.1); doll_wakes(t) end; if t == hand then E.play(t.id, "Grito", false, 1, 0, .05); play("Muneca_Grito", 1, t.id); E.shake(.35); H.kick = 1 end; wait(1.4); if E.exists(t.id) then E.play(t.id, "Respirar", true, 1, 0, .3) end end
   while z_outside() do wait(.1) end; if N.door then door_to(false, true) end
   N.hunt = 3; aim("o_doll3"); if N.beat then E.stop_loop(N.beat, 1.5); N.beat = nil end; E.music("music/02a_Ambiente_Noches_1_2.ogg", .45)
-  for _, l in ipairs(S.lamps) do l.k = nil end; for k = 1, 5 do lights(k % 2 == 0 and .5 or 1); wait(.08) end; lights(1)
+  S.red = nil; for _, l in ipairs(S.lamps) do l.k = nil end; for k = 1, 5 do lights(k % 2 == 0 and .5 or 1); wait(.08) end; lights(1)
   while E.exists(b.id) and E.exists(t.id) and not (t.inside == b and b.tape and not b.open and b.cover >= .75) do wait(.2) end
   N.hunt = nil; if E.exists(b.id) then if b.scanned then N.pupil = b; aim(box_state(b) == "BURNT" and "o_send" or "o_BURNT") else N.pupil = b; aim("o_scan") end end
 end
@@ -279,7 +280,7 @@ function claim_start(b)
   if N.claim or N.visiting then return end
   N.claim, N.claimed, N.seal, N.want, N.peek = 0, true, 0, b, nil; E.music("", 0); N.beat = E.loop("music/03_Capa_Latido.ogg", .5, "music")
   aim("o_claim"); toast(T("claim1"), 4); E.play(E.find("R01.Aviso"), "Girar", true, 1, 0, 0); S.bell = E.loop(snd("Campana_Bucle"), .55, "effects"); local bell = S.bell; run(function() wait(4.2); if S.bell == bell and bell then E.stop_loop(bell, .3); S.bell = nil end end)
-  E.play(E.find("R01.Campana_Industrial"), "Sonar", true, 1, 0, 0); run(function() wait(4.2); E.pause_anim(E.find("R01.Campana_Industrial"), true) end); lights(.55)
+  E.play(E.find("R01.Campana_Industrial"), "Sonar", true, 1, 0, 0); run(function() wait(4.2); E.pause_anim(E.find("R01.Campana_Industrial"), true) end); lights(.4)
 end
 local function claim_end() N.claim, N.want = nil, nil; alarm_off(); lights(1); if N.beat then E.stop_loop(N.beat, 1.5); N.beat = nil end; E.music("music/02a_Ambiente_Noches_1_2.ogg", .45); aim("o_quota"); save() end
 local function beast_light(en, v) local x, y, z = E.position(en); local _, ry = E.rotation(en); local a = math.rad(ry); E.set_position(S.beastlight, x + math.sin(a) * .9, .55, z + math.cos(a) * .9); E.light(S.beastlight, v, 1, .72, .5, 3.2) end
@@ -318,8 +319,8 @@ end
 function wheel_drop() if not N.wheel then return end; N.wheel = nil; S.look_locked = nil; hands_free(.25); if S.mode == "play" then E.freeze(false) end end
 -- the door gives a hand's width, and it is there. Pushing (the mouse button) closes it
 local function peek()
-  N.peek = true; local P = DAY.peek; local en = E.create{name = "Peek", mesh = MODEL.Enemigo_Real, front = 1, position = {DOOR[1] + P.x, P.y, DOOR[3] + P.z}, rotation = {0, P.yaw, 0}, clip = P.clip}; N.peeker = en
-  play("Puerta_Golpes", 1, door); play("Puerta_Abrir", .5, door); play("Enemigo_Respira", 1, door); E.set_position(S.beastlight, DOOR[1] + P.light[1], P.light[2], DOOR[3] + P.light[3]); E.light(S.beastlight, P.light[4], 1, .78, .58, 1.9); H.kick = 1; E.shake(.3); if N.wheel then glide(6.72, -2.38, .25); gaze(6.93, 1.42, -1.6, .3); fingers("Puerta_Empujar", 1.1); for s in pairs(SIDE) do hand_to(s, door_hand(s), .2) end end
+  N.peek = true; local P = DAY.peek; local V = N.looks.visitor; local low = V.who == "Maniqui"; if low then P = setmetatable(P.low, {__index = P}) end; local en = monster(V.who, V, "Peek", {DOOR[1] + P.x, P.y, DOOR[3] + P.z}, P.yaw, P.clip); N.peeker = en
+  play("Puerta_Golpes", 1, door); play("Puerta_Abrir", .5, door); play(CREATURE[V.who].breath, 1, door); E.set_position(S.beastlight, DOOR[1] + P.light[1], P.light[2], DOOR[3] + P.light[3]); E.light(S.beastlight, P.light[4], 1, .78, .58, 1.9); H.kick = 1; E.shake(.3); if N.wheel then glide(6.72, -2.38, .25); gaze(6.93, 1.42, -1.6, .3); fingers("Puerta_Empujar", 1.1); for s in pairs(SIDE) do hand_to(s, door_hand(s), .2) end end
   local open, pushed, t, a0 = 0, 0, 0, S.wheel_a or 0
   while pushed < 1 do local dt = coroutine.yield(); t = t + dt; if not E.exists(en) then return end
     local push = N.wheel and (E.held(0) or N.auto); pushed = clamp(pushed + (push and t > .7 and dt / 1.5 or -dt / 2.5), 0, 1); open = near(open, 1 - pushed * .75, t < .5 and 9 or 4, dt) + (push and math.sin(t * 46) * .006 or 0)
@@ -356,20 +357,20 @@ function claim_update(dt)
   if t == 0 or math.floor(t / every) ~= math.floor(N.claim / every) then
     if N.peek ~= true and not N.wheel then E.sound_at(snd("Golpe_Tres_Uno_Tres"), DOOR[1], 1.2, DOOR[3] - .2, 1, 22); E.play(door, "Golpes_De_Afuera", false, 1, 0, 0); E.shake(.16); S.caption = {t = T("cap_knock"), left = 2.8, at = {DOOR[1], 1.2, DOOR[3]}} end
   end
-  E.light(beacon, math.max(0, math.sin(t * 5.2)) * 1.5)
+  alarm_shine(t)
   if N.claim > DAY.claim_seconds and N.peek ~= true and not (N.wheel and N.seal > .25) then wheel_drop(); N.claim = nil; alarm_off(); run(visit) end
 end
 function visit(ajar)          -- nobody locked the door: it comes in for its box
   N.visiting = true; aim("o_away"); play("Luz_Se_Va", .9); lights(.16)
   if ajar then N.door = true; E.play(door, "Abrir", false, 1.5, ajar, 0); play("Puerta_Abrir", 1, door) else wait(1.1); door_to(true) end
-  play("Enemigo_Respira", .9, door); wait(2.6)
-  local en = E.create{name = "Recipient", mesh = MODEL.Enemigo_Real, front = 1, position = {5.2, 0, -.3}, rotation = {0, 90, 0}, clip = "Andar"}; N.enemy = en
+  local V = N.looks.visitor; local C = CREATURE[V.who]; play(C.breath, .9, door); wait(2.6)
+  local en = monster(V.who, V, "Recipient", {5.2, 0, -.3}, 90, C.walk); N.enemy = en
   local goal = N.want; if not (goal and E.exists(goal.id) and not goal.leaving) then goal = nil; for _, b in ipairs(items) do if b.kind == "box" and not b.leaving and not b.data.mine then goal = b end end end
   local function step(tx, tz, speed, dt)       -- one step towards a place; true when it is there
     local x, _, z = E.position(en); local dx, dz = tx - x, tz - z; local l = math.sqrt(dx * dx + dz * dz); if l < .08 then return true end
     local m = math.min(l, speed * dt); E.set_position(en, x + dx / l * m, 0, z + dz / l * m)
-    local _, ry = E.rotation(en); local want = math.deg(math.atan(dx, dz)); E.set_rotation(en, 0, ry + ((want - ry + 180) % 360 - 180) * clamp(dt * 5, 0, 1), 0)
-    N.stepd = (N.stepd or 0) + m; if N.stepd > .8 then N.stepd = 0; play("Paso_Pesado_Vigilante", .8, en); E.shake(.08) end; beast_light(en, 1.1)
+    speed, m = speed * C.pace, math.min(l, speed * C.pace * dt); local _, ry = E.rotation(en); local want = math.deg(math.atan(dx, dz)) + C.back; E.set_rotation(en, 0, ry + ((want - ry + 180) % 360 - 180) * clamp(dt * 5, 0, 1), 0)
+    N.stepd = (N.stepd or 0) + m; if N.stepd > .8 then N.stepd = 0; play(C.step or "Paso_Pesado_Vigilante", .8, en); E.shake(C.step and .02 or .08) end; beast_light(en, 1.1)
   end
   local function walk(tx, tz, speed) while true do local dt = coroutine.yield(); if not E.exists(en) then return end; if step(tx, tz, speed, dt) then return end end end
   walk(7.3, -.4, 1.1); walk(7.3, -2.4, 1)
@@ -377,22 +378,22 @@ function visit(ajar)          -- nobody locked the door: it comes in for its box
   while E.exists(en) and goal and E.exists(goal.id) do      -- to the box; if it is in somebody's hands it waits for it, but not for ever
     local dt = coroutine.yield(); if not E.exists(en) then return end
     if goal == hand or goal.moving or goal.falling or not goal.at then
-      if N.goal ~= "o_give" and goal == hand then aim("o_give"); E.play(en, "Escuchar", true, 1, 0, .4) end
+      if N.goal ~= "o_give" and goal == hand then aim("o_give"); E.play(en, C.hear, true, 1, 0, .4) end
       local px, _, pz = E.position(E.player()); local x, _, z = E.position(en); local l = math.sqrt((px - x) ^ 2 + (pz - z) ^ 2); waited = waited + dt
-      if waited > 14 then if not N.angry then N.angry = true; E.play(en, "Andar", true, 1.5, 0, .3); play("Enemigo_Escuchar", 1, en) end; step(px, pz, 1.9, dt)
-      else local a = math.deg(math.atan(px - x, pz - z)); local _, ry = E.rotation(en); E.set_rotation(en, 0, ry + ((a - ry + 180) % 360 - 180) * clamp(dt * 3, 0, 1), 0); if l > 2 and goal ~= hand then step(px, pz, 1, dt) end end
+      if waited > 14 then if not N.angry then N.angry = true; E.play(en, C.walk, true, 1.5, 0, .3); play(C.listen, 1, en) end; step(px, pz, 1.9, dt)
+      else local a = math.deg(math.atan(px - x, pz - z)) + C.back; local _, ry = E.rotation(en); E.set_rotation(en, 0, ry + ((a - ry + 180) % 360 - 180) * clamp(dt * 3, 0, 1), 0); if l > 2 and goal ~= hand then step(px, pz, 1, dt) end end
     else
-      if N.goal == "o_give" then aim("o_away"); E.play(en, "Andar", true, 1, 0, .4) end; N.angry = nil
+      if N.goal == "o_give" then aim("o_away"); E.play(en, C.walk, true, 1, 0, .4) end; N.angry = nil
       if step(clamp(goal.at[1], RX - 2.4, RX + 2.2), clamp(goal.at[3] + .95, RZ - .2, RZ + 1.4), 1, dt) then break end
     end
   end
   if not E.exists(en) then return end
-  E.play(en, "Escuchar", false, 1, 0, .3); play("Enemigo_Escuchar", .8, en); wait(1.8); if not E.exists(en) then return end
+  E.play(en, C.hear, false, 1, 0, .3); play(C.listen, .8, en); wait(1.8); if not E.exists(en) then return end
   if goal and goal.at and goal ~= hand then
-    local full = false; for _, t in ipairs(goal.things) do full = full or t.listed and t.from == goal end; for _, t in ipairs(goal.things) do forget(t) end; for _, f in ipairs(goal.filler or {}) do if E.exists(f.id) then E.destroy(f.id) end end; goal.filler, goal.things = nil, {}; E.attach(goal.id, "Recipient", "", 0, DAY.carry[1], DAY.carry[2], 0, 0, 0, 1); E.set_position(goal.wall, 0, -40, 0); unsupport(goal); goal.at = nil; goal.taken = true; play("Brazos_Caja_Levantar", .8, en); if N.screen == goal then N.screen = nil end
+    local full = false; for _, t in ipairs(goal.things) do full = full or t.listed and t.from == goal end; for _, t in ipairs(goal.things) do forget(t) end; for _, f in ipairs(goal.filler or {}) do if E.exists(f.id) then E.destroy(f.id) end end; goal.filler, goal.things = nil, {}; local k = C.back > 0 and DAY.carry_low or DAY.carry; E.attach(goal.id, "Recipient", "", 0, k[1], k[2], 0, 0, 0, 1); E.set_position(goal.wall, 0, -40, 0); unsupport(goal); goal.at = nil; goal.taken = true; play("Brazos_Caja_Levantar", .8, en); if N.screen == goal then N.screen = nil end
     if goal.data.choice == "letter" then N.after.letter = full and "taken" or "lost" end; record(goal.data, "TAKEN", false, {})
   end
-  E.play(en, "Andar", true, 1, 0, .3); walk(7.3, -2.4, 1.1); walk(7.3, -.2, 1.1); walk(4.6, -.2, 1.1); if not E.exists(en) then return end
+  E.play(en, C.walk, true, 1, 0, .3); walk(7.3, -2.4, 1.1); walk(7.3, -.2, 1.1); walk(4.6, -.2, 1.1); if not E.exists(en) then return end
   if goal and goal.taken then forget(goal); N.sent = N.sent + 1 end
   E.light(S.beastlight, 0); E.destroy(en); N.enemy = nil; N.visiting = nil; door_to(false, true); wait(.8); lights(1); claim_end()
 end
@@ -401,11 +402,21 @@ function touch_check(player)
   local x, _, z = E.position(player); local ex, _, ez = E.position(N.enemy)
   if math.sqrt((x - ex) ^ 2 + (z - ez) ^ 2) < .8 then N.dying = true; run(taken) end
 end
+-- the other one has no teeth: it stands up in front of you, opens, and closes
+function taken_by_wood(x, z, V)
+  local cx, cy, cz = E.camera(); local fx, _, fz = E.forward(); local l = math.sqrt(fx * fx + fz * fz); fx, fz = fx / l, fz / l; local yaw = math.deg(math.atan(-fx, -fz))
+  local en = monster("Maniqui", V, "Recipient2", {x + fx * 1.25, 0, z + fz * 1.25}, yaw, "Despertar"); play("Maniqui_Despertar", 1);
+  local function face(k) E.light(S.beastlight, 1.7, 1, .78, .6, 1.7); E.set_position(S.beastlight, x + fx * .3, 1.9, z + fz * .3); local hx, hy, hz = E.position(en); local d = {hx - cx, 1.58 - cy, hz - cz}; E.set_look(math.deg(math.atan(-d[1], -d[3])), math.deg(math.atan(d[2], math.sqrt(d[1] * d[1] + d[3] * d[3])))) end
+  over(1.1, face); E.play(en, "Grito", false, 1.1, 0, .12); play("Maniqui_Grito", 1); E.shake(.5); over(1.2, face)
+  E.play(en, "Abrir_Pecho", false, 1.5, 0, .1); play("Maniqui_Abrir_Pecho", 1); over(.9, function(k) local d = mix(1.25, .42, smooth(k)); E.set_position(en, x + fx * d, 0, z + fz * d); E.shake(.12); face() end); wait(.25)
+  S.fade = 1; S.mode = "dead"; S.sel = 1; E.destroy(en); E.light(S.beastlight, 0); S.arms_taken = nil; E.free_mouse(true)
+end
 function taken()
   if hand and hand.kind ~= "tool" then let_go(0) end
   S.mode = "taken"; release_tool(); E.freeze(true); S.arms_taken = true; hands_away()
   local x, _, z = E.position(E.player()); if N.enemy then E.destroy(N.enemy) end
-  local en = E.create{name = "Recipient2", mesh = MODEL.Enemigo_Real, front = 1, position = {x, 0, z}, clip = "Matar"}; E.play(en, "Matar", false, 1, 0, 0); play("Enemigo_Matar", 1)
+  local V = N.looks.visitor; if V.who == "Maniqui" then return taken_by_wood(x, z, V) end
+  local en = monster("Enemigo", {state = V.state}, "Recipient2", {x, 0, z}, 0, "Matar"); E.play(en, "Matar", false, 1, 0, 0); play("Enemigo_Matar", 1)
   local arms = E.find("Brazos"); E.reach(arms, ""); E.detach(arms); E.set_position(arms, x, 0, z); E.set_rotation(arms, 0, 0, 0); E.set_scale(arms, 1, 1, 1)
   E.play(arms, "Enemigo_Matar", false, 1, 0, 0); E.camera_bone(arms, "Camara", 1); beast_light(en, 1.6); wait(5.5)
   E.camera_bone(); S.fade = 1; S.mode = "dead"; S.sel = 1; E.destroy(en); E.light(S.beastlight, 0); E.set_position(arms, 0, -20, 0); S.arms_taken = nil; E.free_mouse(true)
@@ -424,5 +435,6 @@ function ending()
   S.fade = 1; S.mode = "fade"; E.light(E.find("LuzMia"), 0); wait(1.6)
   E.delete_save("packmare"); S.mode, S.sel, S.rt, S.rn = "report", 1, 0, 0; E.free_mouse(true); E.freeze(true); E.music("music/06_Final_Cinta_Muriendo.ogg", .5)
 end
-function save() if N.test then return end; E.save("packmare", {done = N.done, i = N.sent, made = N.made, sent = N.sent, good = N.good, bad = N.bad, results = N.results, after = N.after, taught = N.taught, claimed = N.claimed or false, hunted = N.hunted or false}) end
+function save() if N.test then return end; E.save("packmare", {done = N.done, i = N.sent, made = N.made, sent = N.sent, good = N.good, bad = N.bad, results = N.results, after = N.after, taught = N.taught, looks = N.looks, claimed = N.claimed or false, hunted = N.hunted or false}) end
 -- sounds: Silueta_Paso_1 Silueta_Paso_2
+-- sounds: Maniqui_Acecho Maniqui_Abrir_Pecho Maniqui_Caminar Maniqui_Despertar Maniqui_Grito

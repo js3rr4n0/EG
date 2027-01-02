@@ -3,7 +3,7 @@
 local r = math.random
 -- noises: the sound, how loud and the clip that goes with it; leaves: how likely it is to go instead; feet: what is heard when it goes
 local ALIVE = {
-  Frasco_Ojos = {noises = {{"Frasco_Golpe", 1, "Golpe"}, {"Frasco_Ojos_Acechar", .9, "Acechar"}, {"Frasco_Burbujas", .7}}, leaves = .6, feet = "Frasco_Tambalear", rest = "Acechar", goal = "o_catch_jar"},
+  Frasco_Ojos = {noises = {{"Frasco_Golpe", 1, "Golpe"}, {"Frasco_*_Acechar", .9, "Acechar"}, {"Frasco_Burbujas", .7}}, leaves = .6, feet = "Frasco_Tambalear", rest = "Acechar", goal = "o_catch_jar"},
   Muneca_Porcelana = {noises = {{"Muneca_Ladear", 1, "Ladear"}, {"Muneca_Respirar", .7, "Respirar"}, {"Muneca_Girar_Cabeza", .9, "Girar_Cabeza"}}, leaves = .7, feet = "Silueta_Paso", rest = "Quieta", goal = "o_catch_doll"},
   Peluche_Oso = {noises = {{"Peluche_Girar_Cabeza", .6, "Girar_Cabeza"}, {"Peluche_Saludar", .5, "Saludar"}}, leaves = 0}}
 -- where it can be found: place, how high the search for the ground begins, and how it is turned
@@ -12,7 +12,7 @@ local function seen(p, wide) local cx, cy, cz = E.camera(); local fx, fy, fz = E
 local function ground(x, z, from) local g = E.ray(x, from, z, 0, -1, 0, 3); return g and from - g or 0 end
 local function put_at(t, p, yaw) t.at, t.yaw = p, yaw; E.detach(t.id); E.set_scale(t.id, 1, 1, 1); E.set_position(t.id, p[1], p[2], p[3]); E.set_rotation(t.id, 0, yaw, 0) end
 function soon(t) t.free, t.when = 0, t.hidden and 2.5 + r() * 3.5 or 11 + r() * 17 end
-local function noise(t, A, loud) local n = A.noises[r(#A.noises)]; local p = item_pos(t); E.sound_at(snd(n[1]), p[1], p[2] + .1, p[3], n[2] * (loud or 1), 12, .94 + r() * .12); if n[3] then E.play(t.id, n[3], false, 1, 0, .2) end
+local function noise(t, A, loud) local n = A.noises[r(#A.noises)]; local p = item_pos(t); E.sound_at(snd((n[1]:gsub("%*", t.what or ""))), p[1], p[2] + .1, p[3], n[2] * (loud or 1), 12, .94 + r() * .12); if n[3] then local c = doll_clip(t, n[3]); E.play(t.id, c, c == "Respirar", 1, 0, .2) end
   if t.hidden then S.caption = {t = T("cap_noise"), left = 1.6, at = {p[1], p[2] + .2, p[3]}, soft = true} end end
 -- it goes somewhere else in the room, far from the eyes
 local function leave(t, A)
@@ -23,7 +23,7 @@ local function leave(t, A)
   if not best then return false end
   local q = PLACES[best]; local p = {q[1], ground(q[1], q[2], q[3]) - t.low + .002, q[2]}; unsupport(t); t.place, t.hidden, t.runs = best, true, (t.runs or 0) + 1
   run(function() for i = 1, 5 do local x, z = mix(from[1], p[1], i / 5), mix(from[3], p[3], i / 5); E.sound_at(snd(A.feet .. (A.feet == "Silueta_Paso" and "_" .. (i % 2 + 1) or "")), x, .2, z, A.feet == "Silueta_Paso" and .7 or .45, 12, 1.3 + r() * .2); wait(.16) end end)
-  put_at(t, p, q[4]); E.play(t.id, A.rest, A.rest ~= "Quieta", 1, 0, 0); N.side = {A.goal, t}; soon(t); return true
+  put_at(t, p, q[4]); if t.name == "Muneca_Porcelana" then doll_rest(t) else E.play(t.id, A.rest, true, 1, 0, 0) end; N.side = {A.goal, t}; soon(t); return true
 end
 function caught(t) t.hidden = nil; soon(t); if N.side and N.side[2] == t then N.side = nil end; play(t.name == "Muneca_Porcelana" and "Muneca_Despertar" or "Frasco_Golpe", .7, t.id); H.kick = .5 end
 
@@ -33,15 +33,15 @@ local eyes
 function jar_breaks(t)
   if t.broken then return end; t.broken, t.gone, t.hidden = true, true, nil; if N.side and N.side[2] == t then N.side = nil end
   local p = item_pos(t); play("Frasco_Vidrio_Romper", 1, t.id); fx("Splash", add(p, {0, .08, 0}), .25); E.play(t.id, "Romper", false, 1.3, 0, 0); E.shake(.12)
-  run(function() wait(1.1); if not E.exists(t.id) then return end; E.hide_parts(t.id, {"Frasco_Ojos_Especimen"}); eyes_out({p[1], p[2], p[3]}) end)
+  run(function() wait(1.1); if not E.exists(t.id) then return end; E.hide_parts(t.id, {"Frasco_" .. t.what .. "_Especimen"}); eyes_out({p[1], p[2], p[3]}, t.what) end)
 end
-function eyes_out(p)
+function eyes_out(p, what)
   if eyes and E.exists(eyes.id) then return end
-  local id = E.create{name = "Eyes", mesh = MODEL.Ojos_Suelto, front = 1, position = p, clip = "Salir", animator = {clip = "Salir", playing = true, loop = false}}; local lx, ly, lz, hx, hy, hz = E.size(MODEL.Ojos_Suelto)
-  eyes = {kind = "thing", name = "Ojos_Suelto", eyes = true, hidden = true, id = id, low = ly, mid = {0, (ly + hy) / 2, 0}, size = {hx - lx, hy - ly, hz - lz}, radius = .07, at = p, yaw = 0, burnt = 0, wet = 0, things = {}, mode = "out", t = 0, label = T("n_eyes")}
-  items[#items + 1] = eyes; play("Ojos_Suelto_Salir", 1, id); N.side = {"o_catch_eyes", eyes}; N.after.jar = "free"
+  local id = E.create{name = "Eyes", mesh = MODEL[what .. "_Suelto"], front = 1, position = p, clip = "Salir", animator = {clip = "Salir", playing = true, loop = false}}; local lx, ly, lz, hx, hy, hz = E.size(MODEL[what .. "_Suelto"])
+  eyes = {what = what, pace = LOOK.loose[what], kind = "thing", name = "Ojos_Suelto", eyes = true, hidden = true, id = id, low = ly, mid = {0, (ly + hy) / 2, 0}, size = {hx - lx, hy - ly, hz - lz}, radius = .07, at = p, yaw = 0, burnt = 0, wet = 0, things = {}, mode = "out", t = 0, label = T("loose_" .. what)}
+  items[#items + 1] = eyes; play(what .. "_Suelto_Salir", 1, id); N.side = {"o_catch_eyes", eyes}; N.after.jar = "free"
 end
-local function eyes_go(e, clip, speed) if e.clip ~= clip then e.clip = clip; E.play(e.id, clip, clip ~= "Brincar" and clip ~= "Salir" and clip ~= "Esconderse", 1, 0, .12); play("Ojos_Suelto_" .. clip, .8, e.id) end; e.speed = speed end
+local function eyes_go(e, clip, speed) if e.clip ~= clip then e.clip = clip; E.play(e.id, clip, clip ~= "Brincar" and clip ~= "Salir" and clip ~= "Esconderse", 1, 0, .12); play(e.what .. "_Suelto_" .. clip, .8, e.id) end; e.speed = speed end
 local function eyes_update(dt)
   local e = eyes; if not e then return end; if not E.exists(e.id) then eyes = nil; return end
   e.t = e.t + dt
@@ -63,7 +63,7 @@ local function eyes_update(dt)
       for _ = 1, 12 do local x, z = 4.6 + r() * 5.2, -7.1 + r() * 5; local d = {x - p[1], 0, z - p[3]}; local q = math.max(.05, len(d)); if q > .7 and not E.ray(p[1], p[2] + .05, p[3], d[1], 0, d[3], q + .12) then local s = math.sqrt((x - px) ^ 2 + (z - pz) ^ 2) - q * .2 + r(); if not score or s > score then best, score = {x, z}, s end end end
       e.to = best or {p[1] + (r() - .5), p[3] + (r() - .5)}
     end
-    eyes_go(e, e.mode == "jump" and "Brincar" or fast and "Correr" or "Andar", e.mode == "jump" and 2.4 or fast and 1.5 or .45)
+    eyes_go(e, e.mode == "jump" and "Brincar" or fast and "Correr" or "Andar", e.mode == "jump" and 2.4 or fast and e.pace.run or e.pace.walk)
     local dx, dz = e.to[1] - p[1], e.to[2] - p[3]; local q = math.sqrt(dx * dx + dz * dz)
     if e.mode == "jump" and e.t > 1.1 then e.mode, e.t = "run", 0 end
     if q < .08 or e.t > 7 then e.to = nil; if l > 2 then e.mode, e.t, e.stay = "rest", 0, 2 + r() * 4 end
@@ -94,6 +94,10 @@ function alive_update(dt)
 end
 function alive_probe(t, i) local q = PLACES[i]; if not q then return end; unsupport(t); local y = ground(q[1], q[2], q[3]); put_at(t, {q[1], y - t.low + .002, q[2]}, q[4]); t.hidden, t.when, t.free = true, 99, 0; return q[1], y, q[2] end      -- for the tests
 function alive_reset() eyes = nil end
--- sounds: Frasco_Golpe Frasco_Ojos_Acechar Frasco_Burbujas Frasco_Tambalear Frasco_Vidrio_Romper Muneca_Ladear Muneca_Respirar Muneca_Girar_Cabeza Muneca_Despertar Peluche_Girar_Cabeza Peluche_Saludar Silueta_Paso_1 Silueta_Paso_2
---         Ojos_Suelto_Acechar Ojos_Suelto_Andar Ojos_Suelto_Brincar Ojos_Suelto_Correr Ojos_Suelto_Esconderse Ojos_Suelto_Salir Estatuilla_Charco Peluche_Mordida
+-- sounds: Frasco_Golpe Frasco_Burbujas Frasco_Tambalear Frasco_Vidrio_Romper Muneca_Ladear Muneca_Respirar Muneca_Girar_Cabeza Muneca_Despertar Peluche_Girar_Cabeza Peluche_Saludar Silueta_Paso_1 Silueta_Paso_2 Estatuilla_Charco Peluche_Mordida
+--         Frasco_Ojos_Acechar Frasco_Mano_Acechar Frasco_Cabeza_Acechar Frasco_Parasito_Acechar
+--         Ojos_Suelto_Acechar Ojos_Suelto_Andar Ojos_Suelto_Brincar Ojos_Suelto_Correr Ojos_Suelto_Esconderse Ojos_Suelto_Salir
+--         Mano_Suelto_Acechar Mano_Suelto_Andar Mano_Suelto_Brincar Mano_Suelto_Correr Mano_Suelto_Esconderse Mano_Suelto_Salir
+--         Cabeza_Suelto_Acechar Cabeza_Suelto_Andar Cabeza_Suelto_Brincar Cabeza_Suelto_Correr Cabeza_Suelto_Esconderse Cabeza_Suelto_Salir
+--         Parasito_Suelto_Acechar Parasito_Suelto_Andar Parasito_Suelto_Brincar Parasito_Suelto_Correr Parasito_Suelto_Esconderse Parasito_Suelto_Salir
 -- models: Ojos_Suelto

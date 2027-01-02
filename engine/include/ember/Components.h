@@ -43,6 +43,9 @@ struct MeshRendererComponent {
     std::string mesh = "Cube";         // built-in / procedural name, or a .gltf/.glb/.fbx/.obj path
     // 4.1, runtime (scripts): a picture on one part of the model (a monitor's glass), a part turned by hand (a dial's
     // needle, degrees around the model's axes), and the wear of this one object
+    struct PartLook { std::string part; glm::vec3 color{1.0f}; float emit = 1.0f; float rough = -1.0f; };   // one part: tint, its own light x emit, roughness
+    std::vector<PartLook> looks;      // (running)
+    float emit = 1.0f;                // what the model itself gives off: 0 a lamp that is off, 8 a bright one
     struct PartSkin { std::string part, texture; float glow = 0.0f; };
     struct PartTurn { std::string part; glm::vec3 turn{0.0f}; };
     struct PartPose { std::string part; glm::quat turn{1, 0, 0, 0}; float weight = 1.0f; int node = -1; };   // 4.2: a bone turned by a script in its own space (each finger), mixed with the animation
@@ -348,6 +351,13 @@ struct PointLightComponent {
     float cone = 0.0f;                 // degrees from edge to edge, 0 = all around
     bool down = false;                 // points down whatever the object's rotation (hanging lamps)
     bool shadows = false;
+    // 4.2
+    bool real = false;                 // strong close to the lamp and weak far from it, as real light
+    float size = 0.06f;                // the lamp in metres: a tube gives softer shadows than a bulb
+    float bounce = 0.0f;               // 0..1 light that comes back from what it hits (floor, wall)
+    float air = 1.0f;                  // how much of its light is seen in the air (times Environment::volumetric), 0 = none
+    glm::vec3 hit{0.0f}, hitFrom{1e9f}, hitWay{0.0f};   // (running) where its middle ray ends
+    float hitAge = 1e9f;
 };
 
 enum class BodyType { Static = 0, Dynamic = 1, Kinematic = 2 };
