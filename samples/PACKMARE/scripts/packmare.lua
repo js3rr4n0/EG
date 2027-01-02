@@ -2,7 +2,7 @@
 ember.include("scripts/base.lua")
 S = {mode = "title", sel = 1, fade = 1}
 N = nil
-for _, f in ipairs({"hands", "items", "shift", "screens"}) do E.include("scripts/" .. f .. ".lua") end
+for _, f in ipairs({"hands", "filling", "items", "alive", "shift", "screens"}) do E.include("scripts/" .. f .. ".lua") end
 local player, lamps = nil, {}
 S.lamps = lamps
 
@@ -13,7 +13,7 @@ local function dim(k) if math.abs(k - (S.dim or 1)) > .004 then S.dim = k; light
 
 local function clean()
   hush(); stop_tasks(); hand = nil; S.inspect, S.place, S.ticket, S.toast, S.sub, S.jump, S.look_locked, S.leaving, S.arms_taken, S.caption = 0, nil, nil, nil, nil, false, nil, nil, nil, nil
-  all_out(); clear_bits(); alarm_off()
+  all_out(); alarm_off(); alive_reset(); S.duet, S.stirring = nil, nil
   for i = #items, 1, -1 do local it = items[i]; if it.kind ~= "tool" then forget(it) else tool_stop(it); E.detach(it.id); E.set_scale(it.id, 1, 1, 1); E.set_position(it.id, it.home[1], it.home[2], it.home[3]); E.set_rotation(it.id, it.turn[1], it.turn[2], it.turn[3]); it.ready = false end end
   if N then for _, k in ipairs({"enemy", "peeker"}) do if N[k] and E.exists(N[k]) then E.destroy(N[k]) end end end; if S.beastlight then E.light(S.beastlight, 0); E.light(S.nearlight, 0) end; for _, o in ipairs(S.stage or {}) do if E.exists(o) then E.destroy(o) end end; S.stage = nil; S.dim = 1; if N and N.beat then E.stop_loop(N.beat) end
   for _, l in ipairs(lamps) do l.k, l.off = nil, nil end
@@ -21,6 +21,7 @@ local function clean()
 end
 local function fresh(saved)
   N = {i = 0, made = 0, sent = 0, good = 0, bad = 0, results = {}, after = {}, done = {}, taught = {}, seal = 0}
+  notes_show((saved and saved.sent or 0) == 0)
   for k, v in pairs(saved or {}) do N[k] = v end
   if saved and not saved.done then for i = 1, N.i do if DAY.boxes[i] then N.done[DAY.boxes[i].code] = true end end end
 end
@@ -65,8 +66,9 @@ local function look()
   end
   if bx and (not score or -3 < score) then
     best, score = bx, -3; local b = bx.box
+    best.fill = b.open and b.fill and true or nil
     if b.open then     -- what lies on top is what the hand takes; with two of them, the one the eye is on
-      local most; for _, t in ipairs(b.things) do local p = add(item_pos(t), {0, t.low + t.size[2] * .7, 0}); if cy > b.at[2] + box_height(b) then local d = sub(p, {cx, cy, cz}); local v = (d[1] * fx + d[2] * fy + d[3] * fz) / len(d) * 2 + (t.slot and t.slot[2] or 0) * 6; if not most or v > most then most = v; best = {item = t, box = b, p = p} end end end
+      local most; for _, t in ipairs(b.things) do local p = add(item_pos(t), {0, t.low + t.size[2] * .7, 0}); if cy > b.at[2] + box_height(b) then local d = sub(p, {cx, cy, cz}); local v = (d[1] * fx + d[2] * fy + d[3] * fz) / len(d) * 2 + (t.slot and t.slot[2] or 0) * 6; if not most or v > most then most = v; best = {item = t, box = b, p = p, fill = b.fill and true} end end end
     end
   end
   if not hand or hand.kind == "tool" then
@@ -89,7 +91,7 @@ end
 function open_close(b, yes) if yes and b.tape then toast(T("e_cut")); return end; if hand and hand.kind == "tool" then release_tool() end; flaps(b, yes); run(function() wait(.15); if E.exists(b.id) and b.at then box_open(b, yes) end end) end
 local function interact(dt)
   S.look, S.place = nil, nil; S.can_act = true
-  if (S.inspect or 0) > 0 or N.wheel or N.hunt == "dark" then S.can_act = false; return end
+  if (S.inspect or 0) > 0 or N.wheel or N.hunt == "dark" or S.stirring then S.can_act = false; return end
   local L = look()
   if hand and hand.kind ~= "tool" then
     if not hand.held then return end
@@ -120,7 +122,9 @@ local function interact(dt)
       if hand and not (hand.name == "Cuter" and (not it.tape or it.open)) then L.lines[1] = {T("click"), T("u_" .. hand.name)} end
       if not it.open then L.lines[#L.lines + 1] = {"E", T("grab")}; if not it.tape then L.lines[#L.lines + 1] = {"F", T("open")} end end
       if E.pressed("E") and not it.open then grab(it) end
+    elseif it.hidden then L.name = it.label; L.lines = {{T("click"), T("catch")}}; if len(sub(item_pos(it), {E.camera()})) > 2.15 then L.lines, L.note = {}, T("closer"); S.look = L; return end; if E.clicked(0) or E.pressed("E") then local was = it; if hand then release_tool() end; grab(it); if not was.eyes then caught(was) else play("Ojos_Suelto_Brincar", .9, was.id) end; return end
     else L.name = it.label; if hand then L.lines[1] = {T("click"), T("u_" .. hand.name)} end; L.lines[#L.lines + 1] = {"E", T("grab")}; if E.pressed("E") then grab(it) end end
+    if L.fill and not hand and not it.hidden then table.insert(L.lines, #L.lines + 1, {T("click"), T("stir")}); if E.clicked(0) then local cx, cy, cz = E.camera(); local fx, fy, fz = E.forward(); local top = b.at[2] + b.level; if fy < -.05 then local k = (top - cy) / fy; stir(b, {cx + fx * k, top, cz + fz * k}) end end end
     if b and b.open then L.lines[#L.lines + 1] = {"F", T("close")} end
     if b and b.cut and not b.open and hand and hand.name == "Pistola_Cinta" then L.bar, L.bar_text = b.cover / .8, T("cut_covered") end
     if b and E.pressed("F") and hand ~= b and b.at then open_close(b, not b.open) end
@@ -134,7 +138,7 @@ function start()
   player = E.player(); S.inspect = 0; S.beastlight = E.create{name = "BeastLight", position = {0, -9, 0}, pointLight = {color = {1, .72, .5}, intensity = 0, range = 3.2}}; S.nearlight = E.create{name = "NearLight", position = {0, -9, 0}, pointLight = {color = {1, .9, .74}, intensity = 0, range = 2.2}}
   S.dev = E.data("data/dev.json"); E.own_menus(true); hands_start(); tools_start(); shift_start_objects(); S.saved = E.load("packmare")
   for l, v in pairs({["R01.Luz"] = 2.7, LuzPuesto = 1.1, ["LuzPuesto.2"] = .7, ["LuzPuesto.3"] = .8, ["R01.Luz.2"] = 1.2, ["R01.Luz.3"] = 2.1, ["R00.Luz"] = 2.6, ["R00.Luz.2"] = 2.6, ["R00.Luz.3"] = 2.6, ["R00.Luz.4"] = 2.6, ["R00.Luz.5"] = 2.6, LuzAire = .34, ["LuzAire.2"] = .55}) do local id = E.find(l); if id then lamps[#lamps + 1] = {id = id, name = l, v = v, still = l:find("^Luz") ~= nil, hall = l:find("^R00") ~= nil or l == "LuzAire.2"} end end
-  for _, list in ipairs({DAY.boxes, DAY.spare}) do for _, d in ipairs(list) do for _, n in ipairs(d.things) do E.preload(MODEL[n]) end end end; for _, f in pairs(FILL) do E.preload(MODEL[f.heap or f.ball]); if f.bit then E.preload(MODEL[f.bit]) end end
+  for _, list in ipairs({DAY.boxes, DAY.spare}) do for _, d in ipairs(list) do for _, n in ipairs(d.things) do E.preload(MODEL[n]) end end end; for _, f in pairs(FILL) do for _, n in ipairs(f.mesh or {f.sheet or f.strip, f.flat}) do E.preload(MODEL[n]) end end; for _, n in ipairs{"Hoja_Kraft", "Esquinero_Unicel", "Esquinero_Unicel_Roto", "Ojos_Suelto"} do E.preload(MODEL[n]) end
   to_title()
   local t = E.load("autotest"); if t and t.stop == nil and t.title then S.saved = nil end; if t then E.delete_save("autotest"); E.include("scripts/test.lua"); TESTER = coroutine.create(function() test(t) end); if S.mode == "title" and not t.title then S.mode = "play" end end
 end
@@ -163,12 +167,12 @@ function update(dt)
   local want = playing and hand and hand.kind ~= "tool" and E.held(1) and hand.held
   if N.wheel then want = false elseif want and not S.look_locked then S.look_locked = true; E.freeze(true); hand.zoom = 1; play("Brazos_Tomar", .25) elseif not want and S.look_locked then S.look_locked = nil; if playing then E.freeze(false) end end
   S.inspect = clamp((S.inspect or 0) + (want and dt / .28 or -dt / .22), 0, 1)
-  if S.look_locked and hand then local mx, my = E.mouse_delta(); hand.turnq = Q.mul(Q.mul(Q.axis(0, 1, 0, mx * .35), Q.axis(1, 0, 0, my * .35)), hand.turnq); hand.zoom = clamp(hand.zoom + E.scroll() * .1, .7, 1.8) end
-  body_update(dt, player, playing and not S.look_locked); curtain(dt); if playing then reading(dt); behind(dt) end
+  if S.look_locked and hand then local mx, my = E.mouse_delta(); if S.duet then mx, my = 0, 0 end; shaken(hand, mx, my, dt); hand.turnq = Q.mul(Q.mul(Q.axis(0, 1, 0, mx * .35), Q.axis(1, 0, 0, my * .35)), hand.turnq); hand.zoom = clamp(hand.zoom + E.scroll() * .1, .7, 1.8) end
+  body_update(dt, player, playing and not S.look_locked); curtain(dt); if playing then reading(dt); alive_update(dt) end
   -- looking closely: the room goes dark and a small light shows the thing
   if S.inspect > 0 or (S.dim or 1) < 1 then
     local I = smooth(S.inspect); dim(1 - .74 * I); local c, q = cam_pose(); local p = add(c, Q.rot(q, {-.34, .36, -.16})); E.set_position(S.nearlight, p[1], p[2], p[3]); E.light(S.nearlight, 1.7 * I)
-    if S.inspect > .9 and E.clicked(0) then use_thing(hand) elseif S.inspect > .9 and hand and hand.kind == "thing" and not use_of(hand) then hand.told = true end
+    if S.inspect > .9 and hand and E.clicked(0) then use_thing(hand) elseif S.inspect > .9 and hand and hand.kind == "thing" and not use_of(hand) then hand.told = true end
   end
   if playing and not S.jump then interact(dt) end
   tool_update(playing and dt or 0); hold_update(dt); claim_update(dt); hands_update(dt); touch_check(player)

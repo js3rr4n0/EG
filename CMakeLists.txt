@@ -10,6 +10,9 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 endif()
 
 option(EMBER_BUILD_EDITOR "Build the Ember editor" ON)
+if(ANDROID)
+  set(EMBER_BUILD_EDITOR OFF)
+endif()
 
 include(FetchContent)
 set(FETCHCONTENT_QUIET ON)
@@ -19,7 +22,11 @@ set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_WAYLAND OFF CACHE BOOL "" FORCE)
-FetchContent_Declare(glfw GIT_REPOSITORY https://github.com/glfw/glfw.git GIT_TAG 3.4 GIT_SHALLOW TRUE)
+if(ANDROID)   # only its header: engine/android/AndroidMain.cpp does the work of GLFW there
+  FetchContent_Declare(glfw GIT_REPOSITORY https://github.com/glfw/glfw.git GIT_TAG 3.4 GIT_SHALLOW TRUE SOURCE_SUBDIR _no_cmake_)
+else()
+  FetchContent_Declare(glfw GIT_REPOSITORY https://github.com/glfw/glfw.git GIT_TAG 3.4 GIT_SHALLOW TRUE)
+endif()
 FetchContent_Declare(glm GIT_REPOSITORY https://github.com/g-truc/glm.git GIT_TAG 1.0.1 GIT_SHALLOW TRUE)
 FetchContent_Declare(entt GIT_REPOSITORY https://github.com/skypjack/entt.git GIT_TAG v3.13.2 GIT_SHALLOW TRUE)
 FetchContent_Declare(json GIT_REPOSITORY https://github.com/nlohmann/json.git GIT_TAG v3.11.3 GIT_SHALLOW TRUE)
@@ -34,6 +41,11 @@ FetchContent_Declare(lua GIT_REPOSITORY https://github.com/lua/lua.git GIT_TAG v
 set(JSON_BuildTests OFF CACHE INTERNAL "")
 FetchContent_MakeAvailable(glfw glm entt json imgui imguizmo miniaudio stb cgltf ufbx lua)
 
+if(ANDROID)
+  add_library(glfw INTERFACE)
+  target_include_directories(glfw INTERFACE ${glfw_SOURCE_DIR}/include)
+endif()
+
 # Lua 5.4 (4.0: scripts), the library without its stand-alone programs and tests
 file(GLOB LUA_SOURCES ${lua_SOURCE_DIR}/*.c)
 list(FILTER LUA_SOURCES EXCLUDE REGEX "/(lua|luac|onelua|ltests)\\.c$")
@@ -45,8 +57,15 @@ if(UNIX AND NOT APPLE)
 endif()
 
 # glad (generated for OpenGL 3.3 core, vendored)
-add_library(glad STATIC third_party/glad/src/gl.c)
-target_include_directories(glad PUBLIC third_party/glad/include)
+option(EMBER_GLES "Draw with OpenGL ES 3 (phones; also runs on Linux to test it)" ${ANDROID})
+if(EMBER_GLES)
+  add_library(glad STATIC third_party/glad_es/src/gles2.c)
+  target_include_directories(glad PUBLIC third_party/glad_es/include)
+  target_compile_definitions(glad PUBLIC EMBER_GLES=1 IMGUI_IMPL_OPENGL_ES3)
+else()
+  add_library(glad STATIC third_party/glad/src/gl.c)
+  target_include_directories(glad PUBLIC third_party/glad/include)
+endif()
 
 # ---- Engine library ---------------------------------------------------------
 file(GLOB_RECURSE EMBER_SOURCES CONFIGURE_DEPENDS engine/src/*.cpp)
@@ -54,7 +73,9 @@ add_library(ember STATIC ${EMBER_SOURCES} ${ufbx_SOURCE_DIR}/ufbx.c)
 target_include_directories(ember PUBLIC engine/include
   ${miniaudio_SOURCE_DIR} ${stb_SOURCE_DIR} ${cgltf_SOURCE_DIR} ${ufbx_SOURCE_DIR})
 target_link_libraries(ember PUBLIC glfw glad glm::glm EnTT::EnTT nlohmann_json::nlohmann_json)
-if(UNIX AND NOT APPLE)
+if(ANDROID)
+  target_link_libraries(ember PUBLIC android log EGL GLESv3 dl m)
+elseif(UNIX AND NOT APPLE)
   target_link_libraries(ember PUBLIC pthread dl m)
 endif()
 target_compile_definitions(ember PUBLIC GLM_ENABLE_EXPERIMENTAL GLFW_INCLUDE_NONE
@@ -70,7 +91,7 @@ add_library(imgui STATIC
   ${imgui_SOURCE_DIR}/imgui.cpp ${imgui_SOURCE_DIR}/imgui_draw.cpp
   ${imgui_SOURCE_DIR}/imgui_tables.cpp ${imgui_SOURCE_DIR}/imgui_widgets.cpp
   ${imgui_SOURCE_DIR}/imgui_demo.cpp
-  ${imgui_SOURCE_DIR}/backends/imgui_impl_glfw.cpp
+  $<$<NOT:$<BOOL:${ANDROID}>>:${imgui_SOURCE_DIR}/backends/imgui_impl_glfw.cpp>
   ${imgui_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp
   ${imguizmo_SOURCE_DIR}/src/ImGuizmo.cpp)
 target_include_directories(imgui PUBLIC ${imgui_SOURCE_DIR} ${imgui_SOURCE_DIR}/backends ${imguizmo_SOURCE_DIR}/src)
@@ -81,6 +102,13 @@ add_library(ember_ui STATIC engine/ui/SettingsMenu.cpp engine/ui/GameHud.cpp eng
 target_link_libraries(ember_ui PUBLIC ember imgui)
 
 # ---- Player (standalone runtime) --------------------------------------------
+if(ANDROID)   # a library that the app loads (android/): libember_player.so
+  add_library(ember_player SHARED player/main.cpp engine/android/AndroidMain.cpp ${ANDROID_NDK}/sources/android/native_app_glue/android_native_app_glue.c)
+  target_include_directories(ember_player PRIVATE ${ANDROID_NDK}/sources/android/native_app_glue)
+  target_link_options(ember_player PRIVATE -u ANativeActivity_onCreate -Wl,-z,max-page-size=16384)
+  target_link_libraries(ember_player PRIVATE ember_game ember_ui)
+  return()
+endif()
 add_executable(ember_player player/main.cpp)
 target_link_libraries(ember_player PRIVATE ember_game ember_ui)
 

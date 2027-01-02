@@ -11,9 +11,15 @@
   #include <psapi.h>
 #elif defined(__APPLE__)
   #include <mach/mach.h>
+#elif defined(__ANDROID__)
+  #include <android/log.h>
 #endif
 
 namespace ember {
+
+#ifdef __ANDROID__
+void AndroidKeepLog(const char* tag, const char* line);   // engine/android/AndroidMain.cpp: the last lines, for the report after a crash
+#endif
 
 static std::vector<LogEntry> g_log;
 
@@ -24,7 +30,12 @@ void Log::Write(LogLevel level, const char* fmt, ...) {
     vsnprintf(buf, sizeof(buf), fmt, args);
     va_end(args);
     const char* tag = level == LogLevel::Info ? "info" : level == LogLevel::Warn ? "warn" : "error";
+#ifdef __ANDROID__
+    __android_log_print(level == LogLevel::Error ? ANDROID_LOG_ERROR : level == LogLevel::Warn ? ANDROID_LOG_WARN : ANDROID_LOG_INFO, "ember", "%s", buf);
+    AndroidKeepLog(tag, buf);
+#else
     std::fprintf(level == LogLevel::Error ? stderr : stdout, "[ember:%s] %s\n", tag, buf);
+#endif
     if (g_log.size() > 2000) g_log.erase(g_log.begin(), g_log.begin() + 500);
     g_log.push_back({level, buf});
 }

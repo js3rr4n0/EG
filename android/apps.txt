@@ -1,0 +1,3 @@
+# one game in each line: id | name on the phone | package
+packmare | PACKMARE | com.js3rr4n0.packmare
+lake | The Lake That Remembers | com.js3rr4n0.lake

@@ -12,6 +12,7 @@ class Audio {
 public:
     static bool Init();
     static void Shutdown();
+    static void Suspend(bool on);      // the phone put the game away: silence until it comes back
     // one-shots: fire and forget (pitch 1 = as recorded)
     static void Play(const std::string& clip, float volume = 1.0f, float pitch = 1.0f);
     static void PlayAt(const std::string& clip, const glm::vec3& position, float volume = 1.0f, float range = 25.0f, float pitch = 1.0f,

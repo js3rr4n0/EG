@@ -3677,13 +3677,13 @@
    "name": "R01.Escaner",
    "transform": {
     "position": [
-     6.58,
-     1.275,
-     -2.15
+     6.4,
+     1.36,
+     -1.675
     ],
     "rotation": [
      0,
-     200,
+     90,
      0
     ],
     "scale": [
@@ -3700,6 +3700,171 @@
   },
   {
    "id": "220",
+   "name": "Gancho",
+   "transform": {
+    "position": [
+     6.4,
+     1.4,
+     -1.622
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.085,
+     0.13,
+     0.012
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "color": [
+     0.16,
+     0.1552,
+     0.1408,
+     1
+    ],
+    "roughness": 0.45,
+    "metallic": 0.85
+   },
+   "tag": "R01"
+  },
+  {
+   "id": "221",
+   "name": "Gancho.2",
+   "transform": {
+    "position": [
+     6.375,
+     1.385,
+     -1.655
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.012,
+     0.012,
+     0.075
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "color": [
+     0.3,
+     0.291,
+     0.264,
+     1
+    ],
+    "roughness": 0.45,
+    "metallic": 0.85
+   },
+   "tag": "R01"
+  },
+  {
+   "id": "222",
+   "name": "Gancho.3",
+   "transform": {
+    "position": [
+     6.425,
+     1.385,
+     -1.655
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.012,
+     0.012,
+     0.075
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "color": [
+     0.3,
+     0.291,
+     0.264,
+     1
+    ],
+    "roughness": 0.45,
+    "metallic": 0.85
+   },
+   "tag": "R01"
+  },
+  {
+   "id": "223",
+   "name": "Gancho.4",
+   "transform": {
+    "position": [
+     6.375,
+     1.4,
+     -1.695
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.012,
+     0.04,
+     0.01
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "color": [
+     0.3,
+     0.291,
+     0.264,
+     1
+    ],
+    "roughness": 0.45,
+    "metallic": 0.85
+   },
+   "tag": "R01"
+  },
+  {
+   "id": "224",
+   "name": "Gancho.5",
+   "transform": {
+    "position": [
+     6.425,
+     1.4,
+     -1.695
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.012,
+     0.04,
+     0.01
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "Cube",
+    "color": [
+     0.3,
+     0.291,
+     0.264,
+     1
+    ],
+    "roughness": 0.45,
+    "metallic": 0.85
+   },
+   "tag": "R01"
+  },
+  {
+   "id": "225",
    "name": "R01.Cuter",
    "transform": {
     "position": [
@@ -3725,7 +3890,7 @@
    }
   },
   {
-   "id": "221",
+   "id": "226",
    "name": "R01.Pistola_Cinta",
    "transform": {
     "position": [
@@ -3751,7 +3916,7 @@
    }
   },
   {
-   "id": "222",
+   "id": "227",
    "name": "R01.Atomizador",
    "transform": {
     "position": [
@@ -3777,7 +3942,7 @@
    }
   },
   {
-   "id": "223",
+   "id": "228",
    "name": "R01.Soplete",
    "transform": {
     "position": [
@@ -3803,7 +3968,7 @@
    }
   },
   {
-   "id": "224",
+   "id": "229",
    "name": "R01.Mazo_Goma",
    "transform": {
     "position": [
@@ -3829,7 +3994,7 @@
    }
   },
   {
-   "id": "225",
+   "id": "230",
    "name": "R01.Taburete",
    "transform": {
     "position": [
@@ -3867,7 +4032,7 @@
    }
   },
   {
-   "id": "226",
+   "id": "231",
    "name": "Bascula",
    "transform": {
     "position": [
@@ -3905,7 +4070,7 @@
    }
   },
   {
-   "id": "227",
+   "id": "232",
    "name": "Palanca",
    "transform": {
     "position": [
@@ -3949,7 +4114,7 @@
    }
   },
   {
-   "id": "228",
+   "id": "233",
    "name": "R01.Pallet",
    "transform": {
     "position": [
@@ -3987,7 +4152,7 @@
    }
   },
   {
-   "id": "229",
+   "id": "234",
    "name": "R01.Caja_L",
    "transform": {
     "position": [
@@ -4025,7 +4190,7 @@
    }
   },
   {
-   "id": "230",
+   "id": "235",
    "name": "R01.Caja_L.2",
    "transform": {
     "position": [
@@ -4063,7 +4228,7 @@
    }
   },
   {
-   "id": "231",
+   "id": "236",
    "name": "R01.Caja_M.4",
    "transform": {
     "position": [
@@ -4101,7 +4266,7 @@
    }
   },
   {
-   "id": "232",
+   "id": "237",
    "name": "R01.Caja_M.5",
    "transform": {
     "position": [
@@ -4127,7 +4292,7 @@
    }
   },
   {
-   "id": "233",
+   "id": "238",
    "name": "R01.Cubeta_Agua",
    "transform": {
     "position": [
@@ -4165,7 +4330,7 @@
    }
   },
   {
-   "id": "234",
+   "id": "239",
    "name": "LuzAire",
    "transform": {
     "position": [
@@ -4195,7 +4360,7 @@
    }
   },
   {
-   "id": "235",
+   "id": "240",
    "name": "LuzAire.2",
    "transform": {
     "position": [
@@ -4225,7 +4390,7 @@
    }
   },
   {
-   "id": "236",
+   "id": "241",
    "name": "LuzPuesto",
    "transform": {
     "position": [
@@ -4255,7 +4420,7 @@
    }
   },
   {
-   "id": "237",
+   "id": "242",
    "name": "LuzPuesto.2",
    "transform": {
     "position": [
@@ -4285,7 +4450,7 @@
    }
   },
   {
-   "id": "238",
+   "id": "243",
    "name": "LuzPuesto.3",
    "transform": {
     "position": [
@@ -4315,7 +4480,7 @@
    }
   },
   {
-   "id": "239",
+   "id": "244",
    "name": "R01.Aviso",
    "transform": {
     "position": [
@@ -4347,7 +4512,7 @@
    "tag": "R01"
   },
   {
-   "id": "240",
+   "id": "245",
    "name": "R01.Aviso_Luz",
    "transform": {
     "position": [
@@ -4378,7 +4543,7 @@
    "tag": "R01"
   },
   {
-   "id": "241",
+   "id": "246",
    "name": "LuzPantalla",
    "transform": {
     "position": [
@@ -4409,7 +4574,7 @@
    "tag": "R01"
   },
   {
-   "id": "242",
+   "id": "247",
    "name": "LuzMia",
    "transform": {
     "position": [
@@ -4442,7 +4607,7 @@
    "tag": "R01"
   },
   {
-   "id": "243",
+   "id": "248",
    "name": "Jugador",
    "transform": {
     "position": [
@@ -4500,7 +4665,7 @@
    ]
   },
   {
-   "id": "244",
+   "id": "249",
    "name": "Cam",
    "transform": {
     "position": [
@@ -4527,7 +4692,7 @@
    }
   },
   {
-   "id": "245",
+   "id": "250",
    "name": "Brazos",
    "transform": {
     "position": [
@@ -4562,7 +4727,7 @@
    }
   },
   {
-   "id": "246",
+   "id": "251",
    "name": "PACKMARE",
    "transform": {
     "position": [

@@ -591,6 +591,9 @@ private:
     void UpdateEffects(float dt);
     void ProcessBreaks();
     void SubmitParticles();
+    void UpdatePieces(float dt);       // 4.2: loose filling in boxes (PiecesComponent) - Pieces.cpp
+    void SubmitPieces();
+    static void MakeMorph(const Model& model, const std::string& name, MorphComponent& m);
     void UpdateGame(float dt);
     void UpdateWorld(float dt);
     void UpdateFire(float dt);

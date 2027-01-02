@@ -45,8 +45,10 @@ struct MeshRendererComponent {
     // needle, degrees around the model's axes), and the wear of this one object
     struct PartSkin { std::string part, texture; float glow = 0.0f; };
     struct PartTurn { std::string part; glm::vec3 turn{0.0f}; };
+    struct PartPose { std::string part; glm::quat turn{1, 0, 0, 0}; float weight = 1.0f; int node = -1; };   // 4.2: a bone turned by a script in its own space (each finger), mixed with the animation
     std::vector<PartSkin> partSkins;
     std::vector<PartTurn> partTurns;
+    std::vector<PartPose> partPoses;
     std::shared_ptr<struct ObjectWear> wear;
     std::vector<std::string> hiddenParts;   // 4.0: parts of the model not drawn (spare weapons, a second hat...)
     std::string surface;                    // 4.0: what footsteps on it sound like (Grass, Dirt, Stone, Wood, Water...), "" = default
@@ -498,6 +500,39 @@ struct AttachComponent {
     float scale = 1.0f;
     std::string own;                   // 4.1: a bone of THIS object that must land on the target (first-person arms by their camera bone)
     std::string fromItem;              // runtime: made by this worn item (not saved)
+};
+
+// 4.2, runtime (scripts): a model that turns into another one made of the same points (a sheet of paper that is crumpled, a
+// cushion that loses its air). "pop": its separate pieces (the bubbles of a wrap) go flat one by one.
+struct MorphComponent {
+    std::string to;
+    float amount = 0.0f;
+    // worked out when it changes
+    std::vector<std::shared_ptr<class Mesh>> meshes;
+    std::string madeFrom;
+    float made = -1.0f;
+};
+
+// 4.2, runtime (scripts): many small loose things in a box (packing peanuts, wood shavings, balls of paper). They pile up, make
+// room for what is put among them, jump when the box is shaken, and the ones that go over the edge fall to the ground.
+struct PiecesComponent {
+    std::vector<std::string> meshes;
+    float radius = 0.0122f, size = 1.0f;       // of one piece; how much its model is scaled
+    glm::vec3 box{0.4f, 0.3f, 0.3f};           // the room inside: width, height, depth; the origin is the middle of its floor
+    float floor = 0.0f;                        // the pieces lie on this height (below it the filling is not seen)
+    int count = 300;
+    bool lid = false;                          // closed: nothing leaves it
+    struct Body { glm::vec3 at{0.0f}, half{0.05f}; glm::quat turn{1, 0, 0, 0}; };
+    std::vector<Body> bodies;                  // what lies among them, in its space
+    std::vector<glm::vec4> push;               // hands and tools, in the world: a place and a radius
+    float burnt = 0.0f;                        // 0..1 darkens them
+    // the simulation
+    struct Piece { glm::vec3 p, v; glm::quat turn; int kind = 0; float shade = 1.0f; bool away = false, still = false; };
+    std::vector<Piece> pieces;
+    glm::mat4 was{0.0f};
+    float calm = 0.0f;
+    size_t bodyKey = 0;
+    bool hidden = false;
 };
 
 // 4.2, runtime (scripts): a hand goes to a place and the arm follows it: the shoulder stays, the elbow bends, the forearm turns

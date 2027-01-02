@@ -1,6 +1,6 @@
 {
  "quota": 5,
- "queue": 2,
+ "queue": 3,
  "claim_seconds": 48,
  "need": {
   "wet": 0.8,
@@ -55,7 +55,8 @@
     "city": "Uppsala, Sweden",
     "goods": "1 vase"
    },
-   "fill": "Cacahuates"
+   "fill": "Cacahuates",
+   "corners": true
   },
   {
    "code": "KV-0413",
@@ -102,7 +103,7 @@
     "city": "Lyon, France",
     "goods": "1 doll and shoes"
    },
-   "fill": "Viruta",
+   "fill": "Burbuja",
    "choice": "doll"
   },
   {
@@ -130,7 +131,7 @@
     "es": "Urgente.\nEs para mi papá.",
     "en": "Urgent.\nIt's for my dad."
    },
-   "fill": "Kraft"
+   "fill": "Cojines"
   }
  ],
  "more": {
@@ -195,7 +196,9 @@
   "fills": [
    "Kraft",
    "Cacahuates",
-   "Viruta"
+   "Viruta",
+   "Burbuja",
+   "Cojines"
   ]
  },
  "peek": {
@@ -279,7 +282,7 @@
     "city": "Brno, Czechoslovakia",
     "goods": "2 books"
    },
-   "fill": "Kraft"
+   "fill": "Cacahuates"
   },
   {
    "code": "KV-0417",
@@ -302,7 +305,7 @@
     "city": "Glasgow, Scotland",
     "goods": "Letters and 1 photograph"
    },
-   "fill": "Kraft"
+   "fill": "Viruta"
   }
  ]
 }

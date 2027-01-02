@@ -1,0 +1,62 @@
+name: android
+
+on:
+  push:
+    paths: ["engine/**", "player/**", "game/**", "android/**", "CMakeLists.txt", "tools/make_apk.py", ".github/workflows/android.yml"]
+  workflow_dispatch:
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile for phones (arm64) and for the emulator (x86_64)
+        run: |
+          NDK=${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_ROOT}; echo "$NDK"; sudo apt-get install -y ninja-build > /dev/null
+          for abi in arm64-v8a x86_64; do
+            cmake -S . -B build-$abi -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=$NDK/build/cmake/android.toolchain.cmake -DANDROID_ABI=$abi -DANDROID_PLATFORM=android-26 -DANDROID_STL=c++_static
+            cmake --build build-$abi --target ember_player
+            mkdir -p lib/$abi; $NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip --strip-unneeded -o lib/$abi/libember_player.so build-$abi/libember_player.so
+          done
+          ls -la lib/*
+      - name: One empty app for each game in android/apps.txt
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1); PLATFORM=$(ls -d $ANDROID_HOME/platforms/android-* | grep -E 'android-[0-9]+$' | sort -V | tail -1); mkdir -p shells
+          $BT/aapt2 compile --dir android/res -o res.zip
+          grep -v '^#' android/apps.txt | while IFS='|' read -r id name pkg; do
+            id=$(echo $id); name=$(echo $name); pkg=$(echo $pkg); [ -z "$id" ] && continue
+            sed "s/@PACKAGE@/$pkg/; s/@NAME@/$name/" android/AndroidManifest.xml > AndroidManifest.xml
+            $BT/aapt2 link -o shells/$id.apk -I $PLATFORM/android.jar --manifest AndroidManifest.xml res.zip
+            zip -q shells/$id.apk lib/*/*.so
+          done
+          ls -la shells
+      - uses: actions/upload-artifact@v4
+        with: { name: android-shells, path: shells, compression-level: 0 }
+
+  emulator:
+    needs: app
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: android-shells, path: shells }
+      - name: Make an APK with the sample game
+        run: |
+          pip install cryptography > /dev/null
+          python3 tools/make_apk.py shells/lake.apk "samples/The Lake That Remembers" lake.apk --astc 0 --arg=--overlay --arg=2
+          $(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner verify --verbose lake.apk
+      - name: Let the emulator run
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: bash android/try.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: emulator, path: shots }

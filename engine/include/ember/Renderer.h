@@ -215,6 +215,7 @@ struct GraphicsSettings {
     bool padInvertY = false;
     std::vector<int> padKeys;        // the key each gamepad button presses (empty = the defaults, see Input::GamepadKeys)
     static GraphicsSettings Preset(int p);
+    static GraphicsSettings Phone(int screenHeight);   // the first run on a phone: about 800 lines, 60 FPS, no heavy effects
 };
 
 // Persistence of GraphicsSettings (settings.json next to the executable).

@@ -2,6 +2,7 @@
 #include "ember/Renderer.h"
 #include "ember/Core.h"
 #include <nlohmann/json.hpp>
+#include <algorithm>
 
 namespace ember {
 
@@ -30,6 +31,16 @@ GraphicsSettings GraphicsSettings::Preset(int p) {
         default: // High
             break;
     }
+    return s;
+}
+
+GraphicsSettings GraphicsSettings::Phone(int screenHeight) {
+    GraphicsSettings s = Preset(1);
+    s.preset = 4;
+    s.renderScale = std::clamp(800.0f / (float)std::max(screenHeight, 1), 0.4f, 1.0f);
+    s.taa = false; s.fxaa = true; s.upscaler = 1; s.sharpness = 0.6f;
+    s.dof = false; s.motionBlur = false; s.cloudQuality = 1; s.anisotropy = 4;
+    s.fpsLimit = 60; s.dynamicResolution = true; s.dynamicTarget = 50;
     return s;
 }
 

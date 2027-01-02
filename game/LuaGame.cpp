@@ -19,6 +19,8 @@ extern "C" {
 #include <filesystem>
 #include <fstream>
 
+namespace ember { int KeyFromName(std::string k); }   // engine/src/Gameplay.cpp
+
 namespace ember::game {
 namespace {
 using json = nlohmann::json;
@@ -464,6 +466,7 @@ int l_quit(lua_State* L) { S(L)->game.quit = true; return 0; }
 int l_settings(lua_State* L) { S(L)->game.openSettings = true; return 0; }
 int l_mouse_delta(lua_State* L) { auto d = Input::MouseDelta(); lua_pushnumber(L, d.x); lua_pushnumber(L, d.y); return 2; }
 int l_clicked(lua_State* L) { lua_pushboolean(L, Input::MousePressed((int)Num(L, 1, 0))); return 1; }
+int l_touch_screen(lua_State* L) { lua_pushboolean(L, Input::TouchDevice()); return 1; }   // a phone: draw buttons with ui.touch()
 int l_scroll(lua_State* L) { lua_pushnumber(L, Input::ScrollDelta()); return 1; }
 int l_language(lua_State* L) { lua_pushstring(L, GameLanguage().c_str()); return 1; }
 int l_stats(lua_State* L) {   // stats() -> memory in MB, pictures on the graphics card in MB, objects drawn
@@ -506,6 +509,69 @@ int l_reach(lua_State* L) {
     e.GetOrAdd<ReachComponent>().hands[hand] = g;
     return 0;
 }
+// pose_parts(o, {Indice_1_Der={w,x,y,z}, ...}, weight): bones turned in their own space, mixed with the animation (each finger); pose_parts(o) lets go
+int l_pose_parts(lua_State* L) {
+    Entity e = Obj(L, 1);
+    auto* mr = e.Valid() ? e.TryGet<MeshRendererComponent>() : nullptr;
+    if (!mr) return 0;
+    if (!lua_istable(L, 2)) { mr->partPoses.clear(); return 0; }
+    float weight = Num(L, 3, 1.0f);
+    for (lua_pushnil(L); lua_next(L, 2) != 0; lua_pop(L, 1)) {
+        if (lua_type(L, -2) != LUA_TSTRING || !lua_istable(L, -1)) continue;
+        float q[4] = {1, 0, 0, 0};
+        for (int i = 0; i < 4; ++i) { lua_rawgeti(L, -1, i + 1); q[i] = (float)lua_tonumber(L, -1); lua_pop(L, 1); }
+        const char* part = lua_tostring(L, -2);
+        auto it = std::find_if(mr->partPoses.begin(), mr->partPoses.end(), [&](auto& p) { return p.part == part; });
+        if (it == mr->partPoses.end()) { mr->partPoses.push_back({part}); it = mr->partPoses.end() - 1; }
+        it->turn = glm::normalize(glm::quat(q[0], q[1], q[2], q[3]));
+        it->weight = weight;
+    }
+    return 0;
+}
+// morph(o, "models/Ball.glb", 0..1): turns into that model (the same points); "pop": its loose parts go flat one by one
+int l_morph(lua_State* L) {
+    Entity e = Obj(L, 1);
+    if (!e.Valid()) return 0;
+    auto& m = e.GetOrAdd<MorphComponent>();
+    m.to = Str(L, 2); m.amount = Num(L, 3);
+    return 0;
+}
+// pieces(o, {mesh={"a.glb","b.glb"}, radius=.012, size=1, box={w,h,d}, floor=0, count=300}): loose things in that room, which begins at the floor of o
+int l_pieces(lua_State* L) {
+    Entity e = Obj(L, 1);
+    if (!e.Valid()) return 0;
+    if (!lua_istable(L, 2)) { if (e.Has<PiecesComponent>()) e.Remove<PiecesComponent>(); return 0; }
+    PiecesComponent c;
+    auto num = [&](const char* k, float d) { lua_getfield(L, 2, k); float v = lua_isnumber(L, -1) ? (float)lua_tonumber(L, -1) : d; lua_pop(L, 1); return v; };
+    if (lua_getfield(L, 2, "mesh") == LUA_TTABLE) for (int i = 1; lua_rawgeti(L, -1, i) == LUA_TSTRING || (lua_pop(L, 1), false); ++i) { c.meshes.push_back(lua_tostring(L, -1)); lua_pop(L, 1); }
+    lua_pop(L, 1);
+    if (lua_getfield(L, 2, "box") == LUA_TTABLE) for (int i = 0; i < 3; ++i) { lua_rawgeti(L, -1, i + 1); c.box[i] = (float)lua_tonumber(L, -1); lua_pop(L, 1); }
+    lua_pop(L, 1);
+    c.radius = std::max(0.002f, num("radius", c.radius)); c.size = num("size", 1.0f); c.floor = num("floor", 0.0f); c.count = (int)num("count", 300);
+    e.GetOrAdd<PiecesComponent>() = std::move(c);
+    return 0;
+}
+// pieces_set(o, {lid=, hidden=, burnt=, height=, floor=, bodies={{x,y,z, half x,y,z, yaw}, ...}}): what changed
+int l_pieces_set(lua_State* L) {
+    Entity e = Obj(L, 1);
+    auto* c = e.Valid() ? e.TryGet<PiecesComponent>() : nullptr;
+    if (!c || !lua_istable(L, 2)) return 0;
+    auto num = [&](const char* k, float& v) { if (lua_getfield(L, 2, k) == LUA_TNUMBER) v = (float)lua_tonumber(L, -1); lua_pop(L, 1); };
+    auto yes = [&](const char* k, bool& v) { if (lua_getfield(L, 2, k) == LUA_TBOOLEAN) v = lua_toboolean(L, -1); lua_pop(L, 1); };
+    yes("lid", c->lid); yes("hidden", c->hidden); num("burnt", c->burnt); num("height", c->box.y); num("floor", c->floor);
+    if (lua_getfield(L, 2, "bodies") == LUA_TTABLE) {
+        c->bodies.clear();
+        for (int i = 1; lua_rawgeti(L, -1, i) == LUA_TTABLE || (lua_pop(L, 1), false); ++i) {
+            float v[7] = {};
+            for (int k = 0; k < 7; ++k) { lua_rawgeti(L, -1, k + 1); v[k] = (float)lua_tonumber(L, -1); lua_pop(L, 1); }
+            c->bodies.push_back({{v[0], v[1], v[2]}, {v[3], v[4], v[5]}, glm::quat(glm::vec3(0.0f, glm::radians(v[6]), 0.0f))});
+            lua_pop(L, 1);
+        }
+    }
+    lua_pop(L, 1);
+    return 0;
+}
+int l_pieces_push(lua_State* L) { Entity e = Obj(L, 1); if (auto* c = e.Valid() ? e.TryGet<PiecesComponent>() : nullptr) c->push.push_back({Num(L, 2), Num(L, 3), Num(L, 4), Num(L, 5, 0.05f)}); return 0; }   // a hand among them: x, y, z, radius
 int l_front(lua_State* L) { Entity e = Obj(L, 1); if (auto* m = e.Valid() ? e.TryGet<MeshRendererComponent>() : nullptr) m->front = (int)Num(L, 2); return 0; }
 int l_ray(lua_State* L) {   // ray(x, y, z, dx, dy, dz, distance, ignore) -> distance, object, x, y, z, and where the surface looks: nx, ny, nz (nil when nothing is hit)
     glm::vec3 o(Num(L, 1), Num(L, 2), Num(L, 3)), d(Num(L, 4), Num(L, 5), Num(L, 6));
@@ -577,6 +643,14 @@ int u_canvas(lua_State* L) {   // canvas("crt", 640, 480, {r,g,b,a}) ... canvas(
     return 0;
 }
 int u_mouse(lua_State* L) { auto m = G(L).Mouse(); lua_pushnumber(L, m.x); lua_pushnumber(L, m.y); return 2; }
+// touch("E", x, y, w, h, "toggle"): on a phone, a finger in that rectangle holds that key ("Mouse1", "Mouse2" = the mouse buttons);
+// "toggle": one tap turns it on and another off -> true while it is held
+int u_touch(lua_State* L) {
+    std::string key = Str(L, 1);
+    G(L).Touch(key, Num(L, 2), Num(L, 3), Num(L, 4), Num(L, 5), Str(L, 6) == "toggle");
+    lua_pushboolean(L, Input::TouchHeld(key == "Mouse1" ? -2 : key == "Mouse2" ? -3 : KeyFromName(key)));
+    return 1;
+}
 int u_clicked(lua_State* L) { lua_pushboolean(L, G(L).Clicked((int)Num(L, 1, 0))); return 1; }
 int u_typed(lua_State* L) { lua_pushstring(L, G(L).Typed().c_str()); return 1; }        // the letters typed since the last frame
 int u_key(lua_State* L) { lua_pushboolean(L, G(L).Tapped(Str(L, 1))); return 1; }        // key("Enter"): pressed now, repeats while held
@@ -584,17 +658,17 @@ int u_key(lua_State* L) { lua_pushboolean(L, G(L).Tapped(Str(L, 1))); return 1; 
 const luaL_Reg kApi[] = {
     {"data", l_data}, {"save", l_save}, {"load", l_load}, {"delete_save", l_delete_save}, {"create", l_create}, {"set_mesh", l_set_mesh}, {"preload", l_preload},
     {"hide_parts", l_hide_parts}, {"glow", l_glow}, {"active", l_active}, {"scale", l_scale}, {"attach", l_attach}, {"detach", l_detach}, {"play", l_play},
-    {"anim_time", l_anim_time}, {"set_anim_time", l_set_anim_time}, {"pause_anim", l_pause_anim}, {"text_on", l_text_on}, {"param", l_param}, {"light", l_light}, {"bone", l_bone}, {"mark", l_mark}, {"cool", l_cool}, {"dent", l_dent}, {"crush", l_crush}, {"stick", l_stick}, {"tape", l_tape}, {"burnt", l_burnt}, {"soaked", l_soaked}, {"reach", l_reach},
+    {"anim_time", l_anim_time}, {"set_anim_time", l_set_anim_time}, {"pause_anim", l_pause_anim}, {"text_on", l_text_on}, {"param", l_param}, {"light", l_light}, {"bone", l_bone}, {"mark", l_mark}, {"cool", l_cool}, {"dent", l_dent}, {"crush", l_crush}, {"stick", l_stick}, {"tape", l_tape}, {"burnt", l_burnt}, {"soaked", l_soaked}, {"reach", l_reach}, {"pose_parts", l_pose_parts}, {"morph", l_morph}, {"pieces", l_pieces}, {"pieces_set", l_pieces_set}, {"pieces_push", l_pieces_push},
     {"clear_wear", l_clear_wear}, {"skin_part", l_skin_part}, {"turn_part", l_turn_part}, {"tint", l_tint}, {"to_local", l_to_local}, {"to_world", l_to_world}, {"spin", l_spin},
     {"rotation_to", l_rotation_to}, {"size", l_size}, {"head", l_head}, {"on_screen", l_on_screen}, {"rim", l_rim}, {"shadows", l_shadows}, {"held", l_held},
     {"camera", l_camera}, {"set_camera", l_set_camera}, {"fov", l_fov}, {"forward", l_forward}, {"set_look", l_set_look}, {"freeze", l_freeze}, {"crouching", l_crouching},
     {"camera_bone", l_camera_bone}, {"hold_by", l_hold_by}, {"front", l_front}, {"ray", l_ray}, {"path", l_path}, {"ambient", l_ambient}, {"tr", l_tr},
     {"free_mouse", l_free_mouse}, {"own_menus", l_own_menus}, {"quit", l_quit}, {"settings", l_settings}, {"mouse_delta", l_mouse_delta}, {"clicked", l_clicked},
-    {"scroll", l_scroll}, {"language", l_language}, {"stats", l_stats}, {"loop", l_loop}, {"loop_volume", l_loop_volume}, {"loop_position", l_loop_position},
+    {"scroll", l_scroll}, {"touch_screen", l_touch_screen}, {"language", l_language}, {"stats", l_stats}, {"loop", l_loop}, {"loop_volume", l_loop_volume}, {"loop_position", l_loop_position},
     {"stop_loop", l_stop_loop}, {"sound_at", l_sound_at}, {nullptr, nullptr}};
 const luaL_Reg kUi[] = {
     {"width", u_width}, {"rect", u_rect}, {"gradient", u_gradient}, {"line", u_line}, {"circle", u_circle}, {"text", u_text}, {"measure", u_measure}, {"image", u_image},
-    {"mouse", u_mouse}, {"canvas", u_canvas}, {"clicked", u_clicked}, {"typed", u_typed}, {"key", u_key}, {nullptr, nullptr}};
+    {"mouse", u_mouse}, {"canvas", u_canvas}, {"clicked", u_clicked}, {"typed", u_typed}, {"key", u_key}, {"touch", u_touch}, {nullptr, nullptr}};
 
 }   // namespace
 

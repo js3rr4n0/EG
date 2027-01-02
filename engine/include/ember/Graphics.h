@@ -94,6 +94,9 @@ public:
     // 4.1: a model's picture from a file, shared by every model that uses the same file and compressed on the graphics
     // card (DXT, 4 to 8 times less video memory; normal maps keep full precision at half size).
     static std::shared_ptr<Texture> LoadShared(const std::string& file, bool normalMap = false);
+    static std::shared_ptr<Texture> LoadPacked(const std::string& file);   // the phone version next to it ("<file>.etx"), or nullptr
+    static void Pump(float waitSeconds = 0.0f);   // pictures that the threads finished go to the graphics card (one per call, or all that are ready within that time)
+    static int Pending();              // pictures still on their way
     static size_t VideoMemory();       // bytes of pictures on the graphics card now (an estimate)
     static bool compress;              // new textures from LoadShared are compressed (default true)
     // Colour look-up table (3.7): a .cube file or a PNG strip of N tiles of N x N. size = N.

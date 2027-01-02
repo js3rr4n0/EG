@@ -120,13 +120,19 @@ bool FrameRecorder::Start(const std::string& folder, int fps) {
     return true;
 }
 
+static void ReadRgb(int w, int h, std::vector<unsigned char>& px) {   // RGBA is the one format that OpenGL ES also reads
+    px.resize((size_t)w * h * 4);
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, px.data());
+    for (size_t i = 0; i < (size_t)w * h; ++i) for (int c = 0; c < 3; ++c) px[i * 3 + c] = px[i * 4 + c];
+    px.resize((size_t)w * h * 3);
+}
+
 void FrameRecorder::Capture(int w, int h) {
     if (!m->recording) return;
     FrameJob job;
     job.w = w; job.h = h; job.index = ++m->frames;
-    job.px.resize((size_t)w * h * 3);
-    glPixelStorei(GL_PACK_ALIGNMENT, 1);
-    glReadPixels(0, 0, w, h, GL_RGB, GL_UNSIGNED_BYTE, job.px.data());
+    ReadRgb(w, h, job.px);
     std::unique_lock<std::mutex> lock(m->mutex);
     m->space.wait(lock, [&] { return m->queue.size() < 48; });   // bounded memory
     m->queue.push_back(std::move(job));
@@ -169,9 +175,8 @@ int FrameRecorder::Frames() const { return m->frames; }
 const std::string& FrameRecorder::Folder() const { return m->folder; }
 
 bool FrameRecorder::SaveScreenshot(const std::string& path, int w, int h) {
-    std::vector<unsigned char> px((size_t)w * h * 3);
-    glPixelStorei(GL_PACK_ALIGNMENT, 1);
-    glReadPixels(0, 0, w, h, GL_RGB, GL_UNSIGNED_BYTE, px.data());
+    std::vector<unsigned char> px;
+    ReadRgb(w, h, px);
     std::error_code ec;
     if (fs::path(path).has_parent_path()) fs::create_directories(fs::path(path).parent_path(), ec);
     stbi_flip_vertically_on_write(1);

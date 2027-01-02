@@ -61,6 +61,12 @@ Holding     ember.attach(o, "Arms", "Hand", x, y, z, rx, ry, rz, scale)  ember.d
 Arms        ember.reach(o, "Hand_R", {to="Cam", at={x,y,z}, turn={w,x,y,z}, shoulder={x,y,z}, elbow={x,y,z}, upper="Arm_R",
             lower="Forearm_R", weight=1, stretch=1.2}): the hand goes to that place and the arm follows from the shoulder; the
             fingers keep their animation. Places are in the space of "to" ("" = the world). ember.reach(o, "Hand_R") lets go
+Fingers     ember.pose_parts(o, {Bone={w,x,y,z}, ...}, weight)   turns single bones on top of the clip (each finger of a hand, a lever)
+Shape keys  ember.morph(o, "pop", 0.5)   or   ember.morph(o, "models/Other.glb", 0.5)   halfway to another shape with the same mesh
+Loose bits  ember.pieces(o, {mesh={"models/Peanut.glb"}, radius=.012, size=1, box={w,h,d}, floor=.02, count=300})   they pile up inside a box
+            ember.pieces_set(o, {lid=true, hidden=false, burnt=.5, height=.3, floor=.02, bodies={{x,y,z, hx,hy,hz, yaw}, ...}})
+            ember.pieces_push(o, x, y, z, radius)   a hand that goes through them
+Phones      ember.touch_screen()   true on a touch screen.   ember.ui.touch(key, x, y, w, h)   that rectangle presses the key
 Animation   ember.play(o, "Clip", loop, speed, start, blend)  ember.anim_time(o) -> now, length  ember.pause_anim(o)
 Camera      ember.camera() -> x,y,z,rx,ry,rz  ember.set_camera(x, y, z, rx, ry, rz)  ember.set_camera() gives it back
             ember.camera_bone(o, "Camera", 0..1)  ember.forward()  ember.fov(60)  ember.set_look(yaw, pitch)

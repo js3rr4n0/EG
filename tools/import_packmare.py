@@ -57,6 +57,7 @@ for f in sorted((src / 'Modelos').rglob('*.glb')):
         if 'uri' not in im: continue
         key = (f.parent / im['uri']).resolve()
         if (src / 'Brazos_2K' / key.name).exists(): key = src / 'Brazos_2K' / key.name
+        elif (src / 'Para_2K' / key.parent.name / key.name).exists(): key = src / 'Para_2K' / key.parent.name / key.name      # close to the eye: twice the size
         if key not in tex:
             with Image.open(key) as i:
                 alpha = i.mode in ('RGBA', 'LA') and i.getchannel('A').getextrema()[0] < 250
@@ -71,10 +72,10 @@ for f in sorted((src / 'Modelos').rglob('*.glb')):
 
 def picture(kv):
     key, dst = kv[0], out / 'textures' / kv[1]
-    if dst.exists(): return
+    if dst.exists() and dst.stat().st_mtime > key.stat().st_mtime: return
     dst.parent.mkdir(parents=True, exist_ok=True)
     if dst.suffix == '.png': shutil.copy(key, dst); return
-    with Image.open(key) as i: i.convert('RGB').save(dst, quality=90)
+    with Image.open(key) as i: i.convert('RGB').save(dst, quality=92)
 
 def sound(f):
     music = f.parent.name == 'Musica'

@@ -35,9 +35,10 @@ using namespace ember;
 using json = nlohmann::json;
 
 static void SaveScreenshot(const char* path, int w, int h) {
-    std::vector<unsigned char> px(w * h * 3);
+    std::vector<unsigned char> px(w * h * 4);
     glPixelStorei(GL_PACK_ALIGNMENT, 1);
-    glReadPixels(0, 0, w, h, GL_RGB, GL_UNSIGNED_BYTE, px.data());
+    glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, px.data());   // the one format that OpenGL ES also reads
+    for (int i = 0; i < w * h; ++i) for (int c = 0; c < 3; ++c) px[i * 3 + c] = px[i * 4 + c];
     std::ofstream f(path, std::ios::binary);
     f << "P6\n" << w << " " << h << "\n255\n";
     for (int y = h - 1; y >= 0; --y) f.write((const char*)&px[y * w * 3], w * 3);
@@ -114,6 +115,11 @@ static void RunInputScript(const std::string& script, int frame) {
             if (k < 0) continue;
             ember::Input::Simulate(k, what != "up");
             if (what == "tap") releases.push_back({frame + 2, k});
+        } else if (what == "finger") {   // "30 finger 1 down 300 800; 60 finger 1 move 400 700; 90 finger 1 up 400 700" (with --touch)
+            int id = 0;
+            float x = 0, y = 0;
+            ss >> id >> a >> x >> y;
+            ember::Input::Finger(id, a == "down" ? 0 : a == "up" ? 2 : 1, {x, y});
         } else if (what == "click" || what == "rclick" || what == "move") {
             float x = 0, y = 0;
             ss >> x >> y;
@@ -127,7 +133,43 @@ static void RunInputScript(const std::string& script, int frame) {
 }
 
 
+// A phone: a small ring under the thumb that walks, and buttons for games that do not draw their own.
+static void DrawTouch(Hud& hud, int w, int h, bool playing) {
+    auto* dl = ImGui::GetForegroundDrawList();
+    glm::vec2 base, knob;
+    float r = 0.0f, u = h / 1080.0f;
+    if (!playing) return;
+    if (Input::TouchStick(base, knob, r)) {
+        glm::vec2 d = knob - base;
+        if (glm::length(d) > r) d *= r / glm::length(d);
+        bool run = Input::TouchHeld(Key::LeftShift);
+        dl->AddCircleFilled({base.x, base.y}, r, IM_COL32(0, 0, 0, 50), 48);
+        dl->AddCircle({base.x, base.y}, r, IM_COL32(255, 245, 220, run ? 170 : 80), 48, 3 * u);
+        dl->AddCircleFilled({base.x + d.x, base.y + d.y}, r * 0.42f, IM_COL32(255, 245, 220, run ? 190 : 120), 32);
+    }
+    static int silent = 0;   // frames in which the game declared no buttons
+    static bool own = false; // the ones below are ours
+    silent = Input::TouchZonesLastFrame() > 0 && !own ? 0 : silent + 1;
+    own = silent > 5;
+    if (!own) return;
+    static const struct { int key; const char* name; float x, y, r; } buttons[] = {
+        {Key::Space, "Jump", 150, 170, 84}, {Key::E, "E", 330, 130, 64}, {-2, "Use", 210, 370, 72}, {Key::F, "F", 390, 300, 54}, {Key::Escape, "II", 90, 990, 46}};
+    for (auto& b : buttons) {
+        ImVec2 c{w - b.x * u, h - b.y * u};
+        float br = b.r * u;
+        Input::TouchZone(b.key, {c.x - br, c.y - br}, {c.x + br, c.y + br});
+        dl->AddCircleFilled(c, br, Input::TouchHeld(b.key) ? IM_COL32(255, 245, 220, 110) : IM_COL32(0, 0, 0, 90), 40);
+        dl->AddCircle(c, br, IM_COL32(255, 245, 220, 130), 40, 3 * u);
+        ImVec2 ts = hud.text->CalcTextSizeA(34 * u, FLT_MAX, 0.0f, b.name);
+        dl->AddText(hud.text, 34 * u, {c.x - ts.x * 0.5f, c.y - ts.y * 0.5f}, IM_COL32(255, 245, 220, 220), b.name);
+    }
+}
+
+#ifdef __ANDROID__
+int EmberMain(int argc, char** argv) {   // called by engine/android/AndroidMain.cpp
+#else
 int main(int argc, char** argv) {
+#endif
     std::string scenePath = "scenes/lost_sanctuary.scene.json", gameName;
     bool sceneGiven = false;
     int width = 1600, height = 900, maxFrames = -1, preset = -1;
@@ -163,6 +205,7 @@ int main(int argc, char** argv) {
         else if (!std::strcmp(argv[i], "--preset") && i + 1 < argc) preset = std::atoi(argv[++i]);
         else if (!std::strcmp(argv[i], "--set") && i + 1 < argc) overrides.push_back(argv[++i]);
         else if (!std::strcmp(argv[i], "--fullscreen")) forceFull = true;
+        else if (!std::strcmp(argv[i], "--touch")) Input::SetTouchDevice(true);   // phone controls; the mouse is a finger
         else if (!std::strcmp(argv[i], "--nohud")) noHud = true;
         else if (!std::strcmp(argv[i], "--dump-texts") && i + 1 < argc) dumpTexts = argv[++i];
         else if (!std::strcmp(argv[i], "--settings") && i + 1 < argc) settingsTab = argv[++i];
@@ -209,7 +252,11 @@ int main(int argc, char** argv) {
     Renderer::Init(2048);
     Audio::Init();
     if (!headless && !LoadUserSettings(Renderer::Settings()))
+#ifdef __ANDROID__
+        Renderer::Settings() = GraphicsSettings::Phone(window.Height());
+#else
         Renderer::Settings() = GraphicsSettings::Preset(ui::RecommendedPreset());   // first run: pick for this GPU
+#endif
     if (preset >= 0) Renderer::Settings() = GraphicsSettings::Preset(preset);
     for (auto& o : overrides) {   // --set key=value (any graphics setting, for testing)
         size_t eq = o.find('=');
@@ -243,12 +290,22 @@ int main(int argc, char** argv) {
     st.Colors[ImGuiCol_FrameBgActive] = {0.3f, 0.27f, 0.2f, 1.0f};
     st.Colors[ImGuiCol_ButtonActive] = {0.7f, 0.52f, 0.26f, 1.0f};
     st.Colors[ImGuiCol_Header] = st.Colors[ImGuiCol_HeaderHovered] = {0.4f, 0.32f, 0.18f, 1.0f};
+    if (Input::TouchDevice()) {   // windows and letters for a screen that is held in the hands
+        float big = std::max(1.0f, window.Height() / 560.0f);
+        st.ScaleAllSizes(big);
+        st.FontScaleMain = big;
+        st.ScrollbarSize = 26.0f * big;
+    }
     Hud hud;
     std::string fontPath = AssetPath("fonts/Roboto.ttf"), titlePath = AssetPath("fonts/Roboto.ttf");
     hud.text = std::filesystem::exists(fontPath) ? io.Fonts->AddFontFromFileTTF(fontPath.c_str(), 18.0f) : io.Fonts->AddFontDefault();
     hud.title = std::filesystem::exists(titlePath) ? io.Fonts->AddFontFromFileTTF(titlePath.c_str(), 30.0f) : hud.text;
     ImGui_ImplGlfw_InitForOpenGL(window.Native(), true);
+#ifdef EMBER_GLES
+    ImGui_ImplOpenGL3_Init("#version 300 es");
+#else
     ImGui_ImplOpenGL3_Init("#version 330");
+#endif
 
     Scene scene;
     ui::HudContext gameHud;
@@ -349,6 +406,10 @@ int main(int argc, char** argv) {
         };
         for (auto& m : models) { Assets::GetModel(m); progress(GT("Loading models...")); }
         for (auto& t : textures) { Assets::GetTexture(t); progress(GT("Loading textures...")); }
+        for (int all = std::max(1, Texture::Pending()), left; (left = Texture::Pending()) > 0;) {   // the threads are still at it
+            Texture::Pump(0.05f);
+            loadingFrame(0.65f + 0.3f * (1.0f - left / (float)all), title, GT("Loading textures..."));
+        }
         currentScene = path;
         window.SetTitle(gameName.empty() ? scene.name + " - Ember" : gameName);
         gameHud.mapOpen = false;
@@ -427,7 +488,7 @@ int main(int argc, char** argv) {
         {
             // Esc toggles the pause menu (read directly: game input is disabled while paused)
             static bool escWas = false;
-            bool escNow = glfwGetKey(window.Native(), GLFW_KEY_ESCAPE) == GLFW_PRESS || Input::PadButton(GLFW_GAMEPAD_BUTTON_START) ||
+            bool escNow = glfwGetKey(window.Native(), GLFW_KEY_ESCAPE) == GLFW_PRESS || Input::TouchHeld(Key::Escape) || Input::PadButton(GLFW_GAMEPAD_BUTTON_START) ||
                           (paused && Input::PadButton(GLFW_GAMEPAD_BUTTON_B));   // Start pauses, B goes back
             if (escNow && !escWas) {
                 if (showSettings) showSettings = false;
@@ -563,7 +624,20 @@ int main(int argc, char** argv) {
 
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplGlfw_NewFrame();
+        if (Input::TouchDevice()) {   // the finger is the mouse of the menus; dragging a page scrolls it
+            auto& tio = ImGui::GetIO();
+            static bool backWas = false, downWas = false;
+            static float dragFrom = 0.0f;
+            bool back = Input::TouchHeld(Key::Escape), down = !Input::CursorLocked() && Input::TouchHeld(-2);
+            glm::vec2 at = Input::MousePosition();
+            tio.AddMousePosEvent(at.x, at.y);
+            tio.AddMouseButtonEvent(0, down);
+            if (down && downWas && !ImGui::IsAnyItemActive()) tio.AddMouseWheelEvent(0.0f, (at.y - dragFrom) / (ImGui::GetFontSize() * 5.0f));
+            dragFrom = at.y; downWas = down;
+            if (back != backWas) { tio.AddKeyEvent(ImGuiKey_Escape, back); backWas = back; }
+        }
         ImGui::NewFrame();
+        if (Input::TouchDevice() && !noHud) DrawTouch(hud, w, h, Input::CursorLocked() && !paused && !showSettings);
         if (photo && !noHud) {
             int samples = Renderer::PathTraceSamples(), target = Renderer::PathTracing().maxSamples;
             char line[200];
@@ -617,18 +691,19 @@ int main(int argc, char** argv) {
         if ((paused || inTitle || ownMenus) && !noHud && showSettings) {
             ImGui::GetBackgroundDrawList()->AddRectFilled({0, 0}, {(float)w, (float)h}, IM_COL32(0, 0, 0, 140));
             ImGui::SetNextWindowPos({w * 0.5f, h * 0.5f}, ImGuiCond_Always, {0.5f, 0.5f});
-            ImGui::SetNextWindowSize({std::min(820.0f, w * 0.9f), std::min(640.0f, h * 0.88f)});
+            float us = ImGui::GetStyle().FontScaleMain;
+            ImGui::SetNextWindowSize({std::min(820.0f * us, w * 0.9f), std::min(640.0f * us, h * 0.92f)});
             ImGui::Begin("Settings", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove);
             ImGui::PushFont(hud.title, 30.0f);
             ImGui::TextColored({0.95f, 0.8f, 0.5f, 1}, "%s", GT("SETTINGS"));
             ImGui::PopFont();
             ImGui::Spacing();
-            ImGui::BeginChild("##opts", {0, -48});
+            ImGui::BeginChild("##opts", {0, -48 * us});
             ui::SettingsMenu(&window, simpleSettings ? ui::MenuSimple : 0);
             ImGui::EndChild();
-            if (ImGui::Button(GT("Save settings"), {260, 34})) { SaveUserSettings(Renderer::Settings()); toast = GT("Settings saved"); toastTime = 2.0f; }
+            if (ImGui::Button(GT("Save settings"), {260 * us, 34 * us})) { SaveUserSettings(Renderer::Settings()); toast = GT("Settings saved"); toastTime = 2.0f; }
             ImGui::SameLine();
-            if (ImGui::Button(GT("Back"), {-1, 34}) || ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false)) showSettings = false;
+            if (ImGui::Button(GT("Back"), {-1, 34 * us}) || ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false)) showSettings = false;
             ImGui::End();
         } else if (inTitle && !noHud) {
             int pick = ui::GameMenu(scene, true, titleMenu, hud.text, hud.title, {0, 0}, {(float)w, (float)h}, dt, !headless);

@@ -21,6 +21,7 @@
 #include <cctype>
 #include <glm/glm.hpp>
 
+namespace ember { int KeyFromName(std::string k); }   // engine/src/Gameplay.cpp
 namespace ember::ui {
 
 static const ImU32 kGold = IM_COL32(240, 205, 130, 255);
@@ -1292,6 +1293,12 @@ public:
         dl->AddImageQuad((ImTextureID)(intptr_t)tex->Id(), at(-1, -1), at(1, -1), at(1, 1), at(-1, 1), {0, 1}, {1, 1}, {1, 0}, {0, 0}, C(tint));
     }
     glm::vec2 Mouse() const override { ImVec2 p = ImGui::GetIO().MousePos; return {(p.x - o.x) / k, (p.y - o.y) / k}; }
+    void Touch(const std::string& key, float x, float y, float tw, float h, bool toggle) override {
+        int code = key == "Mouse1" ? -2 : key == "Mouse2" ? -3 : KeyFromName(key);
+        if (code == -1 || !Input::TouchDevice()) return;
+        ImVec2 a = P(x, y), b = P(x + tw, y + h);
+        Input::TouchZone(code, {a.x, a.y}, {b.x, b.y}, toggle);
+    }
     bool Clicked(int button) const override { return ImGui::IsMouseClicked(button) || Input::MousePressed(button); }
     std::string Typed() const override {
         std::string out;

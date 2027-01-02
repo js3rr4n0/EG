@@ -65,7 +65,10 @@ put('Banco_Trabajo', -1.975, 0, 2.5, (0, 180, 0), 'Escritorio', True, [.8, 1, 1]
 put('Monitor_CRT', -1.2, .915, 2.6, (0, 180, 0), solid=True); put('Teclado', -1.2, .915, 2.2, (0, 180, 0), solid=True); put('Torre_PC', -2.87, 0, 1.55, (0, 90, 0), solid=True)
 add('FondoPantalla', (7.3 - 1.2, .915 + .265, -4.6 + 2.535), meshRenderer={'mesh': 'Cube', 'color': [0, 0, 0, 1], 'roughness': 1, 'castShadows': False}, tag='R01')['transform']['scale'] = [.37, .31, .17]     # the inside of the computer
 put('Reproductor_Casetes', -1.72, .915, 2.62, (0, 165, 0), solid=True)
-put('Escaner', -.72, 1.275, 2.45, (0, 200, 0)); put('Cuter', -1.72, .93, 2.2, (90, 65, 0)); put('Pistola_Cinta', -2.02, .995, 2.45, (0, 150, 0))
+put('Escaner', -.9, 1.36, 2.925, (0, 90, 0))
+for (x, y, z), s, c in (((-.9, 1.4, 2.978), (.085, .13, .012), .16), ((-.925, 1.385, 2.945), (.012, .012, .075), .3), ((-.875, 1.385, 2.945), (.012, .012, .075), .3), ((-.925, 1.4, 2.905), (.012, .04, .01), .3), ((-.875, 1.4, 2.905), (.012, .04, .01), .3)):     # its hook on the wall
+    add('Gancho', (7.3 + x, y, -4.6 + z), meshRenderer={'mesh': 'Cube', 'color': [c, c * .97, c * .88, 1], 'roughness': .45, 'metallic': .85}, tag='R01')['transform']['scale'] = list(s)
+put('Cuter', -1.72, .93, 2.2, (90, 65, 0)); put('Pistola_Cinta', -2.02, .995, 2.45, (0, 150, 0))
 put('Atomizador', -2.3, 1.025, 2.5, (0, 170, 0)); put('Soplete', -2.6, 1.045, 2.5, (0, 140, 0)); put('Mazo_Goma', -2.75, .975, 2.2, (0, 0, 90))
 put('Taburete', -2.52, 0, -.8, solid=True); put('Bascula', -2.52, .67, -.8, name='Bascula', solid=True)
 put('Palanca_Desvio', 2.3, 0, -.36, name='Palanca', solid=True, animator={'clip': 'Desviar', 'loop': False, 'playing': False, 'inPlace': False})

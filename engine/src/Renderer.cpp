@@ -305,7 +305,11 @@ void Renderer::Init(int shadowMapSize) {
             }
         }
     }
+#ifdef EMBER_GLES
+    R->timersOk = false;
+#else
     R->timersOk = true;
+#endif
     glGenQueries(3 * GP_Count, &R->queries[0][0]);
     if (glGetError() != GL_NO_ERROR) R->timersOk = false;
     R->ao = std::make_unique<RenderTarget>(16, 16, TextureFormat::RGBA8, false);
@@ -427,6 +431,10 @@ void Renderer::ApplySettings() {
 }
 
 // ------------------------------------------------------------ GPU timers ----
+#ifndef GL_TIME_ELAPSED   // OpenGL ES: no GPU timers (timersOk stays off)
+#define GL_TIME_ELAPSED 0x88BF
+#define glGetQueryObjectui64v(q, n, v) (*(v) = 0)
+#endif
 static void PassBegin(int p) {
     if (!R->timersOk) return;
     if (R->activePass >= 0) { glEndQuery(GL_TIME_ELAPSED); }
@@ -487,6 +495,7 @@ bool Renderer::BoxVisible(const glm::vec3& mn, const glm::vec3& mx) {
 
 // ========================================================== submission ======
 void Renderer::BeginScene(const RenderCamera& cam, const Environment& env, int w, int h) {
+    Texture::Pump();   // pictures that finished loading since the last frame
     R->cam = cam;
     R->env = env;
     R->outW = std::max(w, 1);
@@ -827,6 +836,9 @@ void Renderer::EndScene() {
     auto& set = R->settings;
     // Path traced photo mode: restart the image when the camera moves, rebuild the scene when asked
     bool pt = R->pt.enabled && !cam.orthographic;
+#ifdef EMBER_GLES
+    if (pt) { R->ptStatus = "not available on phones"; pt = false; }   // it needs texture buffers and a strong GPU
+#endif
     if (pt) {
         if (!R->ptShader) {
             R->ptShader = Make(kFullscreenVS, kPathTraceFS, "pathtrace", {}, true);

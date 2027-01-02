@@ -42,6 +42,10 @@ bool Audio::Init() {
     return true;
 }
 
+void Audio::Suspend(bool on) {
+    if (g_engine) on ? ma_engine_stop(g_engine) : ma_engine_start(g_engine);
+}
+
 void Audio::Shutdown() {
     StopAll();
     if (g_music) { ma_sound_uninit(g_music.get()); g_music.reset(); }

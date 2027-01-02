@@ -30,7 +30,7 @@ function hands_start()
   for s in pairs(SIDE) do H[s] = {p = REST[s], q = HD.rest[s].q, t = 1, dur = 0} end
 end
 -- the hand goes to a place: goal() answers where (place, turn, and true if it is a place of the world). Without a goal it goes down
-function hand_to(side, goal, time, arc) local h = H[side]; h.goal, h.fp, h.fq, h.t, h.dur, h.arc = goal, h.p, h.q, 0, time or .22, arc or 0 end
+function hand_to(side, goal, time, arc) local h = H[side]; h.want = nil; h.goal, h.fp, h.fq, h.t, h.dur, h.arc = goal, h.p, h.q, 0, time or .22, arc or 0 end
 function hands_free(time, one) for s in pairs(SIDE) do if (not one or one == s) and H[s].goal then hand_to(s, nil, time or .26) end end end
 function hands_away() for s in pairs(SIDE) do H[s] = {p = REST[s], q = HD.rest[s].q, t = 1, dur = 0} end end      -- at once, for a change of scene
 function hand_there(side) return H[side].t >= H[side].dur end
@@ -54,44 +54,50 @@ function swayed(p, q)
   return add(Q.rot(turn, p), {H.sx * .9 + H.px, H.sy * .9 + H.py - H.dip * .05, H.kick * .05}), Q.mul(turn, q)
 end
 
--- ------------------------------------------------- how each thing is held, from his own clips ---
-local LIKE = {Carta_Doblada = "letter", Fajo_Cartas = "letter", Libro_Grueso = "letter", Libro_Delgado = "letter", Foto_Polaroid = "photo", Casete = "photo", Radio = "radio"}
-local BODY = {Peluche_Oso = {.066, .085, .03}, Peluche_Conejo = {.05, .1, .02}, Muneca_Porcelana = {.05, .125, .0}, Jarron_Bajo = {.084, .085, 0}, Frasco_Ojos = {.066, .1, 0}, Despertador = {.05, .07, 0}, Taza_Cafe = {.043, .05, 0}, Zapatos = {.145, .06, 0}, Sueter_Doblado = {.13, .022, .03}}     -- half its width where it is held, at what height, how far to the front
-function held_like(it) return LIKE[it.name] or "sides" end
+-- ------------------------------------------------- how each thing is held: every finger on its own ---
+-- tools/packmare_grips.py closes each joint until it touches the thing (data/grips.json). A grip is seen from the middle of the thing,
+-- turned like whoever holds it: a thing can lie in four ways ("spin"), and the hands always come from the sides of the eye.
+GR = E.data("data/grips.json")
+function yaw_of(a) return Q.axis(0, 1, 0, a) end
+function gripped(it) return it.kind == "thing" and GR.things[it.name] end
 -- where the thing is when it is held: from the eye
 function hold_pose(it)
   if it.kind == "box" then
     local w, h, d = it.dims[1], box_height(it), it.dims[3]; local q = Q.from(15, 0, 0)
     return sub({0, -.05 - h * .36, -.54 - d * .55}, Q.rot(q, {0, h / 2, 0})), q
   end
-  local like = held_like(it)
-  if like == "sides" then local b = BODY[it.name] or {it.size[1] / 2, it.size[2] * .45, 0}; local q = Q.from(20, 0, 0); return sub({0, -.1, -.47}, Q.rot(q, {it.mid[1], b[2], it.mid[3]})), q end
-  local o = HD.holds[like].object; if like == "letter" then return sub({0, -.035, -.5}, Q.rot(o.q, {it.mid[1], 0, it.mid[3]})), o.q end
-  return like == "photo" and add(o.p, {0, .01, -.02}) or add(o.p, {.02, -.02, 0}), o.q
+  local e = (gripped(it) or {eye = {p = {0, -.12, -.46}, tilt = 14}}).eye; local q = Q.mul(Q.from(e.tilt, 0, 0), yaw_of(it.spin or 0)); return sub(e.p, Q.rot(q, it.mid)), q
 end
--- where a hand holds it, in the thing's own space; "above" 0..1: as it is taken out of a box, from above
+-- where a hand holds it, in the thing's own space, and how closed its fingers are; "above" 0..1: as it is taken out of a box, from above
 function grip(it, side)
-  local s = SIDE[side]; local p, q
+  local s = SIDE[side]
   if it.kind == "box" then
     local g = HD.box[side]; local w, h, d = it.dims[1], box_height(it), it.dims[3]
-    p, q = {s * (w / 2 + .024), h * .42, g.p[3] + (d - .3) / 2}, g.q
-    return p, q
+    return {s * (w / 2 + .024), h * .42, g.p[3] + (d - .3) / 2}, g.q
   end
-  local like = held_like(it); local g = HD.holds[like][side]; if like == "photo" and side == "L" then return end
-  if like == "sides" then local b = BODY[it.name] or {it.size[1] / 2, it.size[2] * .45, 0}; q = turn_of({s * .93, .22, .3}, {-s * .2, .12, -.97}); p = palm_at({it.mid[1] + s * b[1], b[2], it.mid[3] + b[3]}, q)
-  elseif like == "letter" then q, p = g.q, {it.mid[1] + g.p[1] + s * (it.size[1] / 2 - .105), g.p[2] + it.size[2] * .5, g.p[3]}
-  else p, q = g.p, g.q end
-  local k = it.above or 0
-  if k > 0 then     -- fingers down
-    local hw = like == "sides" and (BODY[it.name] or {it.size[1] / 2})[1] or like == "photo" and .01 or it.size[1] / 2
-    local q2 = like == "photo" and turn_of({.25, .55, .8}, {-.1, -.9, -.4}) or turn_of({s * .9, .38, .2}, {-s * .2, -.93, -.3}); local top = it.low + it.size[2]
-    local p2 = palm_at({it.mid[1] + s * hw, like == "sides" and math.max(top - .07, it.low + it.size[2] * .5) or top + .012, it.mid[3]}, q2); p, q = mix3(p, p2, k), Q.slerp(q, q2, k)
-  end
-  return p, q
+  local G = gripped(it); if not G then return end
+  local g = G.spin[tostring((it.grip_spin or it.spin or 0) % 360 // 1 | 0)]; local a, b = g.hold[side], g.above[side]; if not a then return end
+  local p, q, f = a.p, a.q, a.f; local k = it.above or 0
+  if k > 0 then p, q = mix3(a.p, b.p, k), Q.slerp(a.q, b.q, k); f = {}; for i = 1, 15 do f[i] = mix(a.f[i], b.f[i], k) end end
+  return p, q, f
 end
-FINGERS = {box = {"Caja_Sostener", 0}, sides = {"Peluche_Apretar", .2}, letter = {"Carta_Desdoblar", 1}, photo = {"Foto_Sacudir", 1}, radio = {"Radio_Sintonizar", 2}}
-function grip_fingers(it) local f = FINGERS[it.kind == "box" and "box" or held_like(it)]; fingers(f[1], f[2]) end
-local function on_it(it, side) return function() local r = it.real; if not r then return end; local p, q = grip(it, side); if not p then return end; return add(r.p, Q.rot(r.q, p)), Q.mul(r.q, q), r.world end end
+-- the fingers of one hand: 15 joints from open (0) to closed (1), or nil to leave them to the animation
+function finger_pose(side, f) H[side].want = f end
+local function fingers_update(dt)
+  for s in pairs(SIDE) do local h = H[s]
+    local w = near(h.fw or 0, h.want and 1 or 0, 16, dt); if w < .004 then w = 0 elseif w > .996 then w = 1 end
+    if h.want then if not h.have or (h.fw or 0) == 0 then h.have = {table.unpack(h.want)} end; for i = 1, 15 do local d = h.want[i] - h.have[i]; if math.abs(d) > .002 then h.have[i] = h.have[i] + d * (1 - math.exp(-18 * dt)); h.moved = true end end end
+    if h.have and (h.moved or w ~= h.fw) then h.moved = nil; local t = {}; for _, b in ipairs(GR.bones[s]) do t[b[1]] = Q.slerp(b[3], b[4], h.have[b[2]]) end; E.pose_parts(arms, t, w) end
+    h.fw = w
+  end
+end
+function grip_fingers(it) if it.kind == "box" then fingers("Caja_Sostener", 0) else fingers("Reposo", 0) end end
+local function on_it(it, side) return function()
+  local r = it.real; if not r then return end; local p, q, f = grip(it, side); if not p then return end
+  if it.kind == "box" then finger_pose(side, nil); return add(r.p, Q.rot(r.q, p)), Q.mul(r.q, q), r.world end
+  if it.squeeze then p = add(p, {-SIDE[side] * .022 * it.squeeze, 0, 0}) end
+  finger_pose(side, f); local g = Q.mul(r.q, yaw_of(-(it.spin or 0))); return add(add(r.p, Q.rot(r.q, it.mid)), Q.rot(g, p)), Q.mul(g, q), r.world
+end end
 function hands_on(it, time, arc) grip_fingers(it); for s in pairs(SIDE) do if grip(it, s) then hand_to(s, on_it(it, s), time, arc) else hand_to(s, nil, time) end end end
 
 -- a tool in the right hand: its own clip says where; "extra" moves it for a moment
@@ -138,7 +144,7 @@ end
 -- after the things have moved: the hands go with them
 function hands_update(dt)
   if S.arms_taken then return end
-  local D = H.real > 0 and 1 or NEAR
+  local D = H.real > 0 and 1 or NEAR; fingers_update(dt)
   local seen = false; local cp, cq = cam_pose()
   for s, sd in pairs(SIDE) do
     local h = H[s]; h.t = h.t + dt; local p, q, world; if h.goal then p, q, world = h.goal(dt) end
@@ -151,7 +157,7 @@ function hands_update(dt)
     if exact then E.reach(arms, BONE[s][1], {at = p, turn = q, shoulder = add(cp, Q.rot(cq, sh)), elbow = Q.rot(cq, el), lower = BONE[s][2], upper = BONE[s][3], stretch = 1.35})
     else E.reach(arms, BONE[s][1], {to = "Cam", at = scaled(ep, D), turn = eq, shoulder = scaled(sh, D), elbow = el, lower = BONE[s][2], upper = BONE[s][3], stretch = 1.35}) end
   end
-  if seen then E.attach(arms, "Cam", "", 0, 0, 0, 0, 0, 0, D); E.hold_by(arms, "Camara") else E.detach(arms); E.set_position(arms, 0, -20, 0) end
+  if seen then E.attach(arms, "Cam", "", 0, 0, 0, 0, 0, 0, D); E.hold_by(arms, "Camara") elseif H.seen ~= false then E.reach(arms, ""); E.detach(arms); E.set_position(arms, 0, -20, 0) else E.reach(arms, "") end      -- empty hands: no arms at all, also when looking down
   H.seen = seen
 end
 -- steps: Paso_Concreto_1 Paso_Concreto_2 Paso_Concreto_3 Paso_Concreto_4 Paso_Concreto_5 Paso_Concreto_6 Paso_Concreto_7 Paso_Concreto_8

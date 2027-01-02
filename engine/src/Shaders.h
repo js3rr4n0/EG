@@ -244,7 +244,11 @@ layout(location=2) in vec2 aUV;
 #ifdef SKINNED
 layout(location=3) in uvec4 aJoints;
 layout(location=4) in vec4 aWeights;
+#ifdef EMBER_ES
+layout(std140) uniform Bones { mat4 uBones[96]; };
+#else
 uniform mat4 uBones[96];
+#endif
 #endif
 layout(location=5) in mat4 iModel;
 layout(location=9) in vec4 iTint;
@@ -413,12 +417,14 @@ uniform float uSnowHeight;
 uniform vec4 uTerrainCut;
 #endif
 
+// normal maps may keep only x and y (BC5): the third side of a unit vector comes from them
+vec3 UnpackN(vec4 t) { vec2 xy = t.xy * 2.0 - 1.0; return vec3(xy, sqrt(max(1.0 - dot(xy, xy), 0.0))); }
 vec4 Tri(sampler2D tex, vec3 p, vec3 w) {
   return texture(tex, p.zy) * w.x + texture(tex, p.xz) * w.y + texture(tex, p.xy) * w.z;
 }
 vec3 TriNormal(sampler2D tex, vec3 p, vec3 w, vec3 N) {
   // whiteout blend
-  vec3 tx = texture(tex, p.zy).xyz * 2.0 - 1.0, ty = texture(tex, p.xz).xyz * 2.0 - 1.0, tz = texture(tex, p.xy).xyz * 2.0 - 1.0;
+  vec3 tx = UnpackN(texture(tex, p.zy)), ty = UnpackN(texture(tex, p.xz)), tz = UnpackN(texture(tex, p.xy));
   tx = vec3(tx.xy + N.zy, abs(tx.z) * N.x);
   ty = vec3(ty.xy + N.xz, abs(ty.z) * N.y);
   tz = vec3(tz.xy + N.xy, abs(tz.z) * N.z);
@@ -519,7 +525,7 @@ void main() {
     #ifdef TRIPLANAR
     N = normalize(mix(N, TriNormal(uNormalMap, tp, tw, N), uNormalStrength));
     #else
-    vec3 m = texture(uNormalMap, vUV).xyz * 2.0 - 1.0;
+    vec3 m = UnpackN(texture(uNormalMap, vUV));
     m.xy *= uNormalStrength;
     N = PerturbNormal(N, vWorld, vUV, normalize(m));
     #endif
@@ -609,7 +615,11 @@ layout(location=2) in vec2 aUV;
 #ifdef SKINNED
 layout(location=3) in uvec4 aJoints;
 layout(location=4) in vec4 aWeights;
+#ifdef EMBER_ES
+layout(std140) uniform Bones { mat4 uBones[96]; };
+#else
 uniform mat4 uBones[96];
+#endif
 #endif
 layout(location=5) in mat4 iModel;
 uniform mat4 uLightVP;

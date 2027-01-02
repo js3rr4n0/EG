@@ -29,9 +29,19 @@ function alarm_off() E.light(beacon, 0); E.pause_anim(E.find("R01.Aviso"), true)
 
 -- what the inspector before you left stuck around the room: the five steps, each one where it happens
 function notes_start()
-  local function note(i, x, y, z, yaw, w, h, tilt) S.notes = S.notes or {}; local id = E.create{name = "Nota" .. i, mesh = "Cube", meshRenderer = {mesh = "Cube", color = {.62, .55, .36, 1}, roughness = .95}, position = {x, y, z}, rotation = {0, yaw, tilt or 0}, scale = {w, h, .003}}; S.notes[i] = {id = id, w = w, h = h} end
+  for _, n in ipairs(S.notes or {}) do if E.exists(n.id) then E.destroy(n.id) end end; S.notes = {}
+  local function note(i, x, y, z, yaw, w, h, tilt) local id = E.create{name = "Nota" .. i, mesh = "Cube", meshRenderer = {mesh = "Cube", color = {.62, .55, .36, 1}, roughness = .95}, position = {x, y, z}, rotation = {0, yaw, tilt or 0}, scale = {w, h, .003}}; S.notes[i] = {id = id, w = w, h = h} end
   note(1, 10.02, 1.62, RZ - 1, -90, .2, .2, 4); note(2, 4.215, 1.62, RZ - .8, 90, .21, .21, -3); note(3, 6.52, 1.7, -1.612, 180, .2, .2, 3); note(4, 6.1, 1.58, -1.612, 180, .24, .2, -2); note(5, 9.6, .82, -4.72, 0, .19, .19, 3)
   note(6, 5.35, 1.66, -1.612, 180, .34, .3, -2); note(7, 7.35, 1.62, -7.585, 0, .62, .8, 1)
+end
+
+function notes_show(all) for i, n in ipairs(S.notes or {}) do if E.exists(n.id) then E.enable(n.id, all or i == #S.notes) end end end
+-- the first parcel is gone: from now on, without help. The lights go out, somebody walks, paper is torn off, and only the big note is left
+function notes_gone()
+  wait(1.4); while N.hunt or N.claim or S.inspect > 0 do wait(.2) end; if N.sent ~= 1 then notes_show(false); return end
+  play("Luz_Se_Va", 1); lights(0); wait(.7); local _, _, pz = E.position(E.player())
+  for i = 1, 6 do local n = S.notes[i]; if n then local x, y, z = E.position(n.id); E.sound_at(snd("Silueta_Paso_" .. (i % 2 + 1)), x, .1, z, .8, 14, 1); wait(.22); E.sound_at(snd("Etiqueta_Despegar"), x, y, z, .9, 14, .9 + math.random() * .3); E.enable(n.id, false); wait(.12) end end
+  wait(.5); for k = 1, 4 do lights(k % 2 == 0 and .35 or 1); wait(.07) end; lights(1); play("Fluorescente_Parpadeo", .7); toast(T("notes_gone"), 4)
 end
 
 -- ---------------------------------------- the strips of the window: each one hangs and swings ---
@@ -90,7 +100,7 @@ end
 function goal_place()
   local g, b = N.goal, nil; for _, o in ipairs(items) do if o.kind == "box" and not o.leaving then b = o end end
   if g == "o_lift" then return b and b.at and {b.at[1], b.at[2] + .5, b.at[3]}, 1 elseif g == "o_weigh" then return {SPOTS.scale[1], 1.55, SPOTS.scale[3]}, 2
-  elseif g == "o_scan" then return not (hand and hand.name == "Escaner") and {6.58, 1.55, -2.1} or b and b.at and {b.at[1], b.at[2] + .5, b.at[3]}, 3 elseif g == "o_read" then return {6.1, 1.5, -2.05}, 4
+  elseif g == "o_scan" then return not (hand and hand.name == "Escaner") and {6.4, 1.66, -1.72} or b and b.at and {b.at[1], b.at[2] + .5, b.at[3]}, 3 elseif g == "o_read" then return {6.1, 1.5, -2.05}, 4
   elseif (g == "o_send" or g == "o_send1") and not N.leaving and not N.pulling then return box_at(SPOTS.belt) and {9.6, 1.55, -4.95} or {END[1], 1.35, END[3]}, 5
   elseif g == "o_claim" then return {WHEEL[1], WHEEL[2] + .35, WHEEL[3]}, "!" end
 end
@@ -136,7 +146,7 @@ local function bring_back()
     N.coming = true; play("Campana_Entrada", .4, chute); hatch(true); play("Tiras_PVC", .6, chute)
     slide(b, IN, END, 1); rest(b, END[1], END[2], END[3], 0); N.coming = nil; hatch(false); return end end
 end
-local function in_room() local n = 0; for _, b in ipairs(items) do if b.kind == "box" and not b.leaving then n = n + 1 end end; return n end
+local function in_room() local n, names = 0, {}; for _, b in ipairs(items) do if b.kind == "box" and not b.leaving and not b.taken and not b.data.mine then n = n + 1; names[n] = b.label end end; return n, table.concat(names, ", ") end
 local function quiet() return not N.coming and not N.leaving and not N.claim and not N.visiting and not N.hunt end
 -- an empty room gets a box by itself; with work at hand, the lever asks for another one
 function can_call() return quiet() and not N.over and not on_belt() and in_room() > 0 end
@@ -157,16 +167,6 @@ function state_changed(b, old)
   if old and s ~= old and (s == b.data.order or s == "RUINED" or old == b.data.order) then toast(T(s), 2); play(s == b.data.order and "Tecla_2" or "Escaner_Error", .5) end
   if s == b.data.order and old and old ~= s then learn("state", b) end
 end
--- the jar: it taps the glass once, when nobody looks
-function behind(dt)
-  N.hb = (N.hb or 0) - dt; if N.hb > 0 then return end; N.hb = .3
-  for _, t in ipairs(items) do if t.name == "Frasco_Ojos" and not t.inside and t.at and not t.moved and t ~= hand and not N.hunt and not N.claim then
-    local cx, cy, cz = E.camera(); local fx, fy, fz = E.forward(); local d = sub(item_pos(t), {cx, cy, cz}); local l = len(d); local seen = (d[1] * fx + d[2] * fy + d[3] * fz) / l > .55
-    t.out = (t.out or 0) + .3
-    if t.out > 9 and not seen then t.moved = true; play("Frasco_Golpe", .9, t.id); E.play(t.id, "Golpe", false, 1, 0, .1); run(function() wait(1.8); if E.exists(t.id) then E.play(t.id, "Acechar", true, 1, 0, .3) end end) end
-  end end
-end
-
 -- ---------------------------------------------------------------------- the verdict ---
 local function record(d, state, ok, why) N.results[#N.results + 1] = {code = d.code, state = state, order = d.order, ok = ok, why = why}; N.done[d.code] = true; if ok then N.good = N.good + 1 else N.bad = N.bad + 1 end; return N.results[#N.results] end
 local function judge(b)
@@ -175,30 +175,33 @@ local function judge(b)
   if not b.scanned then why[#why + 1] = T("e_scan") end
   if b.cut and b.cover < .75 then why[#why + 1] = T("e_seen") end      -- somebody can tell that it was opened
   local have, hurt, extra = 0, false, false
-  for _, t in ipairs(b.things) do if t.listed and t.from == b then have = have + 1; hurt = hurt or t.burnt > .5 or t.wet > .6 or t.broken and d.order ~= "CRUSHED" and not b.broken else extra = true; why[#why + 1] = T("e_extra") end end
+  for _, t in ipairs(b.things) do if t.listed and t.from == b then have = have + 1; hurt = hurt or t.burnt > .5 or t.wet > .6 or (t.broken or t.will_break) and d.order ~= "CRUSHED" and not b.broken else extra = true; why[#why + 1] = T("e_extra") end end
   local all = have == #d.things; if not all then why[#why + 1] = T("e_miss") end
   if hurt and d.order == "INTACT" then why[#why + 1] = T("e_hurt") end
   if d.choice == "letter" then N.after.letter = all and s == "INTACT" and not hurt and "kind" or all and s == "WET" and "obey" or "lost"
   elseif d.choice == "doll" then local in_ = false; for _, t in ipairs(b.things) do in_ = in_ or t.name == "Muneca_Porcelana" end; N.after.doll = not in_ and "lost" or s == "BURNT" and "burnt" or "sent"
-  elseif d.extra == "Frasco_Ojos" then N.after.jar = extra and "in" or "out" end
+  elseif d.extra == "Frasco_Ojos" and not (N.after.jar == "free" or N.after.jar == "dead") then N.after.jar = extra and "in" or "out" end
   local r = record(d, s, #why == 0, why); S.ticket = {r = r, t = 0}; play("Impresora", .6); play(r.ok and "Sello_Estampar" or "Escaner_Error", .6)
 end
 
--- the lever: the hand takes the bar, pulls it down and lets it go
+-- the lever: the right hand closes around the bar, thumb on top, the forearm from the side; it pulls it down and lets go
+local GRIP = {.5, .62, .62, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1}
+local bar_angle = -24          -- the bar goes from -24 to 24 degrees; the hand asks for the same number, so it never comes late
 local function lever_hold()
-  local x, y, z, rx, ry, rz = E.bone(lever, "Palanca"); local tilt = Q.from(rx, ry, rz); local p = add({x, y, z}, Q.rot(tilt, {0, .385, 0}))
+  finger_pose("R", GRIP)
+  local x, y, z = E.position(lever); local base = Q.from(E.rotation(lever)); local tilt = Q.mul(base, Q.from(bar_angle, 0, 0)); local p = add({x, y, z}, add(Q.rot(base, {0, .93, .02}), Q.rot(tilt, {0, .395, 0})))
   local c = cam_pose(); local f = sub(p, c); f = {f[1], 0, f[3]}; f = scaled(f, 1 / math.max(.05, len(f))); local right = {-f[3], 0, f[1]}
-  local q = Q.mul(tilt, turn_of(add(scaled(right, .5), scaled(f, -.86)), add(scaled(right, -.86), scaled(f, -.35)))); return sub(p, Q.rot(q, {0, -.034, -.066})), q, true
+  local q = Q.mul(tilt, turn_of(add(scaled(right, .62), scaled(f, .78)), add(scaled(right, -.78), add(scaled(f, .62), {0, .06, 0})))); return sub(p, Q.rot(q, {0, -.052, -.08})), q, true
 end
-local function bar_to(k) E.play(lever, "Desviar", false, 0, .6 * k, 0) end
+local function bar_to(k) bar_angle = -24 + 48 * k; local a = math.rad(bar_angle) / 2; E.pose_parts(lever, {Palanca = {math.cos(a), math.sin(a), 0, 0}}, 1) end
 local function pull()        -- about a second; the box starts to move when the bar is down
   N.pulling = true; local px, _, pz = E.position(E.player()); local lx, _, lz = E.position(lever); local d = {px - lx, 0, pz - lz}; local l = len(d)
   if l > .82 or l < .6 then local s = .72 / math.max(l, .05); glide(lx + d[1] * s, lz + d[3] * s, .2) end
-  if hand and hand.kind == "tool" then release_tool() end; fingers("Palanca", .8); hand_to("R", lever_hold, .2, .03)
+  if hand and hand.kind == "tool" then release_tool() end; fingers("Palanca", .8); hand_to("R", lever_hold, .26, .03)
   run(function()
-    over(.2, function() really(); lean_over({lx, 1.3, lz}, .72) end); play("Desvio_Palanca", .8, lever)
-    over(.2, function(k) bar_to(smooth(k)); really(); lean_over({lx, 1.25, lz}, .72) end); H.kick = .25; E.shake(.05)
-    over(.1, function() really() end); hands_free(.24)
+    over(.36, function() really(); lean_over({lx, 1.3, lz}, .66) end); play("Desvio_Palanca", .8, lever)
+    over(.34, function(k) bar_to(k * k * (3 - 2 * k)); really(); lean_over({lx, 1.22, lz}, .66) end); H.kick = .25; E.shake(.05)
+    over(.16, function() really(); lean_over({lx, 1.22, lz}, .66) end); hands_free(.28)
     over(.4, function(k) bar_to(1 - smooth(k)) end); N.pulling = nil
   end)
 end
@@ -206,7 +209,7 @@ function send()
   local b = on_belt(); if b and not b.at or N.pulling then return end
   pull()
   if not b then
-    if can_call() then if in_room() >= DAY.queue then toast(T("e_full")) else N.coming = true; run(function() wait(.55); call() end) end elseif not N.coming then toast(T(N.hunt and "doll_first" or "e_belt")) end
+    if can_call() then local n, names = in_room(); if n >= DAY.queue then toast((T("e_full"):gsub("{n}", tostring(n)):gsub("{names}", names)), 4) else N.coming = true; run(function() wait(.55); call() end) end elseif not N.coming then toast(T(N.hunt and "doll_first" or "e_belt")) end
     return
   end
   if b.open then toast(T("e_open")); return end
@@ -221,7 +224,7 @@ function send()
   run(function()
     wait(.42); hatch(true); play("Tiras_PVC", .6, chute); slide(b, {b.at[1], END[2], END[3]}, IN, 1.1)
     judge(b); gone_with(b); hatch(false); N.leaving = nil; N.sent = N.sent + 1; N.screen = nil
-    learn("sent"); save(); if N.good >= DAY.quota then N.over = true; run(ending) end
+    learn("sent"); save(); if N.sent == 1 then run(notes_gone) end; if N.good >= DAY.quota then N.over = true; run(ending) end
   end)
 end
 

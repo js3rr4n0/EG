@@ -32,7 +32,7 @@ function test(o)
       if o.die then stand(7.3, -3.2, 7.3, 1, -1.5) else stand(RX - 2.2, RZ + 1.2, 7.3, 1, -1.8) end
       wait(8); N.claim = DAY.claim_seconds; wait(1); if o.stop == "visit" then wait(o.w or 9); E.time_scale(0.01, 1); return true end
       if o.die then until_(function() return S.mode == "dead" end, 60, "dead"); E.log("TEST dead"); return true end
-      if o.hold then local w = N.want; face(w); take(w); stand(RX - 1, RZ + .6, 7.3, 1, -2); wait(o.hold); if o.stop == "give" then E.time_scale(0.01, 1); return true end; put_down(w, {RX - .9, .935, RZ - .95}, 0) end
+      if o.hold then local w = N.want; face(w); take(w); stand(RX - 1, RZ + .6, 7.3, 1, -2); wait(o.hold); if o.stop == "give" then E.time_scale(0.01, 1); return true end; put_down(w, {RX - .9, .935, RZ - .95}, 0); wait(.5); stand(RX + 1.4, RZ + 1.2, RX - .9, 1, RZ - .9) end
       until_(function() return not N.visiting end, 60, "visit"); E.log("TEST visit over")
     else
       wait(3); if o.stop == "knock" then if o.at then stand(table.unpack(o.at)) end; wait(o.w or 4); return true end; stand(7.05, -2.7, 7, 1.02, -1.65); wheel_take(); N.auto = true
@@ -53,6 +53,7 @@ function test(o)
     until_(function() return box_at(SPOTS.belt) and not N.coming end, 40, "arrival"); local b = box_at(SPOTS.belt); local d = b.data
     if d.choice == "letter" and not N.claimed then until_(function() return N.claim end, 16, "claim"); if claim(b) then return end; wait(1); if not E.exists(b.id) then goto continue end end
     face(b); take(b); if o.stop == "hold" then return end
+    if o.stop == "shake" then local md = E.mouse_delta; E.held = function(k) return k == 1 end; wait(.8); local v = 50; E.mouse_delta = function() return v, v * .3 end; wait(2.5); v = 120; wait(3); E.mouse_delta = md; E.held = held; for _, t in ipairs(b.things) do E.log("TEST shaken " .. t.name .. " broken " .. tostring(t.will_break or t.broken)) end; return end
     place(b, SPOTS.scale); face(b); wait(2.6); if o.stop == "scale" then wait(o.w or 0); stand(b.at[1], b.at[3] + .75, b.at[1], b.at[2] - .18, b.at[3]); return end
     take(b); put_down(b, {RX - .9, .935, RZ - .95}, 0); until_(function() return b.at end, 3, "table"); wait(.3); face(b); if o.stop == "table" then return end
     tool("Escaner"); use(2); wait(1); stand(RX - 1.2, RZ + 1.35, RX - 1.2, 1.15, RZ + 2.6); wait(o.stop == "scan" and 1 or 1.8); if o.stop == "scan" then return end
@@ -62,6 +63,15 @@ function test(o)
     if d.extra or o.open then tool("Cuter"); use(2); wait(o.stop == "cut" and .35 or 1.2); if o.stop == "cut" then return end; release_tool(); wait(.3); open(b, true); if o.stop == "open" then local q = b.at; if o.dz then stand(q[1], q[3] + o.dz, q[1], q[2] + .2, q[3]) end; return end
       for _, t in ipairs({table.unpack(b.things)}) do if t.listed then take(t); if o.stop == "thing" then return end; look_at(t, o.clicks); if o.stop == "inspect" then return end; E.held = held; wait(.6); put_down(t, {RX - .2, .935 - t.low, RZ - .9}, 20); wait(.7) end end; if o.stop == "ash" then local t; for _, i in ipairs(items) do if i.from == b and i.at then t = i end end; tool("Soplete"); stand(t.at[1], t.at[3] + .85, t.at[1], t.at[2] + .02, t.at[3]); wait(.8); look_to(t.at[1], t.at[2] + .02, t.at[3]); wait(.2); E.held = function(k) return k == 0 end; wait(o.w or 1); E.log("TEST burnt " .. t.name .. string.format(" %.2f ", t.burnt) .. t.label); return end
       if o.stop == "under" then local q = b.at; if o.dz then stand(q[1], q[3] + o.dz, q[1], q[2] + .2, q[3]) end; return end
+      if o.stop == "places" or o.stop == "escape" or o.stop == "smash" or o.stop == "eyes" or o.stop == "tap" then
+        local t; for _, i in ipairs(b.things) do if not i.listed then t = i end end; take(t); put_down(t, {RX + .25, .935 - t.low, RZ - .95}, 0); wait(.7)
+        if o.stop == "tap" then take(t); look_at(t, o.clicks); return end
+        if o.stop == "places" then local i = 1; while true do local x, y, z = alive_probe(t, i); if not x then return end; E.log(string.format("TEST place %d at %.2f %.2f %.2f", i, x, y, z)); local cx, cz = 7.3, -4.6; local d = math.sqrt((cx - x) ^ 2 + (cz - z) ^ 2); stand(x + (cx - x) / d * 1.5, z + (cz - z) / d * 1.5, x, y + .12, z); wait(1); i = i + 1 end end
+        if o.stop == "escape" then stand(7.3, -4.4, 9.5, 1, -4.4); t.free, t.when = 0, .5; until_(function() return t.hidden end, 90, "escape"); local q = t.at; E.log(string.format("TEST escaped to %.2f %.2f %.2f", q[1], q[2], q[3])); wait(6); local cx, cz = 7.3, -4.6; local d = math.sqrt((cx - q[1]) ^ 2 + (cz - q[3]) ^ 2); stand(q[1] + (cx - q[1]) / d * 1.3, q[3] + (cz - q[3]) / d * 1.3, q[1], q[2] + .12, q[3]); wait(.5); E.log("TEST look " .. tostring(S.look and S.look.name)); E.clicked = function(k) return k == 0 end; coroutine.yield(); E.clicked = click; wait(1.5); E.log("TEST caught " .. tostring(hand == t) .. " side " .. tostring(N.side)); return end
+        take(t); stand(7.3, -4.2, 7.3, .1, -3.2); wait(.3); let_go(.2); wait(o.w or 3); if o.stop == "smash" then return end
+        local e; for _, i in ipairs(items) do if i.eyes then e = i end end; for k = 1, 30 do if not E.exists(e.id) or hand == e then break end; local q = e.at; local px, _, pz = E.position(p); local d = math.max(.1, math.sqrt((px - q[1]) ^ 2 + (pz - q[3]) ^ 2)); stand(q[1] + (px - q[1]) / d * .9, q[3] + (pz - q[3]) / d * .9, q[1], q[2] + .05, q[3]); look_to(e.at[1], e.at[2] + .05, e.at[3]); coroutine.yield(); look_to(e.at[1], e.at[2] + .05, e.at[3]); coroutine.yield(); E.clicked = function(k) return k == 0 end; coroutine.yield(); E.clicked = click; wait(.4) end
+        E.log("TEST eyes in the hand " .. tostring(hand == e)); wait(3); E.log("TEST jar " .. tostring(N.after.jar)); return
+      end
       for _, t in ipairs({table.unpack(b.things)}) do take(t); put_down(t, {RX + .25, .935 - t.low, RZ - .95}, 0); wait(.7) end
       for _, t in ipairs({table.unpack(items)}) do if t.from == b and t.listed and not t.inside then take(t); put_down(t, place_in(t, b), 0, nil, b); wait(.9) end end; if o.stop == "back" then return end
       open(b, false); if tape(b) then return end; release_tool(); wait(.3); if o.stop == "taped" then local q = b.at; stand(q[1] + (o.dx or 0), q[3] + (o.dz or .62), q[1], q[2] + box_height(b), q[3]); return end end

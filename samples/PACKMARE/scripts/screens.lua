@@ -129,9 +129,10 @@ function draw_hud(W)
     else side_arrow(W, gp, c, red and nil) end
   end
   if S.caption then local a = clamp(S.caption.left * 2, 0, 1); local w = ui.measure(28, S.caption.t, FONT); local x, y = E.on_screen(S.caption.at[1], S.caption.at[2], S.caption.at[3], W); local cx = W / 2; if not (x and x > 200 and x < W - 200) then cx = side_arrow(W, S.caption.at, {.95, .25, .15}, w, a) end
-    plate(cx - w / 2 - 20, 400, w + 40, 50, a); ui.text(cx, 410, 28, S.caption.t, {.98, .55, .42, a}, FONT, "center") end
+    plate(cx - w / 2 - 20, 400, w + 40, 50, a); ui.text(cx, 410, 28, S.caption.t, S.caption.soft and {.9, .86, .74, a * .9} or {.98, .55, .42, a}, FONT, "center") end
   if N.goal and N.peek ~= true then S.goal_t = (S.goal_t or 0); local quota = N.goal == "o_quota"; local a = S.goal_t < .6 and S.goal_t / .6 or quota and .8 or 1; local words = quota and T("o_quota") .. "  " .. N.good .. " / " .. DAY.quota or T(N.goal)
     local w = ui.measure(28, words, FONT); plate(44, 48, w + 52, 54, a * .8); ui.rect(56, 57, 3, 36, {.9, .84, .68, .9 * a}); ui.text(74, 61, 28, words, {.96, .93, .83, a}, FONT) end
+  if N.side and not N.hunt then local y = N.goal and N.peek ~= true and 112 or 48; local words = T(N.side[1]); local w = ui.measure(26, words, FONT); plate(44, y, w + 52, 50, .8); ui.rect(56, y + 9, 3, 32, {.9, .3, .2, .9}); ui.text(74, y + 12, 26, words, {.98, .74, .62, 1}, FONT) end      -- something got away
   if S.ticket then
     local t, r = S.ticket.t, S.ticket.r; local x = W - 440 * out(t / .45) * (t > 5 and 1 - smooth((t - 5) / .5) or 1); local y = 226; local hs = {}; for i, w in ipairs(r.why) do local _, hh = ui.measure(21, w, FONT, 360); hs[i] = hh end; local h = 138; for _, v in ipairs(hs) do h = h + v + 10 end
     ui.rect(x + 8, 128, 420, h, {0, 0, 0, .4}); ui.rect(x, 120, 420, h, {.9, .87, .79, 1}); for i = 0, 420, 16 do ui.circle(x + i, 120 + h, 5, {.9, .87, .79, 1}) end

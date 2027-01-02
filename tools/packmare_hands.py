@@ -40,4 +40,10 @@ def curve(clip, dt=1 / 24):       # the path of the hand in one of his clips, se
     end = max(acc(a['samplers'][0]['input'])[-1][0] for a in J['animations'] if a['name'] == clip); n = int(end / dt)
     return {'dt': round(dt, 5), 'p': [eye(clip, i * dt, R)['p'] for i in range(n)], 'q': [eye(clip, i * dt, R)['q'] for i in range(n)]}
 D['curves'] = {c: curve(c) for c in ('Escaner_Leer', 'Atomizador_Rociar', 'Mazo_Golpear')}
+# both hands and the thing move together, as he animated them: where each one is, seen from the eye, and when the thing's own clip starts
+D['duets'] = {}
+options = json.load(open(src / 'Opciones/Brazos_opciones.json'))['acciones']
+for thing, clip in (('Peluche_Oso', 'Peluche_Apretar'), ('Peluche_Conejo', 'Peluche_Apretar'), ('Carta_Doblada', 'Carta_Desdoblar'), ('Radio', 'Radio_Sintonizar'), ('Frasco_Ojos', 'Frasco_Golpear')):
+    o = options[clip]; dt = 1 / 20; n = int(o['duracion'] / dt)
+    D['duets'][thing] = {'clip': clip, 'time': o['duracion'], 'dt': dt, 'object': eye(clip, 0, 'Objeto'), 'own': [[c['clip'], c['empieza_en'], c['velocidad']] for c in o['clip_del_objeto']], **{s: [eye(clip, i * dt, b) for i in range(n)] for s, b in (('R', R), ('L', L))}}
 json.dump(D, open(out, 'w'), separators=(',', ':')); print('wrote', out)

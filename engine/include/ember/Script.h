@@ -104,6 +104,8 @@ struct GuiPainter {
     virtual void BeginCanvas(const std::string& name, int w, int h, const glm::vec4& clear) = 0;
     virtual void EndCanvas() = 0;
     virtual bool Clicked(int button) const = 0;
+    // a button for fingers in this place, for this frame: it holds that key (see Input::TouchZone)
+    virtual void Touch(const std::string& key, float x, float y, float w, float h, bool toggle) = 0;
     virtual std::string Typed() const = 0;     // letters typed since the last frame (UTF-8)
     virtual bool Tapped(const std::string& key) const = 0;   // Enter, Backspace, Up...: pressed now, repeats while held
 };

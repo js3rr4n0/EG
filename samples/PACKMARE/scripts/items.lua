@@ -1,6 +1,5 @@
 -- Everything that can be picked up: boxes, what is inside them, and tools.
 RX, RZ = 7.3, -4.6                      -- the centre of room 01
-FILL = {Cacahuates = {heap = "Monton_Cacahuates", bit = "Cacahuate_S", color = {.66, .63, .54}}, Viruta = {heap = "Monton_Viruta", bit = "Viruta_1", color = {.33, .22, .1}}, Kraft = {ball = "Bola_Kraft", color = {.27, .17, .085}}}      -- what fills a box around the things
 DIMS = {Caja_S = {.24, .2, .2}, Caja_M = {.4, .32, .3}, Caja_L = {.54, .46, .44}}
 TOOLS = {Escaner = {label = true}, Cuter = {}, Pistola_Cinta = {}, Atomizador = {}, Soplete = {}, Mazo_Goma = {}}
 FLAT = {Carta_Doblada = true, Foto_Polaroid = true, Libro_Grueso = true, Libro_Delgado = true, Fajo_Cartas = true, Casete = true}     -- lies with the face up
@@ -34,12 +33,38 @@ function tools_start()
 end
 function use_of(t) local u = t and t.kind == "thing" and not t.broken and not t.ash and USE[t.name]; return u and u[math.min(t.step or 1, #u)] end
 function use_thing(t)
-  local u = use_of(t); if not u or (t.busy or 0) > E.time() then return end
-  E.play(t.id, u[1], false, 1.15, 0, .05); play(u[2], .7); t.told = true; t.busy = E.time() + .8
-  if u.after then run(function() wait(1.7); if E.exists(t.id) and not t.broken then E.play(t.id, u.after, true, 1, 0, .3) end end) end
+  local u = use_of(t); if not u or (t.busy or 0) > E.time() or S.duet then return end
+  local D = HD.duets[t.name]; t.told = true
+  if t.name:sub(1, 7) == "Peluche" then press(t, u)
+  elseif D and D.own[#D.own][1] == u[1] then duet(t, D, u)
+  else
+    E.play(t.id, u[1], false, 1.15, 0, .05); play(u[2], .7); t.busy = E.time() + .8
+    if u.after then run(function() wait(1.7); if E.exists(t.id) and not t.broken then E.play(t.id, u.after, true, 1, 0, .3) end end) end
+  end
   if not u.again then t.step = (t.step or 1) % #USE[t.name] + 1 end
 end
-
+-- a plush: both hands close on its sides, where they hold it, and press
+function press(t, u)
+  local q = Q.from(12, 0, 0); local z = math.max(.42, .52 * t.radius * 2 / .24); t.pressed = {object = {p = sub({0, -.03, -z}, Q.rot(q, t.mid)), q = q}}; S.duet, S.duet_k, t.squeeze = t, 0, 0; t.busy = E.time() + 1.9; hands_on(t, .26, .03)
+  run(function()
+    over(.3, function(k) S.duet_k = k end); E.play(t.id, u[1], false, 1.1, 0, .05); play(u[2], .7)
+    for _ = 1, u[1] == "Apretar" and 2 or 1 do over(.16, function(k) t.squeeze = smooth(k) end); over(.26, function(k) t.squeeze = 1 - smooth(k) end) end; over(.2, function() end)
+    t.squeeze = nil; if S.inspect > .5 or hand ~= t then hands_free(.24) end; over(.24, function(k) S.duet_k = 1 - k end); S.duet, t.pressed = nil, nil
+  end)
+end
+-- both hands come and do with the thing what he animated, and the thing moves with them
+function duet(t, D, u)
+  S.duet, S.duet_k = t, 0; t.busy = E.time() + D.time + .3; local at, done = 0, {}
+  for s in pairs(SIDE) do local c = D[s]; hand_to(s, function() local i = clamp(math.floor(at / D.dt) + 1, 1, #c - 1); local k = clamp(at / D.dt + 1 - i, 0, 1); return mix3(c[i].p, c[i + 1].p, k), Q.slerp(c[i].q, c[i + 1].q, k) end, .22) end
+  fingers(D.clip, 0, 1, .2)
+  run(function()
+    over(.25, function(k) S.duet_k = k end)
+    while at < D.time - .05 do at = at + coroutine.yield(); if hand ~= t or S.inspect < .5 then break end
+      for i, o in ipairs(D.own) do if not done[i] and at >= o[2] then done[i] = true; E.play(t.id, o[1], i < #D.own, o[3], 0, .1); if i == #D.own then play(u[2], .8) end end end end
+    if S.inspect > .5 or hand ~= t then hands_free(.2) end; over(.2, function(k) S.duet_k = 1 - k end); S.duet = nil
+    if hand == t and u.after and not t.broken then E.play(t.id, u.after, true, 1, 0, .3) end
+  end)
+end
 function new_box(d)
   count = count + 1
   local m = DIMS[d.size]
@@ -69,7 +94,6 @@ end
 function take_out(t) local b = t.inside; if not b then return end; for i, o in ipairs(b.things) do if o == t then table.remove(b.things, i) end end; t.inside = nil; E.enable(t.id, true); spill(b) end
 
 -- ------------------------------------------------------------ what fills the box ---
-local bits = {}
 -- where each thing lies: on top of the filling, so it is the first thing seen; what was hidden lies under it
 local function layout(b)
   local w, top = b.dims[1] - .03, box_height(b) + (b.open and .045 or -.02); local rows, listed = {}, {}
@@ -80,46 +104,18 @@ local function layout(b)
   for _, r in ipairs(rows) do last, lasth = y, r.h; for i, t in ipairs(r) do t.slot = {#r == 2 and (i == 1 and -1 or 1) * (w - t.size[1]) / 2 or 0, y} end; y = y + r.h end
   b.level_to = math.max(.03, math.min(box_height(b) - (b.open and .022 or .05), #rows > 0 and last + lasth - math.max(.03, lasth * .33) or top * .7))      -- full enough to be seen, and the thing shows above it
 end
-local function fill_start(b)
-  if b.filler or not b.data.fill then return end
-  local F = FILL[b.data.fill]; local w, d = b.dims[1], b.dims[3]; b.filler = {}; local r = math.random
-  local function piece(mesh, dx, dy, dz, turn, s, color) count = count + 1; b.filler[#b.filler + 1] = {id = E.create{name = "Fill" .. count, mesh = mesh, meshRenderer = color and {mesh = mesh, color = {color[1], color[2], color[3], 1}, roughness = 1} or nil, front = 1, position = {0, -30, 0}, scale = s}, dx = dx, dy = dy, dz = dz, turn = turn, hop = r()} end
-  piece("Cube", 0, -.05, 0, 0, {w - .016, .02, d - .016}, F.color)
-  if F.heap then
-    local nx, nz = math.max(1, math.floor(w / .18 + .5)), math.max(1, math.floor(d / .15 + .5)); local cw, cd = (w - .02) / nx, (d - .02) / nz; local sx, sz = math.min(cw * 1.42, w - .024) / .236, math.min(cd * 1.42, d - .024) / .204
-    for i = 1, nx do for k = 1, nz do piece(MODEL[F.heap], clamp(((i - .5) / nx - .5) * (w - .02), -w / 2 + .012 + .118 * sx, w / 2 - .012 - .118 * sx), -.046 + r() * .008, clamp(((k - .5) / nz - .5) * (d - .02), -d / 2 + .012 + .102 * sz, d / 2 - .012 - .102 * sz), (i + k) % 2 * 180, {sx, 1, sz}) end end
-  else
-    local nx, nz = math.floor((w - .02) / .088), math.floor((d - .02) / .088)
-    for i = 1, nx do for k = 1, nz do local s = .92 + r() * .16; piece(MODEL[F.ball], ((i - .5) / nx - .5) * (w - .024), -.066 + r() * .022, ((k - .5) / nz - .5) * (d - .024), r(0, 3) * 90 + r() * 30, {s, s, s}) end end
-  end
-end
-function spill(b)          -- something came out: the filling jumps and a few bits fall on the table
-  b.hop = 1; if not (b.data.fill and b.open) then return end
-  play(b.data.fill == "Kraft" and "Carta_Doblar" or "Unicel_Quebrar", .35, b.id); local F = FILL[b.data.fill]; if not F.bit then return end
-  for _ = 1, 4 do count = count + 1; local a = math.random() * 6.28; local p = item_pos(b)
-    bits[#bits + 1] = {id = E.create{name = "Bit" .. count, mesh = MODEL[F.bit], front = 1, position = {0, -30, 0}}, p = {p[1], p[2] + box_height(b), p[3]}, v = {math.cos(a) * (.5 + math.random() * .5), 1.1 + math.random() * .6, math.sin(a) * (.4 + math.random() * .5)}, r = a * 57} end
-  while #bits > 40 do E.destroy(bits[1].id); table.remove(bits, 1) end
-end
-function clear_bits() for _, t in ipairs(bits) do if E.exists(t.id) then E.destroy(t.id) end end; bits = {} end
-local function bits_update(dt)
-  for _, t in ipairs(bits) do if t.v then
-    t.v[2] = t.v[2] - 7 * dt; local p = add(t.p, scaled(t.v, dt)); local g = t.v[2] < 0 and E.ray(t.p[1], t.p[2] + .02, t.p[3], 0, -1, 0, .03 - t.v[2] * dt)
-    if g then p[2] = t.p[2] + .02 - g; if t.v[2] < -.8 then t.v = {t.v[1] * .5, -t.v[2] * .3, t.v[3] * .5} else t.v = nil end end
-    t.p = p; E.set_position(t.id, p[1], p[2], p[3]); E.set_rotation(t.id, t.v and t.v[2] * 60 or 0, t.r, 0)
-  end end
-end
+function inner_turn(t, b) return (t.size[1] > b.dims[1] * .92 or t.size[3] > b.dims[3] * .92) and 90 or 0 end
 local function inner(b, t)                -- where a thing lies inside its box
   if not t.slot then layout(b) end; local s = t.slot; t.sy = t.sy and near(t.sy, s[2], b.open and 4 or 16, H.dt or .016) or s[2]
   local a = math.rad(b.yaw or 0); local p = item_pos(b)
-  return {p[1] + s[1] * math.cos(a) - t.mid[1] * math.cos(a), p[2] + t.sy - t.low, p[3] - s[1] * math.sin(a) - (t.size[3] < .3 and t.mid[3] or 0)}, (b.yaw or 0) + ((t.size[1] > b.dims[1] * .92 or t.size[3] > b.dims[3] * .92) and 90 or 0)
+  return {p[1] + s[1] * math.cos(a) - t.mid[1] * math.cos(a), p[2] + t.sy - t.low, p[3] - s[1] * math.sin(a) - (t.size[3] < .3 and t.mid[3] or 0)}, (b.yaw or 0) + inner_turn(t, b) + (t.flip or 0)
 end
 local function inside_update(b, dt)
-  if b.hide_at then b.hide_at = b.hide_at - dt; if b.hide_at <= 0 then b.hide_at = nil; for _, t in ipairs(b.things) do E.enable(t.id, false) end; for _, f in ipairs(b.filler or {}) do E.enable(f.id, false) end end end
+  if b.hide_at then b.hide_at = b.hide_at - dt; if b.hide_at <= 0 then b.hide_at = nil; for _, t in ipairs(b.things) do E.enable(t.id, false) end; for _, f in ipairs(b.filler or {}) do E.enable(f.id, false) end; fill_hide(b) end end
   if not (b.open or b.hide_at) or b.moving then return end
-  layout(b); b.level = near(b.level == 0 and b.level_to or b.level, b.level_to, 4, dt); b.hop = near(b.hop or 0, 0, 6, dt)
+  layout(b); b.level = near(b.level == 0 and b.level_to or b.level, b.level_to, 4, dt)
   for _, t in ipairs(b.things) do local p, w = inner(b, t); E.set_position(t.id, p[1], p[2], p[3]); E.set_rotation(t.id, 0, w, 0) end
-  local a = math.rad(b.yaw or 0); local p = item_pos(b)
-  for _, f in ipairs(b.filler or {}) do local up = f.dy < -.049 and 0 or b.hop * math.sin(b.hop * 9 + f.hop * 6) * .014; E.set_position(f.id, p[1] + f.dx * math.cos(a) + f.dz * math.sin(a), p[2] + math.max(.008, b.level + f.dy + up), p[3] - f.dx * math.sin(a) + f.dz * math.cos(a)); E.set_rotation(f.id, 0, (b.yaw or 0) + f.turn, 0) end
+  fill_update(b, dt)
 end
 -- can the eye see a place inside the open box?
 function through_top(b, p)
@@ -170,7 +166,7 @@ function box_open(b, yes)
   if yes and b.tape then toast(T("e_cut")); return end
   if yes == b.open then return end
   b.open = yes; E.play(b.id, yes and "Abrir_Superior" or "Cerrar_Superior", false, 2.4, 0, .05); play(yes and "Caja_Abrir" or "Caja_Cerrar", .8, b.id)
-  if yes then b.was_open = true; b.hide_at = nil; fill_start(b); layout(b); b.level = b.level_to; for _, t in ipairs(b.things) do t.sy = nil; if b.broken then break_thing(t) end; E.enable(t.id, true) end; for _, f in ipairs(b.filler or {}) do E.enable(f.id, true) end; learn("open", b)
+  if yes then b.was_open = true; b.hide_at = nil; layout(b); b.level = b.level_to; fill_start(b); for _, t in ipairs(b.things) do t.sy = nil; if b.broken or t.will_break then break_thing(t) end; E.enable(t.id, true) end; for _, f in ipairs(b.filler or {}) do E.enable(f.id, true) end; learn("open", b)
   else b.hide_at = .9; learn("close", b) end
 end
 -- both hands on the flaps: out to open it, in to close it
@@ -198,7 +194,8 @@ local function tool_home(t) S.leaving = nil; E.detach(t.id); E.set_scale(t.id, 1
 function grab(it)
   if hand then release_tool() end; if S.leaving then tool_home(S.leaving) end
   local box = it.inside
-  if it.kind == "thing" then if box then take_out(it); if not it.listed then learn("extra", box) end end; if it == S.tape then S.tape = nil end end
+  it.out_of = nil
+  if it.kind == "thing" then if box then it.out_of = box; take_out(it); if not it.listed then learn("extra", box) end end; if it == S.tape then S.tape = nil end end
   unsupport(it); if it.kind == "box" then learn("grab", it) end; hand = it; it.t = 0; it.held = nil; it.falling = nil; it.at = nil
   if it.kind == "tool" then
     it.ready, it.push, it.curve = false, {0, 0, 0}, nil; play("Brazos_Sacar", .5); fingers(it.name:gsub("_Goma", "") .. "_Sostener", 0, 1, .12, true)
@@ -209,6 +206,7 @@ function grab(it)
   local p, q = item_pos(it), Q.from(E.rotation(it.id)); local c = cam_pose()
   it.turnq = {1, 0, 0, 0}; it.wp, it.wq = p, q; it.far = len(sub(p, c)) > 1.75; it.rim = box and box.at and box.at[2] + box_height(box) + .05 - it.low or nil
   it.above = it.kind == "thing" and 1 or nil; it.real = {p = p, q = q, world = true}; it.looked = nil
+  if it.kind == "thing" then local f = Q.rot(q, {0, 0, 1}); it.spin = math.floor((math.deg(math.atan(f[1], f[3])) - look_angles()) / 90 + .5) * 90 % 360; it.grip_spin, it.spun = it.spin, it.spin end      -- it stays turned as it was taken: the hands come from the sides of the eye
   if it.wall then E.set_position(it.wall, 0, -40, 0) end
   hands_on(it, .2, it.rim and .28 or it.kind == "thing" and .1 or .03)
   play(it.kind == "box" and "Brazos_Caja_Levantar" or "Brazos_Tomar", it.kind == "box" and .6 or .5)
@@ -220,21 +218,25 @@ function release_tool()
 end
 -- a thing or a box goes from the hands to a place in the world; into an open box it goes in from above
 function put_down(it, p, yaw, after, box)
-  hand = nil; it.moving = true; it.to = p; local to = Q.from(0, yaw, 0); local wide = it.kind == "box"
+  hand = nil; it.moving = true; it.to = p; local wide = it.kind == "box"; local s0, s1 = it.spin or 0, it.spin or 0
+  if not wide then      -- it stands as it is held; in a box it is turned to fit
+    if box then yaw = yaw + inner_turn(it, box); local ry = look_angles(); if (math.abs((yaw - ry - s0 + 180) % 360 - 180)) > 90 then yaw = yaw + 180; it.flip = 180 else it.flip = 0 end; s1 = math.floor((yaw - ry) / 90 + .5) * 90; s1 = s0 + (s1 - s0 + 180) % 360 - 180 else yaw = yaw + s0 end
+  end
+  local to = yaw_of(yaw - s1)
   local first = it.real or {p = hold_pose(it)}
   run(function()
     local rim = box and box.at and box.at[2] + box_height(box) + .05 - it.low; local goal = rim and {p[1], math.max(rim, p[2]), p[3]} or p
     over(rim and .28 or .32, function(k)
-      local a, q = hold_pose(it); a, q = swayed(a, q); if first.world then a, q = first.p, first.q else a, q = from_eye(a, q) end
+      it.spin = s0; local a, q = hold_pose(it); a, q = swayed(a, q); if first.world then a, q = first.p, first.q else a, q = from_eye(a, q) end
       local e = smooth(k); local w = mix3(a, goal, e); w[2] = math.max(w[2] + math.sin(k * math.pi) * .05, goal[2] + (1 - e) * .03)
-      it.real = {p = w, q = Q.slerp(q, to, e), world = true}; if rim then it.above = e end
+      if wide then it.real = {p = w, q = Q.slerp(q, to, e), world = true} else it.spin = mix(s0, s1, e); it.grip_spin = k < .5 and s0 or s1; it.real = {p = w, q = Q.mul(Q.slerp(Q.mul(q, yaw_of(-s0)), to, e), yaw_of(it.spin)), world = true}; it.above = e end
       if k > .38 then really() end; lean_over(goal, wide and .8 or .7); show(it)
     end)
-    if rim then over(.17, function(k) really(); lean_over(goal, .7); it.real = {p = mix3(goal, p, smooth(k)), q = to, world = true}; show(it) end) end
+    if rim then over(.17, function(k) really(); lean_over(goal, .7); it.real = {p = mix3(goal, p, smooth(k)), q = Q.mul(to, yaw_of(s1)), world = true}; show(it) end) end
     really(.12); if hand == nil then hands_free(.24); if rim then H.R.arc, H.L.arc = .2, .2 end end
     it.moving, it.to, it.real = nil, nil, nil; E.detach(it.id); E.set_scale(it.id, 1, 1, 1)
     if wide then rest(it, p[1], p[2], p[3], yaw); play("Brazos_Caja_Dejar", .7, it.id); bump(.35)
-    elseif box then put_inside(it, box); it.sy = p[2] - box.at[2]; spill(box); play("Brazos_Guardar", .5, it.id)
+    elseif box then yaw = yaw % 360; put_inside(it, box); it.sy = p[2] - box.at[2]; spill(box); play("Brazos_Guardar", .5, it.id)
     else E.set_position(it.id, p[1], p[2], p[3]); E.set_rotation(it.id, 0, yaw, 0); E.shadows(it.id, true); it.at = p; it.yaw = yaw; play("Brazos_Guardar", .4, it.id) end
     if after then after() end
   end)
@@ -245,7 +247,7 @@ function hold_update(dt)
     if it.kind == "box" then inside_update(it, dt); E.cool(it.id, dt * .12) end
     if it.falling then fall(it, dt) end
   end
-  bits_update(dt); fires_update(dt)
+  fires_update(dt)
   local it = hand; if not it then return end
   it.t = it.t + dt
   if it.kind == "tool" then
@@ -256,15 +258,19 @@ function hold_update(dt)
   if t < reach then lean_over(it.wp, .72); really(); show(it); return end
   if it.kind == "box" and not it.felt then it.felt = true; bump(it.data.size == "Caja_L" and 1 or .6) end
   local top = {it.wp[1], it.rim and math.max(it.rim, it.wp[2]) or it.wp[2] + .05, it.wp[3]}
+  if it.out_of then for s in pairs(SIDE) do if H[s].goal then local c = from_eye(H[s].p); fill_push(it.out_of, c, .045) end end; fill_push(it.out_of, add(it.real.p, it.mid or {0, 0, 0}), math.min(it.radius * .7, .09)); if t > reach + lift then it.out_of = nil end end
   if t < reach + lift then local k = smooth((t - reach) / lift); it.real = {p = mix3(it.wp, top, k), q = it.wq, world = true}; lean_over(it.wp, .72); really(); show(it); return end
-  local k = (t - reach - lift) / .3; local p, q = swayed(hold_pose(it)); it.felt = nil
+  local k = (t - reach - lift) / .3; it.felt = nil
+  if it.kind == "thing" and FLAT[it.name] and it.spin ~= 0 then it.spin = mix(it.spun, it.spun > 180 and 360 or 0, smooth(k)); if k >= 1 then it.spin = 0 end; if k > .5 then it.grip_spin = 0 end end      -- what can be read turns to the eye
+  local p, q = swayed(hold_pose(it))
   if k < 1 then local a, b = to_eye(top, it.wq); local e = smooth(k); p, q = mix3(a, p, e), Q.slerp(b, q, e); if it.above then it.above = 1 - e end; if k < .4 and not it.far then really() end else it.above = it.above and 0; it.held = true end
   local I = S.inspect or 0
   if I > 0 then     -- in front of the eye, turned with the mouse
     local big = it.kind == "box" and .34 or .24; local w = math.min(big / (it.radius * 2), it.kind == "thing" and 2.4 or 9); local flat = it.kind == "thing" and FLAT[it.name]
     local iq = Q.mul(it.turnq, Q.from(flat and 72 or 14, flat and 0 or -18, 0)); local mid = it.kind == "box" and {0, box_height(it) / 2, 0} or it.mid
     local z = .52 / w / (it.zoom or 1); local ip = sub({0, .01 / w, -z}, Q.rot(iq, mid)); local e = smooth(I); p, q = mix3(p, ip, e), Q.slerp(q, iq, e)
-    if not it.looked then it.looked = true; hands_free(.2) end
+    if it.kick then p = add(p, scaled(it.kick, e)) end
+    if S.duet == it then local D = it.pressed or HD.duets[it.name]; local dq = D.object.q; local k2 = smooth(S.duet_k); p, q = mix3(p, D.object.p, k2), Q.slerp(q, dq, k2) elseif not it.looked then it.looked = true; hands_free(.2) end
   elseif it.looked then it.looked = nil; hands_on(it, .2) end
   it.real = {p = p, q = q}; show(it)
 end
@@ -299,9 +305,10 @@ function fall(it, dt)
       if it.kind == "box" then
         play("Brazos_Caja_Dejar", clamp(hit * .2, .3, 1), it.id); local m = it.dims; local sx, sz = math.random() < .5 and -1 or 1, math.random() < .5 and -1 or 1
         E.dent(it.id, sx * m[1] / 2, .02, sz * m[3] / 2, -sx * hit * .012, hit * .01, -sz * hit * .012, m[1] * .45); if hit > 3.4 then local old = box_state(it); it.crush = math.min(1, it.crush + .08); it.broken = true; E.crush(it.id, it.crush); state_changed(it, old) end
-      else play("Brazos_Guardar", .7, it.id); if BREAKS[it.name] and hit > 2.6 then play(BREAKS[it.name], .9, it.id); break_thing(it) end end
+      else play("Brazos_Guardar", .7, it.id); if BREAKS[it.name] and hit > 2.6 then play(BREAKS[it.name], .9, it.id); break_thing(it) elseif it.name == "Frasco_Ojos" and hit > 2.4 and not it.broken then it.shatter = true end end
     end
     f.v = {f.v[1] * .35, hit > 1.4 and hit * .18 or 0, f.v[3] * .35}
+    if it.shatter then it.shatter, it.falling = nil, nil; it.at = {nx, ny, nz}; E.set_position(it.id, nx, ny, nz); E.set_rotation(it.id, 0, f.yaw, 0); jar_breaks(it); return end
     if hit < 1.4 then it.falling = nil; if it.kind == "box" then rest(it, nx, ny, nz, f.yaw) else it.at = {nx, ny, nz}; E.set_rotation(it.id, 0, f.yaw, 0) end; E.set_position(it.id, nx, ny, nz); return end
   end
   E.set_position(it.id, nx, ny, nz); f.tip = near(f.tip, 0, 6, dt); E.set_rotation(it.id, f.tip, f.yaw, f.tip * .5)
@@ -499,11 +506,12 @@ local function strike(t)      -- up, down on the place the eye looks at, and bac
       local deep = top and .13 or .07; E.dent(b.id, k[1], k[2], k[3], dir[1] * m * deep * soft, dir[2] * m * deep * soft, dir[3] * m * deep * soft, m * .55)
       local from = b.crush; local to = math.min(1, b.crush + ((top or dir[2] < -.3) and .24 or .17) * soft)
       run(function() over(.09, function(u2) b.crush = mix(from, to, u2); E.crush(b.id, b.crush) end); fit_wall(b)
+        b.hits = (b.hits or 0) + 1; if b.hits == 3 and b.data.corners then corners_break(b) end; burst(b, .25)
         if b.crush >= .5 and not b.broken then b.broken = true; for _, th in ipairs(b.things) do if BREAKS[th.name] then play(BREAKS[th.name], .8, b.id) end end end
         state_changed(b, old) end)
     elseif b then
-      if BREAKS[b.name] and not b.broken then play(BREAKS[b.name], 1, b.id); break_thing(b) else any("Mazo_Golpe", 3, .6, b.id) end
-      if not b.inside then b.at = nil; b.falling = {v = {(math.random() - .5) * .8, 1.1, (math.random() - .5) * .8}, yaw = b.yaw or 0, tip = 8} end
+      if b.name == "Frasco_Ojos" and not b.broken and not b.inside then jar_breaks(b); any("Mazo_Golpe", 3, .6, b.id) elseif BREAKS[b.name] and not b.broken then play(BREAKS[b.name], 1, b.id); break_thing(b) else any("Mazo_Golpe", 3, .6, b.id) end
+      if not b.inside and b.name ~= "Frasco_Ojos" then b.at = nil; b.falling = {v = {(math.random() - .5) * .8, 1.1, (math.random() - .5) * .8}, yaw = b.yaw or 0, tip = 8} end
     elseif a then any("Mazo_Golpe", 3, .55); E.shake(.12) else play("Mazo_Golpe_1", .2) end
     over(.1, function(k) really(); off = k * .07 end); back(t, .24)
   end)
@@ -549,7 +557,7 @@ function tool_update(dt)
       local a = aimed(false, 1.9); if a then
         local e = to_eye(a.wp); t.push = mix3(t.push, scaled(e, clamp(len(e) - .78, 0, .34) / len(e)), 1 - math.exp(-14 * dt)); flame = flame - dt; local b = a.it
         if b and b.kind == "box" then
-          local old = box_state(b); b.burnt = b.burnt + dt * .5 * (1 - math.min(.7, b.wet)); b.wet = math.max(0, b.wet - dt * .15); state_changed(b, old); if b.burnt > .3 then ignite(b, a.wp, .22, 1.4) end
+          local old = box_state(b); b.burnt = b.burnt + dt * .5 * (1 - math.min(.7, b.wet)); b.wet = math.max(0, b.wet - dt * .15); state_changed(b, old); if b.burnt > .3 then ignite(b, a.wp, .22, 1.4) end; if b.open and b.fill then burst(b, b.fill.strip and (math.random() < dt * 1.2 and 1 or 0) or dt / 1.6) end
           if flame <= 0 then flame = .11; local q = uncrushed(b, a.p); E.mark(b.id, q[1], q[2], q[3], .05 + b.dims[1] * .13, "burn", clamp(.5 + b.burnt * .6, 0, 1), 1); fx("Smoke", a.wp, .12); if math.random() < .4 then fx("Sparks", a.wp, .1) end; if b.burnt > .5 then for _, th in ipairs(b.things) do if th.name == "Muneca_Porcelana" and not b.cried then b.cried = true; learn("cry", b) end end end end
         elseif b then b.wet = math.max(0, b.wet - dt * .5); burn_thing(b, dt); if flame <= 0 then flame = .12; fx("Sparks", a.wp, .07) end
         elseif flame <= 0 then flame = .14; E.mark(a.id, a.p[1], a.p[2], a.p[3], .045, "burn", .62, .8); if math.random() < .5 then fx("Smoke", a.wp, .09) end end
@@ -559,4 +567,4 @@ function tool_update(dt)
 end
 function it_close(t) return not hand_there("R") and not strip and t.name ~= "Soplete" and t.name ~= "Atomizador" end
 -- sounds: Mazo_Golpe_1 Mazo_Golpe_2 Mazo_Golpe_3 Jarron_Romper Radio_Romper Despertador_Romper Taza_Romper
--- models: Jarron_Bajo_Roto Radio_Roto Despertador_Roto Taza_Cafe_Roto Monton_Cacahuates Cacahuate_S Monton_Viruta Viruta_1 Bola_Kraft
+-- models: Jarron_Bajo_Roto Radio_Roto Despertador_Roto Taza_Cafe_Roto

@@ -105,6 +105,18 @@ public:
     static int* GamepadKeys();
     static void DefaultGamepadKeys();
     static void SetMouseOptions(float speed, bool invertY);   // mouse look (MouseDelta)
+
+    // Touch screens (4.2). While the mouse is captured (walking around) a finger on the left is a stick (WASD, all the way
+    // = Shift) and a finger on the right looks around. In menus the finger is the mouse. A game can declare buttons: while
+    // a finger is on one its key is held (-2 left mouse button, -3 right), and dragging that finger also looks around.
+    static bool TouchDevice();
+    static void SetTouchDevice(bool on);                     // phones; or --touch to try it with the mouse on a PC
+    static void Finger(int id, int phase, glm::vec2 pos);    // from the system: 0 down, 1 moved, 2 up
+    static void TouchZone(int key, glm::vec2 min, glm::vec2 max, bool toggle = false);   // for this frame, in window pixels
+    static bool TouchStick(glm::vec2& base, glm::vec2& knob, float& radius);             // to draw it; false = no finger there
+    static int TouchZonesLastFrame();
+    static bool TouchHeld(int key);                          // that button is pressed (or switched on)
+    static void TapKey(int key);                             // pressed for a moment (the Back button of a phone = Esc)
     static const char* PadButtonName(int button);
 };
 

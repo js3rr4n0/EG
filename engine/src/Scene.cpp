@@ -358,6 +358,7 @@ void Scene::Update(float dt) {
     UpdateAnimations(dt);
     UpdateAttachments();
     UpdateParticles(dt);
+    UpdatePieces(dt);
 
     const float step = 1.0f / 60.0f;
     m_accumulator += dt;
@@ -908,6 +909,17 @@ void Scene::UpdateAnimations(float dt) {
                 for (int q = model->nodes[n].parent; q >= 0; q = model->nodes[q].parent) up = st->out.r[q] * up;
                 st->out.r[n] = glm::inverse(up) * glm::quat(glm::radians(pt.turn)) * up * model->nodes[n].r;
             }
+        for (auto& pp : mr.partPoses) {   // each finger where the script wants it (4.2)
+            if (pp.weight <= 0.0f) continue;
+            if (pp.node < 0 || pp.node >= (int)model->nodes.size() || model->nodes[pp.node].name != pp.part) {
+                pp.node = -1;
+                for (size_t n = 0; n < model->nodes.size(); ++n) if (model->nodes[n].name == pp.part) { pp.node = (int)n; break; }
+                if (pp.node < 0) continue;
+            }
+            glm::quat to = model->nodes[pp.node].r * pp.turn;
+            auto& r = st->out.r[pp.node];
+            r = glm::slerp(r, glm::dot(r, to) < 0.0f ? -to : to, std::min(pp.weight, 1.0f));
+        }
         model->NodeGlobals(st->out, st->globals);
         st->reached = false;
         st->skins.resize(model->meshes.size());
@@ -1044,7 +1056,7 @@ void Scene::StepRagdoll(Entity e, Model& model, AnimState& st, float dt) {
 
 void Scene::AnimatePreview(float dt) {
     UpdateShapes();
-    UpdateWorld(dt); UpdateAnimations(dt); UpdateAttachments(); UpdateParticles(dt); }
+    UpdateWorld(dt); UpdateAnimations(dt); UpdateAttachments(); UpdateParticles(dt); UpdatePieces(dt); }
 
 void Scene::UpdateAttachments() {
     if (Entity cam = PrimaryCamera(); cam.Valid() && !game.scriptCamera && m_running && !paused) {   // steps, breathing, leaning (4.1)
@@ -1334,8 +1346,10 @@ void Scene::Render(const RenderCamera& camera, int w, int h) {
             }
         }
         if (mr.wear) { mr.wear->lo = model->boundsMin; mr.wear->hi = model->boundsMax; }
+        auto* morph = m_registry.try_get<MorphComponent>(e);
+        if (morph && morph->amount > 0.0005f) MakeMorph(*model, mr.mesh, *morph); else morph = nullptr;
         const bool moving = anim && std::any_of(anim->skins.begin(), anim->skins.end(), [](auto& s) { return !s.empty(); });
-        if (!primitive && !moving && !model->materials.empty() && (model->skinned || model->meshes.size() > model->materials.size())) {
+        if (!primitive && !moving && !morph && !model->materials.empty() && (model->skinned || model->meshes.size() > model->materials.size())) {
             for (auto& part : model->Still(hidden)) {
                 Material mat = own;
                 if (part.material >= 0 && part.material < (int)model->materials.size()) {
@@ -1373,10 +1387,12 @@ void Scene::Render(const RenderCamera& camera, int w, int h) {
                     Renderer::SubmitSkinned(sm.mesh.get(), world, mat, skin, mr.castShadows);
                 }
             } else {
-                Renderer::SubmitMesh(sm.mesh.get(), world, mat, mr.castShadows, tint);
+                const Mesh* shown = morph && i < morph->meshes.size() && morph->meshes[i] ? morph->meshes[i].get() : sm.mesh.get();
+                Renderer::SubmitMesh(shown, world, mat, mr.castShadows, tint);
             }
         }
     }
+    SubmitPieces();
     for (auto [e, sr, tf, tag] : m_registry.view<SpriteRendererComponent, TransformComponent, TagComponent>().each()) {
         if (!tag.active) continue;
         Texture* tex = sr.texture.empty() ? nullptr : Assets::GetTexture(sr.texture, sr.pixelArt).get();
