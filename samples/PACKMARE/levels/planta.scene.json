@@ -287,9 +287,9 @@
      -1.5
     ],
     "rotation": [
-     -0.0,
-     0.0,
-     0.0
+     0,
+     180,
+     0
     ],
     "scale": [
      1,
@@ -3454,7 +3454,7 @@
    "name": "Escritorio",
    "transform": {
     "position": [
-     5.46,
+     5.325,
      0,
      -2.1
     ],
@@ -3464,7 +3464,7 @@
      0
     ],
     "scale": [
-     0.9,
+     0.8,
      1,
      1
     ]
@@ -3568,13 +3568,13 @@
    "name": "R01.Torre_PC",
    "transform": {
     "position": [
-     6.95,
+     4.43,
      0,
-     -1.9
+     -3.05
     ],
     "rotation": [
      0,
-     180,
+     90,
      0
     ],
     "scale": [
@@ -3929,6 +3929,12 @@
     "mesh": "models/27_Maquinas/Palanca_Desvio.glb",
     "front": 1
    },
+   "animator": {
+    "clip": "Desviar",
+    "loop": false,
+    "playing": false,
+    "inPlace": false
+   },
    "boxCollider": {
     "halfExtents": [
      0.17000000178813934,
@@ -4280,6 +4286,99 @@
   },
   {
    "id": "238",
+   "name": "LuzPuesto.3",
+   "transform": {
+    "position": [
+     5.15,
+     1.95,
+     -2.55
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1,
+     0.9,
+     0.72
+    ],
+    "intensity": 1,
+    "range": 2.6
+   }
+  },
+  {
+   "id": "239",
+   "name": "R01.Aviso",
+   "transform": {
+    "position": [
+     7.3,
+     2.33,
+     -1.6
+    ],
+    "rotation": [
+     0,
+     180,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "meshRenderer": {
+    "mesh": "models/23_Mobiliario/Baliza_Roja.glb",
+    "front": 1
+   },
+   "animator": {
+    "clip": "Girar",
+    "loop": true,
+    "playing": false,
+    "inPlace": false
+   },
+   "tag": "R01"
+  },
+  {
+   "id": "240",
+   "name": "R01.Aviso_Luz",
+   "transform": {
+    "position": [
+     7.3,
+     2.3,
+     -2.05
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1,
+     0.07,
+     0.04
+    ],
+    "intensity": 0,
+    "range": 7
+   },
+   "tag": "R01"
+  },
+  {
+   "id": "241",
    "name": "LuzPantalla",
    "transform": {
     "position": [
@@ -4310,7 +4409,7 @@
    "tag": "R01"
   },
   {
-   "id": "239",
+   "id": "242",
    "name": "LuzMia",
    "transform": {
     "position": [
@@ -4343,7 +4442,7 @@
    "tag": "R01"
   },
   {
-   "id": "240",
+   "id": "243",
    "name": "Jugador",
    "transform": {
     "position": [
@@ -4401,7 +4500,7 @@
    ]
   },
   {
-   "id": "241",
+   "id": "244",
    "name": "Cam",
    "transform": {
     "position": [
@@ -4428,7 +4527,7 @@
    }
   },
   {
-   "id": "242",
+   "id": "245",
    "name": "Brazos",
    "transform": {
     "position": [
@@ -4463,7 +4562,7 @@
    }
   },
   {
-   "id": "243",
+   "id": "246",
    "name": "PACKMARE",
    "transform": {
     "position": [

@@ -58,11 +58,15 @@ Objects     ember.create{name="Box", mesh="models/box.glb", front=1, position={x
             ember.light(o, strength, r, g, b, range)  ember.ambient(r, g, b, strength)
 Holding     ember.attach(o, "Arms", "Hand", x, y, z, rx, ry, rz, scale)  ember.detach(o)  ember.bone(o, "Hand") -> x,y,z,rx,ry,rz
             ember.hold_by(o, "Camera") which of its own bones lands on the target
+Arms        ember.reach(o, "Hand_R", {to="Cam", at={x,y,z}, turn={w,x,y,z}, shoulder={x,y,z}, elbow={x,y,z}, upper="Arm_R",
+            lower="Forearm_R", weight=1, stretch=1.2}): the hand goes to that place and the arm follows from the shoulder; the
+            fingers keep their animation. Places are in the space of "to" ("" = the world). ember.reach(o, "Hand_R") lets go
 Animation   ember.play(o, "Clip", loop, speed, start, blend)  ember.anim_time(o) -> now, length  ember.pause_anim(o)
 Camera      ember.camera() -> x,y,z,rx,ry,rz  ember.set_camera(x, y, z, rx, ry, rz)  ember.set_camera() gives it back
             ember.camera_bone(o, "Camera", 0..1)  ember.forward()  ember.fov(60)  ember.set_look(yaw, pitch)
 Player      ember.freeze(true)  ember.crouching()  ember.free_mouse(true)  ember.clicked(0)  ember.mouse_delta()  ember.scroll()
-World       ember.ray(x,y,z, dx,dy,dz, distance) -> distance, object, x, y, z   ember.path(o, x, y, z) -> points around walls
+World       ember.ray(x,y,z, dx,dy,dz, distance) -> distance, object, x, y, z, and the way the surface looks nx, ny, nz
+            ember.path(o, x, y, z) -> points around walls
 Sound       ember.loop(file, volume, "ambience"|"music"|"effects", o, range) -> handle   ember.loop_volume(h, v)
             ember.loop_position(h, x, y, z)  ember.stop_loop(h)  ember.sound_at(file, x, y, z, volume, range, pitch)
 Menus       ember.own_menus(true) the script draws title and pause (Esc is yours)  ember.settings()  ember.quit()
@@ -74,7 +78,10 @@ Screen      function gui() end   runs every frame; draw with ui (the screen is 1
 Wear        ember.mark(o, x, y, z, radius, "water|burn|oil|mud|ink", strength, embers)  ember.cool(o, amount)  ember.clear_wear(o)
             ember.dent(o, x, y, z, px, py, pz, radius)  ember.crush(o, 0..1)     (points are in the model's own space: ember.to_local)
             ember.stick(o, "canvas:name", x, y, z, "front|top|back", width, height, v0, v1)     a label on the surface
-Parts       ember.skin_part(o, "Screen", "canvas:name", glow)  ember.turn_part(o, "Needle", rx, ry, rz)
+            ember.tape(o, ax,ay,az, bx,by,bz, nx,ny,nz, half_width, number, depth) -> number: a strip of tape from a to b on the side
+            that looks to n; give its number back to change it while it is pulled, and depth for walls that are not flat
+            ember.burnt(o, 0..1)  ember.soaked(o, 0..1)     the whole thing burns to charcoal or gets wet
+Parts       ember.skin_part(o, "Screen", "canvas:name", glow)  ember.turn_part(o, "Needle", rx, ry, rz) (without numbers: the animation moves it again)
 Space       ember.to_local(o, x, y, z, direction?)  ember.to_world(...)  ember.size(mesh)  ember.on_screen(x, y, z, width)
 Head        ember.head(x, y, z, pitch, yaw, roll): steps and breathing on top of the camera   ember.held(0): a mouse button is down
 Light       ember.shadows(o, on)  ember.rim(o, strength, r, g, b)  ember.tint(o, r, g, b, a)

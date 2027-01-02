@@ -136,6 +136,7 @@ int main(int argc, char** argv) {
     bool openBag = false;
     float fixedDt = 1.0f / 60.0f;
     const char* recordTo = nullptr;
+    int skipDraw = 0, drawEvery = 1;
     bool recordHud = false;   // --record-hud: the recording also shows the texts on the screen
     bool startPaused = false;
     int startOverlay = -1;   // offline capture: every frame is recorded at 1/dt fps
@@ -151,6 +152,8 @@ int main(int argc, char** argv) {
         else if (!std::strcmp(argv[i], "--frames") && i + 1 < argc) maxFrames = std::atoi(argv[++i]);
         else if (!std::strcmp(argv[i], "--dt") && i + 1 < argc) fixedDt = (float)std::atof(argv[++i]);
         else if (!std::strcmp(argv[i], "--record-hud")) recordHud = true;
+        else if (!std::strcmp(argv[i], "--skip") && i + 1 < argc) skipDraw = std::atoi(argv[++i]);     // testing: the first frames are played but not drawn
+        else if (!std::strcmp(argv[i], "--every") && i + 1 < argc) drawEvery = std::max(1, std::atoi(argv[++i]));   // and then one of every so many
         else if (!std::strcmp(argv[i], "--record") && i + 1 < argc) recordTo = argv[++i];
         else if (!std::strcmp(argv[i], "--paused")) startPaused = true;
         else if (!std::strcmp(argv[i], "--give") && i + 1 < argc) give = argv[++i];   // testing: "Sword,Potion,Potion"
@@ -527,7 +530,9 @@ int main(int argc, char** argv) {
         if (inTitle) scene.AnimatePreview(dt);   // the world stays alive behind the title (idle animations, fire, water)
         int w = window.Width(), h = window.Height();
         Framebuffer::BindDefault(w, h);
-        if (useCam) {
+        bool drawn = frameCount >= skipDraw && (frameCount - skipDraw) % drawEvery == 0;
+        if (!drawn) {
+        } else if (useCam) {
             RenderCamera rc;
             rc.position = {camArgs[0], camArgs[1], camArgs[2]};
             glm::quat q(glm::radians(glm::vec3(camArgs[4], camArgs[3], 0.0f)));
@@ -543,9 +548,9 @@ int main(int argc, char** argv) {
         } else {
             scene.Render(w, h);
         }
-        Renderer::EndScene();
+        if (drawn) Renderer::EndScene();
         // capture before the HUD is drawn: videos and screenshots are clean
-        if (recorder.Recording() && recordTo) { if (!recordHud) recorder.Capture(w, h); }
+        if (recorder.Recording() && recordTo) { if (!recordHud && drawn) recorder.Capture(w, h); }
         else if (recorder.Recording()) {
             recordAccum += dt;
             while (recordAccum >= 1.0f / 30.0f) { recorder.Capture(w, h); recordAccum -= 1.0f / 30.0f; }
@@ -634,7 +639,7 @@ int main(int argc, char** argv) {
         }
         ImGui::Render();
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
-        if (recordHud && recorder.Recording() && recordTo) recorder.Capture(w, h);
+        if (drawn && recordHud && recorder.Recording() && recordTo) recorder.Capture(w, h);
 
         ++frameCount;
         if (headless && frameCount >= maxFrames) {

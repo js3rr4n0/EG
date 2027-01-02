@@ -340,6 +340,7 @@ uniform vec3 uRimColor, uOutlineColor;
 #ifdef WEAR
 in vec3 vRest; in float vBent;
 uniform int uMarkCount, uLabelCount; uniform vec4 uMark[28]; uniform vec4 uMarkInfo[28]; uniform vec4 uLabel[3]; uniform vec4 uLabelSize[3]; uniform sampler2D uLabelTex;
+uniform float uBurnt, uSoaked; uniform int uTapeCount; uniform vec4 uTapeA[24]; uniform vec4 uTapeB[24]; uniform vec4 uTapeN[24];
 float WHash(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 float WNoise(vec3 p) {
   vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -357,6 +358,17 @@ void Wear(inout vec3 albedo, inout float rough, inout float metal, inout vec3 gl
     if (facing < 0.4 || abs(off) > 0.05 || any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) continue;
     vec4 t = texture(uLabelTex, vec2(uv.x, mix(uLabelSize[i].z, uLabelSize[i].w, uv.y)));
     albedo = mix(albedo, ToLinear(t.rgb), t.a); rough = mix(rough, 0.62, t.a); metal *= 1.0 - t.a; gPaper = max(gPaper, t.a);
+  }
+  for (int i = 0; i < uTapeCount; ++i) {   // packing tape: a shiny brown strip with torn ends, a few bubbles and its own edge
+    vec3 a = uTapeA[i].xyz, n = uTapeN[i].xyz, w = uTapeB[i].xyz - a; float L = length(w), hw = uTapeA[i].w;
+    if (L < 0.002 || dot(restN, n) < 0.45) continue;
+    w /= L; vec3 q = vRest - a; if (abs(dot(q, n)) > max(uTapeN[i].w, 0.02)) continue;
+    float x = dot(q, w), y = dot(q, cross(n, w)) / hw, tear = abs(fract(y * 4.0 + uTapeB[i].w) - 0.5) * 0.007;
+    if (abs(y) > 1.0 || x < tear - 0.004 || x > L + 0.004 - tear) continue;
+    float streak = WNoise(vec3(x * 9.0, y * 34.0, uTapeB[i].w)), bubble = smoothstep(0.62, 0.8, WNoise(vec3(x * 70.0, y * 2.2, uTapeB[i].w + 9.0)));
+    float edge = smoothstep(0.9, 1.0, abs(y));
+    vec3 film = vec3(0.215, 0.115, 0.038) * (0.86 + 0.2 * streak) * (1.0 + 0.22 * bubble) * (1.0 - 0.35 * edge);
+    albedo = mix(albedo * vec3(0.55, 0.36, 0.17), film, 0.7); rough = mix(0.2, 0.42, streak * 0.6 + bubble * 0.4); metal = 0.0; gPaper = max(gPaper, 0.7);
   }
   float wet = 0.0, line = 0.0, oil = 0.0, mud = 0.0, ink = 0.0, toast = 0.0, charred = 0.0, ember = 0.0;
   for (int i = 0; i < uMarkCount; ++i) {
@@ -376,6 +388,12 @@ void Wear(inout vec3 albedo, inout float rough, inout float metal, inout vec3 gl
     else ink = max(ink, smoothstep(1.0, 0.9, d) * s);
   }
   float g = WFbm(vRest * 90.0);
+  if (uSoaked > 0.0) wet = max(wet, smoothstep(-0.05, 0.1, uSoaked * 1.15 - WFbm(vRest * 16.0 + 3.0)));
+  if (uBurnt > 0.0) {   // the whole thing catches fire: the black grows from a few places with a glowing edge
+    float f = uBurnt * 1.25 - WFbm(vRest * 20.0 + 11.0);
+    toast = max(toast, smoothstep(-0.28, 0.0, f)); charred = max(charred, smoothstep(-0.04, 0.08, f));
+    ember = max(ember, smoothstep(0.07, 0.0, abs(f)) * smoothstep(1.0, 0.8, uBurnt));
+  }
   albedo *= mix(1.0, 0.34 + 0.1 * g, wet); albedo = mix(albedo, albedo * vec3(0.5, 0.42, 0.33), line * (1.0 - wet) * 0.8);
   rough = mix(rough, 0.24 + 0.25 * g, wet);
   albedo = mix(albedo, albedo * vec3(0.38, 0.3, 0.16), oil); rough = mix(rough, 0.18, oil);

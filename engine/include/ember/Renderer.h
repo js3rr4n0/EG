@@ -24,15 +24,17 @@ struct RenderCamera {
 // Everything is in the model's own space at rest, so it follows the object and its flaps.
 struct ObjectWear {
     enum Kind { Water = 0, Burn = 1, Oil = 2, Mud = 3, Ink = 4 };
-    static constexpr int kMarks = 28, kDents = 20, kLabels = 3;
+    static constexpr int kMarks = 28, kDents = 20, kLabels = 3, kTapes = 24;
     std::vector<glm::vec4> marks;      // centre, radius
     std::vector<glm::vec4> markInfo;   // kind, strength 0..1, seed, glowing embers 0..1
     std::vector<glm::vec4> dents;      // centre, radius
     std::vector<glm::vec4> push;       // how far the middle moves (x, y, z)
     std::vector<glm::vec4> labels;     // centre, side (0 front +Z, 1 top +Y, 2 back -Z)
     std::vector<glm::vec4> labelSize;  // half width, half height, first and last v of the picture
+    std::vector<glm::vec4> tapeA, tapeB, tapeN;   // 4.2: strips of tape: from (and half width), to (and a seed), the side they are on
     Texture* labelTexture = nullptr;
     float crush = 0.0f;                // 0..1 flattened
+    float burnt = 0.0f, soaked = 0.0f; // 4.2: 0..1 the whole thing, from a few spots to all of it
     glm::vec3 lo{0.0f}, hi{1.0f};      // the model's box
 };
 

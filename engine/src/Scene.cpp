@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <functional>
 #include <random>
 #include <glm/gtx/quaternion.hpp>
 
@@ -101,7 +102,8 @@ static uint64_t NewID() {
 struct Scene::AnimState {
     int clip = -1, prevClip = -1;
     Pose a, b, out, rest;
-    std::vector<glm::mat4> globals;
+    std::vector<glm::mat4> globals, unreached;   // unreached: before the arms went to their places
+    bool reached = false;
     std::vector<std::vector<glm::mat4>> skins;   // per submesh
     float duration = 0.0f;
     // ragdoll: every bone becomes a point joined to its parent by a stick, thrown with the hit and dropped by gravity
@@ -907,6 +909,7 @@ void Scene::UpdateAnimations(float dt) {
                 st->out.r[n] = glm::inverse(up) * glm::quat(glm::radians(pt.turn)) * up * model->nodes[n].r;
             }
         model->NodeGlobals(st->out, st->globals);
+        st->reached = false;
         st->skins.resize(model->meshes.size());
         for (size_t i = 0; i < model->meshes.size(); ++i)
             if (model->meshes[i].mesh->Skinned()) model->SkinMatrices(model->meshes[i], st->globals, st->skins[i]);
@@ -1067,17 +1070,28 @@ void Scene::UpdateAttachments() {
             tf.rotation = glm::degrees(glm::eulerAngles(glm::slerp(glm::quat(glm::radians(tf.rotation)), q, k)));
         }
     }
-    // things held by things held: the first ones first
+    // things held by things held: the first ones first (a hand that reaches for something waits for that thing)
     std::vector<std::pair<int, entt::entity>> order;
-    for (auto h : m_registry.view<AttachComponent, TransformComponent>()) {
-        int depth = 0;
-        Entity t = FindByName(m_registry.get<AttachComponent>(h).to);
-        while (t.Valid() && depth < 8 && t.Has<AttachComponent>()) { ++depth; t = FindByName(t.Get<AttachComponent>().to); }
-        order.push_back({depth, h});
-    }
+    std::function<int(entt::entity, int)> depthOf = [&](entt::entity h, int left) {
+        int d = 0;
+        if (left <= 0) return d;
+        auto after = [&](const std::string& name) {
+            if (name.empty()) return;
+            Entity t = FindByName(name);
+            if (t.Valid() && t.Handle() != h && (t.Has<AttachComponent>() || t.Has<ReachComponent>())) d = std::max(d, 1 + depthOf(t.Handle(), left - 1));
+        };
+        if (auto* a = m_registry.try_get<AttachComponent>(h)) after(a->to);
+        if (auto* r = m_registry.try_get<ReachComponent>(h)) for (auto& [bone, goal] : r->hands) after(goal.to);
+        return d;
+    };
+    for (auto h : m_registry.view<AttachComponent, TransformComponent>()) order.push_back({depthOf(h, 8), h});
+    for (auto h : m_registry.view<ReachComponent, TransformComponent>()) if (!m_registry.all_of<AttachComponent>(h)) order.push_back({depthOf(h, 8), h});
     std::stable_sort(order.begin(), order.end(), [](auto& a, auto& b) { return a.first < b.first; });
     for (auto& [depth, h] : order) {
-        auto& at = m_registry.get<AttachComponent>(h);
+        struct Later { Scene& s; entt::entity h; ~Later() { s.SolveReach({h, &s}); } } reach{*this, h};   // once it is in its place
+        auto* held = m_registry.try_get<AttachComponent>(h);
+        if (!held) continue;
+        auto& at = *held;
         auto& tf = m_registry.get<TransformComponent>(h);
         if (at.to.empty()) continue;
         Entity target = FindByName(at.to);
@@ -1095,6 +1109,89 @@ void Scene::UpdateAttachments() {
         tf.scale = s;
         if (auto* tag = m_registry.try_get<TagComponent>(h)) tag->active = target.Get<TagComponent>().active;
     }
+}
+
+void Scene::SolveReach(Entity e) {
+    auto* rc = e.TryGet<ReachComponent>();
+    auto it = m_anim.find(e.Handle());
+    if (!rc || rc->hands.empty() || it == m_anim.end() || !it->second || it->second->globals.empty()) return;
+    auto& st = *it->second;
+    Model* model = Assets::GetModel(e.Get<MeshRendererComponent>().mesh);
+    if (!model || st.globals.size() != model->nodes.size()) return;
+    if (!st.reached) { st.unreached = st.globals; st.reached = true; } else st.globals = st.unreached;
+    const auto& old = st.unreached;
+    auto& now = st.globals;
+    auto find = [&](const std::string& n) { for (size_t i = 0; i < model->nodes.size(); ++i) if (model->nodes[i].name == n) return (int)i; return -1; };
+    auto pos = [](const glm::mat4& m) { return glm::vec3(m[3]); };
+    auto turnOf = [](const glm::mat4& m) { return glm::quat_cast(glm::mat3(glm::normalize(glm::vec3(m[0])), glm::normalize(glm::vec3(m[1])), glm::normalize(glm::vec3(m[2])))); };
+    // the same piece, turned by q around its old place, longer by k along an axis, in a new place
+    auto moved = [&](int n, const glm::quat& q, const glm::vec3& axis, float k, const glm::vec3& to) {
+        glm::mat3 along = glm::mat3(1.0f) + (k - 1.0f) * glm::outerProduct(axis, axis);
+        glm::mat4 m = glm::mat4(glm::mat3_cast(q) * along * glm::mat3(old[n]));
+        m[3] = glm::vec4(to, 1.0f);
+        return m;
+    };
+    glm::mat4 inv = glm::inverse(ModelWorld(e));
+    for (auto& [name, g] : rc->hands) {
+        if (g.weight <= 0.0f) continue;
+        int hand = find(name);
+        if (hand < 0) continue;
+        int lower = g.lower.empty() ? model->nodes[hand].parent : find(g.lower);
+        int upper = g.upper.empty() ? (lower >= 0 ? model->nodes[lower].parent : -1) : find(g.upper);
+        if (lower < 0 || upper < 0) continue;
+        glm::mat4 space(1.0f);
+        if (!g.to.empty()) { Entity t = FindByName(g.to); if (!t.Valid()) continue; space = t.Transform().Matrix(); }
+        space = inv * space;
+        glm::vec3 a0 = pos(old[upper]), b0 = pos(old[lower]), c0 = pos(old[hand]);
+        glm::quat hand0 = turnOf(old[hand]), turn = g.hasTurn ? glm::normalize(turnOf(space) * g.turn) : hand0;
+        if (glm::dot(turn, hand0) < 0.0f) turn = -turn;
+        glm::vec3 t = glm::mix(c0, glm::vec3(space * glm::vec4(g.at, 1.0f)), g.weight);
+        turn = glm::slerp(hand0, turn, g.weight);
+        glm::vec3 a = g.hasShoulder ? glm::mix(a0, glm::vec3(space * glm::vec4(g.shoulder, 1.0f)), g.weight) : a0;
+        glm::vec3 side = glm::mat3(space) * g.elbow;
+        float l1 = glm::length(b0 - a0), l2 = glm::length(c0 - b0), d = glm::length(t - a);
+        if (l1 < 1e-5f || l2 < 1e-5f || d < 1e-5f) continue;
+        glm::vec3 dir = (t - a) / d;
+        float k = glm::clamp(d / ((l1 + l2) * 0.985f), 1.0f, std::max(1.0f, g.stretch));
+        if (float reach = (l1 + l2) * 0.985f * k; d > reach) { a += dir * (d - reach); d = reach; }   // the body leans after the hand
+        l1 *= k; l2 *= k;
+        d = std::max(d, std::abs(l1 - l2) + 1e-4f);
+        float x = glm::clamp((l1 * l1 - l2 * l2 + d * d) / (2.0f * d), -l1, l1), h = std::sqrt(std::max(0.0f, l1 * l1 - x * x));
+        side -= dir * glm::dot(side, dir);
+        if (glm::length(side) < 1e-4f) { side = (b0 - a0) - dir * glm::dot(b0 - a0, dir); if (glm::length(side) < 1e-4f) side = glm::vec3(0, 1, 0); }
+        glm::vec3 b = a + dir * x + glm::normalize(side) * h;
+        glm::vec3 u0 = (b0 - a0) / glm::length(b0 - a0), f0 = (c0 - b0) / glm::length(c0 - b0), u1 = glm::normalize(b - a), f1 = glm::normalize(t - b);
+        glm::quat qu = glm::rotation(u0, u1), ql = glm::rotation(f0, f1), qh = turn * glm::inverse(hand0);
+        // what the hand turns around the forearm is shared along it, so the wrist does not wring
+        glm::quat rest = qh * glm::inverse(ql);
+        glm::vec3 v(rest.x, rest.y, rest.z);
+        float twist = 2.0f * std::atan2(glm::dot(v, f1), rest.w);
+        if (twist > glm::pi<float>()) twist -= glm::two_pi<float>(); else if (twist < -glm::pi<float>()) twist += glm::two_pi<float>();
+        glm::quat qmid = glm::angleAxis(twist * 0.7f, f1) * ql;
+        ql = glm::angleAxis(twist * 0.25f, f1) * ql;
+        // what hangs from the upper arm that is not a piece of the arm also turns with it
+        glm::quat q2 = glm::dot(qu, ql) < 0.0f ? -ql : ql, q3 = glm::dot(qmid, qh) < 0.0f ? -qh : qh;
+        glm::quat elbow = glm::slerp(qu, q2, 0.5f), wrist = glm::slerp(qmid, q3, 0.5f);
+        std::vector<char> set(now.size(), 0);
+        now[upper] = moved(upper, qu, u0, k, a); set[upper] = 1;
+        now[lower] = moved(lower, ql, f0, k, b); set[lower] = 1;
+        std::vector<char> chain(now.size(), 0);
+        for (int n = model->nodes[hand].parent; n >= 0 && n != lower; n = model->nodes[n].parent) chain[n] = 1;
+        for (size_t n = 0; n < now.size(); ++n) {   // parents come first
+            if (set[n]) continue;
+            int pa = model->nodes[n].parent;
+            if ((int)n == hand) { now[n] = moved(hand, qh, f0, 1.0f, t); set[n] = 1; continue; }
+            if (pa < 0 || !set[pa]) continue;
+            set[n] = 1;
+            glm::vec3 p = pos(old[n]);
+            if (chain[n]) { glm::vec3 r = p - b0; float s = glm::dot(r, f0); now[n] = moved((int)n, qmid, f0, k, b + f1 * (s * k) + ql * (r - f0 * s)); }
+            else if (glm::distance(p, b0) < 0.004f) now[n] = moved((int)n, elbow, u0, 1.0f, b);      // helpers that keep the elbow and the wrist round
+            else if (glm::distance(p, c0) < 0.004f) now[n] = moved((int)n, wrist, f0, 1.0f, t);
+            else now[n] = now[pa] * glm::inverse(old[pa]) * old[n];
+        }
+    }
+    for (size_t i = 0; i < model->meshes.size() && i < st.skins.size(); ++i)
+        if (model->meshes[i].mesh->Skinned()) model->SkinMatrices(model->meshes[i], now, st.skins[i]);
 }
 
 Scene::AnimInfo Scene::Animation(Entity e) {

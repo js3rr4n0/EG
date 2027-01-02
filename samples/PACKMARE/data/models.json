@@ -5,7 +5,9 @@
 "Baliza_Roja": "models/23_Mobiliario/Baliza_Roja.glb",
 "Banco_Trabajo": "models/23_Mobiliario/Banco_Trabajo.glb",
 "Bascula": "models/23_Mobiliario/Bascula.glb",
+"Bola_Kraft": "models/07_Relleno/Bola_Kraft.glb",
 "Brazos_FPS": "models/20_Brazos/Brazos_FPS.glb",
+"Cacahuate_S": "models/07_Relleno/Cacahuate_S.glb",
 "Caja_Fusibles": "models/27_Maquinas/Caja_Fusibles.glb",
 "Caja_L": "models/01_Cajas/Caja_L.glb",
 "Caja_M": "models/01_Cajas/Caja_M.glb",
@@ -37,6 +39,8 @@
 "Libro_Grueso": "models/09_Solidos_y_Blandos/Libro_Grueso.glb",
 "Mazo_Goma": "models/22_Herramientas/Mazo_Goma.glb",
 "Monitor_CRT": "models/23_Mobiliario/Monitor_CRT.glb",
+"Monton_Cacahuates": "models/07_Relleno/Monton_Cacahuates.glb",
+"Monton_Viruta": "models/07_Relleno/Monton_Viruta.glb",
 "Muneca_Porcelana": "models/11_Muneca/Muneca_Porcelana.glb",
 "Palanca": "models/22_Herramientas/Palanca.glb",
 "Palanca_Desvio": "models/27_Maquinas/Palanca_Desvio.glb",
@@ -61,5 +65,6 @@
 "Torre_PC": "models/23_Mobiliario/Torre_PC.glb",
 "Tuberias": "models/23_Mobiliario/Tuberias.glb",
 "Valvula_Vapor": "models/27_Maquinas/Valvula_Vapor.glb",
+"Viruta_1": "models/07_Relleno/Viruta_1.glb",
 "Zapatos": "models/09_Solidos_y_Blandos/Zapatos.glb"
 }

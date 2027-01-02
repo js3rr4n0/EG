@@ -1,7 +1,7 @@
 {
- "quota": 10,
- "queue": 3,
- "claim_seconds": 50,
+ "quota": 5,
+ "queue": 2,
+ "claim_seconds": 48,
  "need": {
   "wet": 0.8,
   "burnt": 0.8,
@@ -28,32 +28,15 @@
     "to": "M. Halvorsen",
     "city": "Bergen, Norway",
     "goods": "1 plush bear"
+   },
+   "fill": "Kraft",
+   "note": {
+    "es": "Empezá con esta.\nEs la fácil.",
+    "en": "Start with this.\nIt is the easy one."
    }
   },
   {
    "code": "KV-0412",
-   "size": "Caja_M",
-   "order": "WET",
-   "weight": 2.1,
-   "things": [
-    "Libro_Grueso",
-    "Libro_Delgado"
-   ],
-   "es": {
-    "from": "Librería Svoboda, Praga",
-    "to": "Escuela Nº 4",
-    "city": "Brno, Checoslovaquia",
-    "goods": "2 libros"
-   },
-   "en": {
-    "from": "Svoboda Books, Prague",
-    "to": "School No. 4",
-    "city": "Brno, Czechoslovakia",
-    "goods": "2 books"
-   }
-  },
-  {
-   "code": "KV-0413",
    "size": "Caja_L",
    "order": "CRUSHED",
    "weight": 3.4,
@@ -71,10 +54,11 @@
     "to": "Mrs. Ekdahl",
     "city": "Uppsala, Sweden",
     "goods": "1 vase"
-   }
+   },
+   "fill": "Cacahuates"
   },
   {
-   "code": "KV-0414",
+   "code": "KV-0413",
    "size": "Caja_M",
    "order": "INTACT",
    "weight": 1.6,
@@ -94,32 +78,35 @@
     "to": "Brandt family",
     "city": "Lubeck, West Germany",
     "goods": "1 sweater"
-   }
+   },
+   "fill": "Viruta"
+  },
+  {
+   "code": "KV-0414",
+   "size": "Caja_L",
+   "order": "BURNT",
+   "weight": 4.0,
+   "things": [
+    "Muneca_Porcelana",
+    "Zapatos"
+   ],
+   "es": {
+    "from": "Casa Lefèvre, París",
+    "to": "Clara, 6 años",
+    "city": "Lyon, Francia",
+    "goods": "1 muñeca y zapatos"
+   },
+   "en": {
+    "from": "Lefevre House, Paris",
+    "to": "Clara, aged 6",
+    "city": "Lyon, France",
+    "goods": "1 doll and shoes"
+   },
+   "fill": "Viruta",
+   "choice": "doll"
   },
   {
    "code": "KV-0415",
-   "size": "Caja_M",
-   "order": "BURNT",
-   "weight": 0.6,
-   "things": [
-    "Foto_Polaroid",
-    "Fajo_Cartas"
-   ],
-   "es": {
-    "from": "E. Marsh, Londres",
-    "to": "Redacción, The Courier",
-    "city": "Glasgow, Escocia",
-    "goods": "Cartas y 1 fotografía"
-   },
-   "en": {
-    "from": "E. Marsh, London",
-    "to": "Newsroom, The Courier",
-    "city": "Glasgow, Scotland",
-    "goods": "Letters and 1 photograph"
-   }
-  },
-  {
-   "code": "KV-0416",
    "size": "Caja_M",
    "order": "WET",
    "weight": 0.5,
@@ -142,100 +129,8 @@
    "note": {
     "es": "Urgente.\nEs para mi papá.",
     "en": "Urgent.\nIt's for my dad."
-   }
-  },
-  {
-   "code": "KV-0417",
-   "size": "Caja_M",
-   "order": "INTACT",
-   "weight": 2.0,
-   "things": [
-    "Radio"
-   ],
-   "choice": "radio",
-   "es": {
-    "from": "Radios Omega, Turín",
-    "to": "Familia Conti",
-    "city": "Calle Nueve 31, Génova",
-    "goods": "1 radio"
    },
-   "en": {
-    "from": "Omega Radios, Turin",
-    "to": "Conti family",
-    "city": "31 Ninth Street, Genoa",
-    "goods": "1 radio"
-   },
-   "note": {
-    "es": "Revisar el enchufe\nantes de mandar.  L.",
-    "en": "Check the plug\nbefore shipping.  L."
-   }
-  },
-  {
-   "code": "KV-0419",
-   "size": "Caja_S",
-   "order": "BURNT",
-   "weight": 0.4,
-   "things": [
-    "Casete"
-   ],
-   "choice": "tape",
-   "es": {
-    "from": "Planta 04, inspector anterior",
-    "to": "A quien siga",
-    "city": "Planta 04",
-    "goods": "1 casete"
-   },
-   "en": {
-    "from": "Plant 04, previous inspector",
-    "to": "Whoever is next",
-    "city": "Plant 04",
-    "goods": "1 tape"
-   }
-  },
-  {
-   "code": "KV-0418",
-   "size": "Caja_L",
-   "order": "CRUSHED",
-   "weight": 4.0,
-   "things": [
-    "Muneca_Porcelana",
-    "Zapatos"
-   ],
-   "es": {
-    "from": "Casa Lefèvre, París",
-    "to": "Clara, 6 años",
-    "city": "Lyon, Francia",
-    "goods": "1 muñeca y zapatos"
-   },
-   "en": {
-    "from": "Lefevre House, Paris",
-    "to": "Clara, aged 6",
-    "city": "Lyon, France",
-    "goods": "1 doll and shoes"
-   },
-   "creep": 0.5
-  },
-  {
-   "code": "KV-0420",
-   "size": "Caja_M",
-   "order": "WET",
-   "weight": 1.9,
-   "things": [
-    "Despertador",
-    "Taza_Cafe"
-   ],
-   "es": {
-    "from": "Relojería Haas, Viena",
-    "to": "Estación de trenes",
-    "city": "Salzburgo, Austria",
-    "goods": "1 despertador y 1 taza"
-   },
-   "en": {
-    "from": "Haas Clocks, Vienna",
-    "to": "Railway station",
-    "city": "Salzburg, Austria",
-    "goods": "1 alarm clock and 1 cup"
-   }
+   "fill": "Kraft"
   }
  ],
  "more": {
@@ -297,23 +192,24 @@
     "Trieste, Italy"
    ]
   },
-  "extras": [
-   "Foto_Polaroid",
-   "Taza_Cafe"
+  "fills": [
+   "Kraft",
+   "Cacahuates",
+   "Viruta"
   ]
  },
  "peek": {
-  "x": 0.865,
-  "y": -0.5,
-  "z": 0.96,
-  "yaw": 200,
+  "x": -0.2,
+  "y": -0.36,
+  "z": 0.7,
+  "yaw": 197,
   "clip": "Erguido",
-  "open": 1.78,
+  "open": 1.8,
   "light": [
-   0.84,
-   1.15,
-   0.16,
-   1.3
+   -0.5,
+   1.45,
+   -0.35,
+   1.5
   ]
  },
  "carry": [
@@ -350,6 +246,63 @@
    "time": 5.9,
    "es": "No la abrí. El manual dice que no se abren.",
    "en": "I did not open it. The manual says we do not open them."
+  }
+ ],
+ "quotas": [
+  5,
+  7,
+  9,
+  11,
+  13,
+  15,
+  17
+ ],
+ "spare": [
+  {
+   "code": "KV-0416",
+   "size": "Caja_M",
+   "order": "WET",
+   "weight": 2.1,
+   "things": [
+    "Libro_Grueso",
+    "Libro_Delgado"
+   ],
+   "es": {
+    "from": "Librería Svoboda, Praga",
+    "to": "Escuela Nº 4",
+    "city": "Brno, Checoslovaquia",
+    "goods": "2 libros"
+   },
+   "en": {
+    "from": "Svoboda Books, Prague",
+    "to": "School No. 4",
+    "city": "Brno, Czechoslovakia",
+    "goods": "2 books"
+   },
+   "fill": "Kraft"
+  },
+  {
+   "code": "KV-0417",
+   "size": "Caja_M",
+   "order": "BURNT",
+   "weight": 0.6,
+   "things": [
+    "Foto_Polaroid",
+    "Fajo_Cartas"
+   ],
+   "es": {
+    "from": "E. Marsh, Londres",
+    "to": "Redacción, The Courier",
+    "city": "Glasgow, Escocia",
+    "goods": "Cartas y 1 fotografía"
+   },
+   "en": {
+    "from": "E. Marsh, London",
+    "to": "Newsroom, The Courier",
+    "city": "Glasgow, Scotland",
+    "goods": "Letters and 1 photograph"
+   },
+   "fill": "Kraft"
   }
  ]
 }

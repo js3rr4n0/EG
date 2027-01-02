@@ -1,0 +1,110 @@
+{
+ "about": "What was cut from day one and waits for day two: the radio, the tape of the inspector before, the alarm clock",
+ "boxes": [
+  {
+   "code": "KV-0421",
+   "size": "Caja_M",
+   "order": "INTACT",
+   "weight": 2.0,
+   "things": [
+    "Radio"
+   ],
+   "choice": "radio",
+   "es": {
+    "from": "Radios Omega, Turín",
+    "to": "Familia Conti",
+    "city": "Calle Nueve 31, Génova",
+    "goods": "1 radio"
+   },
+   "en": {
+    "from": "Omega Radios, Turin",
+    "to": "Conti family",
+    "city": "31 Ninth Street, Genoa",
+    "goods": "1 radio"
+   },
+   "note": {
+    "es": "Revisar el enchufe\nantes de mandar.  L.",
+    "en": "Check the plug\nbefore shipping.  L."
+   },
+   "fill": "Cacahuates"
+  },
+  {
+   "code": "KV-0422",
+   "size": "Caja_S",
+   "order": "BURNT",
+   "weight": 0.4,
+   "things": [
+    "Casete"
+   ],
+   "choice": "tape",
+   "es": {
+    "from": "Planta 04, inspector anterior",
+    "to": "A quien siga",
+    "city": "Planta 04",
+    "goods": "1 casete"
+   },
+   "en": {
+    "from": "Plant 04, previous inspector",
+    "to": "Whoever is next",
+    "city": "Plant 04",
+    "goods": "1 tape"
+   },
+   "fill": "Kraft"
+  },
+  {
+   "code": "KV-0423",
+   "size": "Caja_M",
+   "order": "WET",
+   "weight": 1.9,
+   "things": [
+    "Despertador",
+    "Taza_Cafe"
+   ],
+   "es": {
+    "from": "Relojería Haas, Viena",
+    "to": "Estación de trenes",
+    "city": "Salzburgo, Austria",
+    "goods": "1 despertador y 1 taza"
+   },
+   "en": {
+    "from": "Haas Clocks, Vienna",
+    "to": "Railway station",
+    "city": "Salzburg, Austria",
+    "goods": "1 alarm clock and 1 cup"
+   },
+   "fill": "Cacahuates"
+  }
+ ],
+ "tape": [
+  {
+   "time": 9.9,
+   "es": "Prueba... prueba. Noche uno. Me llamo... no, mejor no digo mi nombre.",
+   "en": "Test... test. Night one. My name is... no, better not say my name."
+  },
+  {
+   "time": 5.1,
+   "es": "Dicen que aquí los nombres terminan escritos en las cajas.",
+   "en": "They say names end up written on the boxes here."
+  },
+  {
+   "time": 10.2,
+   "es": "El trabajo es fácil. Pesás, escaneás, sellás. Llega la caja, y la caja se va.",
+   "en": "The work is easy. You weigh, you scan, you seal. The box comes, and the box goes."
+  },
+  {
+   "time": 5.3,
+   "es": "La número ocho pesaba cuatro kilos. La dejé en la mesa.",
+   "en": "Number eight weighed four kilos. I left it on the table."
+  },
+  {
+   "time": 6.1,
+   "es": "Fui por café. Cuando volví pesaba cuatro kilos y medio.",
+   "en": "I went for coffee. When I came back it weighed four and a half."
+  },
+  {
+   "time": 5.9,
+   "es": "No la abrí. El manual dice que no se abren.",
+   "en": "I did not open it. The manual says we do not open them."
+  }
+ ]
+}

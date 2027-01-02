@@ -312,6 +312,8 @@ int l_dent(lua_State* L) {   // dent(o, x, y, z, px, py, pz, radius): the cardbo
     return 0;
 }
 int l_crush(lua_State* L) { if (ObjectWear* w = Wear(Obj(L, 1))) w->crush = glm::clamp(Num(L, 2), 0.0f, 1.0f); Renderer::RefreshLampShadows(); return 0; }   // crush(o, 0..1)
+int l_burnt(lua_State* L) { if (ObjectWear* w = Wear(Obj(L, 1))) w->burnt = glm::clamp(Num(L, 2), 0.0f, 1.0f); return 0; }     // burnt(o, 0..1): all of it, from a few black spots to charcoal
+int l_soaked(lua_State* L) { if (ObjectWear* w = Wear(Obj(L, 1))) w->soaked = glm::clamp(Num(L, 2), 0.0f, 1.0f); return 0; }   // soaked(o, 0..1)
 int l_stick(lua_State* L) {   // stick(o, "canvas:name", x, y, z, "front"|"top"|"back", width, height, v0, v1): a label on the object
     ObjectWear* w = Wear(Obj(L, 1));
     if (!w) return 0;
@@ -321,6 +323,26 @@ int l_stick(lua_State* L) {   // stick(o, "canvas:name", x, y, z, "front"|"top"|
     w->labels.push_back({Num(L, 3), Num(L, 4), Num(L, 5), side == "top" ? 1.0f : side == "back" ? 2.0f : 0.0f});
     w->labelSize.push_back({Num(L, 7, 0.1f) * 0.5f, Num(L, 8, 0.1f) * 0.5f, Num(L, 9, 0.0f), Num(L, 10, 1.0f)});
     return 0;
+}
+int l_tape(lua_State* L) {   // tape(o, ax,ay,az, bx,by,bz, nx,ny,nz, half width, index, depth) -> index: a strip of tape from a to b on the side that looks to n; with an index that strip changes; tape(o, nil, index) takes it off
+    ObjectWear* w = Wear(Obj(L, 1));
+    if (!w) return 0;
+    if (lua_isnoneornil(L, 2)) {
+        int i = (int)Num(L, 3) - 1;
+        if (i >= 0 && i < (int)w->tapeA.size()) { w->tapeA.erase(w->tapeA.begin() + i); w->tapeB.erase(w->tapeB.begin() + i); w->tapeN.erase(w->tapeN.begin() + i); }
+        return 0;
+    }
+    glm::vec4 a(Num(L, 2), Num(L, 3), Num(L, 4), Num(L, 11, 0.024f)), b(Num(L, 5), Num(L, 6), Num(L, 7), 0.0f), n(Num(L, 8), Num(L, 9), Num(L, 10), Num(L, 13, 0.02f));
+    int i = (int)Num(L, 12, 0.0f) - 1;
+    if (i < 0 || i >= (int)w->tapeA.size()) {
+        if ((int)w->tapeA.size() >= ObjectWear::kTapes) { w->tapeA.erase(w->tapeA.begin()); w->tapeB.erase(w->tapeB.begin()); w->tapeN.erase(w->tapeN.begin()); }
+        w->tapeA.push_back(a); w->tapeB.push_back(b); w->tapeN.push_back(n);
+        i = (int)w->tapeA.size() - 1;
+    }
+    b.w = w->tapeB[i].w != 0.0f ? w->tapeB[i].w : 1.0f + (float)(std::rand() % 997);
+    w->tapeA[i] = a; w->tapeB[i] = b; w->tapeN[i] = n;
+    lua_pushinteger(L, i + 1);
+    return 1;
 }
 int l_clear_wear(lua_State* L) { Entity e = Obj(L, 1); if (auto* mr = e.Valid() ? e.TryGet<MeshRendererComponent>() : nullptr) mr->wear.reset(); return 0; }
 int l_skin_part(lua_State* L) {   // skin_part(o, "Screen", "canvas:crt", glow): a picture on one part ("" takes it off)
@@ -337,6 +359,7 @@ int l_turn_part(lua_State* L) {   // turn_part(o, "Needle", rx, ry, rz): degrees
     auto* mr = e.Valid() ? e.TryGet<MeshRendererComponent>() : nullptr;
     if (!mr) return 0;
     std::string part = Str(L, 2);
+    if (lua_isnoneornil(L, 3)) { auto& v = mr->partTurns; v.erase(std::remove_if(v.begin(), v.end(), [&](auto& p) { return p.part == part; }), v.end()); return 0; }   // without numbers: the animation moves it again
     for (auto& p : mr->partTurns) if (p.part == part) { p.turn = {Num(L, 3), Num(L, 4), Num(L, 5)}; return 0; }
     mr->partTurns.push_back({part, {Num(L, 3), Num(L, 4), Num(L, 5)}});
     return 0;
@@ -457,8 +480,34 @@ int l_camera_bone(lua_State* L) {   // camera_bone(o, "Camera", 0..1): the camer
     return 0;
 }
 int l_hold_by(lua_State* L) { Entity e = Obj(L, 1); if (e.Valid()) e.GetOrAdd<AttachComponent>().own = Str(L, 2); return 0; }   // hold_by(o, "Camera"): after attach(), which of its own bones lands on the target
+// reach(o, "Hand", {to="Cam", at={x,y,z}, turn={w,x,y,z}, weight=1, shoulder={x,y,z}, elbow={x,y,z}, upper="Arm", lower="Forearm", stretch=1.2}):
+// the hand goes to that place (in the space of "to", or the world) and the arm follows; reach(o, "Hand") lets go
+int l_reach(lua_State* L) {
+    Entity e = Obj(L, 1);
+    if (!e.Valid()) return 0;
+    std::string hand = Str(L, 2);
+    if (!lua_istable(L, 3)) { if (auto* r = e.TryGet<ReachComponent>()) { if (hand.empty()) r->hands.clear(); else r->hands.erase(hand); } return 0; }
+    ArmReach g;
+    auto list = [&](const char* key, float* out, int n) {
+        bool ok = lua_getfield(L, 3, key) == LUA_TTABLE;
+        if (ok) for (int i = 0; i < n; ++i) { lua_rawgeti(L, -1, i + 1); out[i] = (float)lua_tonumber(L, -1); lua_pop(L, 1); }
+        lua_pop(L, 1);
+        return ok;
+    };
+    auto word = [&](const char* key, std::string& out) { if (lua_getfield(L, 3, key) == LUA_TSTRING) out = lua_tostring(L, -1); lua_pop(L, 1); };
+    auto num = [&](const char* key, float& out) { if (lua_getfield(L, 3, key) == LUA_TNUMBER) out = (float)lua_tonumber(L, -1); lua_pop(L, 1); };
+    word("to", g.to); word("upper", g.upper); word("lower", g.lower);
+    num("weight", g.weight); num("stretch", g.stretch);
+    list("at", &g.at.x, 3); list("elbow", &g.elbow.x, 3);
+    g.hasShoulder = list("shoulder", &g.shoulder.x, 3);
+    float q[4] = {1, 0, 0, 0};
+    g.hasTurn = list("turn", q, 4);
+    g.turn = glm::quat(q[0], q[1], q[2], q[3]);
+    e.GetOrAdd<ReachComponent>().hands[hand] = g;
+    return 0;
+}
 int l_front(lua_State* L) { Entity e = Obj(L, 1); if (auto* m = e.Valid() ? e.TryGet<MeshRendererComponent>() : nullptr) m->front = (int)Num(L, 2); return 0; }
-int l_ray(lua_State* L) {   // ray(x, y, z, dx, dy, dz, distance, ignore) -> distance, object, x, y, z (nil when nothing is hit)
+int l_ray(lua_State* L) {   // ray(x, y, z, dx, dy, dz, distance, ignore) -> distance, object, x, y, z, and where the surface looks: nx, ny, nz (nil when nothing is hit)
     glm::vec3 o(Num(L, 1), Num(L, 2), Num(L, 3)), d(Num(L, 4), Num(L, 5), Num(L, 6));
     if (glm::length(d) < 1e-5f) return 0;
     Scene::RayHit hit;
@@ -466,7 +515,8 @@ int l_ray(lua_State* L) {   // ray(x, y, z, dx, dy, dz, distance, ignore) -> dis
     lua_pushnumber(L, hit.distance);
     Push(L, hit.entity);
     for (int i = 0; i < 3; ++i) lua_pushnumber(L, hit.point[i]);
-    return 5;
+    for (int i = 0; i < 3; ++i) lua_pushnumber(L, hit.normal[i]);
+    return 8;
 }
 int l_path(lua_State* L) {   // path(o, x, y, z) -> {{x, y, z}, ...} around the walls, or nil when there is no way
     std::vector<glm::vec3> out;
@@ -534,7 +584,7 @@ int u_key(lua_State* L) { lua_pushboolean(L, G(L).Tapped(Str(L, 1))); return 1; 
 const luaL_Reg kApi[] = {
     {"data", l_data}, {"save", l_save}, {"load", l_load}, {"delete_save", l_delete_save}, {"create", l_create}, {"set_mesh", l_set_mesh}, {"preload", l_preload},
     {"hide_parts", l_hide_parts}, {"glow", l_glow}, {"active", l_active}, {"scale", l_scale}, {"attach", l_attach}, {"detach", l_detach}, {"play", l_play},
-    {"anim_time", l_anim_time}, {"set_anim_time", l_set_anim_time}, {"pause_anim", l_pause_anim}, {"text_on", l_text_on}, {"param", l_param}, {"light", l_light}, {"bone", l_bone}, {"mark", l_mark}, {"cool", l_cool}, {"dent", l_dent}, {"crush", l_crush}, {"stick", l_stick},
+    {"anim_time", l_anim_time}, {"set_anim_time", l_set_anim_time}, {"pause_anim", l_pause_anim}, {"text_on", l_text_on}, {"param", l_param}, {"light", l_light}, {"bone", l_bone}, {"mark", l_mark}, {"cool", l_cool}, {"dent", l_dent}, {"crush", l_crush}, {"stick", l_stick}, {"tape", l_tape}, {"burnt", l_burnt}, {"soaked", l_soaked}, {"reach", l_reach},
     {"clear_wear", l_clear_wear}, {"skin_part", l_skin_part}, {"turn_part", l_turn_part}, {"tint", l_tint}, {"to_local", l_to_local}, {"to_world", l_to_world}, {"spin", l_spin},
     {"rotation_to", l_rotation_to}, {"size", l_size}, {"head", l_head}, {"on_screen", l_on_screen}, {"rim", l_rim}, {"shadows", l_shadows}, {"held", l_held},
     {"camera", l_camera}, {"set_camera", l_set_camera}, {"fov", l_fov}, {"forward", l_forward}, {"set_look", l_set_look}, {"freeze", l_freeze}, {"crouching", l_crouching},

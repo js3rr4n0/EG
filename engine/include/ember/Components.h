@@ -500,6 +500,20 @@ struct AttachComponent {
     std::string fromItem;              // runtime: made by this worn item (not saved)
 };
 
+// 4.2, runtime (scripts): a hand goes to a place and the arm follows it: the shoulder stays, the elbow bends, the forearm turns
+// with the hand. The fingers keep what the animation does with them.
+struct ArmReach {
+    std::string upper, lower;          // the two bones of the arm ("" = the parents of the hand)
+    std::string to;                    // the object whose space the numbers are in, "" = the world
+    glm::vec3 at{0.0f};                // where the hand bone lands
+    glm::quat turn{1.0f, 0.0f, 0.0f, 0.0f};
+    glm::vec3 shoulder{0.0f}, elbow{0.0f, -1.0f, 0.0f};   // where the arm starts, and the side the elbow points to
+    bool hasTurn = false, hasShoulder = false;
+    float weight = 1.0f;               // 0 = the animation, 1 = the place
+    float stretch = 1.2f;              // how much longer the arm may get before the shoulder follows
+};
+struct ReachComponent { std::map<std::string, ArmReach> hands; };
+
 struct AudioSourceComponent {
     std::string clip;            // path relative to assets/; several separated by ';' = a different one each time
     float volume = 1.0f;

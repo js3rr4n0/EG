@@ -627,6 +627,11 @@ static void BindWear(Shader& s, const Material& m, bool shade) {
     int marks = std::min((int)w.marks.size(), ObjectWear::kMarks), labels = w.labelTexture ? std::min((int)w.labels.size(), ObjectWear::kLabels) : 0;
     s.Set("uMarkCount", marks);
     if (marks) { s.SetArray("uMark", w.marks.data(), marks); s.SetArray("uMarkInfo", w.markInfo.data(), marks); }
+    int tapes = std::min((int)w.tapeA.size(), ObjectWear::kTapes);
+    s.Set("uTapeCount", tapes);
+    s.Set("uBurnt", w.burnt);
+    s.Set("uSoaked", w.soaked);
+    if (tapes) { s.SetArray("uTapeA", w.tapeA.data(), tapes); s.SetArray("uTapeB", w.tapeB.data(), tapes); s.SetArray("uTapeN", w.tapeN.data(), tapes); }
     s.Set("uLabelCount", labels);
     if (labels) { s.SetArray("uLabel", w.labels.data(), labels); s.SetArray("uLabelSize", w.labelSize.data(), labels); w.labelTexture->Bind(6); s.Set("uLabelTex", 6); }
 }

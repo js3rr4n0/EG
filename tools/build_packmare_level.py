@@ -48,7 +48,8 @@ for tag, (room, ox, oz) in ROOMS.items():
             lo, hi = box(n)
             parts['boxCollider'] = {'halfExtents': [(b - a) / 2 for a, b in zip(lo, hi)], 'offset': [(a + b) / 2 for a, b in zip(lo, hi)]}
         if n == 'Chute': p[1] = .72          # its floor is as high as the belt
-        add(f'{tag}.{n}', p, t['rotation'], tag=tag, **parts)
+        turn = [0, 180, 0] if n == 'Puerta_Pesada' and abs(p[0] - 7.3) < .1 else t['rotation']          # the wheel of this door is inside the room, and it opens towards the inspector
+        add(f'{tag}.{n}', p, turn, tag=tag, **parts)
     for w in walls[f'Sala_{room}']['choques']:
         (x, y, z), (a, th, h) = w['centro'], w['medida']
         add(f'{tag}.Muro', (x + ox, z, -y + oz), (0, w['giro'], 0), boxCollider={'halfExtents': [a / 2, h / 2, th / 2]}, tag=tag)
@@ -60,18 +61,20 @@ def put(model, x, y, z, rot=(0, 0, 0), name=None, solid=False, scale=None, **par
     if scale: e['transform']['scale'] = scale
 put('Puerta_Gris', -3.2, 0, -1.6, (0, 90, 0), solid=True)
 # the desk across the room: the computer and the tools
-put('Banco_Trabajo', -1.84, 0, 2.5, (0, 180, 0), 'Escritorio', True, [.9, 1, 1])
-put('Monitor_CRT', -1.2, .915, 2.6, (0, 180, 0), solid=True); put('Teclado', -1.2, .915, 2.2, (0, 180, 0), solid=True); put('Torre_PC', -.35, 0, 2.7, (0, 180, 0), solid=True)
+put('Banco_Trabajo', -1.975, 0, 2.5, (0, 180, 0), 'Escritorio', True, [.8, 1, 1])     # short enough to stand in front of the wheel of the door
+put('Monitor_CRT', -1.2, .915, 2.6, (0, 180, 0), solid=True); put('Teclado', -1.2, .915, 2.2, (0, 180, 0), solid=True); put('Torre_PC', -2.87, 0, 1.55, (0, 90, 0), solid=True)
 add('FondoPantalla', (7.3 - 1.2, .915 + .265, -4.6 + 2.535), meshRenderer={'mesh': 'Cube', 'color': [0, 0, 0, 1], 'roughness': 1, 'castShadows': False}, tag='R01')['transform']['scale'] = [.37, .31, .17]     # the inside of the computer
 put('Reproductor_Casetes', -1.72, .915, 2.62, (0, 165, 0), solid=True)
 put('Escaner', -.72, 1.275, 2.45, (0, 200, 0)); put('Cuter', -1.72, .93, 2.2, (90, 65, 0)); put('Pistola_Cinta', -2.02, .995, 2.45, (0, 150, 0))
 put('Atomizador', -2.3, 1.025, 2.5, (0, 170, 0)); put('Soplete', -2.6, 1.045, 2.5, (0, 140, 0)); put('Mazo_Goma', -2.75, .975, 2.2, (0, 0, 90))
 put('Taburete', -2.52, 0, -.8, solid=True); put('Bascula', -2.52, .67, -.8, name='Bascula', solid=True)
-put('Palanca_Desvio', 2.3, 0, -.36, name='Palanca', solid=True)
+put('Palanca_Desvio', 2.3, 0, -.36, name='Palanca', solid=True, animator={'clip': 'Desviar', 'loop': False, 'playing': False, 'inPlace': False})
 put('Pallet', 2.5, 0, 1.9, solid=True); put('Caja_L', 2.28, .17, 2.15, (0, 4, 0), solid=True); put('Caja_L', 2.78, .17, 2.1, (0, 92, 0), solid=True); put('Caja_M', 2.35, .17, 1.6, (0, -6, 0), solid=True); put('Caja_M', 2.5, .63, 2.1, (0, 15, 0))
 put('Cubeta_Agua', 2.75, 0, .9, solid=True)
 for lx, lz in ((7.3, -4.4), (1.5, 0)): add('LuzAire', (lx, 2.0, lz), pointLight={'color': [.6, .68, .6], 'intensity': .34, 'range': 5.5 if lz else 9})     # a breath of light so ceilings exist
-for lx, ly, lz in ((5.3, 1.75, -4.25), (8.9, 2.25, -4.5)): add('LuzPuesto', (lx, ly, lz), pointLight={'color': [1, .9, .72], 'intensity': 1, 'range': 2.6})     # the scale and the lever can be read
+for lx, ly, lz in ((5.3, 1.75, -4.25), (8.9, 2.25, -4.5), (5.15, 1.95, -2.55)): add('LuzPuesto', (lx, ly, lz), pointLight={'color': [1, .9, .72], 'intensity': 1, 'range': 2.6})     # the scale and the lever can be read
+add('R01.Aviso', (7.3, 2.33, -1.6), (0, 180, 0), meshRenderer={'mesh': f"models/{files['Baliza_Roja'].parent.name}/Baliza_Roja.glb", 'front': 1}, animator={'clip': 'Girar', 'loop': True, 'playing': False, 'inPlace': False}, tag='R01')
+add('R01.Aviso_Luz', (7.3, 2.3, -2.05), pointLight={'color': [1, .07, .04], 'intensity': 0, 'range': 7}, tag='R01')     # somebody is at the red door
 add('LuzPantalla', (7.3 - 1.2, 1.15, -4.6 + 1.7), pointLight={'color': [.45, 1, .6], 'intensity': .3, 'range': 1.6}, tag='R01')
 add('LuzMia', (7.3 - 1.55, 2.35, -4.6 - 2.1), (-62, 0, 0), pointLight={'color': [1, .86, .6], 'intensity': 0, 'range': 3, 'cone': 50, 'shadows': True}, tag='R01')
 add('Jugador', (-8.8, .02, 0), rigidBody={'type': 1, 'mass': 70, 'friction': 0, 'restitution': 0, 'stepHeight': .3, 'freezeRotation': True},

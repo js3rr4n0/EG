@@ -58,6 +58,20 @@ function draw_crt()
   if not S.crt then S.crt = true; E.skin_part(E.find("R01.Monitor_CRT"), "Monitor_CRT_Raiz_pantalla", "canvas:crt", 1.5) end
 end
 
+-- the notes that the inspector before you left: a big number and a few words, by hand
+local noted = 0
+function draw_notes()
+  if noted > 3 or not S.notes then return end; noted = noted + 1; local pen, hand_ = {.07, .09, .3, 1}, "fonts/Caveat.ttf"
+  for i, n in ipairs(S.notes) do
+    local a, b, c = (T("note" .. i) .. "|"):match("^(.-)|(.-)|(.*)$"); local w, h = 512, math.floor(512 * n.h / n.w); ui.canvas("nota" .. i, w, h, {.80, .74, .55, 1})
+    ui.gradient(0, 0, w, h * .3, {.3, .2, .08, .22}, {.3, .2, .08, 0}); ui.gradient(0, h * .8, w, h * .2, {.3, .2, .08, 0}, {.3, .2, .08, .25}); for k = 1, 8 do ui.line(0, h * k / 8.5, w, h * k / 8.5, {.25, .35, .5, .16}, 2) end
+    if i < 6 then local two = b:find("\n"); local y, r = h * (two and .26 or .34), h * (two and .19 or .25); ui.circle(256, y, r, pen, 9); ui.text(256, y - r * .88, r * 1.68, a, pen, hand_, "center"); ui.text(256, h * (two and .47 or .66), two and h * .19 or h * .27, b, pen, hand_, "center")
+    elseif i == 6 then ui.text(256, 40, 84, a, {.5, .05, .04, 1}, hand_, "center"); ui.line(40, 130, 472, 138, {.5, .05, .04, 1}, 6); ui.text(256, 170, 74, b, pen, hand_, "center")
+    else ui.text(40, 26, 70, a, pen, hand_); ui.text(40, 118, 56, b, pen, hand_); ui.text(256, h - 104, 66, (c:gsub("|", "")), {.5, .05, .04, 1}, hand_, "center"); ui.line(60, h - 24, 452, h - 30, {.5, .05, .04, 1}, 5) end
+    ui.canvas(); if noted == 1 then E.stick(n.id, "canvas:nota" .. i, 0, 0, .5, "front", 1, 1, 0, 1) end
+  end
+end
+
 -- the dial of the scale: 0 to 10 kg, and the exact weight in the little window
 local dial_key, dial_left
 function draw_dial()
@@ -98,13 +112,24 @@ function draw_hud(W)
     row_of_hints(W, 1010, hints, a); return
   end
   ui.circle(W / 2, 540, L and 4 or 2.5, {1, 1, 1, L and .95 or .45})
-  if L and L.lines and H.pose ~= "open" and H.pose ~= "lever" then local x, y = E.on_screen(L.p[1], L.p[2], L.p[3], W); x, y = clamp(x or W / 2, W / 2 - 420, W / 2 + 420), clamp(y or 600, 420, 840) + 34
+  if L and L.lines and not N.pulling then local x, y = E.on_screen(L.p[1], L.p[2], L.p[3], W); x, y = clamp(x or W / 2, W / 2 - 420, W / 2 + 420), clamp(y or 600, 420, 840) + 34
     if L.note then local w = ui.measure(25, L.note, FONT); plate(x - w / 2 - 14, y - 6, w + 28, 40, 1); ui.text(x, y, 25, L.note, {.96, .8, .62, 1}, FONT, "center"); y = y + 46 end
     if L.name then local w = ui.measure(26, L.name, FONT); plate(x - w / 2 - 14, y - 8, w + 28, 40, 1); ui.text(x, y - 1, 26, L.name, {.96, .92, .8, 1}, FONT, "center"); y = y + 46 end
-    for _, l in ipairs(L.lines) do key_hint(x, y, l[1], l[2], 1); y = y + 48 end end
-  if L and L.bar and L.bar > 0 then ui.rect(W / 2 - 110, 660, 220, 8, {0, 0, 0, .6}, 4); ui.rect(W / 2 - 110, 660, 220 * clamp(L.bar, 0, 1), 8, {.95, .9, .75, 1}, 4) end
-  if hand and hand.kind ~= "tool" then row_of_hints(W, 1020, {{T("rclick"), T("turnh")}, {"Q", T("letgo")}}, .8) end
-  if hand and hand.kind == "tool" then key_hint(W - 190, 1020, "Q", T("drop"), .7) end
+    if not (hand and hand.kind ~= "tool") then for _, l in ipairs(L.lines) do key_hint(x, y, l[1], l[2], 1); y = y + 48 end end end
+  if L and L.bar_text then ui.text(W / 2, 628, 23, L.bar_text, {.96, .93, .83, 1}, FONT, "center") end
+  if L and L.bar then ui.rect(W / 2 - 110, 660, 220, 8, {0, 0, 0, .6}, 4); ui.rect(W / 2 - 110, 660, 220 * clamp(L.bar, 0, 1), 8, {.95, .9, .75, 1}, 4) end
+  if hand and hand.kind ~= "tool" and hand.held and not N.wheel then     -- what the hands can do with it: below, so nothing covers it
+    local list = {{T("rclick"), T("turnh")}, {"Q", T("letgo")}}; if L and L.lines and L.lines[1] then table.insert(list, 1, L.lines[1]) end; row_of_hints(W, 1020, list, .9) end
+  if hand and hand.kind == "tool" and not N.wheel then key_hint(W - 190, 1020, "Q", T("drop"), .7) end
+  if N.wheel then draw_wheel(W) end
+  local gp, gn = nil, nil; if (N.sent == 0 or N.goal == "o_claim") and not N.wheel and N.peek ~= true then gp, gn = goal_place() end      -- the first time, a mark over the next place
+  if gp then
+    local x, y = E.on_screen(gp[1], gp[2], gp[3], W); local red = gn == "!"; local c = red and {.95, .25, .15} or {.95, .88, .68}; local bob = math.sin(E.time() * 3.2) * 6
+    if x and x > 60 and x < W - 60 and y > 60 and y < 1000 then ui.circle(x, y + bob - 34, 23, {.05, .045, .04, .82}); ui.circle(x, y + bob - 34, 23, {c[1], c[2], c[3], .95}, 2.5); ui.text(x, y + bob - 50, 30, tostring(gn), {c[1], c[2], c[3], 1}, FONT, "center"); ui.line(x - 8, y + bob - 4, x, y + bob + 6, {c[1], c[2], c[3], .95}, 3.5); ui.line(x + 8, y + bob - 4, x, y + bob + 6, {c[1], c[2], c[3], .95}, 3.5)
+    else side_arrow(W, gp, c, red and nil) end
+  end
+  if S.caption then local a = clamp(S.caption.left * 2, 0, 1); local w = ui.measure(28, S.caption.t, FONT); local x, y = E.on_screen(S.caption.at[1], S.caption.at[2], S.caption.at[3], W); local cx = W / 2; if not (x and x > 200 and x < W - 200) then cx = side_arrow(W, S.caption.at, {.95, .25, .15}, w, a) end
+    plate(cx - w / 2 - 20, 400, w + 40, 50, a); ui.text(cx, 410, 28, S.caption.t, {.98, .55, .42, a}, FONT, "center") end
   if N.goal and N.peek ~= true then S.goal_t = (S.goal_t or 0); local quota = N.goal == "o_quota"; local a = S.goal_t < .6 and S.goal_t / .6 or quota and .8 or 1; local words = quota and T("o_quota") .. "  " .. N.good .. " / " .. DAY.quota or T(N.goal)
     local w = ui.measure(28, words, FONT); plate(44, 48, w + 52, 54, a * .8); ui.rect(56, 57, 3, 36, {.9, .84, .68, .9 * a}); ui.text(74, 61, 28, words, {.96, .93, .83, a}, FONT) end
   if S.ticket then
@@ -113,6 +138,23 @@ function draw_hud(W)
     ui.text(x + 26, 136, 24, r.code, INK, FONT); if not r.ok then ui.text(x + 394, 136, 24, T("plus"), {.65, .08, .05, 1}, FONT, "right") end; ui.text(x + 26, 174, 42, T(r.ok and "ok" or "bad"), r.ok and {.1, .32, .15, 1} or {.65, .08, .05, 1}, FONT)
     y = 232; for i, s in ipairs(r.why) do ui.text(x + 26, y, 21, s, INK, FONT, "left", 360); y = y + hs[i] + 10 end
   end
+end
+-- which way to turn to see a place that is not on the screen
+function side_arrow(W, p, c, words, a)
+  local cx, _, cz = E.camera(); local fx, _, fz = E.forward(); local right = (p[1] - cx) * -fz + (p[3] - cz) * fx > 0; local x = right and W - 64 or 64; local d = right and 1 or -1; a = a or 1; local k = math.sin(E.time() * 6) * 5
+  for i = 0, 1 do local q = x + (i * 20 - 20 + k) * d; ui.line(q - 9 * d, 405, q + 9 * d, 425, {c[1], c[2], c[3], a * (.5 + .5 * i)}, 6); ui.line(q - 9 * d, 445, q + 9 * d, 425, {c[1], c[2], c[3], a * (.5 + .5 * i)}, 6) end
+  return words and (right and W - 120 - words / 2 or 120 + words / 2) or x
+end
+-- the wheel of the red door: how far it is, the three bolts and what to do
+function draw_wheel(W)
+  local w = N.wheel; local x, y, r = W / 2 + 470, 560, 84; if N.peek ~= true then
+    ui.circle(x, y, r, {0, 0, 0, .55}); ui.circle(x, y, r, {.9, .84, .68, .35}, 5)
+    local n = math.floor(54 * (N.seal or 0)); for i = 0, n - 1 do local a0, a1 = math.rad(-90 + i * 360 / 54), math.rad(-90 + (i + 1.15) * 360 / 54); ui.line(x + math.cos(a0) * r, y + math.sin(a0) * r, x + math.cos(a1) * r, y + math.sin(a1) * r, {.95, .88, .68, 1}, 7) end
+    for i = 1, 3 do local on = w.bolts >= i; ui.rect(x - 50 + (i - 1) * 36, y - 9, 28, 18, on and {.95, .88, .68, 1} or {.9, .84, .68, .22}, 4) end; ui.text(x, y + 18, 19, T("w_bolts"), {.9, .86, .75, .8}, FONT, "center")
+    local a = E.time() * 3; ui.circle(x + math.cos(a) * (r + 20), y + math.sin(a) * (r + 20), 6, {1, .95, .8, .9})
+  end
+  if N.peek == true or (w.hold or 0) > 0 then local k = .75 + .25 * math.sin(E.time() * 16); ui.text(W / 2, 846, 60, T("w_hold"), {.98, .35, .22, k}, FONT, "center"); key_hint(W / 2, 940, T("click"), T("w_hold"), 1)
+  else key_hint(W / 2, 940, T("mouse"), T("w_turn"), 1); row_of_hints(W, 1000, {{"D", T("w_key")}, {"Q", T("w_leave")}}, .7) end
 end
 function draw_words(W)
   if S.toast and S.inspect < .1 then local a = clamp(S.toast.left * 2, 0, 1); local w = ui.measure(32, S.toast.t, FONT); plate(W / 2 - w / 2 - 22, 232, w + 44, 58, a); ui.text(W / 2, 244, 32, S.toast.t, {.97, .93, .8, a}, FONT, "center") end
@@ -144,7 +186,7 @@ function draw_contract(W, dt)
   ui.rect(0, 0, W, 1080, {.02, .018, .016, 1}); S.t = S.t + dt; local a = smooth(S.t / 1.2); local x = W / 2 - 430
   sheet(x, 56 + (1 - a) * 30, 860, 968, a); if a < .98 then return end
   ui.text(x + 70, 112, 40, T("c1"), INK, FONT); ui.text(x + 70, 168, 25, T("c2"), {.35, .28, .22, 1}, FONT); ui.line(x + 70, 212, x + 790, 212, INK, 2)
-  local full = T("c3"); local n = math.floor((S.t - 1.2) * 60); if E.pressed("Space") or ui.clicked() then S.t = S.t + 20 end
+  local full = T("c3"); local n = math.max(0, math.floor((S.t - 1.2) * 60)); if E.pressed("Space") or ui.clicked() then S.t = S.t + 20 end
   local cut = n; while cut < #full and full:byte(cut + 1) and full:byte(cut + 1) >= 128 and full:byte(cut + 1) < 192 do cut = cut + 1 end
   ui.text(x + 70, 240, 27, full:sub(1, cut), INK, FONT, "left", 720); if n < #full and n % 5 == 0 and n ~= S.typed then S.typed = n; play("Tecla_1", .1) end
   if n >= #full then
@@ -178,13 +220,13 @@ function draw_report(W)
     ui.text(x + 70, y, 27, r.code, INK, FONT); ui.text(x + 236, y, 27, T(r.state), INK, FONT); ui.text(x + 716, y, 27, T(r.ok and "ok" or "bad"), r.ok and {.1, .32, .15, 1} or {.65, .08, .05, 1}, FONT, "right"); y = y + step end end
   local late = t - 1.2 - (n - from + 1) * .16; if late < 0 then return end
   ui.line(x + 762, top + 146, x + 762, top + 730, {INK[1], INK[2], INK[3], .35}, 1.5); ui.text(x + 806, top + 144, 32, T("e_after"), INK, FONT); y = top + 204
-  for i, k in ipairs({{"letter", "KV-0416"}, {"radio", "KV-0417"}, {"tape", "KV-0419"}}) do if N.after[k[1]] and late > i * 1.1 then local c = smooth((late - i * 1.1) / .8)
+  for i, k in ipairs({{"jar", "KV-0413"}, {"doll", "KV-0414"}, {"letter", "KV-0415"}}) do if N.after[k[1]] and late > i * 1.1 then local c = smooth((late - i * 1.1) / .8)
     ui.text(x + 806, y, 24, k[2], {.5, .1, .06, c}, FONT); y = y + 34 + ui.text(x + 806, y + 32, 28, T("a_" .. k[1] .. "_" .. N.after[k[1]]), {.2, .16, .13, c}, FONT, "left", 640) + 34 end end
-  if late > 4.6 then ui.text(x + 70, top + 778, 36, (T("e_left"):gsub("{n}", tostring(6 + N.bad))), {.55, .1, .06, 1}, FONT); ui.text(x + 70, top + 836, 24, T("e_next"), {.35, .28, .22, 1}, FONT); menu(x + 1210, top + 826, {{T("menu"), to_title}}, {INK[1], INK[2], INK[3]}, 30) end
+  if late > 4.6 then ui.text(x + 70, top + 778, 36, (T("e_left"):gsub("{n}", tostring(6 + N.bad))), {.55, .1, .06, 1}, FONT); ui.text(x + 70, top + 836, 24, (T("e_next"):gsub("{n}", tostring(DAY.quotas[2]))), {.35, .28, .22, 1}, FONT); menu(x + 1210, top + 826, {{T("menu"), to_title}}, {INK[1], INK[2], INK[3]}, 30) end
 end
 function draw_jump(W)
   ui.rect(60, 130, 620, 760, {0, 0, 0, .88}, 6); ui.text(90, 150, 26, T("jump"), CRT, FONT); local m = {}
-  for i, b in ipairs(DAY.boxes) do m[i] = {b.code .. "  " .. T(b.order), function() begin{i = i - 1, made = i - 1, sent = i - 1, good = i - 1, bad = 0, results = {}, after = {}, claimed = i > 6, taught = {INTACT = true, WET = true, BURNT = true, CRUSHED = true, heavy = i > 4}, test = true} end} end
+  for i, b in ipairs(DAY.boxes) do m[i] = {b.code .. "  " .. T(b.order), function() begin{i = i - 1, made = i - 1, sent = i - 1, good = i - 1, bad = 0, results = {}, after = {}, claimed = i > 5, hunted = i > 4, taught = {INTACT = i > 1, WET = true, BURNT = true, CRUSHED = true, heavy = i > 3}, test = true} end} end
   m[#m + 1] = {T("o_claim"), function() S.jump = false; E.free_mouse(false); N.test = true; local b = on_belt(); if b then claim_start(b) end end}; m[#m + 1] = {T("end"), function() S.jump = false; E.free_mouse(false); N.over, N.test = true, true; run(ending) end}
   menu(100, 200, m, {.5, 1, .62}, 22)
 end

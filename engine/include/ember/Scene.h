@@ -585,6 +585,7 @@ private:
     void UpdateAnimations(float dt);
 public:
     void UpdateAttachments();          // 4.0: objects that follow a bone of another (AttachComponent)
+    void SolveReach(Entity e);         // 4.2: arms that reach for a place (ReachComponent)
 private:
     void UpdateParticles(float dt);
     void UpdateEffects(float dt);
