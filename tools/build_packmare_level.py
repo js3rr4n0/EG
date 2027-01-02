@@ -71,6 +71,7 @@ put('Palanca_Desvio', 2.3, 0, -.36, name='Palanca', solid=True)
 put('Pallet', 2.5, 0, 1.9, solid=True); put('Caja_L', 2.28, .17, 2.15, (0, 4, 0), solid=True); put('Caja_L', 2.78, .17, 2.1, (0, 92, 0), solid=True); put('Caja_M', 2.35, .17, 1.6, (0, -6, 0), solid=True); put('Caja_M', 2.5, .63, 2.1, (0, 15, 0))
 put('Cubeta_Agua', 2.75, 0, .9, solid=True)
 for lx, lz in ((7.3, -4.4), (1.5, 0)): add('LuzAire', (lx, 2.0, lz), pointLight={'color': [.6, .68, .6], 'intensity': .34, 'range': 5.5 if lz else 9})     # a breath of light so ceilings exist
+for lx, ly, lz in ((5.3, 1.75, -4.25), (8.9, 2.25, -4.5)): add('LuzPuesto', (lx, ly, lz), pointLight={'color': [1, .9, .72], 'intensity': 1, 'range': 2.6})     # the scale and the lever can be read
 add('LuzPantalla', (7.3 - 1.2, 1.15, -4.6 + 1.7), pointLight={'color': [.45, 1, .6], 'intensity': .3, 'range': 1.6}, tag='R01')
 add('LuzMia', (7.3 - 1.55, 2.35, -4.6 - 2.1), (-62, 0, 0), pointLight={'color': [1, .86, .6], 'intensity': 0, 'range': 3, 'cone': 50, 'shadows': True}, tag='R01')
 add('Jugador', (-8.8, .02, 0), rigidBody={'type': 1, 'mass': 70, 'friction': 0, 'restitution': 0, 'stepHeight': .3, 'freezeRotation': True},

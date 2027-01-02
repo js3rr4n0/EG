@@ -119,7 +119,7 @@ local lit
 function start()
   player = E.player(); S.inspect = 0; S.beastlight = E.create{name = "BeastLight", position = {0, -9, 0}, pointLight = {color = {1, .72, .5}, intensity = 0, range = 3.2}}; S.nearlight = E.create{name = "NearLight", position = {0, -9, 0}, pointLight = {color = {1, .9, .74}, intensity = 0, range = 2.2}}
   S.dev = E.data("data/dev.json"); E.own_menus(true); hands_start(); tools_start(); shift_start_objects(); S.saved = E.load("packmare")
-  for l, v in pairs({["R01.Luz"] = 3.6, ["R01.Luz.2"] = 1.2, ["R01.Luz.3"] = 2.1, ["R00.Luz"] = 2.6, ["R00.Luz.2"] = 2.6, ["R00.Luz.3"] = 2.6, ["R00.Luz.4"] = 2.6, ["R00.Luz.5"] = 2.6, LuzAire = .34, ["LuzAire.2"] = .3}) do local id = E.find(l); if id then lamps[#lamps + 1] = {id = id, v = v, still = l:find("Aire") ~= nil} end end
+  for l, v in pairs({["R01.Luz"] = 2.7, LuzPuesto = 1.1, ["LuzPuesto.2"] = .7, ["R01.Luz.2"] = 1.2, ["R01.Luz.3"] = 2.1, ["R00.Luz"] = 2.6, ["R00.Luz.2"] = 2.6, ["R00.Luz.3"] = 2.6, ["R00.Luz.4"] = 2.6, ["R00.Luz.5"] = 2.6, LuzAire = .34, ["LuzAire.2"] = .3}) do local id = E.find(l); if id then lamps[#lamps + 1] = {id = id, v = v, still = l:find("^Luz") ~= nil} end end
   for _, d in ipairs(DAY.boxes) do for _, n in ipairs(d.things) do E.preload(MODEL[n]) end end
   to_title()
   local t = E.load("autotest"); if t and t.stop == nil and t.title then S.saved = nil end; if t then E.delete_save("autotest"); E.include("scripts/test.lua"); TESTER = coroutine.create(function() test(t) end); if S.mode == "title" and not t.title then S.mode = "play" end end
@@ -178,3 +178,9 @@ function gui()
   if S.card then local k = S.card; local a = smooth(k / .15) * (1 - smooth((k - .75) / .2)); ui.text(W / 2, 500, 40, T("date"), {.9, .85, .72, a}, "fonts/SpecialElite.ttf", "center") end
   if S.perf then local a, b, c = E.stats(); ui.text(W - 24, 24, 20, string.format("%d FPS   RAM %d MB   VRAM %d MB   %d", S.fps or 0, a, b, c), {1, 1, .5, 1}, "", "right") end
 end
+
+-- one bad line must not stop the whole game: it is written in the log and the shift goes on
+local real_update, real_gui, told = update, gui, {}
+local function guard(f, ...) local ok, err = pcall(f, ...); if not ok and not told[err] then told[err] = true; E.log("ERROR " .. tostring(err)) end end
+function update(dt) guard(real_update, dt) end
+function gui() guard(real_gui) end

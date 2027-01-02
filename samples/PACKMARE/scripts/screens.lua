@@ -11,7 +11,7 @@ local function fit(size, words, width) local w = ui.measure(size, words, FONT); 
 -- a sheet of paper on the table: shadow, edge and the stains of the plant
 local function sheet(x, y, w, h, a)
   ui.rect(x + 12, y + 16, w, h, {0, 0, 0, .45 * a}, 3); ui.rect(x, y, w, h, {PAPER[1] * a, PAPER[2] * a, PAPER[3] * a, 1}, 2)
-  ui.image("textures/Calcomanias/T_Calco_Humedad_Muro_Albedo.png", x + w * .42, y, w * .58, h * .62, {1, 1, 1, .16 * a}); ui.image("textures/Calcomanias/T_Calco_Mancha_Tinta_Albedo.png", x + w * .06, y + h * .74, w * .2, w * .2, {1, 1, 1, .1 * a})
+  ui.image("textures/Calcomanias/T_Calco_Humedad_Muro_Albedo.png", x + w * .42, y, w * .58, h, {1, 1, 1, .11 * a}); ui.image("textures/Calcomanias/T_Calco_Mancha_Tinta_Albedo.png", x + w * .06, y + h * .74, w * .2, w * .2, {1, 1, 1, .1 * a})
   ui.gradient(x, y + h * .8, w, h * .2, {.2, .14, .08, 0}, {.2, .14, .08, .16 * a}); ui.rect(x, y, w, h, {.3, .24, .16, .5 * a}, 2, 2)
 end
 
@@ -20,13 +20,13 @@ function draw_label(b)
   if b.dirty == true then b.dirty = 3 end      -- drawn again for a few frames: new letters reach the graphics card one frame late
   local d = b.data; local w = d[LANG]; local name = "label" .. b.name
   ui.canvas(name, 512, 704, {0, 0, 0, 0})
-  ui.rect(0, 172, 512, 340, d.mine and {.07, .065, .06, 1} or {.86, .84, .78, 1}); local ink = d.mine and PAPER or INK
+  ui.rect(0, 172, 512, 340, d.mine and {.07, .065, .06, 1} or {.8, .78, .72, 1}); local ink = d.mine and PAPER or INK
   ui.text(20, 182, 24, "KESTREL-VANE", ink, FONT); ui.text(492, 182, 26, d.code, ink, FONT, "right"); ui.line(18, 214, 494, 214, ink, 3)
   ui.text(20, 220, 18, T("l_from"), ink, FONT); ui.text(20, 238, fit(26, w.from, 470), w.from, ink, FONT)
   ui.text(20, 270, 18, T("l_to"), ink, FONT); ui.text(20, 288, fit(40, w.to, 470), w.to, ink, FONT); ui.text(20, 332, fit(28, w.city, 470), w.city, ink, FONT)
   ui.line(18, 370, 494, 370, ink, 2); ui.text(20, 378, 18, T("l_weight"), ink, FONT); ui.text(20, 404, 72, string.format("%.1f kg", d.weight), ink, FONT); bars(330, 384, 164, 112, d.code, ink)
-  if b.scanned then ui.rect(0, 0, 512, 164, {.95, .93, .86, 1}); ui.rect(6, 6, 500, 152, {.1, .08, .07, 1}, 0, 4); ui.text(256, 18, 30, T("l_must"), INK, FONT, "center"); local z = fit(78, T(d.order), 466); ui.text(256, 62 + (78 - z) / 2, z, T(d.order), d.order == "INTACT" and {.1, .3, .15, 1} or {.6, .08, .05, 1}, FONT, "center") end
-  if d.note then ui.text(256, 532, 74, d.note[LANG], {.07, .09, .3, 1}, "fonts/Caveat.ttf", "center") end
+  if b.scanned then ui.rect(0, 0, 512, 164, {.8, .78, .71, 1}); ui.rect(6, 6, 500, 152, {.1, .08, .07, 1}, 0, 4); ui.text(256, 18, 30, T("l_must"), INK, FONT, "center"); local z = fit(78, T(d.order), 466); ui.text(256, 62 + (78 - z) / 2, z, T(d.order), d.order == "INTACT" and {.1, .3, .15, 1} or {.6, .08, .05, 1}, FONT, "center") end
+  if d.note then for k = 0, 1 do ui.text(256 + k * 1.5, 522, 84, d.note[LANG], {.05, .06, .26, 1}, "fonts/Caveat.ttf", "center") end end
   ui.canvas()
   local m = b.dims; local lw = math.min(.25, m[1] * .68)
   if not b.labelled then b.labelled = true
@@ -98,7 +98,7 @@ function draw_hud(W)
     row_of_hints(W, 1010, hints, a); return
   end
   ui.circle(W / 2, 540, L and 4 or 2.5, {1, 1, 1, L and .95 or .45})
-  if L and L.lines then local x, y = E.on_screen(L.p[1], L.p[2], L.p[3], W); x, y = clamp(x or W / 2, W / 2 - 420, W / 2 + 420), clamp(y or 600, 420, 840) + 34
+  if L and L.lines and H.pose ~= "open" and H.pose ~= "lever" then local x, y = E.on_screen(L.p[1], L.p[2], L.p[3], W); x, y = clamp(x or W / 2, W / 2 - 420, W / 2 + 420), clamp(y or 600, 420, 840) + 34
     if L.note then local w = ui.measure(25, L.note, FONT); plate(x - w / 2 - 14, y - 6, w + 28, 40, 1); ui.text(x, y, 25, L.note, {.96, .8, .62, 1}, FONT, "center"); y = y + 46 end
     if L.name then local w = ui.measure(26, L.name, FONT); plate(x - w / 2 - 14, y - 8, w + 28, 40, 1); ui.text(x, y - 1, 26, L.name, {.96, .92, .8, 1}, FONT, "center"); y = y + 46 end
     for _, l in ipairs(L.lines) do key_hint(x, y, l[1], l[2], 1); y = y + 48 end end

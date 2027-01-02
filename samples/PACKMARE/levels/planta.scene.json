@@ -4220,6 +4220,66 @@
   },
   {
    "id": "236",
+   "name": "LuzPuesto",
+   "transform": {
+    "position": [
+     5.3,
+     1.75,
+     -4.25
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1,
+     0.9,
+     0.72
+    ],
+    "intensity": 1,
+    "range": 2.6
+   }
+  },
+  {
+   "id": "237",
+   "name": "LuzPuesto.2",
+   "transform": {
+    "position": [
+     8.9,
+     2.25,
+     -4.5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pointLight": {
+    "color": [
+     1,
+     0.9,
+     0.72
+    ],
+    "intensity": 1,
+    "range": 2.6
+   }
+  },
+  {
+   "id": "238",
    "name": "LuzPantalla",
    "transform": {
     "position": [
@@ -4250,7 +4310,7 @@
    "tag": "R01"
   },
   {
-   "id": "237",
+   "id": "239",
    "name": "LuzMia",
    "transform": {
     "position": [
@@ -4283,7 +4343,7 @@
    "tag": "R01"
   },
   {
-   "id": "238",
+   "id": "240",
    "name": "Jugador",
    "transform": {
     "position": [
@@ -4341,7 +4401,7 @@
    ]
   },
   {
-   "id": "239",
+   "id": "241",
    "name": "Cam",
    "transform": {
     "position": [
@@ -4368,7 +4428,7 @@
    }
   },
   {
-   "id": "240",
+   "id": "242",
    "name": "Brazos",
    "transform": {
     "position": [
@@ -4403,7 +4463,7 @@
    }
   },
   {
-   "id": "241",
+   "id": "243",
    "name": "PACKMARE",
    "transform": {
     "position": [
