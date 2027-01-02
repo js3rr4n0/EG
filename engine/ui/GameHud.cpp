@@ -1315,7 +1315,7 @@ public:
             {"Up", ImGuiKey_UpArrow}, {"Down", ImGuiKey_DownArrow}, {"Left", ImGuiKey_LeftArrow}, {"Right", ImGuiKey_RightArrow}, {"Tab", ImGuiKey_Tab},
             {"PageUp", ImGuiKey_PageUp}, {"PageDown", ImGuiKey_PageDown}, {"Space", ImGuiKey_Space}};
         auto it = keys.find(key);
-        return it != keys.end() && ImGui::IsKeyPressed(it->second, true);
+        return it != keys.end() && (ImGui::IsKeyPressed(it->second, true) || (Input::TouchDevice() && Input::KeyPressed(KeyFromName(key))));
     }
 };
 }   // namespace

@@ -232,7 +232,30 @@
   "notes_gone": "Alguien se llevó las notas",
   "eyes_dead": "Ya no se mueven",
   "a_jar_free": "Planta 04. El frasco está vacío. Hay huellas húmedas hasta tu casillero.",
-  "a_jar_dead": "Lübeck. El suéter llegó bien. Los guantes no salieron limpios."
+  "a_jar_dead": "Lübeck. El suéter llegó bien. Los guantes no salieron limpios.",
+  "t_back": "Volver",
+  "t_sign": "Mantené el dedo aquí para firmar",
+  "t_turn": "Deslizá el dedo para girarlo",
+  "t_wheel": "Girá el dedo en círculos",
+  "t_crouch": "Bajar",
+  "keys_touch": [
+   [
+    "Izquierda",
+    "Mover. Más lejos, correr"
+   ],
+   [
+    "Derecha",
+    "Mirar"
+   ],
+   [
+    "Botones",
+    "Salen cuando se pueden usar"
+   ],
+   [
+    "II",
+    "Pausa"
+   ]
+  ]
  },
  "en": {
   "new": "Start day one",
@@ -467,6 +490,29 @@
   "notes_gone": "Somebody took the notes",
   "eyes_dead": "They do not move any more",
   "a_jar_free": "Plant 04. The jar is empty. There are wet tracks up to your locker.",
-  "a_jar_dead": "Lubeck. The sweater arrived fine. The gloves never came clean."
+  "a_jar_dead": "Lubeck. The sweater arrived fine. The gloves never came clean.",
+  "t_back": "Back",
+  "t_sign": "Hold your finger here to sign",
+  "t_turn": "Slide your finger to turn it",
+  "t_wheel": "Move your finger in circles",
+  "t_crouch": "Crouch",
+  "keys_touch": [
+   [
+    "Left",
+    "Move. Further out, run"
+   ],
+   [
+    "Right",
+    "Look"
+   ],
+   [
+    "Buttons",
+    "They appear when they work"
+   ],
+   [
+    "II",
+    "Pause"
+   ]
+  ]
  }
 }

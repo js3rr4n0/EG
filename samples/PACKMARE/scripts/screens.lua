@@ -89,7 +89,21 @@ end
 
 -- ------------------------------------------------------------------------- the HUD ---
 local function plate(x, y, w, h, a) ui.rect(x, y, w, h, {.05, .045, .04, .74 * a}, 7) end
+-- on a phone every hint is a button under the right thumb: {from the right edge, from the bottom, radius}. A finger on it can also look around
+local PADS = {Mouse1 = {190, 430, 98}, E = {395, 250, 92}, F = {190, 205, 80}, Mouse2 = {420, 500, 78}, Q = {600, 160, 68}, D = {395, 250, 92}}
+local pads = {}
+local function pad_of(k) return k == T("click") and "Mouse1" or k == T("rclick") and "Mouse2" or PADS[k] and k end
+function touch_draw(W)
+  if not PHONE then return end
+  if S.mode == "play" and not S.jump then
+    pads.Escape = {"II", 84, 1080 - 330, 44}; if not (hand and S.inspect > 0) and not N.wheel then pads.C = {T("t_crouch"), W - 110, 110, 56} end
+    for k, b in pairs(pads) do local x, y, r = W - b[2], 1080 - b[3], b[4]; local on = ui.touch(k, x - r, y - r, r * 2, r * 2, (k == "Mouse2" or k == "C") and "toggle" or ""); local words = b[1]; local size = math.min(31, 31 * (r * 1.72) / ui.measure(31, words, FONT)); local room = r * 1.6; if size < 25 and words:find(" ") then size = 25 end; if not words:find(" ") then room = 0 end; local _, high = ui.measure(size, words, FONT, room)
+      ui.circle(x, y, r, on and {.95, .88, .7, .4} or {.05, .045, .04, .55}); ui.circle(x, y, r, {.95, .9, .76, on and 1 or .6}, 3); ui.text(x, y - high * .5, size, words, {1, .97, .88, 1}, FONT, "center", room) end
+  end
+  pads = {}
+end
 local function key_hint(x, y, k, s, a)
+  if PHONE then local id = pad_of(k); if id then if not pads[id] then local p = PADS[id]; pads[id] = {s, p[1], p[2], p[3]} end; return 0 end; if k == T("mouse") then s = T(N.wheel and "t_wheel" or "t_turn") end; local w = ui.measure(28, s, FONT); plate(x - w / 2 - 16, y - 6, w + 32, 46, a); ui.text(x, y + 2, 28, s, {.96, .93, .85, a}, FONT, "center"); return w end
   local w = ui.measure(25, s, FONT); local kw = math.max(36, ui.measure(21, k, FONT) + 18); local x0 = x - (w + kw + 12) / 2
   plate(x0 - 8, y - 5, w + kw + 32, 44, a); ui.rect(x0, y, kw, 34, {.92, .88, .78, .95 * a}, 5); ui.text(x0 + kw / 2, y + 7, 21, k, {.08, .07, .06, a}, FONT, "center")
   ui.text(x0 + kw + 13, y + 5, 25, s, {.96, .93, .85, a}, FONT); return w + kw + 32
@@ -106,7 +120,7 @@ function draw_hud(W)
   if S.mode ~= "play" then return end
   if S.inspect > 0 and hand then
     local a = smooth(S.inspect); ui.gradient(0, 640, W, 440, {0, 0, 0, 0}, {0, 0, 0, .9 * a}); ui.gradient(0, 0, W, 300, {0, 0, 0, .6 * a}, {0, 0, 0, 0})
-    local u = use_of(hand); local hints = {{T("mouse"), T("v_turn")}}; if u then table.insert(hints, 1, {T("click"), T(u[3])}) end
+    local u = use_of(hand); local hints = {{T("mouse"), T("v_turn")}}; if u then table.insert(hints, 1, {T("click"), T(u[3])}) end; if PHONE then hints[#hints + 1] = {T("rclick"), T("t_back")} end
     if hand.label then ui.text(W / 2, 838, 42, hand.label, {.95, .9, .78, a}, FONT, "center") end
     if hand.clue and hand.told then hand.told_t = (hand.told_t or 0) + 1 / math.max(S.fps or 60, 10); ui.text(W / 2, 900, 29, hand.clue, {.88, .85, .76, a * smooth((hand.told_t - .5) / .8)}, FONT, "center", 1200) end
     row_of_hints(W, 1010, hints, a); return
@@ -191,7 +205,7 @@ function draw_contract(W, dt)
   local cut = n; while cut < #full and full:byte(cut + 1) and full:byte(cut + 1) >= 128 and full:byte(cut + 1) < 192 do cut = cut + 1 end
   ui.text(x + 70, 240, 27, full:sub(1, cut), INK, FONT, "left", 720); if n < #full and n % 5 == 0 and n ~= S.typed then S.typed = n; play("Tecla_1", .1) end
   if n >= #full then
-    ui.line(x + 430, 930, x + 790, 930, INK, 2); ui.text(x + 430, 942, 23, T("sign"), {.35, .28, .22, .7 + .3 * math.sin(E.time() * 4)}, FONT)
+    ui.line(x + 430, 930, x + 790, 930, INK, 2); if PHONE then ui.touch("E", x + 400, 830, 420, 170) end; ui.text(x + (PHONE and 790 or 430), 942, 23, T(PHONE and "t_sign" or "sign"), {.35, .28, .22, .7 + .3 * math.sin(E.time() * 4)}, FONT, PHONE and "right" or "left")
     if E.key("E") then S.sign = S.sign + dt / 1.5 else S.sign = math.max(0, S.sign - dt) end
     local px, py; for i = 0, math.floor(clamp(S.sign, 0, 1) * 90) do local u = i / 90; local qx, qy = x + 455 + u * 290, 902 + math.sin(u * 34) * 24 * (1 - u * .6) * (.4 + .6 * math.sin(u * 7 + 1)) - u * 8; if px then ui.line(px, py, qx, qy, {.08, .1, .3, 1}, 3.5) end; px, py = qx, qy end
     if S.sign >= 1 then play("Sello_Estampar", .9); S.fade = 1; intro() end
@@ -201,7 +215,7 @@ function draw_pause(W)
   ui.rect(0, 0, W, 1080, {0, 0, 0, .7}); local x = W / 2 - 700; sheet(x, 70, 1400, 940, 1); ui.rect(x, 70, 1400, 9, {.45, .32, .2, 1})
   ui.text(x + 70, 116, 44, T("pause"), INK, FONT); ui.line(x + 70, 178, x + 1330, 178, INK, 2); ui.text(x + 70, 206, 27, T("rules"), INK, FONT, "left", 820)
   ui.line(x + 70, 796, x + 1330, 796, {INK[1], INK[2], INK[3], .4}, 1.5)
-  for i, k in ipairs(TEXT[LANG].keys) do local cx, cy = x + 70 + ((i - 1) % 2) * 640, 816 + ((i - 1) // 2) * 44; local w = math.max(40, ui.measure(21, k[1], FONT) + 20); ui.rect(cx, cy, w, 34, {INK[1], INK[2], INK[3], .9}, 5); ui.text(cx + w / 2, cy + 7, 21, k[1], PAPER, FONT, "center"); ui.text(cx + 130, cy + 5, 25, k[2], INK, FONT) end
+  for i, k in ipairs(TEXT[LANG][PHONE and "keys_touch" or "keys"]) do local cx, cy = x + 70 + ((i - 1) % 2) * 640, 816 + ((i - 1) // 2) * 44; local w = math.max(40, ui.measure(21, k[1], FONT) + 20); ui.rect(cx, cy, w, 34, {INK[1], INK[2], INK[3], .9}, 5); ui.text(cx + w / 2, cy + 7, 21, k[1], PAPER, FONT, "center"); ui.text(cx + 130, cy + 5, 25, k[2], INK, FONT) end
   menu(x + 980, 226, {{T("resume"), resume}, {T("options"), E.settings}, {T("restart"), function() E.delete_save("packmare"); intro() end}, {T("menu"), to_title}}, {INK[1], INK[2], INK[3]}, 28)
 end
 function draw_dead(W)      -- the label somebody printed in the meantime

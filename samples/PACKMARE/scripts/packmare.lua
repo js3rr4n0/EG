@@ -194,6 +194,7 @@ function gui()
   else draw_hud(W); draw_words(W); if S.jump then draw_jump(W) end; if esc and S.mode == "play" and not S.card then S.mode, S.sel = "pause", 1; E.freeze(true); E.free_mouse(true); play("Carpeta_Abrir", .6) end end
   if S.fade > 0 and S.mode ~= "dead" and S.mode ~= "report" and S.mode ~= "contract" then ui.rect(0, 0, W, 1080, {0, 0, 0, S.fade}) end
   if S.card then local k = S.card; local a = smooth(k / .15) * (1 - smooth((k - .75) / .2)); ui.text(W / 2, 500, 40, T("date"), {.9, .85, .72, a}, "fonts/SpecialElite.ttf", "center") end
+  touch_draw(W)
   if S.perf then local a, b, c = E.stats(); ui.text(W - 24, 24, 20, string.format("%d FPS   RAM %d MB   VRAM %d MB   %d", S.fps or 0, a, b, c), {1, 1, .5, 1}, "", "right") end
 end
 

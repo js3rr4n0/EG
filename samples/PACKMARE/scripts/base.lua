@@ -1,5 +1,6 @@
 -- Small tools used everywhere: numbers, turns, things that take time, words and sounds.
 E = ember
+PHONE = ember.touch_screen()      -- buttons on the screen in place of keys
 MODEL, TEXT, DAY = E.data("data/models.json"), E.data("data/texts.json"), E.data("data/day1.json")
 LANG = (E.language():sub(1, 2) == "en" or E.language() == "English") and "en" or "es"
 function T(k) return TEXT[LANG][k] or k end

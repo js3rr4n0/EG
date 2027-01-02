@@ -294,6 +294,7 @@ int KeyFromName(std::string k) {   // also used by abilities (Combat.cpp)
     if (k.size() == 1 && k[0] >= 'A' && k[0] <= 'Z') return Key::A + (k[0] - 'A');
     if (k.size() == 1 && k[0] >= '0' && k[0] <= '9') return Key::D0 + (k[0] - '0');
     if (k == "SPACE") return Key::Space;
+    if (k == "ESCAPE") return Key::Escape;
     if (k == "ENTER") return Key::Enter;
     if (k == "SHIFT") return Key::LeftShift;
     if (k == "TAB") return Key::Tab;
