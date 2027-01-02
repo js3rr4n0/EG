@@ -100,7 +100,7 @@ static uint64_t NewID() {
 
 struct Scene::AnimState {
     int clip = -1, prevClip = -1;
-    Pose a, b, out;
+    Pose a, b, out, rest;
     std::vector<glm::mat4> globals;
     std::vector<std::vector<glm::mat4>> skins;   // per submesh
     float duration = 0.0f;
@@ -867,12 +867,14 @@ void Scene::UpdateAnimations(float dt) {
     for (auto [e, an, mr] : m_registry.view<AnimatorComponent, MeshRendererComponent>().each()) {
         Model* model = Assets::GetModel(mr.mesh);
         if (!model || model->clips.empty()) continue;
+        if (an.keepPose && an.clip.empty()) continue;   // nothing moved it yet: it is drawn as a still object
         auto& st = m_anim[e];
         if (!st) st = std::make_shared<AnimState>();
         if (st->rag) { StepRagdoll(Entity(e, this), *model, *st, dt); continue; }
         int desired = an.clip.empty() ? 0 : model->FindClip(an.clip, an.clipMap);
         if (desired < 0) desired = 0;
         if (desired != st->clip) {
+            if (an.keepPose && !st->out.t.empty()) st->rest = st->out;
             if (st->clip >= 0 && an.blendTime > 0.0f) { st->prevClip = st->clip; an.prevTime = an.time; an.blend = 0.0f; }
             else an.blend = 1.0f;
             st->clip = desired;
@@ -885,9 +887,9 @@ void Scene::UpdateAnimations(float dt) {
             an.blend = std::min(1.0f, an.blend + dt / std::max(an.blendTime, 1e-3f));
         }
         st->duration = model->clips[desired].duration;
-        model->Sample(st->clip, an.time, an.loop, st->a);
+        model->Sample(st->clip, an.time, an.loop, st->a, an.keepPose ? &st->rest : nullptr);
         if (an.blend < 1.0f && st->prevClip >= 0) {
-            model->Sample(st->prevClip, an.prevTime, true, st->b);
+            model->Sample(st->prevClip, an.prevTime, true, st->b, an.keepPose ? &st->rest : nullptr);
             Model::Blend(st->b, st->a, an.blend, st->out);
         } else {
             st->out = st->a;
@@ -897,6 +899,13 @@ void Scene::UpdateAnimations(float dt) {
             t.x = model->nodes[model->rootMotionNode].t.x;
             t.z = model->nodes[model->rootMotionNode].t.z;
         }
+        for (auto& pt : mr.partTurns)   // a needle, a knob, a valve turned by a script (4.1)
+            for (size_t n = 0; n < model->nodes.size(); ++n) {
+                if (model->nodes[n].name != pt.part) continue;
+                glm::quat up(1, 0, 0, 0);
+                for (int q = model->nodes[n].parent; q >= 0; q = model->nodes[q].parent) up = st->out.r[q] * up;
+                st->out.r[n] = glm::inverse(up) * glm::quat(glm::radians(pt.turn)) * up * model->nodes[n].r;
+            }
         model->NodeGlobals(st->out, st->globals);
         st->skins.resize(model->meshes.size());
         for (size_t i = 0; i < model->meshes.size(); ++i)
@@ -1035,6 +1044,17 @@ void Scene::AnimatePreview(float dt) {
     UpdateWorld(dt); UpdateAnimations(dt); UpdateAttachments(); UpdateParticles(dt); }
 
 void Scene::UpdateAttachments() {
+    if (Entity cam = PrimaryCamera(); cam.Valid() && !game.scriptCamera && m_running && !paused) {   // steps, breathing, leaning (4.1)
+        auto& tf = cam.Transform();
+        glm::quat q(glm::radians(tf.rotation));
+        tf.position += q * game.cameraOffset;
+        // the body moves 60 times a second; the eye goes on between two of those steps, so walking is smooth at 120 or 144 Hz
+        if (Entity p = Player(); p.Valid() && p.Has<RigidBodyComponent>()) {
+            glm::vec3 v = p.Get<RigidBodyComponent>().velocity; v.y = 0.0f;
+            tf.position += v * std::min(m_accumulator, 1.0f / 60.0f);
+        }
+        tf.rotation = glm::degrees(glm::eulerAngles(q * glm::quat(glm::radians(game.cameraTilt))));
+    }
     // the camera of a scripted moment: from the player's eyes to a bone of an animated object (4.1)
     if (game.cameraBlend > 0.0f && m_registry.valid(game.cameraFrom)) {
         glm::mat4 b;
@@ -1202,16 +1222,47 @@ void Scene::Render(const RenderCamera& camera, int w, int h) {
                 tint = glm::mix(tint, glm::vec4(sd->color * 1.4f, tint.a), 0.25f + 0.2f * pulse);
             }
         own.color = glm::vec4(1.0f);
+        std::vector<std::string> hidden = mr.hiddenParts;
+        for (auto& sk : mr.partSkins) {   // a picture on one part: that part on its own
+            hidden.push_back(sk.part);
+            Texture* tex = Assets::GetTexture(sk.texture).get();
+            for (auto& part : model->Still({}, sk.part)) {
+                Material mat = part.material >= 0 && part.material < (int)model->materials.size() ? model->materials[part.material].material : own;
+                if (tex) {
+                    mat.albedo = tex; mat.color = glm::vec4(1.0f); mat.blend = false; mat.normal = nullptr; mat.orm = nullptr; mat.metallic = 0.0f; mat.roughness = 0.35f;
+                    if (sk.texture.rfind("canvas:", 0) == 0) { mat.tiling = {1.0f, -1.0f}; mat.uvOffset = {0.0f, 1.0f}; }   // models count v from the top
+                    if (sk.glow > 0.0f) { mat.albedo = Assets::White(); mat.color = glm::vec4(0.02f, 0.02f, 0.02f, 1.0f); mat.emissiveMap = tex; mat.emissive = glm::vec3(sk.glow); }
+                }
+                Renderer::SubmitMesh(part.mesh.get(), world, mat, mr.castShadows, tint);
+            }
+        }
+        if (mr.wear) { mr.wear->lo = model->boundsMin; mr.wear->hi = model->boundsMax; }
+        const bool moving = anim && std::any_of(anim->skins.begin(), anim->skins.end(), [](auto& s) { return !s.empty(); });
+        if (!primitive && !moving && !model->materials.empty() && (model->skinned || model->meshes.size() > model->materials.size())) {
+            for (auto& part : model->Still(hidden)) {
+                Material mat = own;
+                if (part.material >= 0 && part.material < (int)model->materials.size()) {
+                    mat = model->materials[part.material].material;
+                    mat.emissive += mr.emissive;
+                    StyleFrom(mr, mat);
+                }
+                mat.wear = mr.wear.get();
+                Renderer::SubmitMesh(part.mesh.get(), world, mat, mr.castShadows, tint);
+            }
+            continue;
+        }
+        std::vector<glm::mat4> restGlobals;   // worked out once for all the pieces
         for (size_t i = 0; i < model->meshes.size(); ++i) {
             const SubMesh& sm = model->meshes[i];
-            if (!mr.hiddenParts.empty() && sm.node >= 0 && sm.node < (int)model->nodes.size() &&
-                std::find(mr.hiddenParts.begin(), mr.hiddenParts.end(), model->nodes[sm.node].name) != mr.hiddenParts.end()) continue;
+            if (!hidden.empty() && sm.node >= 0 && sm.node < (int)model->nodes.size() &&
+                std::find(hidden.begin(), hidden.end(), model->nodes[sm.node].name) != hidden.end()) continue;
             Material mat = own;
             if (!primitive && sm.material >= 0 && sm.material < (int)model->materials.size()) {
                 mat = model->materials[sm.material].material;
                 mat.emissive += mr.emissive;
                 StyleFrom(mr, mat);
             }
+            mat.wear = mr.wear.get();
             if (sm.mesh->Skinned()) {
                 static std::vector<glm::mat4> bind;
                 mat.color *= tint;
@@ -1219,11 +1270,9 @@ void Scene::Render(const RenderCamera& camera, int w, int h) {
                     Renderer::SubmitSkinned(sm.mesh.get(), world, mat, anim->skins[i], mr.castShadows);
                 } else {
                     // bind pose
-                    Pose p;
-                    model->BindPose(p);
-                    std::vector<glm::mat4> globals, skin;
-                    model->NodeGlobals(p, globals);
-                    model->SkinMatrices(sm, globals, skin);
+                    std::vector<glm::mat4> skin;
+                    if (restGlobals.empty()) { Pose p; model->BindPose(p); model->NodeGlobals(p, restGlobals); }
+                    model->SkinMatrices(sm, restGlobals, skin);
                     Renderer::SubmitSkinned(sm.mesh.get(), world, mat, skin, mr.castShadows);
                 }
             } else {

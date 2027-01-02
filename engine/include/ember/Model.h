@@ -2,6 +2,7 @@
 // 3D models with materials, node hierarchy, skinning and animation clips.
 // Import: glTF 2.0 (.gltf/.glb from Blender, Sketchfab...) and FBX (.fbx from Mixamo, Blender, Maya...).
 #include "ember/Renderer.h"
+#include <map>
 #include <glm/gtc/quaternion.hpp>
 #include <memory>
 #include <string>
@@ -70,13 +71,20 @@ public:
     // the same, first through a list of renames (AnimatorComponent::clipMap)
     int FindClip(const std::string& name, const std::vector<std::pair<std::string, std::string>>& renames) const;
     void BindPose(Pose& out) const;
-    void Sample(int clip, float time, bool loop, Pose& out) const;
+    void Sample(int clip, float time, bool loop, Pose& out, const Pose* rest = nullptr) const;   // rest: where the pieces the clip does not move are
     static void Blend(const Pose& a, const Pose& b, float t, Pose& out);
     void NodeGlobals(const Pose& pose, std::vector<glm::mat4>& out) const;
     void SkinMatrices(const SubMesh& sm, const std::vector<glm::mat4>& globals, std::vector<glm::mat4>& out) const;
     float Radius() const { return glm::length(boundsMax - boundsMin) * 0.5f; }
 
     static std::unique_ptr<Model> Load(const std::string& path);
+
+    // The model standing still, with its pieces joined: one mesh per material (4.1). A box made of 38 moving flaps
+    // costs 38 draws and 38 skeletons a frame while it moves, and 8 shared draws while it doesn't.
+    struct StillPart { std::unique_ptr<Mesh> mesh; int material = 0; };
+    const std::vector<StillPart>& Still(const std::vector<std::string>& hidden, const std::string& only = "");
+private:
+    std::map<std::string, std::vector<StillPart>> m_still;
 };
 
 } // namespace ember

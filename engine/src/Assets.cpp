@@ -320,6 +320,8 @@ std::shared_ptr<Texture> Assets::GetTexture(const std::string& path, bool pixelA
     return t;
 }
 
+void Assets::SetTexture(const std::string& name, std::shared_ptr<Texture> t) { g_textures[name] = std::move(t); }
+
 void Assets::ReloadTexture(const std::string& path) {
     for (const std::string& key : {path, path + "#px"}) {
         auto it = g_textures.find(key);

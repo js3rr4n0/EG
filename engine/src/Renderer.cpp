@@ -19,6 +19,8 @@
 #include <vector>
 
 namespace ember {
+static int g_lampRefresh = 0;   // frames in which every lamp redraws its shadow
+
 
 using namespace shaders;
 
@@ -31,7 +33,7 @@ const std::vector<const char*>& ArtStyleNames() {
 }
 
 bool Material::operator==(const Material& o) const {
-    return color == o.color && albedo == o.albedo && normal == o.normal && orm == o.orm && emissiveMap == o.emissiveMap && tiling == o.tiling && uvOffset == o.uvOffset &&
+    return wear == o.wear && color == o.color && albedo == o.albedo && normal == o.normal && orm == o.orm && emissiveMap == o.emissiveMap && tiling == o.tiling && uvOffset == o.uvOffset &&
            metallic == o.metallic && roughness == o.roughness && normalStrength == o.normalStrength && emissive == o.emissive &&
            alphaCutoff == o.alphaCutoff && blend == o.blend && doubleSided == o.doubleSided && unlit == o.unlit && triplanar == o.triplanar &&
            triplanarScale == o.triplanarScale && moss == o.moss && wind == o.wind && translucency == o.translucency && terrain == o.terrain &&
@@ -72,7 +74,7 @@ struct SpriteVertex { glm::vec3 pos; glm::vec4 color; glm::vec2 uv; float tex; }
 static constexpr int kMaxSprites = 4096;
 static constexpr int kMaxLines = 65536;
 
-enum Variant { V_SKINNED = 1, V_ALPHA = 2, V_TRIPLANAR = 4, V_TERRAIN = 8, V_WIND = 16, V_OUTLINE = 32 };
+enum Variant { V_SKINNED = 1, V_ALPHA = 2, V_TRIPLANAR = 4, V_TERRAIN = 8, V_WIND = 16, V_OUTLINE = 32, V_WEAR = 64 };
 
 struct RendererData {
     GraphicsSettings settings;
@@ -91,6 +93,7 @@ struct RendererData {
     glm::mat4 shadowVP[4];
     float shadowTexel[4] = {};
     glm::vec3 shadowCamPos[4], shadowCamFwd[4];
+    bool lampShadowsValid = false;
     bool shadowValid = false;
     glm::vec3 shadowSun{0.0f};
     int shadowRes = 0, shadowCount = 0;
@@ -199,6 +202,7 @@ static std::vector<std::string> Defines(int v) {
     if (v & V_TERRAIN) d.push_back("TERRAIN");
     if (v & V_WIND) d.push_back("WIND");
     if (v & V_OUTLINE) d.push_back("OUTLINE");
+    if (v & V_WEAR) d.push_back("WEAR");
     return d;
 }
 
@@ -218,7 +222,7 @@ static Shader& MeshShader(int v) {
 }
 
 static Shader& DepthShader(int v) {
-    v &= (V_SKINNED | V_ALPHA | V_WIND);
+    v &= (V_SKINNED | V_ALPHA | V_WIND | V_WEAR);
     auto& s = R->depthShaders[v];
     if (!s) { s = Make(kDepthVS, kDepthFS, "depth", Defines(v)); s->Bind(); s->Set("uAlbedo", 0); }
     return *s;
@@ -231,6 +235,7 @@ static int VariantOf(const Material& m, bool skinned) {
     if (m.triplanar) v |= V_TRIPLANAR;
     if (m.terrain) v |= V_TERRAIN;
     if (m.wind > 0.0f) v |= V_WIND;
+    if (m.wear) v |= V_WEAR;
     return v;
 }
 
@@ -455,6 +460,7 @@ float Renderer::Time() {
     static auto fallback = std::chrono::steady_clock::now();
     return std::chrono::duration<float>(std::chrono::steady_clock::now() - (R ? R->start : fallback)).count();
 }
+void Renderer::RefreshLampShadows(int frames) { g_lampRefresh = std::max(g_lampRefresh, frames); }
 const RenderStats& Renderer::LastStats() { return R->lastStats; }
 
 // ============================================================ culling =======
@@ -609,7 +615,24 @@ void Renderer::DrawWireSphere(const glm::vec3& center, float r, const glm::vec4&
 void Renderer::SetGrid(bool enabled, bool plane2D) { R->showGrid = enabled; R->grid2D = plane2D; }
 
 // ============================================================ drawing =======
+static void BindWear(Shader& s, const Material& m, bool shade) {
+    const ObjectWear& w = *m.wear;
+    int dents = std::min((int)w.dents.size(), ObjectWear::kDents);
+    s.Set("uDentCount", dents);
+    if (dents) { s.SetArray("uDent", w.dents.data(), dents); s.SetArray("uPush", w.push.data(), dents); }
+    s.Set("uCrush", w.crush);
+    s.Set("uWearLo", w.lo);
+    s.Set("uWearHi", w.hi);
+    if (!shade) return;
+    int marks = std::min((int)w.marks.size(), ObjectWear::kMarks), labels = w.labelTexture ? std::min((int)w.labels.size(), ObjectWear::kLabels) : 0;
+    s.Set("uMarkCount", marks);
+    if (marks) { s.SetArray("uMark", w.marks.data(), marks); s.SetArray("uMarkInfo", w.markInfo.data(), marks); }
+    s.Set("uLabelCount", labels);
+    if (labels) { s.SetArray("uLabel", w.labels.data(), labels); s.SetArray("uLabelSize", w.labelSize.data(), labels); w.labelTexture->Bind(6); s.Set("uLabelTex", 6); }
+}
+
 static void BindMaterial(Shader& s, const Material& m) {
+    if (m.wear) BindWear(s, m, true);
     (m.albedo ? m.albedo : Assets::White())->Bind(0);
     (m.normal ? m.normal : Assets::FlatNormal())->Bind(1);
     (m.orm ? m.orm : Assets::White())->Bind(2);
@@ -641,6 +664,7 @@ static void BindMaterial(Shader& s, const Material& m) {
 }
 
 static void DepthMaterial(Shader& s, const Material& m) {
+    if (m.wear) BindWear(s, m, false);
     (m.albedo ? m.albedo : Assets::White())->Bind(0);
     s.Set("uAlphaCutoff", m.alphaCutoff);
     s.Set("uTiling", m.tiling);
@@ -895,6 +919,7 @@ void Renderer::EndScene() {
     }
     // indoors (no sun): the closest lamps with a cone use the shadow atlas (4.1)
     int lampTile[16] = {};
+    bool lampRedraw[4] = {true, true, true, true};
     int lamps = 0;
     if (!doShadows && env.shadows && set.shadows && !cam.orthographic && !pt && (!R->batches.empty() || !R->skinned.empty()))
         for (size_t i = 0; i < R->points.size() && lamps < 4; ++i) {
@@ -904,8 +929,17 @@ void Renderer::EndScene() {
             glm::mat4 view = glm::lookAt(l.position, l.position + l.direction, up);
             lightVP[lamps] = glm::perspective(glm::radians(std::min(l.cone + 4.0f, 150.0f)), 1.0f, 0.12f, std::max(l.range, 0.5f)) * view;
             u.cascadeMat[lamps] = lightVP[lamps];
+            // each lamp redraws its shadow in turn; at once when another lamp takes its place (4.1)
+            static glm::vec4 last[4];
+            static uint32_t turn = 0;
+            if (lamps == 0) ++turn;
+            glm::vec4 now(l.position, l.cone + l.direction.y * 7.0f + l.direction.x * 3.0f + l.direction.z * 5.0f);
+            lampRedraw[lamps] = !R->lampShadowsValid || glm::distance(now, last[lamps]) > 1e-3f || turn % 4 == (uint32_t)lamps || g_lampRefresh > 0;
+            last[lamps] = now;
             lampTile[i] = ++lamps;
         }
+    R->lampShadowsValid = !doShadows && lamps > 0;
+    if (g_lampRefresh > 0) --g_lampRefresh;
     u.camPos = glm::vec4(cam.position, Time());
     u.sunDir = glm::vec4(sunDir, doShadows ? 1.0f : 0.0f);
     u.sunColor = glm::vec4(Lin(env.sunColor) * env.sunIntensity * 3.0f, (float)cascades);
@@ -971,7 +1005,7 @@ void Renderer::EndScene() {
         glPolygonOffset(1.5f, 2.0f);
         int res = R->shadow->Size() / 2;
         for (int c = 0; c < (doShadows ? cascades : lamps); ++c) {
-            if (doShadows && !updateCascade[c]) continue;
+            if (doShadows ? !updateCascade[c] : !lampRedraw[c]) continue;
             R->stats.shadowCascadesDrawn++;
             glViewport((c % 2) * res, (c / 2) * res, res, res);
             glScissor((c % 2) * res, (c / 2) * res, res, res);

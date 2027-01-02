@@ -273,6 +273,7 @@ public:
         entt::entity cameraFrom = entt::null;         // 4.1: the camera follows a bone of this object (looks along its -Z)
         std::string cameraBone;
         float cameraBlend = 0.0f;                     // 0 the normal camera .. 1 the bone
+        glm::vec3 cameraOffset{0.0f}, cameraTilt{0.0f};   // 4.1: a script's head movement, on top of the character's camera
         bool lookSet = false;                         // 4.1: a script turned the player's head to look (yaw, pitch)
         glm::vec2 look{0.0f};
         bool clickToMove = false;                     // a controller walks to what is clicked (the engine leaves clicks alone)

@@ -100,6 +100,9 @@ struct GuiPainter {
     virtual glm::vec2 Measure(float size, const std::string& text, const std::string& font, float wrap) = 0;
     virtual void Image(const std::string& file, float x, float y, float w, float h, const glm::vec4& tint, float degrees) = 0;
     virtual glm::vec2 Mouse() const = 0;       // the pointer, in the same units
+    // draws on a picture instead of the screen until EndCanvas(); use it as the texture "canvas:<name>"
+    virtual void BeginCanvas(const std::string& name, int w, int h, const glm::vec4& clear) = 0;
+    virtual void EndCanvas() = 0;
     virtual bool Clicked(int button) const = 0;
     virtual std::string Typed() const = 0;     // letters typed since the last frame (UTF-8)
     virtual bool Tapped(const std::string& key) const = 0;   // Enter, Backspace, Up...: pressed now, repeats while held

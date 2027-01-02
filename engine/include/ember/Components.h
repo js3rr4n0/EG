@@ -41,6 +41,13 @@ struct TransformComponent {
 
 struct MeshRendererComponent {
     std::string mesh = "Cube";         // built-in / procedural name, or a .gltf/.glb/.fbx/.obj path
+    // 4.1, runtime (scripts): a picture on one part of the model (a monitor's glass), a part turned by hand (a dial's
+    // needle, degrees around the model's axes), and the wear of this one object
+    struct PartSkin { std::string part, texture; float glow = 0.0f; };
+    struct PartTurn { std::string part; glm::vec3 turn{0.0f}; };
+    std::vector<PartSkin> partSkins;
+    std::vector<PartTurn> partTurns;
+    std::shared_ptr<struct ObjectWear> wear;
     std::vector<std::string> hiddenParts;   // 4.0: parts of the model not drawn (spare weapons, a second hat...)
     std::string surface;                    // 4.0: what footsteps on it sound like (Grass, Dirt, Stone, Wood, Water...), "" = default
     glm::vec4 color{1.0f};
@@ -90,6 +97,7 @@ struct AnimatorComponent {
     bool playing = true;
     bool inPlace = true;               // strip root motion (Mixamo-style)
     float blendTime = 0.25f;
+    bool keepPose = false;             // 4.1: pieces a clip does not move stay where the last clip left them (a box: cut the tape, then open it)
     // 4.0: what the engine's names mean for this model ("Walk" -> "mixamo.com|Walking_Fwd"); the systems ask for
     // Idle, Walk, Run, Jump, Attack... and get your clip
     std::vector<std::pair<std::string, std::string>> clipMap;

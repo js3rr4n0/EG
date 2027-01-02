@@ -23,6 +23,7 @@ public:
     static std::shared_ptr<Texture> GetTexture(const std::string& path, bool pixelArt = false);
     // The file changed on disk (texture creator): the next GetTexture loads it again.
     static void ReloadTexture(const std::string& path);
+    static void SetTexture(const std::string& name, std::shared_ptr<Texture> t);   // 4.1: a picture made by the program ("canvas:screen")
     // Models: a "<name>.model.json" from the Modeler changed on disk; or a model shown under a name without a file
     // (the Modeler's live preview). parts = what proc::PropPart lists hold.
     static void ReloadModel(const std::string& name);

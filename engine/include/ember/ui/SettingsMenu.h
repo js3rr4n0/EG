@@ -11,6 +11,7 @@ class Window;
 namespace ui {
 
 enum MenuFlags {
+    MenuSimple = 4,          // only what a player needs: display, quality, sound, controls (project.json "settings": "simple")
     MenuNoDisplay = 1,       // hide window mode / resolution (editor viewports)
     MenuNoPerformance = 2,   // hide the Performance tab
 };

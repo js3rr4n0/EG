@@ -7,6 +7,11 @@
 #include "ember/Core.h"
 #include <filesystem>
 #include <map>
+#include <memory>
+#include <glad/gl.h>
+#include <imgui.h>
+#include <imgui_internal.h>
+#include <backends/imgui_impl_opengl3.h>
 
 #include <cfloat>
 #include <cmath>
@@ -1171,6 +1176,57 @@ public:
         return IM_COL32(b(c.r), b(c.g), b(c.b), b(c.a));
     }
     ImVec2 P(float x, float y) const { return {o.x + x * k, o.y + y * k}; }
+    // --- canvases: the same drawing, on a picture for a screen or a label in the world
+    ImDrawList* screenList = nullptr; ImVec2 screenO; float screenK = 1.0f, screenW = 0.0f;
+    std::unique_ptr<ImDrawList> canvas; std::string canvasName; int cw = 0, ch = 0; glm::vec4 canvasClear{0.0f};
+    void BeginCanvas(const std::string& name, int pw, int ph, const glm::vec4& clear) override {
+        if (canvas) EndCanvas();
+        screenList = dl; screenO = o; screenK = k; screenW = w;
+        canvas = std::make_unique<ImDrawList>(ImGui::GetDrawListSharedData());
+        canvas->_ResetForNewFrame();
+        canvas->Flags &= ~ImDrawListFlags_AntiAliasedLinesUseTex;
+        canvas->PushTexture(ImGui::GetIO().Fonts->TexRef);
+        canvas->PushClipRect({0, 0}, {(float)pw, (float)ph});
+        canvasName = name; cw = pw; ch = ph; canvasClear = clear;
+        dl = canvas.get(); o = {0, 0}; k = 1.0f; w = (float)pw;
+    }
+    void EndCanvas() override {
+        if (!canvas) return;
+        std::string key = "canvas:" + canvasName;
+        auto tex = Assets::GetTexture(key);
+        static std::map<std::string, glm::ivec2> sizes;
+        if (!tex || sizes[key] != glm::ivec2(cw, ch)) {
+            std::vector<uint8_t> blank((size_t)cw * ch * 4, 0);
+            tex = std::make_shared<Texture>(cw, ch, blank.data());
+            Assets::SetTexture(key, tex);
+            sizes[key] = {cw, ch};
+        }
+        canvas->PopClipRect(); canvas->PopTexture();
+        ImDrawData dd;
+        dd.Valid = true;
+        dd.DisplaySize = {(float)cw, (float)ch};
+        dd.FramebufferScale = {1, 1};
+        dd.Textures = &ImGui::GetPlatformIO().Textures;
+        dd.CmdLists.push_back(canvas.get()); dd.CmdListsCount = 1;
+        dd.TotalVtxCount = canvas->VtxBuffer.Size; dd.TotalIdxCount = canvas->IdxBuffer.Size;
+        static GLuint fbo = 0;
+        if (!fbo) glGenFramebuffers(1, &fbo);
+        GLint was = 0, view[4];
+        glGetIntegerv(GL_FRAMEBUFFER_BINDING, &was); glGetIntegerv(GL_VIEWPORT, view);
+        glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, tex->Id(), 0);
+        glViewport(0, 0, cw, ch);
+        glDisable(GL_SCISSOR_TEST);
+        glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+        glClearColor(canvasClear.r, canvasClear.g, canvasClear.b, canvasClear.a);
+        glClear(GL_COLOR_BUFFER_BIT);
+        ImGui_ImplOpenGL3_RenderDrawData(&dd);
+        glBindFramebuffer(GL_FRAMEBUFFER, was); glViewport(view[0], view[1], view[2], view[3]);
+        glBindTexture(GL_TEXTURE_2D, tex->Id()); glGenerateMipmap(GL_TEXTURE_2D); glBindTexture(GL_TEXTURE_2D, 0);
+        canvas.reset();
+        dl = screenList; o = screenO; k = screenK; w = screenW;
+    }
+    ~ScriptPainter() override { EndCanvas(); }
     ImFont* Font(const std::string& f) const { return f.empty() ? ctx.text : f == "title" ? ctx.title : GameFont(f, ctx.text); }
     float Width() const override { return w; }
     void Rect(float x, float y, float rw, float h, const glm::vec4& c, float round, float border) override {
@@ -1180,21 +1236,52 @@ public:
     void Gradient(float x, float y, float rw, float h, const glm::vec4& t, const glm::vec4& b) override {
         dl->AddRectFilledMultiColor(P(x, y), P(x + rw, y + h), C(t), C(t), C(b), C(b));
     }
-    void Line(float x0, float y0, float x1, float y1, const glm::vec4& c, float thick) override { dl->AddLine(P(x0, y0), P(x1, y1), C(c), std::max(1.0f, thick * k)); }
+    void Line(float x0, float y0, float x1, float y1, const glm::vec4& c, float thick) override {
+        if (canvas) {   // on a picture the line is a filled strip
+            glm::vec2 d(x1 - x0, y1 - y0); float l = glm::length(d); if (l < 1e-4f) return;
+            glm::vec2 n = glm::vec2(-d.y, d.x) / l * std::max(1.0f, thick) * 0.5f;
+            dl->AddQuadFilled({x0 + n.x, y0 + n.y}, {x1 + n.x, y1 + n.y}, {x1 - n.x, y1 - n.y}, {x0 - n.x, y0 - n.y}, C(c));
+            return;
+        }
+        dl->AddLine(P(x0, y0), P(x1, y1), C(c), std::max(1.0f, thick * k));
+    }
     void Circle(float x, float y, float r, const glm::vec4& c, float border) override {
+        if (canvas && border > 0.0f) {
+            for (int i = 0; i < 64; ++i) { float a = i * 0.0981748f, b = (i + 1.05f) * 0.0981748f; Line(x + std::cos(a) * r, y + std::sin(a) * r, x + std::cos(b) * r, y + std::sin(b) * r, c, border); }
+            return;
+        }
         if (border > 0.0f) dl->AddCircle(P(x, y), r * k, C(c), 0, std::max(1.0f, border * k));
         else dl->AddCircleFilled(P(x, y), r * k, C(c));
     }
+    static constexpr float kLine = 1.3f;   // from one line of a paragraph to the next
+    std::vector<std::pair<const char*, const char*>> Lines(float size, const std::string& text, const std::string& font, float wrap) const {
+        std::vector<std::pair<const char*, const char*>> out;
+        ImFont* f = Font(font);
+        const char* p = text.c_str(), *end = p + text.size();
+        while (p < end) {
+            const char* nl = std::find(p, end, '\n');
+            const char* stop = wrap > 0.0f ? std::min(nl, f->CalcWordWrapPosition(size * k, p, nl, wrap * k)) : nl;
+            if (stop == p && nl != p) stop = p + 1;
+            out.push_back({p, stop});
+            p = stop;
+            if (p < end && *p == '\n') ++p; else while (p < end && *p == ' ') ++p;
+        }
+        return out;
+    }
     glm::vec2 Measure(float size, const std::string& text, const std::string& font, float wrap) override {
-        ImVec2 s = Font(font)->CalcTextSizeA(size * k, FLT_MAX, wrap > 0.0f ? wrap * k : 0.0f, text.c_str());
-        return {s.x / k, s.y / k};
+        auto l = Lines(size, text, font, wrap);
+        float widest = 0.0f;
+        for (auto& [from, to] : l) widest = std::max(widest, Font(font)->CalcTextSizeA(size * k, FLT_MAX, 0.0f, from, to).x);
+        return {widest / k, size * (1.0f + kLine * (std::max<size_t>(l.size(), 1) - 1))};
     }
     float Text(float x, float y, float size, const std::string& text, const glm::vec4& c, const std::string& font, int align, float wrap) override {
-        glm::vec2 s = Measure(size, text, font, wrap);
-        if (align == 1) x -= s.x * 0.5f;
-        if (align == 2) x -= s.x;
-        dl->AddText(Font(font), size * k, P(x, y), C(c), text.c_str(), nullptr, wrap > 0.0f ? wrap * k : 0.0f);
-        return s.y;
+        auto l = Lines(size, text, font, wrap);
+        ImFont* f = Font(font);
+        for (size_t i = 0; i < l.size(); ++i) {   // every line finds its own middle or right edge
+            float lw = align ? f->CalcTextSizeA(size * k, FLT_MAX, 0.0f, l[i].first, l[i].second).x / k : 0.0f;
+            if (l[i].first != l[i].second) dl->AddText(f, size * k, P(align == 1 ? x - lw * 0.5f : align == 2 ? x - lw : x, y + i * size * kLine), C(c), l[i].first, l[i].second);
+        }
+        return size * (1.0f + kLine * (std::max<size_t>(l.size(), 1) - 1));
     }
     void Image(const std::string& file, float x, float y, float iw, float h, const glm::vec4& tint, float degrees) override {
         auto tex = Assets::GetTexture(file);

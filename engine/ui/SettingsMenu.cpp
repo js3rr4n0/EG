@@ -494,13 +494,13 @@ bool SettingsMenu(Window* window, int flags) {
     if (ImGui::BeginTabBar("##options")) {
         if (!(flags & MenuNoDisplay) && ImGui::BeginTabItem(GT("Display"), nullptr, Pick("Display"))) { g_custom = false; changed |= TabDisplay(window, s); g_custom = false; ImGui::EndTabItem(); }
         if (ImGui::BeginTabItem(GT("Quality"), nullptr, Pick("Quality"))) { changed |= TabQuality(s); ImGui::EndTabItem(); }
-        if (ImGui::BeginTabItem(GT("Lighting"), nullptr, Pick("Lighting"))) { changed |= TabLighting(s); ImGui::EndTabItem(); }
-        if (ImGui::BeginTabItem(GT("Ray tracing"), nullptr, Pick("Ray tracing"))) { changed |= TabRayTracing(s); ImGui::EndTabItem(); }
-        if (ImGui::BeginTabItem(GT("Effects"), nullptr, Pick("Effects"))) { changed |= TabEffects(s); ImGui::EndTabItem(); }
-        if (ImGui::BeginTabItem(GT("World"), nullptr, Pick("World"))) { changed |= TabWorld(s); ImGui::EndTabItem(); }
+        if (!(flags & MenuSimple) && ImGui::BeginTabItem(GT("Lighting"), nullptr, Pick("Lighting"))) { changed |= TabLighting(s); ImGui::EndTabItem(); }
+        if (!(flags & MenuSimple) && ImGui::BeginTabItem(GT("Ray tracing"), nullptr, Pick("Ray tracing"))) { changed |= TabRayTracing(s); ImGui::EndTabItem(); }
+        if (!(flags & MenuSimple) && ImGui::BeginTabItem(GT("Effects"), nullptr, Pick("Effects"))) { changed |= TabEffects(s); ImGui::EndTabItem(); }
+        if (!(flags & MenuSimple) && ImGui::BeginTabItem(GT("World"), nullptr, Pick("World"))) { changed |= TabWorld(s); ImGui::EndTabItem(); }
         if (ImGui::BeginTabItem(GT("Sound"), nullptr, Pick("Sound"))) { changed |= TabSound(s); ImGui::EndTabItem(); }
         if (ImGui::BeginTabItem(GT("Controls"), nullptr, Pick("Controls"))) { g_custom = false; changed |= TabControls(s); g_custom = false; ImGui::EndTabItem(); }
-        if (!(flags & MenuNoPerformance) && ImGui::BeginTabItem(GT("Performance"), nullptr, Pick("Performance"))) { TabPerformance(); ImGui::EndTabItem(); }
+        if (!(flags & (MenuNoPerformance | MenuSimple)) && ImGui::BeginTabItem(GT("Performance"), nullptr, Pick("Performance"))) { TabPerformance(); ImGui::EndTabItem(); }
         ImGui::EndTabBar();
     }
     if (g_custom) s.preset = 4;

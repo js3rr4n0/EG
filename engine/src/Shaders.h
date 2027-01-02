@@ -254,8 +254,44 @@ uniform float uWind;
 uniform float uOutline;   // pixels at 1080p
 #endif
 out vec3 vWorld; out vec3 vNormal; out vec2 vUV; out vec4 vTint; out float vViewDepth;
+#ifdef WEAR
+uniform int uDentCount; uniform vec4 uDent[20]; uniform vec4 uPush[20]; uniform float uCrush; uniform vec3 uWearLo, uWearHi;
+float WearHash(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+float WearNoise(vec3 p) {
+  vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(WearHash(i), WearHash(i + vec3(1,0,0)), f.x), mix(WearHash(i + vec3(0,1,0)), WearHash(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(WearHash(i + vec3(0,0,1)), WearHash(i + vec3(1,0,1)), f.x), mix(WearHash(i + vec3(0,1,1)), WearHash(i + vec3(1,1,1)), f.x), f.y), f.z);
+}
+// dents push the cardboard in; crushing lowers the top, wrinkles the sides and makes them bulge
+vec3 Worn(vec3 r, out float bent) {
+  vec3 o = r; bent = 0.0;
+  for (int i = 0; i < uDentCount; ++i) {
+    float d = distance(r, uDent[i].xyz) / max(uDent[i].w, 1e-4);
+    if (d < 1.0) { float k = 1.0 - d * d; k = k * k * (0.8 + 0.4 * WearNoise(r * 60.0)); o += uPush[i].xyz * k; bent = max(bent, k); }
+  }
+  if (uCrush > 0.0) {
+    vec3 size = max(uWearHi - uWearLo, vec3(1e-3)), mid = (uWearLo + uWearHi) * 0.5;
+    float h = clamp((o.y - uWearLo.y) / size.y, 0.0, 1.0);
+    float lean = (WearNoise(vec3(r.x * 5.0, 1.0, r.z * 5.0)) - 0.5) * 0.35 * uCrush;
+    float fold = sin(h * 20.0 + WearNoise(r * 9.0) * 5.0) * 0.022 * uCrush;
+    vec2 away = (o.xz - mid.xz) / (size.xz * 0.5);
+    o.y = uWearLo.y + size.y * h * (1.0 - uCrush * (0.66 + lean * h));
+    o.xz += away * size.xz * 0.5 * (sin(h * 3.14159) * 0.2 * uCrush) + normalize(away + 1e-4) * fold * step(0.02, h);
+    bent = max(bent, uCrush * smoothstep(0.0, 0.1, h));
+  }
+  return o;
+}
+#endif
+#ifdef WEAR
+out vec3 vRest; out float vBent;
+#endif
 void main() {
+#ifdef WEAR
+  vRest = aPos;
+  vec4 p = vec4(Worn(aPos, vBent), 1.0);
+#else
   vec4 p = vec4(aPos, 1.0);
+#endif
   vec3 n = aNormal;
 #ifdef SKINNED
   mat4 sk = uBones[aJoints.x] * aWeights.x + uBones[aJoints.y] * aWeights.y + uBones[aJoints.z] * aWeights.z + uBones[aJoints.w] * aWeights.w;
@@ -301,6 +337,55 @@ uniform int uHasNormal, uHasORM, uUnlit, uDoubleSided, uNightGlow;
 uniform float uCutAbove;
 uniform float uToon, uRim;      // 3.7: cel bands (0 = off), rim light
 uniform vec3 uRimColor, uOutlineColor;
+#ifdef WEAR
+in vec3 vRest; in float vBent;
+uniform int uMarkCount, uLabelCount; uniform vec4 uMark[28]; uniform vec4 uMarkInfo[28]; uniform vec4 uLabel[3]; uniform vec4 uLabelSize[3]; uniform sampler2D uLabelTex;
+float WHash(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+float WNoise(vec3 p) {
+  vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(WHash(i), WHash(i + vec3(1,0,0)), f.x), mix(WHash(i + vec3(0,1,0)), WHash(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(WHash(i + vec3(0,0,1)), WHash(i + vec3(1,0,1)), f.x), mix(WHash(i + vec3(0,1,1)), WHash(i + vec3(1,1,1)), f.x), f.y), f.z);
+}
+float WFbm(vec3 p) { return WNoise(p) * 0.55 + WNoise(p * 2.3 + 7.0) * 0.3 + WNoise(p * 5.1 + 19.0) * 0.15; }
+// stains, burns and stuck labels, painted on the surface
+float gPaper = 0.0;   // how much of a stuck label covers this point
+void Wear(inout vec3 albedo, inout float rough, inout float metal, inout vec3 glow, vec3 restN) {
+  for (int i = 0; i < uLabelCount; ++i) {
+    vec3 q = vRest - uLabel[i].xyz; float side = uLabel[i].w; vec2 uv; float facing, off;
+    if (side < 0.5) { uv = q.xy; facing = restN.z; off = q.z; } else if (side < 1.5) { uv = vec2(q.x, -q.z); facing = restN.y; off = q.y; } else { uv = vec2(-q.x, q.y); facing = -restN.z; off = -q.z; }
+    uv = uv / uLabelSize[i].xy * 0.5 + 0.5;
+    if (facing < 0.4 || abs(off) > 0.05 || any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) continue;
+    vec4 t = texture(uLabelTex, vec2(uv.x, mix(uLabelSize[i].z, uLabelSize[i].w, uv.y)));
+    albedo = mix(albedo, ToLinear(t.rgb), t.a); rough = mix(rough, 0.62, t.a); metal *= 1.0 - t.a; gPaper = max(gPaper, t.a);
+  }
+  float wet = 0.0, line = 0.0, oil = 0.0, mud = 0.0, ink = 0.0, toast = 0.0, charred = 0.0, ember = 0.0;
+  for (int i = 0; i < uMarkCount; ++i) {
+    vec3 q = vRest - uMark[i].xyz; float kind = uMarkInfo[i].x, s = uMarkInfo[i].y, seed = uMarkInfo[i].z;
+    if (kind != 1.0 && q.y < 0.0) q.y *= 0.5;                       // liquids run down
+    float d = length(q) / max(uMark[i].w, 1e-4);
+    if (d > 1.9) continue;
+    d += (WFbm(vRest * 26.0 + seed) - 0.5) * 0.75;
+    if (kind < 0.5) { float k = smoothstep(1.0, 0.82, d) * s; wet = max(wet, k); line = max(line, smoothstep(0.12, 0.0, abs(d - 0.97)) * s); }
+    else if (kind < 1.5) {
+      toast = max(toast, smoothstep(1.45, 0.75, d) * s); charred = max(charred, smoothstep(0.95, 0.5, d) * s);
+      ember = max(ember, smoothstep(0.16, 0.0, abs(d - 0.72)) * uMarkInfo[i].w);
+      if (s > 0.92 && d < 0.3) discard;                             // burnt through
+    }
+    else if (kind < 2.5) oil = max(oil, smoothstep(1.0, 0.7, d) * s);
+    else if (kind < 3.5) mud = max(mud, smoothstep(1.0, 0.85, d) * s);
+    else ink = max(ink, smoothstep(1.0, 0.9, d) * s);
+  }
+  float g = WFbm(vRest * 90.0);
+  albedo *= mix(1.0, 0.34 + 0.1 * g, wet); albedo = mix(albedo, albedo * vec3(0.5, 0.42, 0.33), line * (1.0 - wet) * 0.8);
+  rough = mix(rough, 0.24 + 0.25 * g, wet);
+  albedo = mix(albedo, albedo * vec3(0.38, 0.3, 0.16), oil); rough = mix(rough, 0.18, oil);
+  albedo = mix(albedo, vec3(0.055, 0.035, 0.02) * (0.6 + g), mud); rough = mix(rough, 0.85, mud);
+  albedo = mix(albedo, vec3(0.006, 0.007, 0.012), ink); rough = mix(rough, 0.35, ink);
+  albedo = mix(albedo, albedo * vec3(0.3, 0.16, 0.07), toast); albedo = mix(albedo, vec3(0.008) + 0.02 * g * g, charred);
+  rough = mix(rough, 0.95, max(toast, charred)); metal *= 1.0 - charred;
+  glow += vec3(3.2, 0.75, 0.08) * ember * (0.55 + 0.45 * sin(uCamPos.w * 9.0 + g * 30.0)) * (0.35 + g);
+}
+#endif
 vec3 Emission() { vec3 e = uEmissive * ToLinear(texture(uEmissiveMap, vUV).rgb); return uNightGlow == 1 ? e * smoothstep(0.15, 0.7, uWeather.w) : e; }
 #ifdef TERRAIN
 uniform sampler2D uLayerA[4];
@@ -411,6 +496,7 @@ void main() {
     #endif
     ao = orm.r; rough *= orm.g; metal *= orm.b;
   }
+  vec3 smoothN = N;
   if (uHasNormal == 1) {
     #ifdef TRIPLANAR
     N = normalize(mix(N, TriNormal(uNormalMap, tp, tw, N), uNormalStrength));
@@ -420,6 +506,19 @@ void main() {
     N = PerturbNormal(N, vWorld, vUV, normalize(m));
     #endif
   }
+#ifdef WEAR
+  vec3 wearGlow = vec3(0.0);
+  {
+    vec3 rn = normalize(cross(dFdx(vRest), dFdy(vRest))); if (!gl_FrontFacing) rn = -rn;
+    if (vBent > 0.001) {   // folded cardboard: real creases
+      vec3 flatN = normalize(cross(dFdx(vWorld), dFdy(vWorld))); if (dot(flatN, N) < 0.0) flatN = -flatN;
+      N = normalize(mix(N, flatN, clamp(vBent * 1.6, 0.0, 0.85)));
+      base.rgb *= 1.0 - 0.22 * clamp(vBent, 0.0, 1.0) * WFbm(vRest * 55.0);
+    }
+    Wear(base.rgb, rough, metal, wearGlow, rn);
+    N = normalize(mix(N, smoothN, gPaper * 0.85 * (1.0 - clamp(vBent, 0.0, 1.0))));   // paper is flat: the ribs of the cardboard do not show through
+  }
+#endif
   if (uMossAmount > 0.0) {
     float mossMask = smoothstep(0.25, 0.75, N.y + (FbmN(vWorld.xz * 0.8 + vWorld.y) - 0.5) * 0.9) * uMossAmount;
     mossMask = clamp(mossMask + (1.0 - ao) * 0.3 * uMossAmount, 0.0, 1.0);
@@ -468,6 +567,9 @@ void main() {
   }
   if (uRim > 0.0) color += ToLinear(uRimColor) * uRim * pow(1.0 - max(dot(N, normalize(uCamPos.xyz - vWorld)), 0.0), 3.0);
   color += Emission();
+#ifdef WEAR
+  color += wearGlow;
+#endif
   color = ApplyFog(color, vWorld);
   float outA = 1.0;
   if (uBlend > 0.5) {
@@ -496,8 +598,40 @@ uniform mat4 uLightVP;
 uniform vec2 uTiling, uUVOffset;
 uniform float uWind;
 out vec2 vUV;
+#ifdef WEAR
+uniform int uDentCount; uniform vec4 uDent[20]; uniform vec4 uPush[20]; uniform float uCrush; uniform vec3 uWearLo, uWearHi;
+float WearHash(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+float WearNoise(vec3 p) {
+  vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(WearHash(i), WearHash(i + vec3(1,0,0)), f.x), mix(WearHash(i + vec3(0,1,0)), WearHash(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(WearHash(i + vec3(0,0,1)), WearHash(i + vec3(1,0,1)), f.x), mix(WearHash(i + vec3(0,1,1)), WearHash(i + vec3(1,1,1)), f.x), f.y), f.z);
+}
+// dents push the cardboard in; crushing lowers the top, wrinkles the sides and makes them bulge
+vec3 Worn(vec3 r, out float bent) {
+  vec3 o = r; bent = 0.0;
+  for (int i = 0; i < uDentCount; ++i) {
+    float d = distance(r, uDent[i].xyz) / max(uDent[i].w, 1e-4);
+    if (d < 1.0) { float k = 1.0 - d * d; k = k * k * (0.8 + 0.4 * WearNoise(r * 60.0)); o += uPush[i].xyz * k; bent = max(bent, k); }
+  }
+  if (uCrush > 0.0) {
+    vec3 size = max(uWearHi - uWearLo, vec3(1e-3)), mid = (uWearLo + uWearHi) * 0.5;
+    float h = clamp((o.y - uWearLo.y) / size.y, 0.0, 1.0);
+    float lean = (WearNoise(vec3(r.x * 5.0, 1.0, r.z * 5.0)) - 0.5) * 0.35 * uCrush;
+    float fold = sin(h * 20.0 + WearNoise(r * 9.0) * 5.0) * 0.022 * uCrush;
+    vec2 away = (o.xz - mid.xz) / (size.xz * 0.5);
+    o.y = uWearLo.y + size.y * h * (1.0 - uCrush * (0.66 + lean * h));
+    o.xz += away * size.xz * 0.5 * (sin(h * 3.14159) * 0.2 * uCrush) + normalize(away + 1e-4) * fold * step(0.02, h);
+    bent = max(bent, uCrush * smoothstep(0.0, 0.1, h));
+  }
+  return o;
+}
+#endif
 void main() {
+#ifdef WEAR
+  float bent; vec4 p = vec4(Worn(aPos, bent), 1.0);
+#else
   vec4 p = vec4(aPos, 1.0);
+#endif
 #ifdef SKINNED
   mat4 sk = uBones[aJoints.x] * aWeights.x + uBones[aJoints.y] * aWeights.y + uBones[aJoints.z] * aWeights.z + uBones[aJoints.w] * aWeights.w;
   p = sk * p;

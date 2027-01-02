@@ -136,6 +136,7 @@ int main(int argc, char** argv) {
     bool openBag = false;
     float fixedDt = 1.0f / 60.0f;
     const char* recordTo = nullptr;
+    bool recordHud = false;   // --record-hud: the recording also shows the texts on the screen
     bool startPaused = false;
     int startOverlay = -1;   // offline capture: every frame is recorded at 1/dt fps
     const char* screenshot = nullptr;
@@ -149,6 +150,7 @@ int main(int argc, char** argv) {
         else if (!std::strcmp(argv[i], "--height") && i + 1 < argc) height = std::atoi(argv[++i]);
         else if (!std::strcmp(argv[i], "--frames") && i + 1 < argc) maxFrames = std::atoi(argv[++i]);
         else if (!std::strcmp(argv[i], "--dt") && i + 1 < argc) fixedDt = (float)std::atof(argv[++i]);
+        else if (!std::strcmp(argv[i], "--record-hud")) recordHud = true;
         else if (!std::strcmp(argv[i], "--record") && i + 1 < argc) recordTo = argv[++i];
         else if (!std::strcmp(argv[i], "--paused")) startPaused = true;
         else if (!std::strcmp(argv[i], "--give") && i + 1 < argc) give = argv[++i];   // testing: "Sword,Potion,Potion"
@@ -230,6 +232,13 @@ int main(int argc, char** argv) {
     st.Colors[ImGuiCol_FrameBg] = {0.16f, 0.17f, 0.15f, 1.0f};
     st.Colors[ImGuiCol_Button] = {0.2f, 0.21f, 0.18f, 1.0f};
     st.Colors[ImGuiCol_ButtonHovered] = {0.55f, 0.42f, 0.22f, 1.0f};
+    st.Colors[ImGuiCol_Tab] = {0.13f, 0.13f, 0.12f, 1.0f};
+    st.Colors[ImGuiCol_TabHovered] = {0.55f, 0.42f, 0.22f, 1.0f};
+    st.Colors[ImGuiCol_TabSelected] = {0.38f, 0.3f, 0.17f, 1.0f};
+    st.Colors[ImGuiCol_TabSelectedOverline] = {0.95f, 0.75f, 0.42f, 1.0f};
+    st.Colors[ImGuiCol_FrameBgHovered] = {0.24f, 0.23f, 0.19f, 1.0f};
+    st.Colors[ImGuiCol_FrameBgActive] = {0.3f, 0.27f, 0.2f, 1.0f};
+    st.Colors[ImGuiCol_ButtonActive] = {0.7f, 0.52f, 0.26f, 1.0f};
     st.Colors[ImGuiCol_Header] = st.Colors[ImGuiCol_HeaderHovered] = {0.4f, 0.32f, 0.18f, 1.0f};
     Hud hud;
     std::string fontPath = AssetPath("fonts/Roboto.ttf"), titlePath = AssetPath("fonts/Roboto.ttf");
@@ -246,6 +255,20 @@ int main(int argc, char** argv) {
     std::string currentScene = scenePath;
 
     // ---- loading screen: models, textures and the ground around the player are ready before play ----
+    nlohmann::json loadLook;
+    bool simpleSettings = false;        // project.json "settings": "simple"
+    std::vector<std::string> preload;   // project.json "preload": files the scripts will ask for later
+    {
+        std::string text;
+        if (ReadTextFile(AssetPath("project.json"), text)) {
+            auto pj = nlohmann::json::parse(text, nullptr, false);
+            if (pj.is_object()) {
+                if (pj.contains("loading")) loadLook = pj["loading"];
+                simpleSettings = pj.value("settings", nlohmann::json()) == "simple";
+                if (pj.contains("preload") && pj["preload"].is_array()) for (auto& v : pj["preload"]) if (v.is_string()) preload.push_back(v.get<std::string>());
+            }
+        }
+    }
     auto loadingFrame = [&](float progress, const std::string& title, const char* what) {
         window.PollEvents();
         int w = window.Width(), h = window.Height();
@@ -254,6 +277,35 @@ int main(int argc, char** argv) {
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
         auto* dl = ImGui::GetForegroundDrawList();
+        if (loadLook.is_object()) {   // the game's own loading screen: project.json "loading" (4.1)
+            float u = h / 1080.0f;
+            static float shown = 0.0f;
+            shown = progress < shown ? progress : shown + (progress - shown) * 0.5f;
+            auto col = [&](const char* k, ImU32 d) {
+                if (!loadLook.contains(k) || !loadLook[k].is_array() || loadLook[k].size() < 3) return d;
+                auto& c = loadLook[k];
+                return (ImU32)IM_COL32((int)(c[0].get<float>() * 255), (int)(c[1].get<float>() * 255), (int)(c[2].get<float>() * 255), c.size() > 3 ? (int)(c[3].get<float>() * 255) : 255);
+            };
+            std::string lang = GameLanguage().substr(0, 2);
+            auto word = [&](const char* k) {
+                if (!loadLook.contains(k)) return std::string();
+                auto& v = loadLook[k];
+                if (v.is_string()) return v.get<std::string>();
+                return v.is_object() ? v.value(lang, v.value("en", std::string())) : std::string();
+            };
+            ImFont* f = ui::GameFont(loadLook.value("font", std::string()), hud.title);
+            dl->AddRectFilled({0, 0}, {(float)w, (float)h}, col("background", IM_COL32(8, 8, 8, 255)));
+            if (std::string pic = loadLook.value("image", std::string()); !pic.empty())
+                if (auto t = Assets::GetTexture(pic)) dl->AddImage((ImTextureID)(intptr_t)t->Id(), {0, 0}, {(float)w, (float)h}, {0, 1}, {1, 0});
+            ImU32 ink = col("color", IM_COL32(220, 214, 196, 255)), dim = (ink & 0x00FFFFFF) | (130u << 24);
+            float x = 120 * u, y = h - 250 * u;
+            dl->AddText(f, 84 * u, {x, y - 60 * u}, ink, word("title").c_str());
+            dl->AddText(f, 26 * u, {x + 4 * u, y + 44 * u}, dim, word("subtitle").c_str());
+            dl->AddLine({x, y + 110 * u}, {w - x, y + 110 * u}, (ink & 0x00FFFFFF) | (50u << 24), std::max(1.0f, 2 * u));
+            dl->AddLine({x, y + 110 * u}, {x + (w - 2 * x) * shown, y + 110 * u}, ink, std::max(1.0f, 3 * u));
+            dl->AddText(f, 22 * u, {x, y + 126 * u}, dim, word("text").c_str());
+            (void)what; (void)title;
+        } else {
         dl->AddRectFilledMultiColor({0, 0}, {(float)w, (float)h}, IM_COL32(18, 14, 12, 255), IM_COL32(18, 14, 12, 255),
                                     IM_COL32(40, 26, 16, 255), IM_COL32(40, 26, 16, 255));
         ImVec2 ts = hud.title->CalcTextSizeA(44.0f, FLT_MAX, 0.0f, title.c_str());
@@ -263,6 +315,7 @@ int main(int argc, char** argv) {
         dl->AddRectFilled({bx, by}, {bx + bw * glm::clamp(progress, 0.02f, 1.0f), by + 6}, IM_COL32(255, 150, 50, 255), 3.0f);
         ImVec2 ws = hud.text->CalcTextSizeA(17.0f, FLT_MAX, 0.0f, what);
         dl->AddText(hud.text, 17.0f, {(w - ws.x) * 0.5f, by + 18}, IM_COL32(255, 255, 255, 150), what);
+        }
         ImGui::Render();
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
         window.SwapBuffers();
@@ -281,6 +334,7 @@ int main(int argc, char** argv) {
             if (std::find(models.begin(), models.end(), mr.mesh) == models.end()) models.push_back(mr.mesh);
         for (auto [e, sr] : scene.Registry().view<SpriteRendererComponent>().each())
             if (!sr.texture.empty() && std::find(textures.begin(), textures.end(), sr.texture) == textures.end()) textures.push_back(sr.texture);
+        for (auto& m : preload) if (std::find(models.begin(), models.end(), m) == models.end()) models.push_back(m);
         size_t total = std::max<size_t>(1, models.size() + textures.size()), done = 0;
         auto tick = std::chrono::steady_clock::now();
         auto progress = [&](const char* what) {
@@ -355,6 +409,7 @@ int main(int argc, char** argv) {
         ui::ApplyControls(Renderer::Settings());
         hud.text = gameHud.text = ui::GameFont(scene.hud.font, engineText);
         hud.title = gameHud.title = ui::GameFont(scene.hud.titleFont, engineTitle);
+        ImGui::GetIO().FontDefault = hud.text;   // the options speak with the letters of the game
         scene.UseLanguage(Renderer::Settings().language.empty() ? scene.gameLanguage : Renderer::Settings().language);
         auto frameStart = std::chrono::steady_clock::now();
         window.PollEvents();
@@ -490,7 +545,7 @@ int main(int argc, char** argv) {
         }
         Renderer::EndScene();
         // capture before the HUD is drawn: videos and screenshots are clean
-        if (recorder.Recording() && recordTo) recorder.Capture(w, h);
+        if (recorder.Recording() && recordTo) { if (!recordHud) recorder.Capture(w, h); }
         else if (recorder.Recording()) {
             recordAccum += dt;
             while (recordAccum >= 1.0f / 30.0f) { recorder.Capture(w, h); recordAccum -= 1.0f / 30.0f; }
@@ -526,7 +581,7 @@ int main(int argc, char** argv) {
         }
         DrawCinematicOverlay(hud, scene, w, h);
         if (!noHud && !photo && !inTitle && !scene.ActiveCinematic() && (!scene.game.fight.active || hud.overlay == 2)) ui::PerformanceOverlay(hud.overlay, fps, cpuMs);
-        if (recorder.Recording()) {
+        if (recorder.Recording() && !recordTo) {
             auto* dl = ImGui::GetForegroundDrawList();
             if (std::fmod(elapsed, 1.0f) < 0.6f) dl->AddCircleFilled({30, (float)h - 30}, 8, IM_COL32(230, 40, 40, 255));
             dl->AddText(hud.text, 17.0f, {46, (float)h - 40}, IM_COL32(255, 255, 255, 200), "REC");
@@ -564,7 +619,7 @@ int main(int argc, char** argv) {
             ImGui::PopFont();
             ImGui::Spacing();
             ImGui::BeginChild("##opts", {0, -48});
-            ui::SettingsMenu(&window);
+            ui::SettingsMenu(&window, simpleSettings ? ui::MenuSimple : 0);
             ImGui::EndChild();
             if (ImGui::Button(GT("Save settings"), {260, 34})) { SaveUserSettings(Renderer::Settings()); toast = GT("Settings saved"); toastTime = 2.0f; }
             ImGui::SameLine();
@@ -579,6 +634,7 @@ int main(int argc, char** argv) {
         }
         ImGui::Render();
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+        if (recordHud && recorder.Recording() && recordTo) recorder.Capture(w, h);
 
         ++frameCount;
         if (headless && frameCount >= maxFrames) {

@@ -1,10 +1,94 @@
 {
- "description": {
-  "en": "First-person horror: inspect packages through a night at Plant 04.",
-  "es": "Terror en primera persona: inspecciona paquetes durante la noche en la Planta 04."
- },
- "engine": "Ember 4.0.0",
  "name": "PACKMARE",
+ "engine": "Ember 4.1",
+ "template": "sample",
  "startLevel": "levels/planta.scene.json",
- "template": "sample"
+ "description": {
+  "en": "First-person horror: make the delivery record true.",
+  "es": "Terror en primera persona: hacé que el registro de entrega sea verdad."
+ },
+ "loading": {
+  "font": "fonts/SpecialElite.ttf",
+  "background": [
+   0.03,
+   0.03,
+   0.028
+  ],
+  "color": [
+   0.84,
+   0.79,
+   0.67
+  ],
+  "title": "PACKMARE",
+  "subtitle": {
+   "es": "Consorcio Kestrel-Vane, Planta 04",
+   "en": "Kestrel-Vane Consortium, Plant 04"
+  },
+  "text": {
+   "es": "Clasificando lo que nunca llegó",
+   "en": "Sorting what never arrived"
+  }
+ },
+ "preload": [
+  "models/01_Cajas/Caja_L.glb",
+  "models/01_Cajas/Caja_M.glb",
+  "models/01_Cajas/Caja_Plana.glb",
+  "models/01_Cajas/Caja_S.glb",
+  "models/08_Fragiles/Despertador.glb",
+  "models/08_Fragiles/Despertador_Roto.glb",
+  "models/08_Fragiles/Frasco.glb",
+  "models/08_Fragiles/Jarron_Bajo.glb",
+  "models/08_Fragiles/Jarron_Bajo_Roto.glb",
+  "models/08_Fragiles/Radio.glb",
+  "models/08_Fragiles/Radio_Roto.glb",
+  "models/08_Fragiles/Taza_Cafe.glb",
+  "models/08_Fragiles/Taza_Cafe_Roto.glb",
+  "models/09_Solidos_y_Blandos/Libro_Delgado.glb",
+  "models/09_Solidos_y_Blandos/Libro_Grueso.glb",
+  "models/09_Solidos_y_Blandos/Peluche_Conejo.glb",
+  "models/09_Solidos_y_Blandos/Peluche_Oso.glb",
+  "models/09_Solidos_y_Blandos/Sueter_Doblado.glb",
+  "models/09_Solidos_y_Blandos/Zapatos.glb",
+  "models/10_Documentos/Carta_Doblada.glb",
+  "models/10_Documentos/Casete.glb",
+  "models/10_Documentos/Contrato.glb",
+  "models/10_Documentos/Fajo_Cartas.glb",
+  "models/10_Documentos/Foto_Polaroid.glb",
+  "models/11_Muneca/Muneca_Porcelana.glb",
+  "models/15_Frascos_y_Criaturas/Frasco_Ojos.glb",
+  "models/18_Enemigo/Enemigo_Real.glb",
+  "models/20_Brazos/Brazos_FPS.glb",
+  "models/22_Herramientas/Atomizador.glb",
+  "models/22_Herramientas/Cubeta_Agua.glb",
+  "models/22_Herramientas/Cuter.glb",
+  "models/22_Herramientas/Escaner.glb",
+  "models/22_Herramientas/Mazo_Goma.glb",
+  "models/22_Herramientas/Palanca.glb",
+  "models/22_Herramientas/Pistola_Cinta.glb",
+  "models/22_Herramientas/Soplete.glb",
+  "models/23_Mobiliario/Archivero.glb",
+  "models/23_Mobiliario/Baliza_Roja.glb",
+  "models/23_Mobiliario/Banco_Trabajo.glb",
+  "models/23_Mobiliario/Bascula.glb",
+  "models/23_Mobiliario/Chute.glb",
+  "models/23_Mobiliario/Cinta_Rodillos.glb",
+  "models/23_Mobiliario/Drenaje.glb",
+  "models/23_Mobiliario/Escombros.glb",
+  "models/23_Mobiliario/Estanteria.glb",
+  "models/23_Mobiliario/Lampara_Colgante.glb",
+  "models/23_Mobiliario/Monitor_CRT.glb",
+  "models/23_Mobiliario/Pallet.glb",
+  "models/23_Mobiliario/Puerta_Pesada.glb",
+  "models/23_Mobiliario/Taburete.glb",
+  "models/23_Mobiliario/Teclado.glb",
+  "models/23_Mobiliario/Torre_PC.glb",
+  "models/23_Mobiliario/Tuberias.glb",
+  "models/27_Maquinas/Altavoz.glb",
+  "models/27_Maquinas/Caja_Fusibles.glb",
+  "models/27_Maquinas/Campana_Industrial.glb",
+  "models/27_Maquinas/Palanca_Desvio.glb",
+  "models/27_Maquinas/Reproductor_Casetes.glb",
+  "models/27_Maquinas/Valvula_Vapor.glb"
+ ],
+ "settings": "simple"
 }

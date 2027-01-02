@@ -15,6 +15,7 @@ extern "C" {
 #include <lua.h>
 }
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 
@@ -262,6 +263,142 @@ int l_bone(lua_State* L) {   // bone(o, "Hand") -> x, y, z, pitch, yaw, roll in 
     return 6;
 }
 
+// ------------------------------------------------- what happens to one object ---
+ObjectWear* Wear(Entity e) {
+    auto* mr = e.Valid() ? e.TryGet<MeshRendererComponent>() : nullptr;
+    if (!mr) return nullptr;
+    if (!mr->wear) mr->wear = std::make_shared<ObjectWear>();
+    return mr->wear.get();
+}
+int l_mark(lua_State* L) {   // mark(o, x, y, z, radius, "water"|"burn"|"oil"|"mud"|"ink", strength, embers) in the model's own space -> number of the mark
+    ObjectWear* w = Wear(Obj(L, 1));
+    if (!w) return 0;
+    std::string k = Str(L, 6, "water");
+    float kind = k == "burn" ? 1.0f : k == "oil" ? 2.0f : k == "mud" ? 3.0f : k == "ink" ? 4.0f : 0.0f;
+    glm::vec3 p(Num(L, 2), Num(L, 3), Num(L, 4));
+    float r = Num(L, 5, 0.05f), s = Num(L, 7, 1.0f), heat = Num(L, 8, 0.0f);
+    int at = -1;
+    for (size_t i = 0; i < w->marks.size(); ++i)   // near one of the same kind: that one grows
+        if (w->markInfo[i].x == kind && glm::distance(glm::vec3(w->marks[i]), p) < w->marks[i].w * 0.45f) at = (int)i;
+    if (at < 0 && (int)w->marks.size() >= ObjectWear::kMarks) {
+        float best = 1e9f;
+        for (size_t i = 0; i < w->marks.size(); ++i) if (float d = glm::distance(glm::vec3(w->marks[i]), p); w->markInfo[i].x == kind && d < best) { best = d; at = (int)i; }
+        if (at < 0) return 0;
+    }
+    if (at >= 0) {
+        w->marks[at].w = std::min(w->marks[at].w + r * 0.12f, std::max(r * 2.2f, w->marks[at].w));
+        w->markInfo[at].y = std::min(1.0f, std::max(w->markInfo[at].y, s) + 0.03f);
+        w->markInfo[at].w = std::max(w->markInfo[at].w, heat);
+    } else {
+        w->marks.push_back(glm::vec4(p, r));
+        w->markInfo.push_back({kind, s, (float)w->marks.size() * 3.7f, heat});
+        at = (int)w->marks.size() - 1;
+    }
+    lua_pushinteger(L, at + 1);
+    return 1;
+}
+int l_cool(lua_State* L) {   // cool(o, amount): embers go out; water where it burns puts it out
+    if (ObjectWear* w = Wear(Obj(L, 1))) for (auto& m : w->markInfo) m.w = std::max(0.0f, m.w - Num(L, 2, 0.01f));
+    return 0;
+}
+int l_dent(lua_State* L) {   // dent(o, x, y, z, px, py, pz, radius): the cardboard goes in by (px, py, pz)
+    ObjectWear* w = Wear(Obj(L, 1));
+    if (!w) return 0;
+    glm::vec4 c(Num(L, 2), Num(L, 3), Num(L, 4), Num(L, 8, 0.1f)), p(Num(L, 5), Num(L, 6), Num(L, 7), 0.0f);
+    if ((int)w->dents.size() >= ObjectWear::kDents) { w->dents.erase(w->dents.begin()); w->push.erase(w->push.begin()); }
+    w->dents.push_back(c);
+    w->push.push_back(p);
+    Renderer::RefreshLampShadows();
+    return 0;
+}
+int l_crush(lua_State* L) { if (ObjectWear* w = Wear(Obj(L, 1))) w->crush = glm::clamp(Num(L, 2), 0.0f, 1.0f); Renderer::RefreshLampShadows(); return 0; }   // crush(o, 0..1)
+int l_stick(lua_State* L) {   // stick(o, "canvas:name", x, y, z, "front"|"top"|"back", width, height, v0, v1): a label on the object
+    ObjectWear* w = Wear(Obj(L, 1));
+    if (!w) return 0;
+    w->labelTexture = Assets::GetTexture(Str(L, 2)).get();
+    std::string side = Str(L, 6, "front");
+    if ((int)w->labels.size() >= ObjectWear::kLabels) { w->labels.erase(w->labels.begin()); w->labelSize.erase(w->labelSize.begin()); }
+    w->labels.push_back({Num(L, 3), Num(L, 4), Num(L, 5), side == "top" ? 1.0f : side == "back" ? 2.0f : 0.0f});
+    w->labelSize.push_back({Num(L, 7, 0.1f) * 0.5f, Num(L, 8, 0.1f) * 0.5f, Num(L, 9, 0.0f), Num(L, 10, 1.0f)});
+    return 0;
+}
+int l_clear_wear(lua_State* L) { Entity e = Obj(L, 1); if (auto* mr = e.Valid() ? e.TryGet<MeshRendererComponent>() : nullptr) mr->wear.reset(); return 0; }
+int l_skin_part(lua_State* L) {   // skin_part(o, "Screen", "canvas:crt", glow): a picture on one part ("" takes it off)
+    Entity e = Obj(L, 1);
+    auto* mr = e.Valid() ? e.TryGet<MeshRendererComponent>() : nullptr;
+    if (!mr) return 0;
+    std::string part = Str(L, 2), tex = Str(L, 3);
+    mr->partSkins.erase(std::remove_if(mr->partSkins.begin(), mr->partSkins.end(), [&](auto& p) { return p.part == part; }), mr->partSkins.end());
+    if (!tex.empty()) mr->partSkins.push_back({part, tex, Num(L, 4)});
+    return 0;
+}
+int l_turn_part(lua_State* L) {   // turn_part(o, "Needle", rx, ry, rz): degrees around the model's axes
+    Entity e = Obj(L, 1);
+    auto* mr = e.Valid() ? e.TryGet<MeshRendererComponent>() : nullptr;
+    if (!mr) return 0;
+    std::string part = Str(L, 2);
+    for (auto& p : mr->partTurns) if (p.part == part) { p.turn = {Num(L, 3), Num(L, 4), Num(L, 5)}; return 0; }
+    mr->partTurns.push_back({part, {Num(L, 3), Num(L, 4), Num(L, 5)}});
+    return 0;
+}
+int l_tint(lua_State* L) { Entity e = Obj(L, 1); if (auto* mr = e.Valid() ? e.TryGet<MeshRendererComponent>() : nullptr) mr->color = {Num(L, 2, 1), Num(L, 3, 1), Num(L, 4, 1), Num(L, 5, 1)}; return 0; }
+int l_to_local(lua_State* L) {   // to_local(o, x, y, z, direction?) -> the same point (or direction) in the object's own space
+    Entity e = Obj(L, 1);
+    if (!e.Valid()) return 0;
+    glm::vec3 p = glm::vec3(glm::inverse(e.Transform().Matrix()) * glm::vec4(Num(L, 2), Num(L, 3), Num(L, 4), Bool(L, 5, false) ? 0.0f : 1.0f));
+    for (int i = 0; i < 3; ++i) lua_pushnumber(L, p[i]);
+    return 3;
+}
+int l_to_world(lua_State* L) {
+    Entity e = Obj(L, 1);
+    if (!e.Valid()) return 0;
+    glm::vec3 p = glm::vec3(e.Transform().Matrix() * glm::vec4(Num(L, 2), Num(L, 3), Num(L, 4), Bool(L, 5, false) ? 0.0f : 1.0f));
+    for (int i = 0; i < 3; ++i) lua_pushnumber(L, p[i]);
+    return 3;
+}
+int l_spin(lua_State* L) {   // spin(o, degreesRight, degreesUp): turns it as seen by the camera (looking at something in the hand)
+    Entity e = Obj(L, 1), c = S(L)->PrimaryCamera();
+    if (!e.Valid() || !c.Valid()) return 0;
+    glm::quat cam(glm::radians(c.Transform().rotation)), q(glm::radians(e.Transform().rotation));
+    q = glm::angleAxis(glm::radians(Num(L, 2)), cam * glm::vec3(0, 1, 0)) * glm::angleAxis(glm::radians(Num(L, 3)), cam * glm::vec3(1, 0, 0)) * q;
+    e.Transform().rotation = glm::degrees(glm::eulerAngles(glm::normalize(q)));
+    return 0;
+}
+int l_rotation_to(lua_State* L) {   // rotation_to(rx,ry,rz, tx,ty,tz, k) -> the turn between two rotations, the short way
+    glm::quat a(glm::radians(glm::vec3(Num(L, 1), Num(L, 2), Num(L, 3)))), b(glm::radians(glm::vec3(Num(L, 4), Num(L, 5), Num(L, 6))));
+    glm::vec3 r = glm::degrees(glm::eulerAngles(glm::slerp(a, b, glm::clamp(Num(L, 7), 0.0f, 1.0f))));
+    for (int i = 0; i < 3; ++i) lua_pushnumber(L, r[i]);
+    return 3;
+}
+int l_size(lua_State* L) {   // size("models/box.glb") -> low x, y, z, high x, y, z
+    Model* m = Assets::GetModel(Str(L, 1));
+    if (!m) return 0;
+    for (int i = 0; i < 3; ++i) lua_pushnumber(L, m->boundsMin[i]);
+    for (int i = 0; i < 3; ++i) lua_pushnumber(L, m->boundsMax[i]);
+    return 6;
+}
+int l_on_screen(lua_State* L) {   // on_screen(x, y, z) -> where that point is on the screen in ui units (1080 tall), nil behind the camera
+    Entity c = S(L)->PrimaryCamera();
+    auto* cc = c.Valid() ? c.TryGet<CameraComponent>() : nullptr;
+    if (!cc) return 0;
+    glm::vec3 p = glm::inverse(glm::quat(glm::radians(c.Transform().rotation))) * (glm::vec3(Num(L, 1), Num(L, 2), Num(L, 3)) - c.Transform().position);
+    if (p.z > -0.02f) return 0;
+    float fov = Renderer::Settings().fov > 1.0f ? Renderer::Settings().fov : cc->fov;
+    float f = 540.0f / std::tan(glm::radians(fov) * 0.5f), w = Num(L, 4, 1920.0f);
+    lua_pushnumber(L, w * 0.5f + p.x / -p.z * f);
+    lua_pushnumber(L, 540.0f - p.y / -p.z * f);
+    return 2;
+}
+int l_rim(lua_State* L) { Entity e = Obj(L, 1); if (auto* m = e.Valid() ? e.TryGet<MeshRendererComponent>() : nullptr) { m->rim = Num(L, 2); if (!lua_isnoneornil(L, 5)) m->rimColor = {Num(L, 3), Num(L, 4), Num(L, 5)}; } return 0; }
+int l_shadows(lua_State* L) { Entity e = Obj(L, 1); if (auto* m = e.Valid() ? e.TryGet<MeshRendererComponent>() : nullptr) m->castShadows = Bool(L, 2, true); return 0; }
+int l_held(lua_State* L) { lua_pushboolean(L, Input::MouseDown((int)Num(L, 1, 0))); return 1; }   // held(0): a mouse button is down
+int l_head(lua_State* L) {   // head(x, y, z, pitch, yaw, roll): moves the head a little on top of the player's camera (steps, breathing)
+    auto& g = S(L)->game;
+    g.cameraOffset = {Num(L, 1), Num(L, 2), Num(L, 3)};
+    g.cameraTilt = {Num(L, 4), Num(L, 5), Num(L, 6)};
+    return 0;
+}
+
 // ------------------------------------------------------- the camera and the player ---
 int l_camera(lua_State* L) {   // camera() -> x, y, z, pitch, yaw, roll
     Entity c = S(L)->PrimaryCamera();
@@ -385,6 +522,10 @@ int u_text(lua_State* L) {   // text(x, y, size, "words", color, font, "left" | 
 }
 int u_measure(lua_State* L) { auto s = G(L).Measure(Num(L, 1, 24.0f), Str(L, 2), Str(L, 3), Num(L, 4)); lua_pushnumber(L, s.x); lua_pushnumber(L, s.y); return 2; }
 int u_image(lua_State* L) { G(L).Image(Str(L, 1), Num(L, 2), Num(L, 3), Num(L, 4), Num(L, 5), Color(L, 6), Num(L, 7)); return 0; }
+int u_canvas(lua_State* L) {   // canvas("crt", 640, 480, {r,g,b,a}) ... canvas(): what is drawn in between goes on the picture "canvas:crt"
+    if (lua_isnoneornil(L, 1)) G(L).EndCanvas(); else G(L).BeginCanvas(Str(L, 1), (int)Num(L, 2, 512), (int)Num(L, 3, 512), Color(L, 4, glm::vec4(0, 0, 0, 1)));
+    return 0;
+}
 int u_mouse(lua_State* L) { auto m = G(L).Mouse(); lua_pushnumber(L, m.x); lua_pushnumber(L, m.y); return 2; }
 int u_clicked(lua_State* L) { lua_pushboolean(L, G(L).Clicked((int)Num(L, 1, 0))); return 1; }
 int u_typed(lua_State* L) { lua_pushstring(L, G(L).Typed().c_str()); return 1; }        // the letters typed since the last frame
@@ -393,7 +534,9 @@ int u_key(lua_State* L) { lua_pushboolean(L, G(L).Tapped(Str(L, 1))); return 1; 
 const luaL_Reg kApi[] = {
     {"data", l_data}, {"save", l_save}, {"load", l_load}, {"delete_save", l_delete_save}, {"create", l_create}, {"set_mesh", l_set_mesh}, {"preload", l_preload},
     {"hide_parts", l_hide_parts}, {"glow", l_glow}, {"active", l_active}, {"scale", l_scale}, {"attach", l_attach}, {"detach", l_detach}, {"play", l_play},
-    {"anim_time", l_anim_time}, {"set_anim_time", l_set_anim_time}, {"pause_anim", l_pause_anim}, {"text_on", l_text_on}, {"param", l_param}, {"light", l_light}, {"bone", l_bone},
+    {"anim_time", l_anim_time}, {"set_anim_time", l_set_anim_time}, {"pause_anim", l_pause_anim}, {"text_on", l_text_on}, {"param", l_param}, {"light", l_light}, {"bone", l_bone}, {"mark", l_mark}, {"cool", l_cool}, {"dent", l_dent}, {"crush", l_crush}, {"stick", l_stick},
+    {"clear_wear", l_clear_wear}, {"skin_part", l_skin_part}, {"turn_part", l_turn_part}, {"tint", l_tint}, {"to_local", l_to_local}, {"to_world", l_to_world}, {"spin", l_spin},
+    {"rotation_to", l_rotation_to}, {"size", l_size}, {"head", l_head}, {"on_screen", l_on_screen}, {"rim", l_rim}, {"shadows", l_shadows}, {"held", l_held},
     {"camera", l_camera}, {"set_camera", l_set_camera}, {"fov", l_fov}, {"forward", l_forward}, {"set_look", l_set_look}, {"freeze", l_freeze}, {"crouching", l_crouching},
     {"camera_bone", l_camera_bone}, {"hold_by", l_hold_by}, {"front", l_front}, {"ray", l_ray}, {"path", l_path}, {"ambient", l_ambient}, {"tr", l_tr},
     {"free_mouse", l_free_mouse}, {"own_menus", l_own_menus}, {"quit", l_quit}, {"settings", l_settings}, {"mouse_delta", l_mouse_delta}, {"clicked", l_clicked},
@@ -401,7 +544,7 @@ const luaL_Reg kApi[] = {
     {"stop_loop", l_stop_loop}, {"sound_at", l_sound_at}, {nullptr, nullptr}};
 const luaL_Reg kUi[] = {
     {"width", u_width}, {"rect", u_rect}, {"gradient", u_gradient}, {"line", u_line}, {"circle", u_circle}, {"text", u_text}, {"measure", u_measure}, {"image", u_image},
-    {"mouse", u_mouse}, {"clicked", u_clicked}, {"typed", u_typed}, {"key", u_key}, {nullptr, nullptr}};
+    {"mouse", u_mouse}, {"canvas", u_canvas}, {"clicked", u_clicked}, {"typed", u_typed}, {"key", u_key}, {nullptr, nullptr}};
 
 }   // namespace
 

@@ -43,13 +43,65 @@ int Model::FindClip(const std::string& name, const std::vector<std::pair<std::st
     return FindClip(name);
 }
 
+const std::vector<Model::StillPart>& Model::Still(const std::vector<std::string>& hidden, const std::string& only) {
+    std::string key = only.empty() ? "" : "=" + only;
+    for (auto& h : hidden) key += h + "|";
+    auto it = m_still.find(key);
+    if (it != m_still.end()) return it->second;
+    struct Joined { std::vector<Vertex> v; std::vector<uint32_t> i; };
+    std::map<int, Joined> by;
+    Pose pose;
+    BindPose(pose);
+    std::vector<glm::mat4> globals, skin;
+    NodeGlobals(pose, globals);
+    for (auto& sm : meshes) {
+        if (sm.node >= 0 && sm.node < (int)nodes.size() && std::find(hidden.begin(), hidden.end(), nodes[sm.node].name) != hidden.end()) continue;
+        if (!only.empty() && (sm.node < 0 || sm.node >= (int)nodes.size() || nodes[sm.node].name != only)) continue;
+        std::vector<Vertex> v;
+        std::vector<uint32_t> idx;
+        std::vector<glm::u16vec4> joints;
+        std::vector<glm::vec4> weights;
+        if (!sm.mesh->ReadBack(v, idx, &joints, &weights)) continue;
+        if (sm.mesh->Skinned() && joints.size() == v.size()) {
+            SkinMatrices(sm, globals, skin);
+            for (size_t k = 0; k < v.size(); ++k) {
+                glm::mat4 m(0.0f);
+                for (int b = 0; b < 4; ++b) if (weights[k][b] > 0.0f && joints[k][b] < skin.size()) m += skin[joints[k][b]] * weights[k][b];
+                v[k].position = glm::vec3(m * glm::vec4(v[k].position, 1.0f));
+                glm::vec3 n = glm::mat3(m) * v[k].normal;
+                v[k].normal = glm::length(n) > 1e-6f ? glm::normalize(n) : v[k].normal;
+            }
+        }
+        auto& j = by[sm.material];
+        uint32_t base = (uint32_t)j.v.size();
+        j.v.insert(j.v.end(), v.begin(), v.end());
+        for (uint32_t q : idx) j.i.push_back(base + q);
+    }
+    if (!only.empty())   // a picture put on a part covers it flat, seen from its front (v from the top, as models do)
+        for (auto& [mat, j] : by) {
+            glm::vec3 lo(1e9f), hi(-1e9f), n(0.0f);
+            for (auto& v : j.v) { lo = glm::min(lo, v.position); hi = glm::max(hi, v.position); n += v.normal; }
+            glm::vec3 d = glm::max(hi - lo, glm::vec3(1e-5f));
+            if (glm::length(n) < 0.05f * j.v.size()) n = (lo + hi) * 0.5f - (boundsMin + boundsMax) * 0.5f;   // a closed pane: its front is the side away from the middle of the model
+            for (auto& v : j.v) {
+                glm::vec3 k = (v.position - lo) / d;
+                if (d.z <= d.x && d.z <= d.y) v.uv = {n.z < 0 ? 1.0f - k.x : k.x, 1.0f - k.y};
+                else if (d.y <= d.x) v.uv = {k.x, k.z};
+                else v.uv = {n.x < 0 ? k.z : 1.0f - k.z, 1.0f - k.y};
+            }
+        }
+    auto& out = m_still[key];
+    for (auto& [mat, j] : by) if (!j.i.empty()) out.push_back({std::make_unique<Mesh>(j.v, j.i), mat});
+    return out;
+}
+
 void Model::BindPose(Pose& out) const {
     out.t.resize(nodes.size()); out.r.resize(nodes.size()); out.s.resize(nodes.size());
     for (size_t i = 0; i < nodes.size(); ++i) { out.t[i] = nodes[i].t; out.r[i] = nodes[i].r; out.s[i] = nodes[i].s; }
 }
 
-void Model::Sample(int clipIndex, float time, bool loop, Pose& out) const {
-    BindPose(out);
+void Model::Sample(int clipIndex, float time, bool loop, Pose& out, const Pose* rest) const {
+    if (rest && rest->t.size() == nodes.size()) out = *rest; else BindPose(out);
     if (clipIndex < 0 || clipIndex >= (int)clips.size()) return;
     const auto& clip = clips[clipIndex];
     if (clip.duration > 0.0f) time = loop ? std::fmod(std::max(time, 0.0f), clip.duration) : std::min(time, clip.duration);

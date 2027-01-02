@@ -71,6 +71,17 @@ Screen      function gui() end   runs every frame; draw with ui (the screen is 1
             ui.width()  ui.rect(x,y,w,h,color,round,border)  ui.text(x,y,size,"words",color,font,"left|center|right",wrap)
             ui.gradient(x,y,w,h,top,bottom)  ui.line(x0,y0,x1,y1,color,thick)  ui.circle(x,y,r,color,border)
             ui.image(file,x,y,w,h,color,degrees)  ui.measure(size,text,font,wrap)  ui.mouse()  ui.clicked()  ui.typed()  ui.key("Enter")
+Wear        ember.mark(o, x, y, z, radius, "water|burn|oil|mud|ink", strength, embers)  ember.cool(o, amount)  ember.clear_wear(o)
+            ember.dent(o, x, y, z, px, py, pz, radius)  ember.crush(o, 0..1)     (points are in the model's own space: ember.to_local)
+            ember.stick(o, "canvas:name", x, y, z, "front|top|back", width, height, v0, v1)     a label on the surface
+Parts       ember.skin_part(o, "Screen", "canvas:name", glow)  ember.turn_part(o, "Needle", rx, ry, rz)
+Space       ember.to_local(o, x, y, z, direction?)  ember.to_world(...)  ember.size(mesh)  ember.on_screen(x, y, z, width)
+Head        ember.head(x, y, z, pitch, yaw, roll): steps and breathing on top of the camera   ember.held(0): a mouse button is down
+Light       ember.shadows(o, on)  ember.rim(o, strength, r, g, b)  ember.tint(o, r, g, b, a)
+Pictures    ui.canvas("name", 512, 512, {r,g,b,a}) ... ui.canvas()     what is drawn in between becomes the picture "canvas:name"
+Files       project.json: "loading" {font, background, color, title, subtitle, text, image} = your own loading screen,
+            "preload" [files the scripts ask for later], "settings": "simple" = an options page with only what a player needs
+Animator    keepPose: the pieces that a clip does not move stay where the last clip left them
 
 Scripts can't open files or run programs. A script that runs too long (an endless loop) stops with an error,
 and the editor shows the error under the file name until you save it again.

@@ -1,0 +1,355 @@
+{
+ "quota": 10,
+ "queue": 3,
+ "claim_seconds": 50,
+ "need": {
+  "wet": 0.8,
+  "burnt": 0.8,
+  "crushed": 0.6,
+  "clean": 0.25
+ },
+ "boxes": [
+  {
+   "code": "KV-0411",
+   "size": "Caja_M",
+   "order": "INTACT",
+   "weight": 1.2,
+   "things": [
+    "Peluche_Oso"
+   ],
+   "es": {
+    "from": "Taller Rivas, Oslo",
+    "to": "M. Halvorsen",
+    "city": "Bergen, Noruega",
+    "goods": "1 oso de felpa"
+   },
+   "en": {
+    "from": "Rivas Workshop, Oslo",
+    "to": "M. Halvorsen",
+    "city": "Bergen, Norway",
+    "goods": "1 plush bear"
+   }
+  },
+  {
+   "code": "KV-0412",
+   "size": "Caja_M",
+   "order": "WET",
+   "weight": 2.1,
+   "things": [
+    "Libro_Grueso",
+    "Libro_Delgado"
+   ],
+   "es": {
+    "from": "Librería Svoboda, Praga",
+    "to": "Escuela Nº 4",
+    "city": "Brno, Checoslovaquia",
+    "goods": "2 libros"
+   },
+   "en": {
+    "from": "Svoboda Books, Prague",
+    "to": "School No. 4",
+    "city": "Brno, Czechoslovakia",
+    "goods": "2 books"
+   }
+  },
+  {
+   "code": "KV-0413",
+   "size": "Caja_L",
+   "order": "CRUSHED",
+   "weight": 3.4,
+   "things": [
+    "Jarron_Bajo"
+   ],
+   "es": {
+    "from": "Cerámicas Lind, Malmö",
+    "to": "Sra. Ekdahl",
+    "city": "Uppsala, Suecia",
+    "goods": "1 jarrón"
+   },
+   "en": {
+    "from": "Lind Ceramics, Malmo",
+    "to": "Mrs. Ekdahl",
+    "city": "Uppsala, Sweden",
+    "goods": "1 vase"
+   }
+  },
+  {
+   "code": "KV-0414",
+   "size": "Caja_M",
+   "order": "INTACT",
+   "weight": 1.6,
+   "real": 2.5,
+   "things": [
+    "Sueter_Doblado"
+   ],
+   "extra": "Frasco_Ojos",
+   "es": {
+    "from": "Sin remitente",
+    "to": "Familia Brandt",
+    "city": "Lübeck, RFA",
+    "goods": "1 suéter"
+   },
+   "en": {
+    "from": "No sender",
+    "to": "Brandt family",
+    "city": "Lubeck, West Germany",
+    "goods": "1 sweater"
+   }
+  },
+  {
+   "code": "KV-0415",
+   "size": "Caja_M",
+   "order": "BURNT",
+   "weight": 0.6,
+   "things": [
+    "Foto_Polaroid",
+    "Fajo_Cartas"
+   ],
+   "es": {
+    "from": "E. Marsh, Londres",
+    "to": "Redacción, The Courier",
+    "city": "Glasgow, Escocia",
+    "goods": "Cartas y 1 fotografía"
+   },
+   "en": {
+    "from": "E. Marsh, London",
+    "to": "Newsroom, The Courier",
+    "city": "Glasgow, Scotland",
+    "goods": "Letters and 1 photograph"
+   }
+  },
+  {
+   "code": "KV-0416",
+   "size": "Caja_M",
+   "order": "WET",
+   "weight": 0.5,
+   "things": [
+    "Carta_Doblada"
+   ],
+   "choice": "letter",
+   "es": {
+    "from": "Ana, Santa Ana",
+    "to": "Hospital San Juan, cama 12",
+    "city": "San Salvador",
+    "goods": "1 carta"
+   },
+   "en": {
+    "from": "Ana, Santa Ana",
+    "to": "San Juan Hospital, bed 12",
+    "city": "San Salvador",
+    "goods": "1 letter"
+   },
+   "note": {
+    "es": "Urgente.\nEs para mi papá.",
+    "en": "Urgent.\nIt's for my dad."
+   }
+  },
+  {
+   "code": "KV-0417",
+   "size": "Caja_M",
+   "order": "INTACT",
+   "weight": 2.0,
+   "things": [
+    "Radio"
+   ],
+   "choice": "radio",
+   "es": {
+    "from": "Radios Omega, Turín",
+    "to": "Familia Conti",
+    "city": "Calle Nueve 31, Génova",
+    "goods": "1 radio"
+   },
+   "en": {
+    "from": "Omega Radios, Turin",
+    "to": "Conti family",
+    "city": "31 Ninth Street, Genoa",
+    "goods": "1 radio"
+   },
+   "note": {
+    "es": "Revisar el enchufe\nantes de mandar.  L.",
+    "en": "Check the plug\nbefore shipping.  L."
+   }
+  },
+  {
+   "code": "KV-0419",
+   "size": "Caja_S",
+   "order": "BURNT",
+   "weight": 0.4,
+   "things": [
+    "Casete"
+   ],
+   "choice": "tape",
+   "es": {
+    "from": "Planta 04, inspector anterior",
+    "to": "A quien siga",
+    "city": "Planta 04",
+    "goods": "1 casete"
+   },
+   "en": {
+    "from": "Plant 04, previous inspector",
+    "to": "Whoever is next",
+    "city": "Plant 04",
+    "goods": "1 tape"
+   }
+  },
+  {
+   "code": "KV-0418",
+   "size": "Caja_L",
+   "order": "CRUSHED",
+   "weight": 4.0,
+   "things": [
+    "Muneca_Porcelana",
+    "Zapatos"
+   ],
+   "es": {
+    "from": "Casa Lefèvre, París",
+    "to": "Clara, 6 años",
+    "city": "Lyon, Francia",
+    "goods": "1 muñeca y zapatos"
+   },
+   "en": {
+    "from": "Lefevre House, Paris",
+    "to": "Clara, aged 6",
+    "city": "Lyon, France",
+    "goods": "1 doll and shoes"
+   },
+   "creep": 0.5
+  },
+  {
+   "code": "KV-0420",
+   "size": "Caja_M",
+   "order": "WET",
+   "weight": 1.9,
+   "things": [
+    "Despertador",
+    "Taza_Cafe"
+   ],
+   "es": {
+    "from": "Relojería Haas, Viena",
+    "to": "Estación de trenes",
+    "city": "Salzburgo, Austria",
+    "goods": "1 despertador y 1 taza"
+   },
+   "en": {
+    "from": "Haas Clocks, Vienna",
+    "to": "Railway station",
+    "city": "Salzburg, Austria",
+    "goods": "1 alarm clock and 1 cup"
+   }
+  }
+ ],
+ "more": {
+  "sizes": [
+   "Caja_M",
+   "Caja_M",
+   "Caja_L"
+  ],
+  "orders": [
+   "INTACT",
+   "WET",
+   "BURNT",
+   "CRUSHED"
+  ],
+  "things": [
+   "Libro_Grueso",
+   "Taza_Cafe",
+   "Sueter_Doblado",
+   "Libro_Delgado",
+   "Peluche_Oso"
+  ],
+  "es": {
+   "from": [
+    "Correo Central, Praga",
+    "Depósito 9, Hamburgo",
+    "Almacenes Vidal, Lisboa",
+    "Sin remitente"
+   ],
+   "to": [
+    "Sr. Novak",
+    "Hotel Astoria",
+    "Sra. Duarte",
+    "Apartado 118"
+   ],
+   "city": [
+    "Budapest, Hungría",
+    "Oporto, Portugal",
+    "Gante, Bélgica",
+    "Trieste, Italia"
+   ]
+  },
+  "en": {
+   "from": [
+    "Central Post, Prague",
+    "Depot 9, Hamburg",
+    "Vidal Stores, Lisbon",
+    "No sender"
+   ],
+   "to": [
+    "Mr. Novak",
+    "Hotel Astoria",
+    "Mrs. Duarte",
+    "PO box 118"
+   ],
+   "city": [
+    "Budapest, Hungary",
+    "Porto, Portugal",
+    "Ghent, Belgium",
+    "Trieste, Italy"
+   ]
+  },
+  "extras": [
+   "Foto_Polaroid",
+   "Taza_Cafe"
+  ]
+ },
+ "peek": {
+  "x": 0.865,
+  "y": -0.5,
+  "z": 0.96,
+  "yaw": 200,
+  "clip": "Erguido",
+  "open": 1.78,
+  "light": [
+   0.84,
+   1.15,
+   0.16,
+   1.3
+  ]
+ },
+ "carry": [
+  0.75,
+  0.7
+ ],
+ "tape": [
+  {
+   "time": 9.9,
+   "es": "Prueba... prueba. Noche uno. Me llamo... no, mejor no digo mi nombre.",
+   "en": "Test... test. Night one. My name is... no, better not say my name."
+  },
+  {
+   "time": 5.1,
+   "es": "Dicen que aquí los nombres terminan escritos en las cajas.",
+   "en": "They say names end up written on the boxes here."
+  },
+  {
+   "time": 10.2,
+   "es": "El trabajo es fácil. Pesás, escaneás, sellás. Llega la caja, y la caja se va.",
+   "en": "The work is easy. You weigh, you scan, you seal. The box comes, and the box goes."
+  },
+  {
+   "time": 5.3,
+   "es": "La número ocho pesaba cuatro kilos. La dejé en la mesa.",
+   "en": "Number eight weighed four kilos. I left it on the table."
+  },
+  {
+   "time": 6.1,
+   "es": "Fui por café. Cuando volví pesaba cuatro kilos y medio.",
+   "en": "I went for coffee. When I came back it weighed four and a half."
+  },
+  {
+   "time": 5.9,
+   "es": "No la abrí. El manual dice que no se abren.",
+   "en": "I did not open it. The manual says we do not open them."
+  }
+ ]
+}

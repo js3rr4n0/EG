@@ -676,7 +676,7 @@ static json EntityToJson(Entity e) {
     if (auto* c = e.TryGet<AnimatorComponent>())
     {
         je["animator"] = {{"clip", c->clip}, {"speed", c->speed}, {"loop", c->loop}, {"playing", c->playing},
-                          {"inPlace", c->inPlace}, {"blendTime", c->blendTime}};
+                          {"inPlace", c->inPlace}, {"blendTime", c->blendTime}, {"keepPose", c->keepPose}};
         if (!c->clipMap.empty()) {
             json m = json::object();
             for (auto& [from, to] : c->clipMap) if (!from.empty() && !to.empty()) m[from] = to;
@@ -1044,7 +1044,7 @@ static Entity EntityFromJson(Scene& scene, const json& je, bool keepId) {
     if (je.contains("animator")) {
         auto& j = je["animator"]; auto& c = e.Add<AnimatorComponent>();
         Read(j, "clip", c.clip); Read(j, "speed", c.speed); Read(j, "loop", c.loop); Read(j, "playing", c.playing);
-        Read(j, "inPlace", c.inPlace); Read(j, "blendTime", c.blendTime);
+        Read(j, "inPlace", c.inPlace); Read(j, "blendTime", c.blendTime); Read(j, "keepPose", c.keepPose);
         if (j.contains("clipNames") && j["clipNames"].is_object())
             for (auto& [k, v] : j["clipNames"].items()) if (v.is_string()) c.clipMap.push_back({k, v.get<std::string>()});
     }
