@@ -188,7 +188,9 @@
 "Soltar o devolver"
 ]
 ],
-"letgo": "Soltar"
+"letgo": "Soltar",
+"a_radio_kept": "Génova, Calle Nueve 31. Llegó una caja vacía. La familia Conti reclamó el dinero.",
+"a_tape_broken": "Planta 04. El casete llegó roto. Nadie pudo escucharlo."
 },
 "en": {
 "new": "Start day one",
@@ -379,6 +381,8 @@
 "Let go or put back"
 ]
 ],
-"letgo": "Let go"
+"letgo": "Let go",
+"a_radio_kept": "Genoa, 31 Ninth Street. An empty box arrived. The Conti family claimed the money.",
+"a_tape_broken": "Plant 04. The cassette arrived broken. Nobody could play it."
 }
 }

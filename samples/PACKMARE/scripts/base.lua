@@ -10,6 +10,9 @@ function smooth(k) k = clamp(k, 0, 1); return k * k * (3 - 2 * k) end
 function out(k) k = 1 - clamp(k, 0, 1); return 1 - k * k * k end           -- starts fast, lands softly
 function near(a, b, rate, dt) return a + (b - a) * (1 - math.exp(-rate * dt)) end
 function play(name, v, o) if o and E.exists(o) then E.sound(snd(name), v or .7, o) else E.sound(snd(name), v or .7) end end
+-- a voice can be cut: leaving to the title must not leave somebody talking
+function hush() if S.voice then E.stop_loop(S.voice, .2); S.voice = nil end end
+function voice(name, v, t) hush(); local h = E.loop(snd(name), v, "effects"); S.voice = h; run(function() wait(t); if S.voice == h then hush() end end) end
 function any(name, n, v, o) play(name .. "_" .. math.random(1, n), v, o) end
 
 -- turns (quaternions: w, x, y, z), in the same order the engine uses

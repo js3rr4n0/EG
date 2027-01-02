@@ -929,12 +929,12 @@ void Renderer::EndScene() {
             glm::mat4 view = glm::lookAt(l.position, l.position + l.direction, up);
             lightVP[lamps] = glm::perspective(glm::radians(std::min(l.cone + 4.0f, 150.0f)), 1.0f, 0.12f, std::max(l.range, 0.5f)) * view;
             u.cascadeMat[lamps] = lightVP[lamps];
-            // each lamp redraws its shadow in turn; at once when another lamp takes its place (4.1)
+            // few things to draw: every lamp, every frame. Many: each lamp in turn, and at once when another lamp takes its place (4.1)
             static glm::vec4 last[4];
             static uint32_t turn = 0;
             if (lamps == 0) ++turn;
             glm::vec4 now(l.position, l.cone + l.direction.y * 7.0f + l.direction.x * 3.0f + l.direction.z * 5.0f);
-            lampRedraw[lamps] = !R->lampShadowsValid || glm::distance(now, last[lamps]) > 1e-3f || turn % 4 == (uint32_t)lamps || g_lampRefresh > 0;
+            lampRedraw[lamps] = !R->lampShadowsValid || glm::distance(now, last[lamps]) > 1e-3f || turn % 4 == (uint32_t)lamps || g_lampRefresh > 0 || R->batches.size() + R->skinned.size() < 400;
             last[lamps] = now;
             lampTile[i] = ++lamps;
         }

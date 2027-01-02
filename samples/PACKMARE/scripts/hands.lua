@@ -2,7 +2,7 @@
 -- Arms and held things are drawn small and very close to the eye. They look the same size and never go into a wall.
 NEAR = .3
 local arms, cam
-local POSE = {box = {"Caja_Sostener", 0, true}, thing = {"Peluche_Apretar", .6}, open = {"Caja_Abrir", .4}, lever = {"Palanca", .15}, Escaner = {"Escaner_Sostener", 0, true}, Cuter = {"Cuter_Sostener", 0, true},
+local POSE = {box = {"Caja_Sostener", 0, true}, thing = {"Peluche_Apretar", .45}, open = {"Caja_Abrir", .4}, lever = {"Palanca", .15}, Escaner = {"Escaner_Sostener", 0, true}, Cuter = {"Cuter_Sostener", 0, true},
   Pistola_Cinta = {"Pistola_Cinta_Sostener", 0, true}, Atomizador = {"Atomizador_Sostener", 0, true}, Soplete = {"Soplete_Sostener", 0, true}, Mazo_Goma = {"Mazo_Sostener", 0, true}, push = {"Puerta_Empujar", 1.1}}
 -- where the thing sits, seen from the eye, in those poses (measured from the clips)
 local SPOT = {box = {p = {.002, -.193, -.708}, q = Q.from(39.8, 0, 0)}, thing = {p = {0, .088, -.5}, q = Q.from(14, 0, 0)}, flat = {p = {0, .085, -.5}, q = Q.from(58, 0, 0)}}

@@ -195,15 +195,32 @@ function hold_update(dt)
   if k < 1 then p, q, s = mix3(it.fp, p, k), Q.slerp(it.fq, q, k), mix(1, s, k) end
   stick_to_eye(it.id, p, q, s)
 end
+-- pushed out of walls and furniture, as far as its own sides reach; the third answer says if it fits
+function clear_of(x, y, z, w, d, h, yaw)
+  local a = math.rad(yaw or 0); local c, s, ok = math.cos(a), math.sin(a), true
+  for _ = 1, 4 do ok = true
+    for _, q in ipairs({{c, -s, w, s, c, d}, {-c, s, w, s, c, d}, {s, c, d, c, -s, w}, {-s, -c, d, c, -s, w}}) do
+      local deep = 0
+      for _, k in ipairs({-.46, 0, .46}) do for _, up in ipairs({.02, h * .7}) do
+        local r = E.ray(x + q[4] * q[6] * k, y + up, z + q[5] * q[6] * k, q[1], 0, q[2], q[3] / 2); if r then deep = math.max(deep, q[3] / 2 - r) end end end
+      if deep > .003 then ok = false; x, z = x - q[1] * (deep + .003), z - q[2] * (deep + .003) end
+    end
+    if ok then break end
+  end
+  return x, z, ok
+end
+local function footprint(it, yaw) local w, d, h = it.dims and it.dims[1] or it.size[1], it.dims and it.dims[3] or it.size[3], it.dims and box_height(it) or it.size[2]; if math.abs(math.sin(math.rad(yaw or 0))) > .7 then w, d = d, w end; return w, d, h end
 -- let go in the air: it falls, bounces a little, and cardboard keeps the dent
 function fall(it, dt)
   local f = it.falling; f.v[2] = f.v[2] - 9.8 * dt
   local x, y, z = E.position(it.id); local low = it.kind == "thing" and it.low or 0
   local nx, nz = x + f.v[1] * dt, z + f.v[3] * dt
-  local step = math.sqrt(f.v[1] ^ 2 + f.v[3] ^ 2) * dt + .2; local d = step > .201 and E.ray(x, y + low + .05, z, f.v[1], 0, f.v[3], step); if d then f.v[1], f.v[3] = -f.v[1] * .2, -f.v[3] * .2; nx, nz = x, z end
+  local w_, d_, h_ = footprint(it, f.yaw); local step = math.sqrt(f.v[1] ^ 2 + f.v[3] ^ 2) * dt; step = step > .001 and step + math.max(w_, d_) * .5 or 0; local d = step > 0 and E.ray(x, y + low + h_ * .4, z, f.v[1], 0, f.v[3], step); if d then f.v[1], f.v[3] = -f.v[1] * .2, -f.v[3] * .2; nx, nz = x, z end
   local g = E.ray(nx, y + low + .25, nz, 0, -1, 0, 3); local floor = g and (y + low + .25 - g) or 0
   local ny = y + f.v[2] * dt
   if ny + low <= floor and f.v[2] < 0 then
+    local fw, fd = footprint(it, 0); nx, nz = clear_of(nx, floor, nz, fw, fd, h_, f.yaw)
+    local under = E.ray(nx, floor + .1, nz, 0, -1, 0, 3); if under and under > .15 then f.v = {0, f.v[2] * .5, 0}; E.set_position(it.id, nx, y, nz); return end      -- pushed over an edge: it goes on falling
     local hit = -f.v[2]; ny = floor - low
     if hit > 1.2 then
       if it.kind == "box" then
@@ -246,6 +263,8 @@ function aim_place(it)
   local px, pz = hx + fx * .02, hz + fz * .02
   local function top(x, z) local g = E.ray(x, hy + .34, z, 0, -1, 0, 1.2); return g and hy + .34 - g end
   local y = top(px, pz); if not y then return end
+  local l = math.sqrt(fx * fx + fz * fz)      -- the eye met a wall or the front of a table: start from this side of it, a ray that begins inside sees nothing
+  if l > .05 then local bx, bz = hx - fx / l * .04, hz - fz / l * .04; if E.ray(bx, y + .05, bz, fx, 0, fz, .08) then px, pz = bx, bz; y = top(px, pz); if not y then return end end end
   for _ = 1, 8 do      -- slides in from the edge so it does not hang in the air
     local mx, mz = 0, 0
     for _, c in ipairs({{-1, -1}, {1, -1}, {-1, 1}, {1, 1}}) do local h = top(px + c[1] * w * .42, pz + c[2] * dz * .42); if not h or math.abs(h - y) > .03 then mx, mz = mx - c[1], mz - c[2] end end
@@ -259,6 +278,8 @@ function aim_place(it)
   if it.kind == "box" then for _, t in ipairs(items) do local q = t.at; if t.kind == "thing" and q and not t.inside and math.abs(q[2] + t.low - y) < .2 then
     local ox, oz = (w + t.size[1]) / 2 - math.abs(px - q[1]), (dz + t.size[3]) / 2 - math.abs(pz - q[3])
     if ox > 0 and oz > 0 then if ox < oz then px = px + (px > q[1] and ox or -ox) else pz = pz + (pz > q[3] and oz or -oz) end end end end end
+  local fits; px, pz, fits = clear_of(px, y, pz, w, dz, it.kind == "box" and box_height(it) or it.size[2]); if not fits then return end
+  local n = 0; for _, c in ipairs({{0, 0}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}}) do local t = top(px + c[1] * w * .4, pz + c[2] * dz * .4); if t and math.abs(t - y) < .03 then n = n + 1 end end; if n < 3 then return end      -- most of it stands on something
   return {px, y - (it.kind == "thing" and it.low or 0), pz}, yaw
 end
 function box_at(s, except) for _, b in ipairs(items) do if b.kind == "box" and b ~= except and b.at and math.abs(b.at[1] - s[1]) < .12 and math.abs(b.at[3] - s[3]) < .12 and math.abs(b.at[2] - s[2]) < .1 then return b end end end

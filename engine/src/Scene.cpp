@@ -878,7 +878,7 @@ void Scene::UpdateAnimations(float dt) {
             if (st->clip >= 0 && an.blendTime > 0.0f) { st->prevClip = st->clip; an.prevTime = an.time; an.blend = 0.0f; }
             else an.blend = 1.0f;
             st->clip = desired;
-            an.time = 0.0f;
+            if (an.currentClip != model->clips[desired].name) an.time = 0.0f;   // a script may have asked for another moment to start at
             an.currentClip = model->clips[desired].name;
         }
         if (an.playing) {

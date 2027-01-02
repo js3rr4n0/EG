@@ -10,7 +10,7 @@ function lights(k) for _, l in ipairs(lamps) do E.light(l.id, l.v * k * (S.dim o
 local function dim(k) if math.abs(k - (S.dim or 1)) > .004 then S.dim = k; lights(S.power or 1) end end
 
 local function clean()
-  stop_tasks(); hand = nil; S.inspect, S.place, S.ticket, S.toast, S.sub, S.jump, S.look_locked = 0, nil, nil, nil, nil, false, nil
+  hush(); stop_tasks(); hand = nil; S.inspect, S.place, S.ticket, S.toast, S.sub, S.jump, S.look_locked = 0, nil, nil, nil, nil, false, nil
   for i = #items, 1, -1 do local it = items[i]; if it.kind ~= "tool" then forget(it) else tool_stop(it); E.detach(it.id); E.set_scale(it.id, 1, 1, 1); E.set_position(it.id, it.home[1], it.home[2], it.home[3]); E.set_rotation(it.id, it.turn[1], it.turn[2], it.turn[3]); it.ready = false end end
   if N then for _, k in ipairs({"enemy", "peeker"}) do if N[k] and E.exists(N[k]) then E.destroy(N[k]) end end end; if S.beastlight then E.light(S.beastlight, 0); E.light(S.nearlight, 0) end; for _, o in ipairs(S.stage or {}) do if E.exists(o) then E.destroy(o) end end; S.stage = nil; S.dim = 1; if N and N.beat then E.stop_loop(N.beat) end
   hands_pose(nil, true); hands_update(0, player, false); S.tape, S.playing = nil, nil; E.light(E.find("R00.Baliza.3") or E.find("R00.Baliza"), 0); E.hide_parts(TOOLS.Escaner.item.id, {"Escaner_Laser_Haz", "Escaner_Laser_Punto"}); rollers(false); lights(1); E.camera_bone(); E.set_camera(); E.freeze(false); E.free_mouse(false); E.light(E.find("LuzMia"), 0)
@@ -29,13 +29,13 @@ function intro()               -- day one: the corridor, the voice, the room
   clean(); fresh(); S.mode, S.fade = "play", 1; E.set_position(player, -8.8, .02, .1); E.set_look(-90, 0); door_to(true); E.music("music/02a_Ambiente_Noches_1_2.ogg", .45)
   run(function()
     S.card = 0; over(4.2, function(k) S.card = k; S.fade = math.max(S.fade, 1 - smooth((k - .7) / .3)) end); S.card = nil
-    aim("o_walk"); wait(1); play("Altavoz_Turno_Inicio", .8, E.find("R00.Altavoz")); say_sub("s_start", 15)
+    aim("o_walk"); wait(1); voice("Altavoz_Turno_Inicio", .8, 15.5); say_sub("s_start", 15)
     while true do local _, _, z = E.position(player); if z < -2.7 then break end; wait(.1) end
     door_to(false, true); E.shake(.2); N.goal = nil; wait(1.6); N.started = true; run(supply)
   end)
 end
 function to_title()
-  clean(); N = nil; S.mode, S.sel, S.fade = "title", 1, 1; E.free_mouse(true); E.freeze(true); E.music("music/01_Backtrack_Tema_Principal.ogg", .6); S.saved = E.load("packmare")
+  clean(); E.play(E.find("R00.Puerta_Pesada.3"), "Cerrar", false, 1, 2.3, 0); N = nil; S.mode, S.sel, S.fade = "title", 1, 1; E.free_mouse(true); E.freeze(true); E.music("music/01_Backtrack_Tema_Principal.ogg", .6); S.saved = E.load("packmare")
   -- one parcel nobody picked up, under a lamp, and something at the end of the corridor
   local box = E.create{name = "TitleBox", mesh = MODEL.Caja_M, front = 1, position = {-2.35, 0, .62}, rotation = {0, 62, 0}}
   local glow = E.create{name = "TitleLight", position = {-2.5, 2.35, .5}, pointLight = {color = {1, .88, .66}, intensity = 3.2, range = 4, cone = 62, down = true, shadows = true}}
@@ -71,7 +71,7 @@ end
 function END_X() return SPOTS.belt[1] end
 -- a finished box in the hands and another one on the belt: say why it cannot go there
 function it_blocked()
-  if hand.kind ~= "box" or not (N.coming or on_belt(hand)) then return false end
+  if not hand or hand.kind ~= "box" or not (N.coming or on_belt(hand)) then return false end
   local cx, cy, cz = E.camera(); local fx, fy, fz = E.forward(); local d = E.ray(cx, cy, cz, fx, fy, fz, 2.5); if not d then return false end
   return cx + fx * d > RX + 1 and math.abs(cz + fz * d - (RZ - 1)) < .5
 end
@@ -80,6 +80,7 @@ local function interact(dt)
   if (S.inspect or 0) > 0 then return end
   local L = look()
   if hand and hand.kind ~= "tool" then
+    if hand.late or hand.t < .3 then return end
     local p, yaw, spot, box = aim_place(hand)
     if box then
       S.look = {p = {box.at[1], box.at[2] + box.dims[2], box.at[3]}, lines = {{"E", T("inside")}}}
@@ -98,7 +99,7 @@ local function interact(dt)
   if E.pressed("Q") then release_tool() end
   if not L then return end
   if L.act == "send" then L.lines = {{"E", T(can_call() and "call" or "send")}}; if E.pressed("E") and not N.leaving and not N.coming then send() end
-  elseif L.act == "tape" then L.lines = {{"E", T("play")}}; if E.pressed("E") and not S.playing then S.playing = true; play("Casetera_Tecla", .8); run(function() wait(.6); play("Casete_1", 1); for _, s in ipairs(DAY.tape) do S.sub = {t = s[LANG], left = s.time}; wait(s.time) end; wait(3); S.playing = nil end) end
+  elseif L.act == "tape" then L.lines = {{"E", T("play")}}; if E.pressed("E") and not S.playing then S.playing = true; play("Casetera_Tecla", .8); run(function() wait(.6); voice("Casete_1", 1, 42.8); local at = E.time(); for _, s in ipairs(DAY.tape) do S.sub = {t = s[LANG], left = s.time}; at = at + s.time; while E.time() < at do wait(.05) end end; wait(3); S.playing = nil end) end
   elseif L.act == "seal" then L.lines = N.peek == true and {} or {{"E", T("seal")}}; L.bar = N.peek ~= true and N.seal or nil; if N.peek == true then S.toast = nil end; if E.key("E") then if hand then release_tool() end; sealing(dt) end
   else
     local it = L.item
@@ -119,7 +120,7 @@ local lit
 function start()
   player = E.player(); S.inspect = 0; S.beastlight = E.create{name = "BeastLight", position = {0, -9, 0}, pointLight = {color = {1, .72, .5}, intensity = 0, range = 3.2}}; S.nearlight = E.create{name = "NearLight", position = {0, -9, 0}, pointLight = {color = {1, .9, .74}, intensity = 0, range = 2.2}}
   S.dev = E.data("data/dev.json"); E.own_menus(true); hands_start(); tools_start(); shift_start_objects(); S.saved = E.load("packmare")
-  for l, v in pairs({["R01.Luz"] = 2.7, LuzPuesto = 1.1, ["LuzPuesto.2"] = .7, ["R01.Luz.2"] = 1.2, ["R01.Luz.3"] = 2.1, ["R00.Luz"] = 2.6, ["R00.Luz.2"] = 2.6, ["R00.Luz.3"] = 2.6, ["R00.Luz.4"] = 2.6, ["R00.Luz.5"] = 2.6, LuzAire = .34, ["LuzAire.2"] = .3}) do local id = E.find(l); if id then lamps[#lamps + 1] = {id = id, v = v, still = l:find("^Luz") ~= nil} end end
+  for l, v in pairs({["R01.Luz"] = 2.7, LuzPuesto = 1.1, ["LuzPuesto.2"] = .7, ["R01.Luz.2"] = 1.2, ["R01.Luz.3"] = 2.1, ["R00.Luz"] = 2.6, ["R00.Luz.2"] = 2.6, ["R00.Luz.3"] = 2.6, ["R00.Luz.4"] = 2.6, ["R00.Luz.5"] = 2.6, LuzAire = .34, ["LuzAire.2"] = .55}) do local id = E.find(l); if id then lamps[#lamps + 1] = {id = id, v = v, still = l:find("^Luz") ~= nil} end end
   for _, d in ipairs(DAY.boxes) do for _, n in ipairs(d.things) do E.preload(MODEL[n]) end end
   to_title()
   local t = E.load("autotest"); if t and t.stop == nil and t.title then S.saved = nil end; if t then E.delete_save("autotest"); E.include("scripts/test.lua"); TESTER = coroutine.create(function() test(t) end); if S.mode == "title" and not t.title then S.mode = "play" end end

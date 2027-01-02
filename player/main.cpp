@@ -84,7 +84,7 @@ static void DrawCinematicOverlay(Hud& hud, Scene& scene, int w, int h) {
 // --input "30 tap F; 40 click 640 360; 50 down W; 80 up W; 90 move 300 200; 95 rclick 10 10"
 static int KeyFromName(const std::string& n) {
     if (n.size() == 1 && std::isalnum((unsigned char)n[0])) return std::toupper((unsigned char)n[0]);
-    static const std::pair<const char*, int> names[] = {{"Space", 32}, {"Enter", 257}, {"Tab", 258}, {"Backspace", 259}, {"Right", 262},
+    static const std::pair<const char*, int> names[] = {{"Space", 32}, {"Escape", 256}, {"Enter", 257}, {"Tab", 258}, {"Backspace", 259}, {"Right", 262},
                                                         {"Left", 263}, {"Down", 264}, {"Up", 265}, {"Shift", 340}, {"Ctrl", 341}};
     for (auto& [k, v] : names) if (n == k) return v;
     if (n.size() >= 2 && n[0] == 'F' && std::isdigit((unsigned char)n[1])) return 289 + std::atoi(n.c_str() + 1);   // F1..F12

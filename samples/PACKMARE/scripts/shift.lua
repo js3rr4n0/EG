@@ -78,11 +78,12 @@ end
 local function random_box()
   local M, r = DAY.more, math.random; local W = M[LANG]
   local list, names = {}, {}
-  for i = 1, r(1, 2) do list[i] = M.things[r(#M.things)]; names[i] = T("n_" .. list[i]):match("^(.-)|") end
+  local more = r() < .35
+  for i = 1, more and 1 or r(1, 2) do list[i] = M.things[r(#M.things)]; names[i] = T("n_" .. list[i]):match("^(.-)|") end
   local w = math.floor((.5 + r() * 3) * 10) / 10
   local d = {code = string.format("KV-%04d", 420 + N.made), size = M.sizes[r(#M.sizes)], order = M.orders[r(#M.orders)], weight = w, things = list,
     [LANG] = {from = W.from[r(#W.from)], to = W.to[r(#W.to)], city = W.city[r(#W.city)], goods = table.concat(names, ", ")}}
-  if r() < .35 then d.extra = M.extras[r(#M.extras)]; d.real = w + .8 end
+  if more then d.extra = list[1] == "Taza_Cafe" and "Foto_Polaroid" or M.extras[r(#M.extras)]; d.real = w + .8 end
   return d
 end
 local function next_box()      -- the written boxes in their order, whatever was sent first; then the others
@@ -124,13 +125,14 @@ local function quiet() return not N.coming and not N.leaving and not N.claim and
 function can_call() return quiet() and not N.over and not on_belt() and in_room() > 0 end
 local function call() N.coming = true; N.i = N.i + 1; N.made = N.made + 1; arrive(next_box()) end
 function supply()      -- keeps boxes coming until the quota is met
-  while true do
+  for _ = 1, 400 do
     wait(.25)
     if S.mode == "play" and N.started and quiet() then
       bring_back()
       if quiet() and not N.over and not on_belt() and in_room() == 0 then wait(.5); if quiet() and in_room() == 0 then call() end end
     end
   end
+  run(supply)      -- a fresh one goes on: a script may not run for hours
 end
 function on_scan(b) b.scanned = true; b.dirty = true; N.screen = b; play("Impresora", .35, E.find("R01.Monitor_CRT")); learn("scan", b) end
 function state_changed(b, old)
@@ -161,8 +163,8 @@ local function judge(b)
   for _, t in ipairs(b.things) do broke = broke or t.broken; if t.listed and t.from == b then have = have + 1 else why[#why + 1] = T("e_extra") end end
   local all = have == #d.things; if not all then why[#why + 1] = T("e_miss") end
   if d.choice == "letter" then N.after.letter = all and s == "INTACT" and "kind" or all and s == "WET" and "obey" or "lost"
-  elseif d.choice == "radio" then N.after.radio = all and s == "INTACT" and not broke and "obey" or "kind"
-  elseif d.choice == "tape" then N.after.tape = not all and "kind" or s == "BURNT" and "obey" or "sent" end
+  elseif d.choice == "radio" then N.after.radio = not all and "kept" or s == "INTACT" and not broke and "obey" or "kind"
+  elseif d.choice == "tape" then N.after.tape = not all and "kind" or s == "BURNT" and "obey" or s == "INTACT" and "sent" or "broken" end
   local r = record(d, s, #why == 0, why); S.ticket = {r = r, t = 0}; play("Impresora", .6); play(r.ok and "Sello_Estampar" or "Escaner_Error", .6)
 end
 function send()
@@ -176,7 +178,10 @@ function send()
   end
   if b.open then toast(T("e_open")); return end
   if not b.tape then toast(T("e_tape")); return end
-  if b.data.mine or N.over or N.claim then return end
+  if N.claim then toast(T("claim_first")); return end
+  if N.visiting then toast(T("o_away")); return end
+  if b.data.mine then toast(T("mine1")); return end
+  if N.over then return end
   b.leaving, N.leaving = true, true
   run(function()
     wait(.35); hatch(true); play("Tiras_PVC", .6, chute); slide(b, {b.at[1], END[2], END[3]}, IN, 1.1)
@@ -246,8 +251,8 @@ function visit()          -- nobody sealed the door: it comes in for its box
   if not E.exists(en) then return end
   E.play(en, "Escuchar", false, 1, 0, .3); play("Enemigo_Escuchar", .8, en); wait(1.8); if not E.exists(en) then return end
   if goal and goal.at and goal ~= hand then
-    for _, t in ipairs(goal.things) do forget(t) end; E.attach(goal.id, "Recipient", "", 0, DAY.carry[1], DAY.carry[2], 0, 0, 0, 1); E.set_position(goal.wall, 0, -40, 0); unsupport(goal); goal.at = nil; goal.taken = true; play("Brazos_Caja_Levantar", .8, en); if N.screen == goal then N.screen = nil end
-    N.after.letter = goal.data.choice == "letter" and "taken" or N.after.letter; record(goal.data, "TAKEN", false, {})
+    local full = false; for _, t in ipairs(goal.things) do full = full or t.listed and t.from == goal end; for _, t in ipairs(goal.things) do forget(t) end; E.attach(goal.id, "Recipient", "", 0, DAY.carry[1], DAY.carry[2], 0, 0, 0, 1); E.set_position(goal.wall, 0, -40, 0); unsupport(goal); goal.at = nil; goal.taken = true; play("Brazos_Caja_Levantar", .8, en); if N.screen == goal then N.screen = nil end
+    if goal.data.choice == "letter" then N.after.letter = full and "taken" or "lost" end; record(goal.data, "TAKEN", false, {})
   end
   E.play(en, "Andar", true, 1, 0, .3); walk(7.3, -2.4, 1.1); walk(7.3, -.2, 1.1); walk(4.6, -.2, 1.1); if not E.exists(en) then return end
   if goal and goal.taken then forget(goal); N.sent = N.sent + 1 end
@@ -276,7 +281,7 @@ function ending()
   local b = arrive{code = "KV-0000", size = "Caja_M", order = "MINE", weight = 72.0, things = {}, mine = true, es = {from = "Planta 04", to = "EL INSPECTOR", city = "—", goods = "—"}, en = {from = "Plant 04", to = "THE INSPECTOR", city = "—", goods = "—"}}
   b.scanned = true; b.dirty = true; N.screen = b; aim("o_mine")
   while not box_at(SPOTS.shelf) do wait(.3) end
-  N.goal = nil; over(1.5, function(k) E.light(E.find("LuzMia"), 2.4 * k) end); play("Altavoz_Turno_Fin", .8); say_sub("s_end", 14); wait(16)
+  N.goal = nil; over(1.5, function(k) E.light(E.find("LuzMia"), 2.4 * k) end); voice("Altavoz_Turno_Fin", .8, 13.8); say_sub("s_end", 14); wait(16)
   play("Golpe_Tres_Uno_Tres", .9, b.id); run(function() wait(.2); E.play(b.id, "Temblor_Anomalo", false, 1, 0, 0) end); wait(2.6)
   S.fade = 1; S.mode = "fade"; E.light(E.find("LuzMia"), 0); wait(1.6)
   E.delete_save("packmare"); S.mode, S.sel, S.rt, S.rn = "report", 1, 0, 0; E.free_mouse(true); E.freeze(true); E.music("music/06_Final_Cinta_Muriendo.ogg", .5)
